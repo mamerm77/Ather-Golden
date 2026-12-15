@@ -599,12 +599,18 @@ fun RamadanScreen(store: AppStore, nav: Navigator) {
     }
 }
 
-/** Adhan & muezzin library: selection is local; scheduling is native. */
+/**
+ * Adhan by city (iMuslim360 mirror): today's adhan times for the
+ * saved city/method (live Aladhan via PrayerService, honest offline
+ * state), per-prayer reminder preferences and the muezzin voice,
+ * all persisted on device. Closed-app adhan scheduling is a native
+ * shell step (R+3) — preferences are saved now and labelled as such,
+ * never dressed up as already sounding.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AdhanScreen(store: AppStore, nav: Navigator) {
     val t = LocalTokens.current
-    var selected by remember { mutableStateOf("Makkah — Masjid al-Haram style") }
     val voices = listOf(
         "Makkah — Masjid al-Haram style",
         "Madinah — Masjid an-Nabawi style",
@@ -612,9 +618,102 @@ fun AdhanScreen(store: AppStore, nav: Navigator) {
         "Istanbul — Turkish makam",
         "Gentle chime (no voice)"
     )
+    val selected = store.choice("adhanVoice", voices.first())
+    var day by remember { mutableStateOf<PrayerDay?>(null) }
+    var loadError by remember { mutableStateOf(false) }
+    var reloadTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(
+        reloadTick, store.latitude, store.longitude, store.methodId,
+        store.asrHanafi, store.hijriAdjust
+    ) {
+        loadError = false
+        runCatching {
+            PrayerService.fetchDay(
+                store.latitude, store.longitude, store.methodId,
+                store.asrHanafi, store.hijriAdjust
+            )
+        }.onSuccess { day = it }.onFailure { loadError = true }
+    }
     ScreenColumn {
-        HeroCard("Adhan", "Muezzin library, Fajr alarm and reminders")
+        HeroCard(
+            "Adhan · ${store.cityName}",
+            "Prayer adhan by city, muezzin voice and Fajr alarm"
+        )
         AtharCard {
+            Text(
+                "Today in ${store.cityName}",
+                color = t.text, style = MaterialTheme.typography.titleMedium
+            )
+            val loaded = day
+            when {
+                loaded != null -> {
+                    val next = loaded.nextPrayer()
+                    listOf("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha")
+                        .forEach { name ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    name + if (next?.first == name) " · next" else "",
+                                    color = if (next?.first == name) t.primary
+                                    else t.text,
+                                    fontWeight = if (next?.first == name)
+                                        FontWeight.Bold else FontWeight.Normal,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    loaded.timings[name]?.substringBefore(' ')
+                                        ?: "—",
+                                    color = t.text, fontWeight = FontWeight.SemiBold
+                                )
+                                if (name != "Sunrise") {
+                                    Switch(
+                                        checked = store.flag(
+                                            "adhanReminder:$name", true),
+                                        onCheckedChange = {
+                                            store.setFlag(
+                                                "adhanReminder:$name", it)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    SourceNote(
+                        "Times from Aladhan for ${store.cityName} " +
+                            "(${loaded.timeZoneId}); confirm with your local " +
+                            "masjid. Reminder switches save your preference " +
+                            "per prayer on this device; sounding the adhan " +
+                            "with the app closed arrives with the native " +
+                            "notification shell — nothing is claimed live " +
+                            "before then."
+                    )
+                }
+                loadError -> {
+                    Text(
+                        "Adhan times unavailable offline. Your city, " +
+                            "method, voice and reminder preferences are " +
+                            "kept — nothing here is shown as live until " +
+                            "it loads.",
+                        color = t.muted,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    SecondaryButton("Retry") { reloadTick++ }
+                }
+                else -> Text(
+                    "Loading today's times for ${store.cityName}…",
+                    color = t.muted, style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            SecondaryButton("Change city & calculation") { nav.go("prayerHome") }
+            SecondaryButton("Qibla from ${store.cityName}") { nav.go("qibla") }
+        }
+        AtharCard {
+            Text(
+                "Muezzin voice", color = t.text,
+                style = MaterialTheme.typography.titleMedium
+            )
             voices.forEach { voice ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -625,13 +724,13 @@ fun AdhanScreen(store: AppStore, nav: Navigator) {
                     SelectionChip(
                         if (selected == voice) "Selected" else "Select",
                         selected = selected == voice
-                    ) { selected = voice }
+                    ) { store.setChoice("adhanVoice", voice) }
                 }
             }
             SourceNote(
-                "Voices are original recordings or licensed muezzin audio; " +
-                    "the selected voice schedules with prayer notifications " +
-                    "on device."
+                "Voices are original recordings or licensed muezzin " +
+                    "audio only; the special Fajr adhan keeps its own " +
+                    "gentle handling. Your choice is saved on device."
             )
         }
         AtharCard {

@@ -14,6 +14,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -373,26 +375,90 @@ fun GoldenMushafScreen(
     val data = if (onScripture) cache[page] else null
     val player = remember { MediaPlayer() }
     var playingRef by remember { mutableStateOf("") }
+    // Follow-along queue: ayah refs from the starting ayah to the end
+    // of its page. On completion the highlight advances ayah by ayah
+    // (repeat-current wins when on); at the page end the book turns
+    // itself and recitation continues on the next leaf.
+    var playQueue by remember { mutableStateOf<List<String>>(emptyList()) }
+    var pendingPagePlay by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { runCatching { player.release() } } }
 
-    fun playRef(ref: String) {
-        if (playingRef == ref) {
-            runCatching { player.pause() }
-            playingRef = ""
-            return
-        }
+    fun stopPlayback() {
+        runCatching { player.pause() }
+        playingRef = ""
+        playQueue = emptyList()
+        pendingPagePlay = false
+    }
+
+    fun playQueued(ref: String, queue: List<String>) {
+        playQueue = queue
         scope.launch {
             runCatching {
                 val url = QuranService.fetchAyahAudio(ref, store.reciterEdition)
                 if (url.isNotBlank()) {
                     player.reset()
                     player.setDataSource(url)
-                    player.setOnPreparedListener { it.start(); playingRef = ref }
-                    player.setOnCompletionListener { playingRef = "" }
+                    player.setOnPreparedListener {
+                        it.start()
+                        playingRef = ref
+                        if (store.followAlongHighlight()) highlightRef = ref
+                    }
+                    player.setOnCompletionListener {
+                        when {
+                            store.repeatAyah() -> playQueued(ref, queue)
+                            store.followAlongHighlight() && queue.size > 1 ->
+                                playQueued(queue[1], queue.drop(1))
+                            store.followAlongHighlight() &&
+                                leaf in 0..602 -> {
+                                // Last ayah of the page: turn the
+                                // leaf; the effect below resumes
+                                // recitation at its first ayah.
+                                playingRef = ""
+                                playQueue = emptyList()
+                                pendingPagePlay = true
+                                turnPage(1)
+                            }
+                            else -> {
+                                playingRef = ""
+                                playQueue = emptyList()
+                            }
+                        }
+                    }
                     player.prepareAsync()
+                } else {
+                    playingRef = ""
+                    playQueue = emptyList()
                 }
+            }.onFailure {
+                playingRef = ""
+                playQueue = emptyList()
             }
         }
+    }
+
+    /** Play [ref], following along through the rest of its page. */
+    fun playRef(ref: String) {
+        if (playingRef == ref) {
+            stopPlayback()
+            return
+        }
+        val pageRefs = data?.ayahs
+            ?.filter { it.surahNumber > 0 }
+            ?.map { "${it.surahNumber}:${it.numberInSurah}" }
+            ?: emptyList()
+        val queue = pageRefs.dropWhile { it != ref }
+            .ifEmpty { listOf(ref) }
+        playQueued(ref, queue)
+    }
+
+    // Follow-along across the page turn: once the new leaf's ayahs
+    // are known, resume at its first ayah.
+    LaunchedEffect(pendingPagePlay, leaf, data?.ayahs?.firstOrNull()) {
+        if (!pendingPagePlay || !onScripture) return@LaunchedEffect
+        val first = data?.ayahs?.firstOrNull { it.surahNumber > 0 }
+            ?: return@LaunchedEffect
+        pendingPagePlay = false
+        playRef("${first.surahNumber}:${first.numberInSurah}")
     }
 
     val inFlight = remember { mutableSetOf<Int>() }
@@ -1167,7 +1233,95 @@ fun GoldenMushafScreen(
                 }
                 ToolbarItem("☆", "Bookmarks") { nav.go("bookmarks") }
                 ToolbarItem("⌕", "Search") { nav.openSearch() }
+                // One-touch font zoom (iMuslim360 mirror): each tap
+                // steps the Arabic size; the printed SVG leaf keeps
+                // its exact proportions (pinch zooms that leaf).
+                ToolbarItem("A−", "Font −") {
+                    resetBarsTimer()
+                    store.setArabicFontSize(
+                        store.arabicFontSize - READER_FONT_STEP_SP)
+                }
+                ToolbarItem("A+", "Font +") {
+                    resetBarsTimer()
+                    store.setArabicFontSize(
+                        store.arabicFontSize + READER_FONT_STEP_SP)
+                }
                 ToolbarItem("⚙", "Settings") { nav.go("settings") }
+            }
+        }
+
+        // ---- Follow-along recitation controls (above the toolbar,
+        // with the bars): prev/play/next ayah, highlight-follow and
+        // repeat-ayah toggles. Playback advances ayah by ayah and
+        // turns the leaf at the page end while follow is on.
+        AnimatedVisibility(
+            visible = barsVisible && onScripture,
+            enter = fadeIn() + slideInVertically { it },
+            exit = fadeOut() + slideOutVertically { it },
+            modifier = Modifier.align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 104.dp, start = 16.dp, end = 16.dp)
+        ) {
+            val pageRefs = data?.ayahs
+                ?.filter { it.surahNumber > 0 }
+                ?.map { "${it.surahNumber}:${it.numberInSurah}" }
+                ?: emptyList()
+            val anchorRef = playingRef.ifBlank { highlightRef }
+            val anchorIndex = pageRefs.indexOf(anchorRef)
+            Box(
+                Modifier.shadow(4.dp, RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(t.card.copy(alpha = barAlpha))
+                    .border(
+                        1.dp, t.border.copy(alpha = barAlpha),
+                        RoundedCornerShape(20.dp)
+                    )
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                FollowAlongBar(
+                    playingRef = playingRef,
+                    followAlong = store.followAlongHighlight(),
+                    repeatAyah = store.repeatAyah(),
+                    onPrevious = {
+                        resetBarsTimer()
+                        val target = pageRefs.getOrNull(anchorIndex - 1)
+                            ?: pageRefs.firstOrNull()
+                        if (target != null) {
+                            highlightRef = target
+                            playRef(target)
+                        }
+                    },
+                    onTogglePlay = {
+                        resetBarsTimer()
+                        when {
+                            playingRef.isNotBlank() -> stopPlayback()
+                            anchorRef.isNotBlank() -> playRef(anchorRef)
+                            pageRefs.isNotEmpty() -> playRef(pageRefs.first())
+                        }
+                    },
+                    onNext = {
+                        resetBarsTimer()
+                        val target = pageRefs.getOrNull(anchorIndex + 1)
+                        if (target != null) {
+                            highlightRef = target
+                            playRef(target)
+                        } else if (leaf in 0..602) {
+                            pendingPagePlay = true
+                            turnPage(1)
+                        }
+                    },
+                    onToggleFollow = {
+                        resetBarsTimer()
+                        store.setFollowAlongHighlight(it)
+                        if (it && playingRef.isNotBlank()) {
+                            highlightRef = playingRef
+                        }
+                    },
+                    onToggleRepeat = {
+                        resetBarsTimer()
+                        store.setRepeatAyah(it)
+                    }
+                )
             }
         }
     }
@@ -2219,6 +2373,7 @@ private fun AyahMenuSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = t.sheet) {
         Column(
             Modifier.fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp)
                 .padding(bottom = 26.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -2297,6 +2452,9 @@ private fun AyahMenuSheet(
                     store.addPlaylist("My playlist", ref)
                 }
             }
+            // Tafsir + i'rab on the same ayah page (iMuslim360
+            // mirror), labelled licensed-pending until sourced.
+            AyahStudySections(store = store, ref = ref, onOpenStudy = onStudy)
             OutlinePill("Close") { onDismiss() }
         }
     }

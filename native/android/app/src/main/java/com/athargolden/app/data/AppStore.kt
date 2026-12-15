@@ -301,7 +301,13 @@ class AppStore(context: Context) {
     fun setHideCountsOnShare(v: Boolean) {
         hideCountsOnShare = v; put { putBoolean("hideCounts", v) }
     }
-    fun setAzkarDone(key: String) { azkarDoneKey = key; put { putString("azkarDoneKey", key) } }
+    fun setAzkarDone(key: String) {
+        azkarDoneKey = key; put { putString("azkarDoneKey", key) }
+        // Per-set completion flag (key = yyyy-MM-dd-<set>) so morning
+        // AND evening can both show complete on Dashboard/Tools; the
+        // single azkarDoneKey above stays for existing readers.
+        setFlag("azkarDone:$key", true)
+    }
     fun setWirdDone(date: String) { wirdDoneDate = date; put { putString("wirdDoneDate", date) } }
     fun markPrayed(name: String) {
         if (!prayedToday.contains(name)) {

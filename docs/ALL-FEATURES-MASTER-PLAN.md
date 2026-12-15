@@ -471,6 +471,8 @@ Each row is a specified delta surface; canonical feature/status lives in §2, bu
 
 ### 6.3 iMuslim360 — athar-imuslim360-integration-and-prompt.md
 
+> **Website-batch update 2026-12-15:** detailed logic + Android mirror status for one-touch font zoom, follow-along highlight, tafsir+i'rab same ayah page, prayer adhan by city + Qibla, morning/evening azkar, hifz+khatmah daily progress — see **§18**; dated waves/owners/decisions to the 5 Feb 2027 freeze — see **§19**. Rows below keep their programme status; §18 does not double-count points.
+
 | Feature | Source | Status in app | Phase/Wave | Priority | Dependencies |
 |---|---|---|---|---|---|
 | 3.1 Satellite-map Qibla with bearing line (IM-ATH-001) | iMuslim360 | Planned | R+1–R+4 per §12 | P1 | See §12 ticket + §13 gates; original equivalent, licensed content |
@@ -1500,6 +1502,122 @@ Freeze **5 Feb 2027** protects Ramadan correctness (prayer, fasting, khatmah, ta
 | Original equivalents: own branding/artwork/licensed content; behaviour+scope only from reviewed apps | All integration docs | Planned | Every release | P0 | §14 refusals QA |
 | Muslim-user lens: Arabic/RTL, sourced content, modesty, Ramadan readiness, privacy, sincerity over numbers | Mohammed direction | Planned | Every release | P0 | Heart/pause/mercy rules in stats/tracker/khatmah |
 | QA: RTL/shaping/a11y/offline/prayer-reference/native-web parity per phase gate | docs/10; per-app QA tickets | Planned | Each wave gate | P1 | Screenshot regression EN/AR/UR |
+
+
+
+## 18. iMuslim360 website batch — detailed logic + mirror status (2026-12-15)
+
+Scope directed by Mohammed from the iMuslim360 website feature set, mirrored as **original equivalents** (behaviour/scope only; no copied name-as-brand, artwork, translations, tafsir, i'rab, muezzin or recitation audio). This section is the detailed logic for the batch; §6.3/§12.5 keep the programme tickets (IM-ATH-001…012, 33 pts) and §2 the canonical 144 — **nothing here adds features or points**. Android status below = native Kotlin/Compose in `native/android/`, structurally verified 2026-12-15 (brace/route/symbol checks), **not compile- or device-verified** (no JDK/Android SDK on the build machine). iOS/RN mirrors are separate workstreams — verify before claiming parity.
+
+### 18.1 All apps Mohammed shared — consolidated register (pointer + status)
+
+| App / source | Lesson adopted | Delta in this product | Refused | Status / detail |
+|---|---|---|---|---|
+| ATHAR (Mohammed's app) | Prototype at 100% first; buried depth surfaced | Prayer methods, Mushaf readers, azkar, Ramadan, zakat — doors, not Settings burial | — | §2, §5; PR #1 fixes unverified |
+| Huzur | Calm breadth, tracker/qada, widgets/AI table stakes | Tracker+qada+fasting ledgers, scroll-read, word-follow, AR Qibla (R+3) | Streaks/leaderboards, fatwa AI | §6.1; listings only, screenshots awaited |
+| Khatmah | One promise: today's wird | Khatmah engine, wird maths, mercy missed-day rules, group juz slots | Tracking, public wird display default | §6.2; daily progress §18.7 |
+| **iMuslim360** | All-in-one calm, Mushaf fidelity, Fajr adhan, satellite Qibla, 33 languages | **This batch §18.2–18.7** + satellite Qibla, localisation tiers, offline packs | Tracking, 310 MB bulk, donation tiers, unverified claims | §6.3, §12.5, **§18** |
+| AyahDeck | One ayah at a time; Learn pathway | Deck mode, Learn layer, surah audio packs | Ads, weekly premium, tracking | §6.4 |
+| NihAyet | One verse a day with sourced explanation | Daily-ayah editorial system, widgets, archive | Ads gating tafsir, unreviewed stories | §6.5 |
+| Ihsan Flow | Fajr as habit; sadaqa door; guest-first | Fajr wake system, ethical sadaqa hub, giving ledger | Sensitive-data linkage, opaque donation webview | §6.6 |
+| Tarteel | Verified hifz (ASR word-checking) | Spike-gated on-device ASR, hide/peek, mistake log → spaced review | Cloud mic by default, premium-gated correction, streaks | §6.7; gated |
+| Islambook | Breadth/endurance, events, halal, belonging | Events layer, trust-first halal, invite circles; dreams gated | Ads/tracking/background location, AI dream interpretation | §6.8 |
+| Muslim App | Precision/provenance, adhan library, Watch | Authority prayer provenance, licensed adhan library, Watch R+3 | Leaderboards, ads, "AI Imam" | §6.9 |
+| Quran Majeed | Catalogue breadth, reader power, word marking | Catalogue waves, toolbar, Visual Quran, Academy, gift pool | Ads/upsells, premium-locked sacred learning | §6.10, §8; Tier A captures awaited |
+| Athkar | User-authored wird, loved-ones duas, ruqyah shelved | Custom athkar, loved-ones files, rhythm reminders, blind Qibla | Paywalling sacred content, background location | §6.11 |
+| Golden Quran | Mushaf as study desk; **main design** | Riwayat editions, linguistics/i'rab panel, mutashabihat, catalogues | 459 MB, streaks, catalogue-number marketing | §6.12, §5; book behaviour §10 |
+| Deen | Basics + boundaries, best privacy label | Forbidden bands, end-times, Foundations, Bangla tier, e-library | Unmoderated forum, unreviewed basics | §6.13 |
+| Dua & Azkar | Visible correction culture | After-salah set, Rabbana, correction log, simple mode | Unreviewed dua as transmitted text | §6.14 |
+| Muslim Muna | Scholar access; offline breadth; muezzins | Governed live Q&A (gated), muezzin licensing, Bahasa tier | Ads, virtual currency, fatwa/news feed | §6.15; gated |
+| Quran Tayiba export (Mohammed, 2026-12-15) | Exact printed Madinah page (SVG leaf) in Golden book | 604 SVG pages + ayah hit polygons + offline cache; product name Quran Tayiba | Substituting Hafs artwork for other riwayat | §7; licence verification open |
+
+### 18.2 Reader one-touch font zoom — logic
+
+| Aspect | Rule |
+|---|---|
+| Behaviour | A− / A+ in the reader itself (Mushaf toolbar; study-reader zoom row), **one tap = one step of 2sp**, applied immediately, no Settings trip, no slider drag required. Tapping the size label resets to the 28sp reference. Slider in Reader settings remains as the fine control. |
+| Range / persistence | Clamped 18–44sp in `AppStore.setArabicFontSize`; persisted (`arabicFont`) and shared by Mushaf text leaf, study reader (all modes) and Memorise words, so zoom survives mode/edition switches and relaunch. |
+| Printed-page honesty | The Madinah SVG leaf keeps exact printed proportions — font zoom does **not** reflow it; pinch/pan zooms that leaf. Caption in the study reader and toolbar semantics say so; never claim the printed page re-typesets. |
+| States / edge | At clamp bounds further taps are no-ops (size label shows the bound); auto-fit on the text leaf may still shrink an overflowing page below the chosen size (existing rule) — chosen size is a scale around the reference, not a guarantee per page. RTL/justification unchanged at every step. |
+| Acceptance | Tap A+ once → Arabic visibly steps up in study reader + text leaf, label % updates (size/28), relaunch keeps it, reset returns 28sp/100%; SVG leaf proportions unchanged, pinch still zooms. |
+| Status | **Android: Partial→implemented (structural)** — `FontZoomRow` + Mushaf toolbar A−/A+ (`IMuslim360Mirror.kt`, `MushafReaderScreen.kt`, `QuranScreens.kt`). Device proof pending. |
+
+### 18.3 Recitation follow-along ayah highlight — controls + logic
+
+| Aspect | Rule |
+|---|---|
+| Controls | Prev ayah · Play/Pause (shows sounding ref) · Next ayah · Highlight: following/off · Repeat ayah: on/off — one bar in both readers, visible with the Mushaf bars / above the study-reader text. Toggles persist (`followAlongHighlight` default **on**, `repeatAyah` default off). |
+| Playback logic | Play starts at the tapped/anchored ayah and queues to the end of the page (Mushaf) or surah (study reader). On each ayah completion: repeat-on → replay same ayah; else follow-on → advance to next ayah; else stop. Highlight = sounding ayah while follow is on (SVG leaf via `setHighlight`, text leaf span, study card gold wash + "▶ reciting"). |
+| Page/surah boundary | Mushaf: last ayah of page → book turns itself (physical turn) and recitation resumes at the next leaf's first ayah once loaded (`pendingPagePlay`); page 604 end stops. Study reader: surah end stops (next-surah door stays manual — no silent surah hopping). |
+| Interruptions | Tapping the sounding ayah pauses and clears the queue; Prev/Next jump and re-queue from there; manual page turn during playback does not cancel audio, and completion still follows from the sounding ref; sheet open does not stop recitation; leaving the reader releases the player. Audio fetch failure clears playing state — no stuck "playing" label. |
+| Honesty | Highlight is ayah-level from per-ayah audio files, **not** word-level timing/ASR — never marketed as word-follow (that is the Tarteel spike, §6.7). Reciter = selected licensed edition; no copied audio. |
+| Acceptance | Play page → highlight steps ayah-by-ayah in sync with completion, turns leaf at page end and continues; repeat loops one ayah; follow-off plays one ayah and stops; pause/prev/next behave; offline failure shows no false playing state. |
+| Status | **Android: implemented (structural)** — queue in `MushafReaderScreen.playQueued`, surah advance in `QuranScreens.ReaderScreen`, shared `FollowAlongBar`. Sync/device proof pending. |
+
+### 18.4 Ayah sheet — tafsir + i'rab on the same page — logic
+
+| Aspect | Rule |
+|---|---|
+| Layout | One scrollable ayah sheet in both readers: Arabic + live translation first, actions (Listen/Bookmark/Copy/Share/Study/Playlist), then **Tafsir** section, then **I'rab — grammar & morphology** section, then Close. Same ayah, no navigation away to read commentary. |
+| Tafsir section | Shows selected book (`tafsirName`, same catalogue as Study/Reader settings: Ibn Kathir abridged, as-Sa'di, al-Jalalayn, Ma'arif, al-Baghawi, Tadabbur reflections) with switcher chips persisted immediately; badge **"Licensed text pending"** and copy stating commentary opens with licensed text + source + review badge. **No generated/copied commentary meanwhile.** |
+| I'rab section | Badge **"Licensed source pending"**; explains word-by-word parsing (case endings, roots, verb forms) joins from a licensed reviewed source, never machine-invented; door to Study desk; word marking (mastered/needs-work) is live today in Memorise for the exact ayah. |
+| Licensing gate | Text appears per book/source only when licence + scholarly review land (§13); badge flips to source+reviewer+date. Catalogue counts from manifest only. |
+| Acceptance | Tap any ayah (SVG polygon or text) → sheet shows translation + both labelled sections for that ref; switching tafsir book persists and reflects in Study/settings; no placeholder commentary text anywhere. |
+| Status | **Android: implemented (structural)** — shared `AyahStudySections` in both sheets. Content itself **Planned** (licensed corpora). |
+
+### 18.5 Prayer adhan by city + Qibla — doors + logic
+
+| Aspect | Rule |
+|---|---|
+| Doors | Dashboard tiles (Prayer · Adhan · Qibla) and Tools rows (Prayer times card · Adhan by city · Qibla & Mosques), each subtitle naming the saved city; Prayer screen tiles unchanged. No door buried in Settings. |
+| Adhan screen | Hero "Adhan · {city}"; today's Fajr/Sunrise/Dhuhr/Asr/Maghrib/Isha for saved city+method (Aladhan via `PrayerService.fetchDay`, place timezone, next prayer marked, Sunrise never "next"); per-prayer reminder switches persisted (`adhanReminder:<prayer>`, default on; Sunrise has none); muezzin voice list persisted (`adhanVoice`); special Fajr handling + Fajr alarm switch/challenges door; doors to change city/calculation and to Qibla from that city. |
+| Honesty | Reminder switches save **preference**; closed-app adhan sounding is the R+3 native notification shell — copy says so, nothing claimed live before then. Offline: labelled unavailable + Retry, saved city/method/voice kept, no fallback times dressed as live. Voices original/licensed only. |
+| Qibla | Existing compass/map/globe/blind screen (bearing+distance live with local fallback, labelled); doors now carry the city. Satellite-map bearing line remains IM-ATH-001 (R+1). |
+| Acceptance | Change city → Dashboard/Tools subtitles, adhan times, next-prayer and Qibla all follow the same saved place; toggles/voice persist relaunch; offline state honest. |
+| Status | **Android: implemented (structural)** — `PrayerScreens.AdhanScreen` rebuilt, Dashboard/Tools doors. Closed-app scheduling **Planned R+3**. |
+
+### 18.6 Morning/evening azkar — doors + logic
+
+| Aspect | Rule |
+|---|---|
+| Doors | Dashboard: due-now card (anchored to the place's prayer boundaries, Dubai-clock fallback only until times load and labelled by absence of "due now") **plus** explicit Morning azkar and Evening azkar tiles; Tools: both rows with counts/completion. Athkar hub and Dhikr doors unchanged. |
+| Completion logic | Finishing a counted set records per-set completion (`azkarDone:<yyyy-MM-dd>-<set>` flag + legacy `azkarDoneKey`), so morning **and** evening can both show "Complete today ✓" the same day; completion is descriptive/mercy-framed, resets by date, no streak. |
+| Content | Existing sourced Hisn sample sets with references + counters + exact resume; full verified set after scholarly review (labelled in-screen). Length choice 2/5/10 min respected on due card. |
+| Acceptance | Complete morning set → morning tile/row ✓, evening still open; complete evening → both ✓; next day both reset; due card follows prayer boundaries of saved city. |
+| Status | **Android: implemented (structural)** — doors + per-set flags (`AppStore.setAzkarDone`, `azkarDoneToday`). Full corpus **Partial** pending review. |
+
+### 18.7 Hifz + khatmah daily progress — logic
+
+| Aspect | Rule |
+|---|---|
+| Card | "Hifz & khatmah today" on Dashboard (Memorisation section) and Tools, shared component; doors: Hifz · Memorise/Review N due · Khatmah plan. Existing Khatmah ring card and Tools khatmah card remain. |
+| Maths (real logs only) | Pages today = `readingLog[today]` distinct pages; wird target = ceil(604 / khatmahDays); wird bar = pages/target (full when wird marked done); khatmah % = khatmahPage/604; memorise due = passages whose spaced-review time (1/3/14-day) ≤ now; word marks mastered/needs-work counts. No invented progress, no streak/score/leaderboard. |
+| States | No passages → invitation copy, not zero-shame; none due → "none due today"; wird complete → acceptance copy. Listening does not inflate pages (Decision 11 pending — recorded distinctly). |
+| Acceptance | Open pages → pages-today and bar move; add passage → totals move, due after review interval; mark words → counts move; plan-length change re-targets wird. |
+| Status | **Android: implemented (structural)** — `dailyWorshipProgress` + `HifzKhatmahDailyCard`. ASR-verified hifz remains Tarteel-gated. |
+
+### 18.8 Batch files (Android) + verification
+
+New `screens/IMuslim360Mirror.kt` (shared zoom/follow/study-sections/daily-progress); edited `MushafReaderScreen.kt`, `QuranScreens.kt`, `DashboardScreen.kt`, `GoldenScreens.kt` (Tools), `PrayerScreens.kt` (Adhan), `data/AppStore.kt` (per-set azkar flags), `service/Services.kt` (`fetchSurah` now stamps `surahNumber`). Verified structurally only: brace/paren balance, route keys exist in `AppRoot`, shared symbols defined once. **Not committed** (parent integrates), not compile/device-verified.
+
+## 19. Dated schedule — waves to the 5 February 2027 freeze, owners, dependencies, decisions
+
+Capacity truth unchanged: ≈65 pts (1 developer) / ≈130 pts (2 developers) from 15 Dec 2026 to freeze against the 958-pt programme; capped swap-in slice 10/20 pts **unapproved**. Dates below sequence the **pre-freeze cut only**; everything else is R+1…R+4 (§15). Owners are roles until Mohammed names people — "Developer(s)" count and "Scholarly reviewer" are the two locking unknowns (§16).
+
+| Wave / dates (Asia/Dubai) | Scope (exit criteria) | Owner | Dependencies | Decision needed |
+|---|---|---|---|---|
+| **Wave 0 — 15–21 Dec 2026** | P0 trust fixes (ATH2 26 pts): Arabic shaping matrix, Mushaf trap, hub reachability; verify PR #1 ATH-01…05; iMuslim360 batch (§18) device-proof on Android+iOS; licence checks started (KFGQPC/QPC, SVG pages, reciters) | Developer(s); Ember (docs/preview); Mohammed (PR/device) | GitHub/Vercel access healthy; test devices; licence replies | **Dev count (1 or 2)**; reviewer named |
+| **Wave 1a — 22 Dec 2026–4 Jan 2027** | Ramadan core I: prayer correctness per method/city (reference values), adhan-by-city + Qibla doors hardened, morning/evening azkar sets reviewed, khatmah wird engine + daily progress, reader zoom/follow-along hardened | Developer(s); Scholarly reviewer (azkar) | Wave 0 exit; prayer reference tables; reviewer capacity | Capped slice 10/20 approve + displacements |
+| **Wave 1b — 5–18 Jan 2027** | Ramadan core II: fasting/Ramadan mode surfaced, taraweeh/khatmah Ramadan plan, daily ayah seed (reviewed), emerald/Golden tokens, Quran scroll/filter, simplified azkar listing; tafsir/i'rab **only if** a licensed book lands (else labelled pending ships) | Developer(s); Reviewer (daily ayah/Hisn); Licensing owner | Content licences; editorial capacity; design-pack launch set | Launch packs (5 recommended); shell/tabs confirm |
+| **Wave 1c — 19 Jan–1 Feb 2027** | Hardening: RTL/shaping/a11y/offline QA (§10), prayer/Qibla reference re-check, store listing honesty (counts from manifest), crash/perf budgets, crescent ±1-day override prominent | Developer(s); Ember (QA matrix) | Feature-complete cut frozen internally 19 Jan; no new features after | Go/no-go scope trims if behind |
+| **Freeze — 2–5 Feb 2027** | **5 Feb freeze:** only P0 correctness fixes (prayer, fasting, Arabic, honest credit); release candidate; Ramadan ops rota | Mohammed (go/no-go); Developer(s) | Wave 1c exit; store review submitted in time | Release go/no-go |
+| Ramadan ops — ~8 Feb–Mar 2027 (moon-sighting) | Operate: prayer/fasting/khatmah/taraweeh correctness, content expiry, support; no pilots (no ASR/live-Q&A launch) | Developer(s) on call; Reviewer | Freeze build live | — |
+| R+1 post-Eid | Tracker/qada/stats, group khatmah, satellite Qibla (IM-ATH-001), localisation tiers, catalogue governance, tafsir/i'rab corpora as licensed | Developer(s); Licensing; Reviewer | Licences + review throughput | Giving/donations model |
+| R+2 | Deck/Learn, word-follow timing, adhan library depth, Qaloon, topic/i'rab depth, e-library, simple mode | Developer(s) | R+1; licences | ASR spike verdict (Tarteel) |
+| R+3 native shell | Widgets/Live Activities, **closed-app adhan + true Fajr alarm**, AR Qibla, Watch, TV | Developer(s) | Shell decision; entitlements | Native shell direction (Decision 5) |
+| R+4 | Retrieval-only Guide, community circles, governed live Q&A, teacher sharing | Developer(s); Safeguarding owner | Governance gates §13 | Live Q&A go/no-go (Decision 20) |
+
+**Decision log for this batch:** (a) font-zoom step/range and printed-leaf honesty — implemented as §18.2, Mohammed to confirm feel on device; (b) follow-along default on, repeat default off — confirm; (c) tafsir/i'rab ship labelled-pending until licensed — needs licensing owner + reviewer; (d) adhan reminder preferences now, sounding R+3 — needs shell decision; (e) listening counts toward wird — Decision 11 still open, default no. None of these block Wave 0; (c)/(d) block marketing claims, not the labelled UI.
 
 
 ---

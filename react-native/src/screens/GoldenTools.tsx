@@ -12,6 +12,8 @@ import {
 } from '../services/prayerTime';
 import { useApp } from '../store/AppContext';
 import { weeklyStats } from '../data/batchLogic';
+import { AzkarOnePlaceCard, HifzKhatmahCard } from './DailyPlan';
+import { prayerCity } from '../data/imuslim360';
 
 /** Real wird: ayahs before the last-read surah / 6,236 — never hard-coded. */
 export function wirdPct(lastSurah: number) {
@@ -38,22 +40,28 @@ export function athkarPct(done: Record<string, number>) {
  */
 export function Tools() {
   const { s, go } = useApp();
+  const city = prayerCity(s.location);
   const [prayer, setPrayer] = useState<any>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    fetchPrayer().then(setPrayer).catch(() => setFailed(true));
-  }, []);
+    let live = true;
+    setPrayer(null); setFailed(false);
+    fetchPrayer(city.name, city.country, city.method)
+      .then((v) => { if (live) setPrayer(v); })
+      .catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [city.name, city.country, city.method]);
+  const savedFallback = failed && city.name === 'Dubai';
   const timings: Record<string, string> | null =
-    prayer?.timings ?? (failed ? SAVED_DUBAI_TIMINGS : null);
-  const next = timings ? nextPrayer(timings) : null;
-  const dueId = timings ? dueAzkarSetId(timings) : null;
-  const due = ATHKAR_SETS.find((x) => x.id === dueId) ?? ATHKAR_SETS[0];
+    prayer?.timings ?? (savedFallback ? SAVED_DUBAI_TIMINGS : null);
+  const next = timings ? nextPrayer(timings, new Date(), city.timeZone) : null;
+  const dueId = timings
+    ? dueAzkarSetId(timings, new Date(), city.timeZone) : null;
   const hijri = prayer
     ? `${prayer.date.hijri.day} ${prayer.date.hijri.month.en} ${prayer.date.hijri.year} AH`
     : failed ? 'Hijri date unavailable offline' : 'Hijri date loading…';
   const ramadanDays = Math.max(0,
     Math.ceil((new Date('2027-02-08T00:00:00+04:00').getTime() - Date.now()) / 86400000));
-  const k = s.khatmah;
 
   return (
     <Screen title="Tools" context="Today's worship first — everything else one tap in">
@@ -81,34 +89,14 @@ export function Tools() {
       <ListRow glyph="☰" label="All Features" value="144 + Tayiba doors"
         route="Directory" />
       <SectionTitle>Today's Worship</SectionTitle>
-      <View style={{ flexDirection: 'row', marginHorizontal: -4 }}>
-        <TouchableOpacity accessibilityLabel={`Athkar, ${due.title} due`}
-          onPress={() => go('Athkar')}
-          style={{ flex: 1, backgroundColor: '#FFF', borderRadius: 20, padding: 16, margin: 4,
-            shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 10,
-            shadowOffset: { width: 0, height: 3 }, elevation: 2 }}>
-          <Text style={{ fontSize: 28, color: BROWN, fontWeight: '800' }}>◉</Text>
-          <Text style={{ fontSize: 18, fontWeight: '800', color: '#111', marginTop: 6 }}>Athkar</Text>
-          <Muted>{timings ? `${due.title} due · ${due.when}` : 'Loading due set…'}</Muted>
-          <ProgressBar pct={athkarPct(s.athkarDone)} height={5} />
-        </TouchableOpacity>
-        <TouchableOpacity accessibilityLabel="Khatmah"
-          onPress={() => go('Khatmah')}
-          style={{ flex: 1, backgroundColor: '#FFF', borderRadius: 20, padding: 16, margin: 4,
-            shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 10,
-            shadowOffset: { width: 0, height: 3 }, elevation: 2 }}>
-          <Text style={{ fontSize: 28, color: BROWN, fontWeight: '800' }}>☰</Text>
-          <Text style={{ fontSize: 18, fontWeight: '800', color: '#111', marginTop: 6 }}>Khatmah</Text>
-          <Muted>{k ? `Page ${k.currentPage} of 604 · ${k.days} days` : 'No plan yet — add one'}</Muted>
-          <ProgressBar pct={k ? ((k.currentPage - 1) / 604) * 100 : wirdPct(s.lastSurah)} height={5} />
-        </TouchableOpacity>
-      </View>
+      <AzkarOnePlaceCard dueId={dueId} />
+      <HifzKhatmahCard />
 
       <Card>
         <Row>
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 16.5, fontWeight: '800', color: '#111' }}>{hijri}</Text>
-            <Muted>Dubai · UAE method{failed ? ' · saved times (live fetch unavailable)' : ''}</Muted>
+            <Muted>{city.name} · {city.methodLabel}{savedFallback ? ' · saved times (live fetch unavailable)' : ''}</Muted>
           </View>
           {next && (
             <View style={{ alignItems: 'flex-end', flexShrink: 0, marginLeft: 10 }}>
@@ -138,9 +126,11 @@ export function Tools() {
             ))}
           </Row>
         ) : (
-          <Muted>Loading Dubai prayer times…</Muted>
+          <Muted>{failed
+            ? `Times for ${city.name} unavailable`
+            : `Loading ${city.name} prayer times…`}</Muted>
         )}
-        <Btn ghost label="Prayer times & tracker" onPress={() => go('Prayer')} />
+        <Btn ghost label="Prayer & adhan by city" onPress={() => go('Prayer')} />
       </Card>
 
       <ListRow glyph="➤" label="Qibla & Mosques" value={s.location} route="QiblaMosques" />

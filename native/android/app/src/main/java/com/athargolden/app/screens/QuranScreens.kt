@@ -5,6 +5,8 @@ import android.media.MediaPlayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -551,14 +553,41 @@ fun ReaderScreen(
         }.onFailure { error = it.message ?: "Network error" }
     }
 
+    // Follow-along recitation (iMuslim360 mirror): the sounding
+    // ayah is highlighted in every mode and, while follow is on,
+    // playback advances ayah by ayah through the surah; repeat
+    // keeps the current ayah. Tapping the sounding ayah pauses.
+    var playingRef by remember(surahNumber) { mutableStateOf("") }
+    fun stopPlayback() {
+        runCatching { player.pause() }
+        playingRef = ""
+    }
     fun play(ayah: Ayah) {
+        val ref = "${surah.number}:${ayah.numberInSurah}"
+        if (playingRef == ref) { stopPlayback(); return }
         if (ayah.audioUrl.isBlank()) return
         runCatching {
             player.reset()
             player.setDataSource(ayah.audioUrl)
-            player.setOnPreparedListener { it.start() }
+            player.setOnPreparedListener {
+                it.start(); playingRef = ref
+                store.setLastRead(surah.number, ayah.numberInSurah)
+            }
+            player.setOnCompletionListener {
+                when {
+                    store.repeatAyah() -> { playingRef = ""; play(ayah) }
+                    store.followAlongHighlight() -> {
+                        val next = ayahs.firstOrNull {
+                            it.numberInSurah == ayah.numberInSurah + 1
+                        }
+                        if (next != null) { playingRef = ""; play(next) }
+                        else playingRef = ""
+                    }
+                    else -> playingRef = ""
+                }
+            }
             player.prepareAsync()
-        }
+        }.onFailure { playingRef = "" }
     }
 
     ScreenColumn {
@@ -601,6 +630,39 @@ fun ReaderScreen(
                 }
             }
         }
+        // One-touch font zoom + follow-along controls, always one
+        // tap away in the reader (not buried in Settings).
+        FontZoomRow(store, showCaption = true)
+        FollowAlongBar(
+            playingRef = playingRef,
+            followAlong = store.followAlongHighlight(),
+            repeatAyah = store.repeatAyah(),
+            onPrevious = {
+                val cur = ayahs.firstOrNull {
+                    "${surah.number}:${it.numberInSurah}" == playingRef
+                } ?: ayahs.firstOrNull { it.numberInSurah == store.lastAyah }
+                val prev = cur?.let { c ->
+                    ayahs.lastOrNull { it.numberInSurah < c.numberInSurah }
+                } ?: ayahs.firstOrNull()
+                prev?.let { playingRef = ""; play(it) }
+            },
+            onTogglePlay = {
+                if (playingRef.isNotBlank()) stopPlayback()
+                else (ayahs.firstOrNull { it.numberInSurah == store.lastAyah }
+                    ?: ayahs.firstOrNull())?.let { play(it) }
+            },
+            onNext = {
+                val cur = ayahs.firstOrNull {
+                    "${surah.number}:${it.numberInSurah}" == playingRef
+                } ?: ayahs.firstOrNull { it.numberInSurah == store.lastAyah }
+                val next = cur?.let { c ->
+                    ayahs.firstOrNull { it.numberInSurah > c.numberInSurah }
+                }
+                next?.let { playingRef = ""; play(it) }
+            },
+            onToggleFollow = { store.setFollowAlongHighlight(it) },
+            onToggleRepeat = { store.setRepeatAyah(it) }
+        )
         if (editionId == "tajweed") {
             SourceNote(
                 "Tajweed colours (madd, ghunnah, qalqalah, idgham, ikhfa) apply " +
@@ -645,11 +707,28 @@ fun ReaderScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(
+                                        if (playingRef ==
+                                            "${surah.number}:${ayah.numberInSurah}"
+                                        ) t.gold.copy(alpha = 0.18f)
+                                        else Color.Transparent
+                                    )
                                     .clickable { selectedAyah = ayah }
-                                    .padding(vertical = 4.dp),
+                                    .padding(vertical = 4.dp, horizontal = 6.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 QuranText(ayah.arabic, store.arabicFontSize)
+                                if (playingRef ==
+                                    "${surah.number}:${ayah.numberInSurah}"
+                                ) {
+                                    Text(
+                                        "▶ Reciting — follow-along highlight",
+                                        color = t.primary,
+                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -700,7 +779,10 @@ fun ReaderScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "${surah.number}:${ayah.numberInSurah}",
+                                "${surah.number}:${ayah.numberInSurah}" +
+                                    if (playingRef ==
+                                        "${surah.number}:${ayah.numberInSurah}"
+                                    ) " · ▶ reciting" else "",
                                 color = t.goldText, fontWeight = FontWeight.Bold
                             )
                             if (showAudioButtons) {
@@ -856,6 +938,7 @@ fun ReaderScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 12.dp)
                     .padding(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -923,6 +1006,16 @@ fun ReaderScreen(
                         nav.go("study")
                     }
                 }
+                // Tafsir + i'rab on the same ayah page (iMuslim360
+                // mirror), labelled licensed-pending until sourced.
+                AyahStudySections(
+                    store = store,
+                    ref = "${surah.number}:${ayah.numberInSurah}",
+                    onOpenStudy = {
+                        selectedAyah = null
+                        nav.go("study")
+                    }
+                )
                 SecondaryButton("Close", modifier = Modifier.fillMaxWidth()) {
                     selectedAyah = null
                 }

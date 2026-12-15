@@ -344,6 +344,10 @@ fun GoldenToolsScreen(store: AppStore, nav: Navigator) {
         "${c.get(Calendar.YEAR)}-${c.get(Calendar.DAY_OF_YEAR)}"
     }
     val wirdDone = store.wirdDoneDate == todayKey
+    val todayDateKey = remember {
+        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+            .format(java.util.Date())
+    }
     ScreenColumn {
         GoldenTitle("Tools")
         // Home door first: ATHAR's daily home (prayer hero, due
@@ -390,7 +394,33 @@ fun GoldenToolsScreen(store: AppStore, nav: Navigator) {
                 Text("›", color = t.muted, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
         }
-        GoldenRow("⌖", "Qibla & Mosques", "Compass, map and nearby mosques") { nav.go("qibla") }
+        GoldenRow("⌖", "Qibla & Mosques",
+            "Compass, map and nearby mosques · ${store.cityName}") { nav.go("qibla") }
+        // iMuslim360-mirror doors: adhan by city, both azkar sets,
+        // hifz with today's progress — one tap from Tools, never buried.
+        GoldenRow("♪", "Adhan by city",
+            "${store.cityName} times, muezzin voice & Fajr alarm" +
+                if (store.fajrAlarmEnabled) " · Fajr alarm on" else "") {
+            nav.go("adhan")
+        }
+        GoldenRow("☀", "Morning azkar",
+            if (azkarDoneToday(store, todayDateKey, "morning"))
+                "Complete today ✓"
+            else "Hisn set with counters · ${ContentData.morningAdhkar.size} adhkar") {
+            nav.go("adhkarMorning")
+        }
+        GoldenRow("☾", "Evening azkar",
+            if (azkarDoneToday(store, todayDateKey, "evening"))
+                "Complete today ✓"
+            else "Hisn set with counters · ${ContentData.eveningAdhkar.size} adhkar") {
+            nav.go("adhkarEvening")
+        }
+        HifzKhatmahDailyCard(
+            store = store, todayKey = todayDateKey, wirdDone = wirdDone,
+            onHifz = { nav.go("hifz") },
+            onMemorise = { nav.go("memorise") },
+            onKhatmah = { nav.go("khatmah") }
+        )
         GoldenSection("Statistics")
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf(

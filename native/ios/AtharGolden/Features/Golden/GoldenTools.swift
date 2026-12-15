@@ -8,7 +8,25 @@ import SwiftUI
 public struct GoldenToolsView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.agTokens) private var t
+    // Khatmah's own persisted state, read for the daily-progress
+    // door so Tools never disagrees with the khatmah screen.
+    @AppStorage("ag.khatmah.active") private var khatmahActive = false
+    @AppStorage("ag.khatmah.days") private var khatmahDays = 30
+    @AppStorage("ag.khatmah.page") private var khatmahPage = 1
+    @AppStorage("ag.khatmah.started") private var khatmahStarted = 0.0
     public init() {}
+
+    private var khatmahProgress: Double {
+        min(1, Double(max(1, khatmahPage) - 1) / 604.0)
+    }
+    private var khatmahPagesPerDay: Int {
+        max(1, Int(ceil(604.0 / Double(max(khatmahDays, 1)))))
+    }
+    private var khatmahDayNumber: Int {
+        guard khatmahStarted > 0 else { return 1 }
+        let elapsed = Int((Date().timeIntervalSince1970 - khatmahStarted) / 86_400)
+        return min(khatmahDays, elapsed + 1)
+    }
 
     public var body: some View {
         GScreen("Tools", subtitle: "Worship, prayer and daily companions") {
@@ -122,9 +140,15 @@ public struct GoldenToolsView: View {
                             .font(.footnote).foregroundColor(t.mutedColor)
                     }
                 }
-                NavigationLink { PrayerTimesView() } label: {
-                    Text("All prayer times & method")
-                        .font(.footnote.weight(.bold)).foregroundColor(t.primaryColor)
+                HStack(spacing: 16) {
+                    NavigationLink { PrayerTimesView() } label: {
+                        Text("Prayer & adhan by city · \(store.city)")
+                            .font(.footnote.weight(.bold)).foregroundColor(t.primaryColor)
+                    }
+                    NavigationLink { GoldenNotificationsView() } label: {
+                        Text("Adhan alerts")
+                            .font(.footnote.weight(.bold)).foregroundColor(t.primaryColor)
+                    }
                 }
             }
         }
@@ -163,6 +187,41 @@ public struct GoldenToolsView: View {
                     NavigationLink { TasbihView() } label: {
                         GRow(icon: "circle.circle", title: "Misbaha",
                              subtitle: "Istighfar lifetime \(store.istighfarLifetime)")
+                    }
+                    Divider()
+                    NavigationLink {
+                        GoldenAthkarSetView(title: "Morning adhkar",
+                                            items: ContentData.morningAdhkar)
+                    } label: {
+                        GRow(icon: "sunrise", title: "Morning azkar",
+                             subtitle: "\(ContentData.morningAdhkar.count) adhkar")
+                    }
+                    Divider()
+                    NavigationLink {
+                        GoldenAthkarSetView(title: "Evening adhkar",
+                                            items: ContentData.eveningAdhkar)
+                    } label: {
+                        GRow(icon: "sunset", title: "Evening azkar",
+                             subtitle: "\(ContentData.eveningAdhkar.count) adhkar")
+                    }
+                    Divider()
+                    NavigationLink { HifzView() } label: {
+                        GRow(icon: "brain.head.profile", title: "Hifz",
+                             subtitle: "Hide & peek, word marking, review queue")
+                    }
+                    Divider()
+                    NavigationLink { GoldenKhatmahView() } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            GRow(icon: "book.pages", title: "Khatmah daily progress",
+                                 subtitle: khatmahActive
+                                    ? "Day \(khatmahDayNumber) of \(khatmahDays) · page \(khatmahPage) of 604 · today's wird \(khatmahPagesPerDay) pages"
+                                    : "No khatmah yet — choose a duration",
+                                 value: khatmahActive
+                                    ? "\(Int(khatmahProgress * 100))%" : nil)
+                            if khatmahActive {
+                                GoldProgressRule(progress: khatmahProgress)
+                            }
+                        }
                     }
                     Divider()
                     NavigationLink { TrackerView() } label: {

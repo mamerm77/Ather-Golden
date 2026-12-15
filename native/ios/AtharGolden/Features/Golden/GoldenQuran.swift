@@ -371,6 +371,18 @@ public struct GoldenMushafView: View {
     /// programmatic jump (index, accessibility) out of a zoomed
     /// page never leaves the book locked or a leaf zoomed.
     @State private var zoomResetToken = 0
+    /// One-touch font zoom (iMuslim360 pattern): each tap steps
+    /// the printed page 1× → 1.5× → 2.1× → 1× and the text
+    /// reader/sheet font with it; a page turn returns to 1×.
+    @State private var fontZoomStep = 0
+    @State private var zoomRequestToken = 0
+    /// Recitation follow-along (iMuslim360 pattern): highlight
+    /// the ayah being recited on the printed page, repeat each
+    /// ayah before advancing. Both persist.
+    @AppStorage("ag.followAlongHighlight") private var followHighlight = true
+    @AppStorage("ag.followAlongRepeat") private var followRepeat = 1
+    private static let fontZoomScales: [CGFloat] = [1, 1.5, 2.1]
+    private static let fontZoomSizes: [Double] = [26, 32, 38]
 
     public init(surah: Int, opensAtCover: Bool = false,
                 onClose: (() -> Void)? = nil,
@@ -514,6 +526,7 @@ public struct GoldenMushafView: View {
             // by gesture, but the index/accessibility can jump).
             zoomLocked = false
             zoomResetToken += 1
+            fontZoomStep = 0
             // A page turn is interaction: it resets the auto-hide
             // countdown if the bars are up, and leaves them down
             // if they are down (reading stays immersive). Cover/
@@ -540,7 +553,14 @@ public struct GoldenMushafView: View {
             PageTranslationSheet(page: current)
         }
         .sheet(item: $selectedAyah) { ayah in
-            AyahMenuSheet(ayah: ayah)
+            AyahMenuSheet(
+                ayah: ayah,
+                pageQueue: (pages[ayah.page]?.ayahs ?? [ayah]).map {
+                    AudioPlayer.QueueItem(
+                        urlString: $0.audioURL,
+                        ayahReference: $0.reference,
+                        label: "\($0.surahEnglishName) \($0.reference)")
+                })
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
@@ -549,6 +569,11 @@ public struct GoldenMushafView: View {
         .accessibilityAction(named: Text(verbatim: chrome ? "Hide reader bars" : "Show reader bars")) {
             toggleChrome()
         }
+        .accessibilityAction(named: "One-touch font zoom") {
+            cycleFontZoom()
+        }
+        .accessibilityAction(named: "Next ayah") { audio.next() }
+        .accessibilityAction(named: "Previous ayah") { audio.previous() }
         .accessibilityAction(named: "Ayah actions") {
             if leaf.mushafPage != nil, let first = current?.firstAyah {
                 selectedAyah = first
@@ -587,15 +612,25 @@ public struct GoldenMushafView: View {
                 TayibaMushafPageView(
                 pageNumber: candidatePage,
                 pageColor: pageColor,
-                selectedReference: selectedAyah?.page == candidatePage
-                    ? selectedAyah?.reference : nil,
+                // Follow-along wins over the tapped ayah: the
+                // recited ayah is the one lit on the page.
+                selectedReference: followHighlight
+                    && (pages[candidatePage]?.ayahs.contains {
+                        $0.reference == audio.currentAyahReference
+                    } ?? false)
+                    ? audio.currentAyahReference
+                    : (selectedAyah?.page == candidatePage
+                       ? selectedAyah?.reference : nil),
                 onTapAyah: { surah, ayah in
                     selectAyah(surah: surah, ayah: ayah,
                                page: candidatePage)
                 },
                 onZoomLockChange: { zoomLocked = $0 },
                 onInteraction: { scheduleAutoHide() },
-                zoomResetToken: zoomResetToken) {
+                zoomResetToken: zoomResetToken,
+                requestedZoomScale: candidatePage == page
+                    ? Self.fontZoomScales[fontZoomStep] : 1,
+                zoomRequestToken: zoomRequestToken) {
                 MushafPageContentView(
                     pageNumber: candidatePage,
                     data: pages[candidatePage],
@@ -955,6 +990,10 @@ public struct GoldenMushafView: View {
                 Spacer()
                 if chrome {
                     VStack(spacing: 0) {
+                        if audio.isFollowAlong || audio.isPlaying {
+                            followAlongBar
+                                .padding(.bottom, 6)
+                        }
                         toolbar
                             .padding(.bottom, 6)
                         footRow
@@ -1104,6 +1143,15 @@ public struct GoldenMushafView: View {
                     toolbarIcon("text.book.closed")
                 }
                 .accessibilityLabel("Translation of this page")
+                Button { cycleFontZoom() } label: {
+                    HStack(spacing: 1) {
+                        toolbarIcon("textformat.size")
+                        Text(fontZoomStep == 0 ? "" : "\(fontZoomStep)")
+                            .font(.system(size: 11, weight: .bold))
+                    }
+                }
+                .accessibilityLabel(
+                    "One-touch font zoom, step \(fontZoomStep) of 2. Tap to enlarge the page and text.")
                 NavigationLink {
                     ReaderView(surah: surahNumber)
                 } label: {
@@ -1127,6 +1175,82 @@ public struct GoldenMushafView: View {
             .shadow(color: .black.opacity(0.16), radius: 18, y: 6)
             Spacer()
         }
+    }
+
+    /// Follow-along controls (iMuslim360 pattern): previous /
+    /// next ayah, repeat-each, highlight on/off and stop, with
+    /// the recited ayah named. Shown only while recitation is
+    /// loaded, so the page stays clean otherwise.
+    private var followAlongBar: some View {
+        HStack {
+            Spacer()
+            HStack(spacing: 2) {
+                Text(audio.currentAyahReference ?? audio.currentReference)
+                    .font(.system(size: 12, weight: .bold))
+                    .monospacedDigit()
+                    .padding(.horizontal, 6)
+                Button { audio.previous() } label: {
+                    toolbarIcon("backward.end.fill")
+                }
+                .disabled(!audio.hasPrevious)
+                .accessibilityLabel("Previous ayah")
+                Button { playOrPausePage() } label: {
+                    toolbarIcon(audio.isPlaying ? "pause.fill" : "play.fill")
+                }
+                .accessibilityLabel(audio.isPlaying
+                    ? "Pause recitation" : "Resume recitation")
+                Button { audio.next() } label: {
+                    toolbarIcon("forward.end.fill")
+                }
+                .disabled(!audio.hasNext)
+                .accessibilityLabel("Next ayah")
+                Button {
+                    followRepeat = followRepeat >= 3 ? 1 : followRepeat + 1
+                    audio.repeatEach = followRepeat
+                    scheduleAutoHide()
+                } label: {
+                    HStack(spacing: 1) {
+                        toolbarIcon("repeat")
+                        Text("×\(followRepeat)")
+                            .font(.system(size: 11, weight: .bold))
+                    }
+                }
+                .accessibilityLabel(
+                    "Repeat each ayah \(followRepeat) times. Tap to change.")
+                Button {
+                    followHighlight.toggle()
+                    scheduleAutoHide()
+                } label: {
+                    toolbarIcon(followHighlight
+                                ? "highlighter" : "highlighter")
+                        .opacity(followHighlight ? 1 : 0.4)
+                }
+                .accessibilityLabel(followHighlight
+                    ? "Follow-along highlight on. Tap to turn off."
+                    : "Follow-along highlight off. Tap to turn on.")
+                Button { audio.stop() } label: {
+                    toolbarIcon("stop.fill")
+                }
+                .accessibilityLabel("Stop recitation")
+            }
+            .foregroundColor(t.primaryColor)
+            .padding(.horizontal, 6)
+            .frame(height: 40)
+            .background(t.cardColor.opacity(0.92))
+            .clipShape(Capsule())
+            .shadow(color: .black.opacity(0.16), radius: 18, y: 6)
+            Spacer()
+        }
+    }
+
+    /// One tap enlarges page + text; third tap returns to full
+    /// page. The printed leaf zooms (pan while zoomed, curl
+    /// locked) and the fallback/sheet font follows the step.
+    private func cycleFontZoom() {
+        scheduleAutoHide()
+        fontZoomStep = (fontZoomStep + 1) % Self.fontZoomScales.count
+        store.readerFontSize = Self.fontZoomSizes[fontZoomStep]
+        zoomRequestToken += 1
     }
 
     /// Foot page pill on the outer corner of the spread:
@@ -1296,10 +1420,18 @@ public struct GoldenMushafView: View {
     private func playOrPausePage() {
         scheduleAutoHide()  // interaction resets the timer
         if audio.isPlaying { audio.toggle(); return }
-        if let first = current?.firstAyah, !first.audioURL.isEmpty {
-            audio.play(urlString: first.audioURL,
-                       reference: "\(first.surahEnglishName) \(first.reference)")
-        }
+        // Paused/finished follow-along resumes in place; a fresh
+        // play queues the whole page ayah by ayah so the
+        // highlight can follow the recitation across it.
+        if audio.isFollowAlong, audio.toggle() { return }
+        guard let ayahs = current?.ayahs, !ayahs.isEmpty else { return }
+        audio.playQueue(
+            ayahs.map {
+                AudioPlayer.QueueItem(
+                    urlString: $0.audioURL, ayahReference: $0.reference,
+                    label: "\($0.surahEnglishName) \($0.reference)")
+            },
+            repeatEach: followRepeat)
     }
 
     private func retry(_ candidate: Int) {
@@ -2282,6 +2414,10 @@ private struct AyahMenuSheet: View {
     @Environment(\.agTokens) private var t
     @Environment(\.dismiss) private var dismiss
     let ayah: QuranService.MushafPageAyah
+    /// This page's ayahs as a follow-along queue (play from the
+    /// tapped ayah to the page end, highlight following).
+    var pageQueue: [AudioPlayer.QueueItem] = []
+    @AppStorage("ag.followAlongRepeat") private var followRepeat = 1
     @State private var copied = false
 
     private var meta: SurahMeta? { SurahCatalog.surah(ayah.surahNumber) }
@@ -2326,11 +2462,20 @@ private struct AyahMenuSheet: View {
                     }
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())],
                               spacing: 10) {
-                        menuButton(audio.isPlaying ? "Pause" : "Play",
+                        menuButton(audio.isPlaying ? "Pause" : "Play · follow along",
                                    icon: audio.isPlaying ? "pause.fill" : "play.fill") {
-                            if audio.isPlaying { audio.toggle() } else {
+                            if audio.isPlaying { audio.toggle() }
+                            else if !pageQueue.isEmpty {
+                                audio.playQueue(
+                                    pageQueue,
+                                    startIndex: pageQueue.firstIndex {
+                                        $0.ayahReference == ayah.reference
+                                    } ?? 0,
+                                    repeatEach: followRepeat)
+                            } else {
                                 audio.play(urlString: ayah.audioURL,
-                                           reference: "\(ayah.surahEnglishName) \(ayah.reference)")
+                                           reference: "\(ayah.surahEnglishName) \(ayah.reference)",
+                                           ayahReference: ayah.reference)
                             }
                         }
                         menuButton(bookmarked ? "Bookmarked" : "Bookmark",
@@ -2350,6 +2495,8 @@ private struct AyahMenuSheet: View {
                             menuLabel("Share", icon: "square.and.arrow.up")
                         }
                     }
+                    AyahStudySections(surah: ayah.surahNumber,
+                                      arabic: ayah.arabic)
                     NavigationLink { ReaderView(surah: ayah.surahNumber) } label: {
                         GRow(icon: "text.word.spacing", title: "Study this surah",
                              subtitle: "Word by word, memorise, notes and tafseer doors")

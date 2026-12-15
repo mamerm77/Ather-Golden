@@ -415,12 +415,33 @@ public struct GoldenDashboardView: View {
         VStack(alignment: .leading, spacing: 12) {
             GSectionTitle("Worship & more")
             LazyVGrid(columns: tileColumns, spacing: 12) {
-                pushTile(icon: "clock", title: "Prayer",
-                         subtitle: "Times & method") { PrayerTimesView() }
+                // iMuslim360-style doors, reusing existing screens:
+                // prayer/adhan by city, Qibla, morning & evening
+                // azkar as their own doors, hifz, khatmah progress.
+                pushTile(icon: "clock", title: "Prayer & adhan",
+                         subtitle: "\(store.city), \(store.country) · by city") { PrayerTimesView() }
+                pushTile(icon: "speaker.wave.2", title: "Adhan alerts",
+                         subtitle: "Sound & prayer alerts") { GoldenNotificationsView() }
                 pushTile(icon: "location.north.line", title: "Qibla",
                          subtitle: "Compass & mosques") { GoldenQiblaView() }
+                pushTile(icon: "sunrise", title: "Morning azkar",
+                         subtitle: "\(ContentData.morningAdhkar.count) adhkar") {
+                    GoldenAthkarSetView(title: "Morning adhkar",
+                                        items: ContentData.morningAdhkar)
+                }
+                pushTile(icon: "sunset", title: "Evening azkar",
+                         subtitle: "\(ContentData.eveningAdhkar.count) adhkar") {
+                    GoldenAthkarSetView(title: "Evening adhkar",
+                                        items: ContentData.eveningAdhkar)
+                }
                 pushTile(icon: "sun.max", title: "Athkar",
-                         subtitle: "Morning & evening") { GoldenAthkarView() }
+                         subtitle: "All sets & Hisn") { GoldenAthkarView() }
+                pushTile(icon: "brain.head.profile", title: "Hifz",
+                         subtitle: "Memorise & review") { HifzView() }
+                pushTile(icon: "book.pages", title: "Khatmah",
+                         subtitle: khatmahActive
+                            ? "Day \(khatmahDayNumber)/\(khatmahDays) · page \(khatmahPage)/604 · \(Int(khatmahProgress * 100))%"
+                            : "Daily wird progress") { GoldenKhatmahView() }
                 pushTile(icon: "circle.circle", title: "Tasbih",
                          subtitle: "Calm counter") { TasbihView() }
                 pushTile(icon: "banknote", title: "Zakat",

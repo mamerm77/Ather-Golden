@@ -28,3 +28,6 @@
 | 12 | Decisions & open questions |
 
 Source master: `ATHAR-MASTER-merged-all-apps.md` (fifteen-app, 958 points) and the fifteen `athar-*-integration-and-prompt.md` documents.
+
+## Update — iMuslim360 website batch (2026-12-15)
+Master plan **§18** now carries the detailed logic + Android mirror status for the iMuslim360 website batch (one-touch font zoom, follow-along highlight, tafsir+i'rab same ayah page, prayer adhan by city + Qibla, morning/evening azkar, hifz+khatmah daily progress) and **§19** the dated waves/owners/dependencies/decisions to the **5 Feb 2027 freeze**. Consolidated docs updated in step: 01 (lesson), 03 (screens), 04 (functions), 06 (state keys), 07 (licensing gates), 09 (dated roadmap), 10 (acceptance tests), 12 (batch decisions). Product name is now **Quran Tayiba** (repo/internal ids unchanged); Golden design main, other designs selectable; original equivalents only.

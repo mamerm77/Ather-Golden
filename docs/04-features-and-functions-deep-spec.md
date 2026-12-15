@@ -268,3 +268,6 @@ A feature in this document is done when its rules, inputs/outputs, states, and e
 
 ## Design packs function
 Picker, live preview, apply/revert, per-surface reader override, guest persistence + account sync, widget/Watch/icon tint, contrast-gated release per pack. Core packs free; no feature/content gating by pack. See 02 catalogue.
+
+## iMuslim360 website batch functions (2026-12-15)
+Full logic tables: master plan §18.2–18.7. Summary of binding rules: font zoom steps 2sp/tap, clamp 18–44sp, reset 28sp, persisted and shared across readers, printed SVG leaf never reflows (pinch zooms it); follow-along queues ayahs to page/surah end, repeat beats advance, follow-off stops after one ayah, Mushaf turns its own leaf and resumes, ayah-level only (never word-follow/ASR claims); tafsir+i'rab live on the ayah sheet with switchable book and licensed-pending badges, no generated commentary; adhan by saved city/method with per-prayer reminder preferences persisted and closed-app sounding deferred to R+3 shell, labelled; morning/evening azkar completion tracked per set per day, mercy-framed; hifz+khatmah daily progress computed only from real logs (pages today, ceil(604/days) wird target, spaced-review due count, word marks), no streaks/scores.

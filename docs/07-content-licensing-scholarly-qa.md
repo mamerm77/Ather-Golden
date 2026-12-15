@@ -318,3 +318,6 @@ incrementally, while build points before the 5 February 2027 freeze stay inside 
 slice (master §10). Content that misses its review gate for Ramadan is draft-labelled,
 deferred to a post-Eid release train, or cut — the freeze protects correctness, and a
 smaller reviewed catalogue is always preferred to a larger unreviewed one.
+
+## iMuslim360 website batch gates (2026-12-15)
+Tafsir and i'rab sections ship **labelled licensed-pending** with switchable book selection; commentary/parsing text appears per source only with licence + scholarly review + source/reviewer/date badge — never generated, scraped or copied from iMuslim360 or any app. Muezzin voices and recitation audio: original/licensed only; special Fajr adhan keeps gentle handling. Azkar sets remain sourced samples until the full Hisn set passes review. Adhan times carry source (Aladhan), city, timezone and "confirm with your local masjid"; reminder preferences must not be marketed as closed-app adhan until the R+3 shell sounds it. Catalogue counts (tafsirs/reciters/languages) from licensed manifest only.

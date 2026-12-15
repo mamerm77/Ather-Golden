@@ -350,3 +350,6 @@ never cover Arabic text; each scene addition declares triangle/texture/draw-call
 
 ## Design-pack data model
 `DesignPack(id, name, version, tokensJson, iconStyle, shapeScale, headerStyle, isCoreFree, contrastReportRef)`; `UserDesignPreference(userOrGuestId, packId, readerOverridePackId, updatedAt, syncVersion)`. Tokens validated against schema + contrast gate in CI; unknown/removed pack falls back to Golden without data loss.
+
+## iMuslim360 website batch state (2026-12-15)
+No new store: existing on-device `AppStore` (SharedPreferences) keys reused — `arabicFont` (zoom, 18–44sp), `tafsir` (selected book), `azkarDoneKey` (legacy) — plus flag/choice map entries: `followAlongHighlight` (bool, default true), `repeatAyah` (bool, default false), `adhanVoice` (choice), `adhanReminder:<Fajr|Dhuhr|Asr|Maghrib|Isha>` (bool, default true), `azkarDone:<yyyy-MM-dd>-<morning|evening|after-salah>` (bool per set/day). Daily progress derives from `readingLog`, `khatmahDays/Page`, `memoPassages` (surah|from|to|status|nextReviewMillis), `wordMarks` — no new tables, no account, no tracking. Playback queue/highlight are ephemeral reader state; `fetchSurah` now stamps `surahNumber` on ayahs so refs are exact in the study reader. Shared Android component: `screens/IMuslim360Mirror.kt`.

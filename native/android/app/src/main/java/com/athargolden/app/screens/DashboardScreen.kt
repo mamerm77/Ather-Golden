@@ -501,6 +501,15 @@ fun DashboardScreen(store: AppStore, nav: Navigator, onOpenQuranCover: () -> Uni
             }
         }
 
+        // ---- Hifz + khatmah daily progress (iMuslim360 mirror) ----
+        GoldenSection("Memorisation")
+        HifzKhatmahDailyCard(
+            store = store, todayKey = todayKey, wirdDone = wirdDone,
+            onHifz = { openTool("hifz") },
+            onMemorise = { openTool("memorise") },
+            onKhatmah = { openTool("khatmah") }
+        )
+
         // ---- Tiles: all tabs ---------------------------------------
         GoldenSection("All tabs")
         DashboardTileGrid(
@@ -540,9 +549,38 @@ fun DashboardScreen(store: AppStore, nav: Navigator, onOpenQuranCover: () -> Uni
                     Icons.Filled.Schedule, "Prayer",
                     next?.let { "Next ${it.first}" } ?: store.cityName
                 ) { openTool("prayerHome") },
-                DashboardTile(Icons.Filled.Explore, "Qibla", "Compass & mosques") {
-                    openTool("qibla")
-                },
+                DashboardTile(
+                    Icons.Filled.Explore, "Qibla",
+                    "Compass · ${store.cityName}"
+                ) { openTool("qibla") },
+                DashboardTile(
+                    Icons.Filled.Notifications, "Adhan",
+                    "${store.cityName}" +
+                        if (store.fajrAlarmEnabled) " · Fajr alarm on"
+                        else " · by city"
+                ) { openTool("adhan") },
+                DashboardTile(
+                    Icons.Filled.WbSunny, "Morning azkar",
+                    if (azkarDoneToday(store, todayKey, "morning"))
+                        "Complete today ✓"
+                    else "${ContentData.morningAdhkar.size} adhkar · counted"
+                ) { openTool("adhkarMorning") },
+                DashboardTile(
+                    Icons.Filled.NightsStay, "Evening azkar",
+                    if (azkarDoneToday(store, todayKey, "evening"))
+                        "Complete today ✓"
+                    else "${ContentData.eveningAdhkar.size} adhkar · counted"
+                ) { openTool("adhkarEvening") },
+                DashboardTile(
+                    Icons.Filled.MenuBook, "Hifz",
+                    dailyWorshipProgress(store, todayKey).let { p ->
+                        when {
+                            p.memoDue > 0 -> "${p.memoDue} review(s) due"
+                            p.memoTotal > 0 -> "${p.memoTotal} passage(s) kept"
+                            else -> "Memorise & review"
+                        }
+                    }
+                ) { openTool("hifz") },
                 DashboardTile(
                     Icons.Filled.AutoAwesome, "Athkar",
                     if (azkarDone) "$dueTitle ✓" else dueTitle

@@ -213,6 +213,11 @@ public struct TayibaMushafPageView<Fallback: View>: View {
     public let onInteraction: () -> Void
     /// Bump to reset this leaf to zoom 1 (e.g. on a leaf change).
     public let zoomResetToken: Int
+    /// One-touch font zoom (iMuslim360 pattern): the reader asks
+    /// for a page scale; bump `zoomRequestToken` on every tap so
+    /// re-asking for the same scale after a pinch still applies.
+    public let requestedZoomScale: CGFloat
+    public let zoomRequestToken: Int
     @ViewBuilder public let fallback: () -> Fallback
 
     @State private var svg: String?
@@ -225,6 +230,8 @@ public struct TayibaMushafPageView<Fallback: View>: View {
                 onZoomLockChange: @escaping (Bool) -> Void = { _ in },
                 onInteraction: @escaping () -> Void = {},
                 zoomResetToken: Int = 0,
+                requestedZoomScale: CGFloat = 1,
+                zoomRequestToken: Int = 0,
                 @ViewBuilder fallback: @escaping () -> Fallback) {
         self.pageNumber = pageNumber
         self.pageColor = pageColor
@@ -233,6 +240,8 @@ public struct TayibaMushafPageView<Fallback: View>: View {
         self.onZoomLockChange = onZoomLockChange
         self.onInteraction = onInteraction
         self.zoomResetToken = zoomResetToken
+        self.requestedZoomScale = requestedZoomScale
+        self.zoomRequestToken = zoomRequestToken
         self.fallback = fallback
     }
 
@@ -247,7 +256,9 @@ public struct TayibaMushafPageView<Fallback: View>: View {
                     onTapAyah: onTapAyah,
                     onZoomLockChange: onZoomLockChange,
                     onInteraction: onInteraction,
-                    zoomResetToken: zoomResetToken)
+                    zoomResetToken: zoomResetToken,
+                    requestedZoomScale: requestedZoomScale,
+                    zoomRequestToken: zoomRequestToken)
                 #else
                 fallback()
                 #endif
@@ -366,12 +377,15 @@ private struct TayibaSVGWebView: UIViewRepresentable {
     let onZoomLockChange: (Bool) -> Void
     let onInteraction: () -> Void
     let zoomResetToken: Int
+    let requestedZoomScale: CGFloat
+    let zoomRequestToken: Int
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onTapAyah: onTapAyah,
                     onZoomLockChange: onZoomLockChange,
                     onInteraction: onInteraction,
-                    zoomResetToken: zoomResetToken)
+                    zoomResetToken: zoomResetToken,
+                    zoomRequestToken: zoomRequestToken)
     }
 
     func makeUIView(context: Context) -> TayibaZoomScrollView {
@@ -449,6 +463,10 @@ private struct TayibaSVGWebView: UIViewRepresentable {
             // to zoom 1 so it can never be returned to locked.
             context.coordinator.resetZoom(notifyAsync: true)
         }
+        if context.coordinator.lastZoomRequestToken != zoomRequestToken {
+            context.coordinator.lastZoomRequestToken = zoomRequestToken
+            context.coordinator.applyRequestedZoom(requestedZoomScale)
+        }
         guard let webView = context.coordinator.webView else { return }
         if context.coordinator.loadedPage != page
             || context.coordinator.loadedSVGHash != svg.hashValue {
@@ -479,6 +497,7 @@ private struct TayibaSVGWebView: UIViewRepresentable {
         var onZoomLockChange: (Bool) -> Void
         var onInteraction: () -> Void
         var lastZoomResetToken: Int
+        var lastZoomRequestToken: Int
         weak var webView: WKWebView?
         weak var scrollView: TayibaZoomScrollView?
         var loadedPage: Int?
@@ -500,11 +519,39 @@ private struct TayibaSVGWebView: UIViewRepresentable {
         init(onTapAyah: @escaping (Int, Int) -> Void,
              onZoomLockChange: @escaping (Bool) -> Void,
              onInteraction: @escaping () -> Void,
-             zoomResetToken: Int) {
+             zoomResetToken: Int, zoomRequestToken: Int) {
             self.onTapAyah = onTapAyah
             self.onZoomLockChange = onZoomLockChange
             self.onInteraction = onInteraction
             self.lastZoomResetToken = zoomResetToken
+            self.lastZoomRequestToken = zoomRequestToken
+        }
+
+        /// One-touch font zoom: animate to the requested scale
+        /// about the page centre (1 = full page, unlocked). The
+        /// zoom lock follows the scale exactly as for pinch, so
+        /// a zoomed page still cannot curl.
+        func applyRequestedZoom(_ scale: CGFloat) {
+            guard let scrollView, scrollView.bounds.width > 0 else { return }
+            let target = min(max(scale, 1), scrollView.maximumZoomScale)
+            cancelPendingAyah()
+            if target <= 1.01 {
+                setZoomLocked(true, notifyAsync: true)
+                scrollView.setZoomScale(1, animated: true)
+            } else {
+                let size = CGSize(
+                    width: scrollView.bounds.width / target,
+                    height: scrollView.bounds.height / target)
+                let centre = CGPoint(
+                    x: scrollView.contentSize.width / 2,
+                    y: scrollView.contentSize.height / 2)
+                let rect = CGRect(x: centre.x - size.width / 2,
+                                  y: centre.y - size.height / 2,
+                                  width: size.width, height: size.height)
+                setZoomLocked(true, notifyAsync: true)
+                scrollView.zoom(to: rect, animated: true)
+            }
+            scheduleSettleCheck()
         }
 
         /// Report pinch/pan/double-tap as reader interaction,

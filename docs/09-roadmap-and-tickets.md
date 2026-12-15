@@ -435,3 +435,6 @@ Gross 71; 14 absorbed overlap (IB-ATH halal 4, AK-ATH cards 3, HZ-ATH catalogue 
 ---
 
 **CSV arithmetic note:** `09-tickets.csv` contains 268 tickets whose listed points sum to **1,023 gross**. The programme total is **958 net** after 65 points of absorbed overlaps already counted in earlier tickets (KH 2, IM 12, AD 7, NH 11, IF 4, AK 8, DN 14, DA 7). Do not sum the CSV naively for capacity planning; use 958.
+
+## Dated waves to the 5 February 2027 freeze (2026-12-15)
+Full table with owners/dependencies/decisions: master plan **§19**. Spine: Wave 0 P0 trust + batch device-proof **15–21 Dec 2026** → Wave 1a Ramadan core I (prayer/adhan/Qibla/azkar/khatmah/reader) **22 Dec–4 Jan** → Wave 1b Ramadan core II (fasting, taraweeh plan, reviewed daily ayah, tokens/scroll/filter; tafsir/i'rab only if licensed) **5–18 Jan 2027** → Wave 1c hardening, internal feature freeze 19 Jan, **19 Jan–1 Feb** → **freeze 2–5 Feb 2027** (P0 fixes only) → Ramadan ops from ~8 Feb (moon-sighting) → R+1 satellite Qibla/localisation/corpora, R+2 depth, R+3 native shell (closed-app adhan/widgets/Watch), R+4 Guide/community/live Q&A. Capacity ≈65/130 pts (1/2 developers); capped slice 10/20 unapproved; dev count + scholarly reviewer still locking unknowns. iMuslim360 batch logic/status: master §18 (IM-ATH tickets unchanged, no double-count).

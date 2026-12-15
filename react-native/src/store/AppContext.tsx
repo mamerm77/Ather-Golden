@@ -42,7 +42,7 @@ export const CANONICAL_TAB: Record<string, Tab> = {
   Memorise: 'Tools', Hijri: 'Tools', Nearby: 'Tools', Progress: 'Tools',
   TayibaThemes: 'Tools', TayibaDuas: 'Tools',
   Qaida: 'Books', QaidaLesson: 'Books', Bookmarks: 'Books',
-  Directory: 'Tools', Reciters: 'Audio', Misbaha: 'Tools',
+  Directory: 'Tools', Reciters: 'Audio', Misbaha: 'Tools', DailyPlan: 'Tools',
   ProgressLevels: 'Tools', Credits: 'Tools', Contact: 'Tools', Follow: 'Tools',
   Translations: 'Books', TafsirPicker: 'Books',
 };
@@ -109,6 +109,10 @@ const init: State = {
     visibleClock: false, language: 'English',
     hijriAdjust: 0, accountSync: false,
     translationId: 'en.sahih', tafsirId: 'ar.muyassar',
+    // iMuslim360-style reader enhancements (persisted preferences):
+    // one-touch font zoom level %, follow-along scope/speed/repeat.
+    mushafFontZoom: 100, recitationScope: 'page',
+    recitationSpeed: 1, recitationRepeat: 1,
     reciterId: 'ar.alafasy', tayibaThemeId: 'system',
     coverEdition: 'classic',
   },

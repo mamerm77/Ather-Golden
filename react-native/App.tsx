@@ -19,6 +19,7 @@ import {
 } from './src/screens/GoldenSettings';
 import Home from './src/screens/Home';
 import Dashboard from './src/screens/Dashboard';
+import { DailyPlan } from './src/screens/DailyPlan';
 import { Reader, Mushaf, Deck, Catalogue } from './src/screens/Quran';
 import { Dhikr, AzkarSet, Tasbih, Rabbana, Names, Hadith, Personal } from './src/screens/Dhikr';
 import { Prayer, Qibla, Fajr, Ramadan } from './src/screens/Prayer';
@@ -57,6 +58,7 @@ function Shell() {
       case 'Alerts': return <Alerts />;
       case 'Tools': return <Tools />;
       case 'Dashboard': return <Dashboard />;
+      case 'DailyPlan': return <DailyPlan />;
       case 'Stats': return <Stats />;
       case 'Athkar': return <Athkar />;
       case 'AthkarCounter': return <AthkarCounter params={route.params} />;

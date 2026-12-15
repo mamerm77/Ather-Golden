@@ -67,6 +67,15 @@ export type MadinahSvgPageProps = {
   barsVisible?: boolean;
   /** Zoom/pan interaction: reader resets its auto-hide timer. */
   onInteract?: () => void;
+  /**
+   * One-touch font zoom (iMuslim360-style): the reader's persisted
+   * level as a page scale. Applied centred whenever `presetNonce`
+   * changes (the tap) and once the printed artwork lands, so the
+   * chosen size carries across page turns. Manual pinch/pan after
+   * that is untouched until the next tap or page.
+   */
+  presetZoom?: number;
+  presetNonce?: number;
 };
 
 type Anim = { id: number; kind: string; target: ViewTransform };
@@ -311,7 +320,7 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
     host.querySelectorAll?.('path.ayahPolygon').forEach((poly: any) => {
       const key = poly.getAttribute('data-key');
       poly.setAttribute('fill-opacity',
-        key === p.selectedRef ? '0.30' : key === p.playingRef ? '0.18' : '0');
+        key === p.selectedRef ? '0.30' : key === p.playingRef ? '0.34' : '0');
     });
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -320,6 +329,26 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
   useEffect(() => {
     if (!p.interactive) cancelPendingTap();
   }, [p.interactive]);
+
+  // One-touch font zoom preset: animate centred to the persisted
+  // level. Keyed by page+nonce so it applies once per tap and once
+  // per newly landed page, never fighting a manual pinch/pan.
+  const presetAppliedRef = useRef('');
+  useEffect(() => {
+    const zoom = clampZoom(p.presetZoom ?? 1);
+    const key = `${p.page}:${p.presetNonce ?? 0}:${zoom}`;
+    if (!markup || sizeRef.current.w <= 0) return;
+    if (presetAppliedRef.current === key) return;
+    presetAppliedRef.current = key;
+    if (Math.abs(viewRef.current.zoom - zoom) < 0.01) return;
+    const centre = { x: sizeRef.current.w / 2, y: sizeRef.current.h / 2 };
+    const target: ViewTransform = zoom <= SNAP_ZOOM
+      ? { ...IDENTITY }
+      : { zoom, ...clampOffset(
+          focalZoom(viewRef.current, centre, zoom), sizeRef.current, zoom) };
+    animateTo(target, 260);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [markup, p.page, p.presetZoom, p.presetNonce, containerSize.w]);
 
   // Unmount: stop everything and never leave the reader locked.
   useEffect(() => () => {

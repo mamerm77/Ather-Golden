@@ -144,7 +144,8 @@ object QuranService {
         return arabic.map {
             it.copy(
                 translation = translations[it.numberInSurah] ?: "",
-                audioUrl = audios[it.numberInSurah] ?: ""
+                audioUrl = audios[it.numberInSurah] ?: "",
+                surahNumber = surah
             )
         }
     }

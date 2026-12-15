@@ -29,3 +29,6 @@ The source documents asked ~95 decision questions; most repeated. The real list 
 21. **Ratify the refusals list** (§2.7) and deferrals (AI, premium depth, AR, calm depth, accounts/sync post-Eid). **Ratify.**
 
 ---
+
+## iMuslim360 website batch decisions (2026-12-15)
+Implemented defaults for Mohammed to confirm on device: font-zoom 2sp steps/18–44sp/reset 28sp with printed-leaf honesty; follow-along highlight default **on**, repeat-ayah default **off**; tafsir+i'rab ship labelled licensed-pending (needs licensing owner + scholarly reviewer to populate); adhan reminder preferences saved now, closed-app sounding in R+3 shell (Decision 5); listening does not count toward wird until Decision 11 is answered. Dated waves/owners/dependencies: master plan §19. Locking unknowns unchanged: developer count, scholarly reviewer, capped-slice approval.

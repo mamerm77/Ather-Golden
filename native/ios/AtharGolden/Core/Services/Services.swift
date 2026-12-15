@@ -322,27 +322,146 @@ public enum QiblaMath {
 }
 
 // MARK: - Audio player (ayah audio, repeat ranges, speed)
+/// Recitation player with follow-along queue (iMuslim360 pattern,
+/// original implementation): a queue of ayahs plays in order, the
+/// current ayah reference is published so the Mushaf leaf / flowing
+/// reader can highlight it, and each ayah can repeat before the
+/// queue advances. Single-ayah `play` keeps its old behaviour.
 public final class AudioPlayer: ObservableObject {
+    public struct QueueItem: Equatable {
+        public let urlString: String
+        /// "surah:ayah" — the highlight key on the printed page.
+        public let ayahReference: String
+        public let label: String
+        public init(urlString: String, ayahReference: String, label: String) {
+            self.urlString = urlString
+            self.ayahReference = ayahReference
+            self.label = label
+        }
+    }
+
     @Published public var isPlaying = false
     @Published public var currentReference = ""
+    /// "surah:ayah" currently reciting (or paused on), for the
+    /// follow-along highlight; nil for non-ayah audio.
+    @Published public private(set) var currentAyahReference: String?
+    @Published public private(set) var queueIndex = 0
+    @Published public private(set) var queueCount = 0
+    /// Times each queued ayah repeats before advancing (1 = once).
+    @Published public var repeatEach = 1
     public var speed: Double = 1.0 { didSet { player?.rate = Float(speed) } }
+    public var isFollowAlong: Bool { queueCount > 0 }
+    public var hasNext: Bool { queueIndex + 1 < queueCount }
+    public var hasPrevious: Bool { queueIndex > 0 }
+
     private var player: AVPlayer?
-    public func play(urlString: String, reference: String) {
+    private var queue: [QueueItem] = []
+    private var repeatsLeft = 0
+    private var endObserver: NSObjectProtocol?
+
+    public func play(urlString: String, reference: String,
+                     ayahReference: String? = nil) {
+        queue = []; queueCount = 0; queueIndex = 0; repeatsLeft = 0
+        currentAyahReference = ayahReference
+        start(urlString: urlString, label: reference)
+    }
+
+    /// Play ayahs in order from `startIndex`, highlighting each as
+    /// it recites. Empty/invalid queues are ignored, never crash.
+    public func playQueue(_ items: [QueueItem], startIndex: Int = 0,
+                          repeatEach: Int = 1) {
+        let valid = items.filter { URL(string: $0.urlString) != nil }
+        guard !valid.isEmpty else { return }
+        queue = valid
+        queueCount = valid.count
+        self.repeatEach = min(max(repeatEach, 1), 10)
+        playQueueItem(at: min(max(startIndex, 0), valid.count - 1))
+    }
+
+    public func next() {
+        guard hasNext else { return }
+        playQueueItem(at: queueIndex + 1)
+    }
+
+    public func previous() {
+        guard hasPrevious else { return }
+        playQueueItem(at: queueIndex - 1)
+    }
+
+    /// Pause/resume. Returns false when nothing is loaded, so
+    /// callers can start playback instead of toggling silence.
+    @discardableResult
+    public func toggle() -> Bool {
+        guard let player else { return false }
+        if isPlaying { player.pause() } else {
+            // A finished queue's last ayah replays from its start.
+            if let item = player.currentItem, item.duration.isNumeric,
+               player.currentTime() >= item.duration - CMTime(seconds: 0.25, preferredTimescale: 600) {
+                player.seek(to: .zero)
+            }
+            player.rate = Float(speed); player.play()
+        }
+        isPlaying.toggle()
+        return true
+    }
+
+    public func stop() {
+        removeEndObserver()
+        player?.pause(); player = nil
+        isPlaying = false; currentReference = ""
+        currentAyahReference = nil
+        queue = []; queueCount = 0; queueIndex = 0; repeatsLeft = 0
+    }
+
+    private func playQueueItem(at index: Int) {
+        guard queue.indices.contains(index) else { return }
+        queueIndex = index
+        repeatsLeft = repeatEach - 1
+        let item = queue[index]
+        currentAyahReference = item.ayahReference
+        start(urlString: item.urlString, label: item.label)
+    }
+
+    private func start(urlString: String, label: String) {
         guard let url = URL(string: urlString) else { return }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
         try? AVAudioSession.sharedInstance().setActive(true)
-        player = AVPlayer(url: url)
+        removeEndObserver()
+        let item = AVPlayerItem(url: url)
+        player = AVPlayer(playerItem: item)
+        endObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime, object: item,
+            queue: .main) { [weak self] _ in
+            self?.itemFinished()
+        }
         player?.rate = Float(speed)
         player?.play()
         isPlaying = true
-        currentReference = reference
+        currentReference = label
     }
-    public func toggle() {
-        guard let player else { return }
-        if isPlaying { player.pause() } else { player.rate = Float(speed); player.play() }
-        isPlaying.toggle()
+
+    private func itemFinished() {
+        if repeatsLeft > 0 {
+            repeatsLeft -= 1
+            player?.seek(to: .zero)
+            player?.rate = Float(speed)
+            player?.play()
+            isPlaying = true
+        } else if hasNext {
+            playQueueItem(at: queueIndex + 1)
+        } else {
+            // Queue finished: keep the last ayah highlighted and
+            // loaded so Previous / replay stay one tap away.
+            isPlaying = false
+        }
     }
-    public func stop() { player?.pause(); isPlaying = false; currentReference = "" }
+
+    private func removeEndObserver() {
+        if let endObserver {
+            NotificationCenter.default.removeObserver(endObserver)
+            self.endObserver = nil
+        }
+    }
 }
 
 // MARK: - Notifications (prayer alerts; user-controlled, no streak shame)

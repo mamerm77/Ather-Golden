@@ -31,6 +31,10 @@ public struct ReaderView: View {
     @State private var markingMode = false
     @State private var showSettings = false
     @State private var fullscreen = false
+    /// Follow-along highlight + repeat, shared with the Mushaf
+    /// reader (same AppStorage keys, one behaviour everywhere).
+    @AppStorage("ag.followAlongHighlight") private var followHighlight = true
+    @AppStorage("ag.followAlongRepeat") private var followRepeat = 1
 
     public init(surah: Int) { self.surah = surah }
 
@@ -51,7 +55,7 @@ public struct ReaderView: View {
             } else {
                 page
             }
-            if audio.isPlaying { miniPlayer }
+            if audio.isPlaying || audio.isFollowAlong { miniPlayer }
         }
         .toolbar { readerToolbar }
         .navigationBarHidden(fullscreen)
@@ -107,6 +111,12 @@ public struct ReaderView: View {
             Button { playSurah() } label: {
                 Label("Audio", systemImage: "play.circle")
             }
+            Button { cycleFontZoom() } label: {
+                Label("Font zoom \(Int(store.readerFontSize))",
+                      systemImage: "textformat.size")
+            }
+            .accessibilityLabel(
+                "One-touch font zoom, Arabic size \(Int(store.readerFontSize)). Tap to enlarge.")
             Button { showSettings = true } label: {
                 Label("Reader settings", systemImage: "textformat.size")
             }
@@ -116,21 +126,63 @@ public struct ReaderView: View {
         }
     }
 
+    /// Follow-along controls (iMuslim360 pattern): the recited
+    /// ayah is named and highlighted in the list; previous/next,
+    /// repeat-each, highlight toggle and stop live here.
     private var miniPlayer: some View {
         AGCard {
-            HStack {
-                Image(systemName: "waveform").foregroundColor(t.primaryColor)
-                Text(audio.currentReference).foregroundColor(t.textColor)
-                    .lineLimit(1)
-                Spacer()
-                Button { audio.toggle() } label: {
-                    Image(systemName: "pause.fill")
-                }.accessibilityLabel("Pause")
-                Button { audio.stop() } label: {
-                    Image(systemName: "stop.fill")
-                }.accessibilityLabel("Stop")
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Image(systemName: "waveform").foregroundColor(t.primaryColor)
+                    Text(audio.currentReference.isEmpty
+                         ? "Recitation" : audio.currentReference)
+                        .foregroundColor(t.textColor).lineLimit(1)
+                    if audio.isFollowAlong {
+                        Text("\(audio.queueIndex + 1)/\(audio.queueCount)")
+                            .font(GoldenType.caption).monospacedDigit()
+                            .foregroundColor(t.mutedColor)
+                    }
+                    Spacer()
+                    Button { audio.previous() } label: {
+                        Image(systemName: "backward.end.fill")
+                    }
+                    .disabled(!audio.hasPrevious)
+                    .accessibilityLabel("Previous ayah")
+                    Button { audio.toggle() } label: {
+                        Image(systemName: audio.isPlaying
+                              ? "pause.fill" : "play.fill")
+                    }.accessibilityLabel(audio.isPlaying ? "Pause" : "Resume")
+                    Button { audio.next() } label: {
+                        Image(systemName: "forward.end.fill")
+                    }
+                    .disabled(!audio.hasNext)
+                    .accessibilityLabel("Next ayah")
+                    Button { audio.stop() } label: {
+                        Image(systemName: "stop.fill")
+                    }.accessibilityLabel("Stop")
+                }
+                HStack(spacing: 16) {
+                    Button {
+                        followRepeat = followRepeat >= 3 ? 1 : followRepeat + 1
+                        audio.repeatEach = followRepeat
+                    } label: {
+                        Label("Repeat ×\(followRepeat)", systemImage: "repeat")
+                            .font(GoldenType.caption)
+                    }
+                    .accessibilityLabel(
+                        "Repeat each ayah \(followRepeat) times. Tap to change.")
+                    Toggle("Highlight ayah", isOn: $followHighlight)
+                        .font(GoldenType.caption)
+                        .fixedSize()
+                }
+                .foregroundColor(t.primaryColor)
             }
         }
+    }
+
+    private func isReciting(_ ayah: Ayah) -> Bool {
+        followHighlight
+            && audio.currentAyahReference == "\(surah):\(ayah.numberInSurah)"
     }
 
     // MARK: Page (cream field, full gold frame in Mushaf mode)
@@ -148,7 +200,12 @@ public struct ReaderView: View {
                 }
             }
         case .flowing, .memorise:
-            ForEach(ayahs) { ayah in ayahCard(ayah) }
+            ForEach(ayahs) { ayah in
+                ayahCard(ayah)
+                    .overlay(RoundedRectangle(cornerRadius: GoldenRadius.card)
+                        .stroke(isReciting(ayah) ? t.goldColor : Color.clear,
+                                lineWidth: 2))
+            }
         }
     }
 
@@ -156,7 +213,16 @@ public struct ReaderView: View {
         HStack(alignment: .top, spacing: 12) {
             NumberMedallion(ayah.numberInSurah, size: 36)
             ArabicText(ayah.arabic, font: GoldenType.quran(size: store.readerFontSize))
+            if isReciting(ayah) {
+                Image(systemName: "waveform")
+                    .foregroundColor(t.goldTextColor)
+                    .accessibilityLabel("Now reciting")
+            }
         }
+        .padding(8)
+        .background(isReciting(ayah)
+                    ? t.goldColor.opacity(0.16) : Color.clear)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
         .contentShape(Rectangle())
         .onTapGesture { selectedAyah = ayah }
         .accessibilityLabel("Ayah \(ayah.numberInSurah). Tap for meaning and study.")
@@ -169,6 +235,11 @@ public struct ReaderView: View {
                     NumberMedallion(ayah.numberInSurah, size: 36)
                     Text("\(surah):\(ayah.numberInSurah)")
                         .font(GoldenType.caption).foregroundColor(t.mutedColor)
+                    if isReciting(ayah) {
+                        Label("Now reciting", systemImage: "waveform")
+                            .font(GoldenType.caption.weight(.bold))
+                            .foregroundColor(t.goldTextColor)
+                    }
                     Spacer()
                     toolbarButtons(ayah)
                 }
@@ -288,21 +359,12 @@ public struct ReaderView: View {
                         Label("Share", systemImage: "square.and.arrow.up")
                     }.agSecondaryButton()
                 }
+                AyahStudySections(surah: surah, arabic: ayah.arabic)
                 GroupTitle("Study")
                 NavigationLink { MutashabihatView(surah: surah) } label: {
                     GroupedRow(icon: "arrow.left.arrow.right",
                                title: "Mutashabihat",
                                subtitle: "Similar verses, side by side")
-                }.buttonStyle(.plain)
-                NavigationLink { LinguisticsView(surah: surah) } label: {
-                    GroupedRow(icon: "text.word.spacing",
-                               title: "Word by word & linguistics",
-                               subtitle: "Root, form and grammar")
-                }.buttonStyle(.plain)
-                NavigationLink { CataloguesView() } label: {
-                    GroupedRow(icon: "text.book.closed",
-                               title: "Tafseer books",
-                               subtitle: "Choose the book shown per ayah")
                 }.buttonStyle(.plain)
                 GroupTitle("Your note")
                 TextEditor(text: $noteDraft).frame(height: 110)
@@ -342,7 +404,15 @@ public struct ReaderView: View {
                     Slider(value: $store.readerFontSize, in: 22...40, step: 1)
                     Text("\(Int(store.readerFontSize))").monospacedDigit()
                 }
+                Button { cycleFontZoom() } label: {
+                    Label("One-touch font zoom — Arabic size \(Int(store.readerFontSize))",
+                          systemImage: "textformat.size")
+                }
                 GroupTitle("Audio")
+                Toggle("Follow-along ayah highlight", isOn: $followHighlight)
+                Stepper("Repeat each ayah ×\(followRepeat)",
+                        value: $followRepeat, in: 1...3)
+                    .onChange(of: followRepeat) { audio.repeatEach = $0 }
                 Picker("Reciter", selection: $store.reciterEdition) {
                     ForEach(ContentData.recitersSample, id: \.edition) {
                         Text($0.name).tag($0.edition)
@@ -383,12 +453,34 @@ public struct ReaderView: View {
         // Share cards hide counts by default (blueprint §6); text + source only.
         "\(ayah.arabic)\n\(ayah.translation)\n— Quran \(surah):\(ayah.numberInSurah) · Quran Tayiba"
     }
+    /// One-touch font zoom (iMuslim360 pattern): tap cycles the
+    /// Arabic size 26 → 32 → 38 → 26, no settings trip. The
+    /// slider in Reader settings still fine-tunes any size.
+    private func cycleFontZoom() {
+        let sizes: [Double] = [26, 32, 38]
+        let next = sizes.first { $0 > store.readerFontSize + 0.5 } ?? sizes[0]
+        withAnimation(.easeInOut(duration: 0.2)) {
+            store.readerFontSize = next
+        }
+    }
+    /// Follow-along: queue from this ayah to the surah's end so
+    /// the highlight tracks the recitation ayah by ayah.
     private func play(_ ayah: Ayah) {
         audio.speed = speed
-        audio.play(urlString: ayah.audioURL,
-                   reference: "\(meta?.englishName ?? "") \(surah):\(ayah.numberInSurah) ×\(repeatCount)")
+        let start = ayahs.firstIndex { $0.numberInSurah == ayah.numberInSurah } ?? 0
+        audio.playQueue(
+            ayahs.map {
+                AudioPlayer.QueueItem(
+                    urlString: $0.audioURL,
+                    ayahReference: "\(surah):\($0.numberInSurah)",
+                    label: "\(meta?.englishName ?? "") \(surah):\($0.numberInSurah)")
+            },
+            startIndex: start,
+            repeatEach: max(followRepeat, repeatCount > 1 ? repeatCount : 1))
     }
     private func playSurah() {
+        if audio.isPlaying { audio.toggle(); return }
+        if audio.isFollowAlong, audio.toggle() { return }
         if let first = ayahs.first { play(first) }
     }
     private func load() async {
@@ -400,6 +492,86 @@ public struct ReaderView: View {
             await MainActor.run { ayahs = result; loading = false }
         } catch {
             await MainActor.run { loading = false }
+        }
+    }
+}
+
+/// Tafsir + i'rab doors inside every ayah sheet (iMuslim360
+/// pattern), honestly labelled: the chosen tafsir book is named
+/// and its licensed text is not bundled yet, so no tafsir words
+/// are shown or invented; i'rab shows the ayah's own words only
+/// until the licensed morphology dataset lands. Original UI,
+/// no copied commentary or grammar content.
+public struct AyahStudySections: View {
+    @Environment(\.agTokens) private var t
+    @AppStorage("ag.tafsirBook") private var tafsirBook =
+        ContentData.tafsirSample[0]
+    public let surah: Int
+    public let arabic: String
+    public init(surah: Int, arabic: String) {
+        self.surah = surah; self.arabic = arabic
+    }
+
+    private var words: [String] {
+        arabic.split(separator: " ").map(String.init)
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            GroupTitle("Tafsir")
+            AGCard {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Label("Tafsir", systemImage: "text.book.closed")
+                            .font(.headline).foregroundColor(t.textColor)
+                        Spacer()
+                        Picker("Tafsir book", selection: $tafsirBook) {
+                            ForEach(ContentData.tafsirSample, id: \.self) {
+                                Text($0).tag($0)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .accessibilityLabel("Choose tafsir book")
+                    }
+                    Text("Selected: \(tafsirBook). Its licensed text is not bundled yet, so no tafsir is shown for this ayah — the translation above is a translation, not tafsir. Licensed, scholar-reviewed text will appear here per ayah.")
+                        .font(GoldenType.secondary).foregroundColor(t.mutedColor)
+                    NavigationLink { CataloguesView() } label: {
+                        Label("Tafsir & translation catalogues",
+                              systemImage: "books.vertical")
+                            .font(GoldenType.secondary.weight(.semibold))
+                            .foregroundColor(t.primaryColor)
+                    }
+                }
+            }
+            GroupTitle("I'rab & grammar")
+            AGCard {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("I'rab · word by word", systemImage: "text.word.spacing")
+                        .font(.headline).foregroundColor(t.textColor)
+                    // The ayah's own words, RTL — display only.
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 74), spacing: 8)],
+                        spacing: 8) {
+                        ForEach(Array(words.enumerated()), id: \.offset) { _, word in
+                            Text(word)
+                                .font(GoldenType.quran(size: 22))
+                                .foregroundColor(t.mushafTextColor)
+                                .padding(.horizontal, 8).padding(.vertical, 4)
+                                .overlay(RoundedRectangle(cornerRadius: 10)
+                                    .stroke(t.mushafBorderColor, lineWidth: 1))
+                        }
+                    }
+                    .environment(\.layoutDirection, .rightToLeft)
+                    Text("Root, form and grammatical role per word need the licensed morphology/i'rab dataset — not bundled yet, so no analysis is guessed here.")
+                        .font(GoldenType.secondary).foregroundColor(t.mutedColor)
+                    NavigationLink { LinguisticsView(surah: surah) } label: {
+                        Label("Word by word & linguistics",
+                              systemImage: "character.book.closed")
+                            .font(GoldenType.secondary.weight(.semibold))
+                            .foregroundColor(t.primaryColor)
+                    }
+                }
+            }
         }
     }
 }

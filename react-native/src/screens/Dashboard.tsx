@@ -9,10 +9,13 @@ import { useApp, Tab } from '../store/AppContext';
 import { fetchPrayer, fetchDailyAyah } from '../services/api';
 import {
   DAY_ORDER, SAVED_DUBAI_TIMINGS, nextPrayer, dueAzkarSetId,
-  minutesInTimeZone, CITY_TIME_ZONE,
+  minutesInTimeZone,
 } from '../services/prayerTime';
 import { ATHKAR_SETS } from '../data/golden';
 import { wirdPct } from './GoldenTools';
+import { AzkarOnePlaceCard, HifzKhatmahCard } from './DailyPlan';
+import { adhanPrefKey, prayerCity } from '../data/imuslim360';
+import { PRAYERS } from '../services/prayerTime';
 
 /**
  * Dashboard — the landing page on app open (Mohammed, 2026-12-15):
@@ -46,40 +49,50 @@ const shadow = {
 
 export default function Dashboard() {
   const { theme, s, go, setTab } = useApp();
+  // Prayer & adhan by city: same picked city as Prayer/Qibla.
+  const city = prayerCity(s.location);
   const [prayer, setPrayer] = useState<any>(null);
   const [prayerFailed, setPrayerFailed] = useState(false);
   const [ayah, setAyah] = useState<any>(null);
   const [ayahFailed, setAyahFailed] = useState(false);
   useEffect(() => {
-    fetchPrayer().then(setPrayer).catch(() => setPrayerFailed(true));
+    let live = true;
+    setPrayer(null); setPrayerFailed(false);
+    fetchPrayer(city.name, city.country, city.method)
+      .then((v) => { if (live) setPrayer(v); })
+      .catch(() => { if (live) setPrayerFailed(true); });
+    return () => { live = false; };
+  }, [city.name, city.country, city.method]);
+  useEffect(() => {
     fetchDailyAyah().then(setAyah).catch(() => setAyahFailed(true));
   }, []);
+  const adhanOn = PRAYERS.filter((n) => s.prefs[adhanPrefKey(n)]).length;
 
   const now = new Date();
-  const dubaiHour = Math.floor(minutesInTimeZone(now) / 60);
+  const dubaiHour = Math.floor(minutesInTimeZone(now, city.timeZone) / 60);
   const dayPart = dubaiHour < 12 ? 'morning'
     : dubaiHour < 18 ? 'afternoon' : 'evening';
   const gregorian = new Intl.DateTimeFormat('en-GB', {
-    timeZone: CITY_TIME_ZONE, weekday: 'long', day: 'numeric',
+    timeZone: city.timeZone, weekday: 'long', day: 'numeric',
     month: 'long', year: 'numeric',
   }).format(now);
   const hijri = prayer
     ? `${prayer.date.hijri.day} ${prayer.date.hijri.month.en} ${prayer.date.hijri.year} AH`
     : prayerFailed ? 'Hijri date unavailable offline' : 'Hijri date loading…';
 
+  const savedFallback = prayerFailed && city.name === 'Dubai';
   const timings: Record<string, string> | null =
-    prayer?.timings ?? (prayerFailed ? SAVED_DUBAI_TIMINGS : null);
-  const next = timings ? nextPrayer(timings) : null;
+    prayer?.timings ?? (savedFallback ? SAVED_DUBAI_TIMINGS : null);
+  const next = timings ? nextPrayer(timings, new Date(), city.timeZone) : null;
   const due = timings
-    ? ATHKAR_SETS.find((x) => x.id === dueAzkarSetId(timings)) ?? ATHKAR_SETS[0]
+    ? ATHKAR_SETS.find((x) => x.id ===
+        dueAzkarSetId(timings, new Date(), city.timeZone)) ?? ATHKAR_SETS[0]
     : null;
   const page = s.mushafPositions?.[s.editionId] ?? 1;
-  const k = s.khatmah;
-  const khatmahPct = k ? ((k.currentPage - 1) / 604) * 100 : wirdPct(s.lastSurah);
 
   return (
     <Screen title="Assalamu alaikum"
-      context={`Good ${dayPart} · ${gregorian} · ${hijri} · Dubai`}>
+      context={`Good ${dayPart} · ${gregorian} · ${hijri} · ${city.name}`}>
       <P style={{ color: theme.muted }}>
         Your day and the whole app, on one page.
       </P>
@@ -89,10 +102,11 @@ export default function Dashboard() {
         onPress={() => go('Prayer')}>
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Badge label={prayerFailed
+            <Badge label={savedFallback
               ? 'SAVED DUBAI TIMES · NOT LIVE'
-              : next?.tomorrow ? 'NEXT PRAYER · TOMORROW · DUBAI'
-              : 'NEXT PRAYER · DUBAI'} />
+              : next?.tomorrow
+                ? `NEXT PRAYER · TOMORROW · ${city.name.toUpperCase()}`
+                : `NEXT PRAYER · ${city.name.toUpperCase()}`} />
             <Text style={{ color: '#B9B9BE', fontSize: 19 }}>›</Text>
           </Row>
           {timings && next ? (
@@ -123,16 +137,22 @@ export default function Dashboard() {
                 ))}
               </Row>
               <Muted>
-                {prayerFailed
+                {savedFallback
                   ? 'Live times unavailable — these are saved Dubai times, not live. Native app calculates on device.'
-                  : 'Source: Aladhan, UAE method · Dubai time. Tap for times, Qibla and tracker.'}
+                  : `Source: Aladhan, ${city.methodLabel} · ${city.name} time · adhan reminders on for ${adhanOn} of 5. Tap for city, adhan, Qibla and tracker.`}
               </Muted>
             </>
           ) : (
             <>
               <Text style={{ fontSize: 20, fontWeight: '700', color: '#111',
-                marginTop: 12 }}>Loading prayer times…</Text>
-              <Muted>Live Dubai times from Aladhan, UAE method.</Muted>
+                marginTop: 12 }}>
+                {prayerFailed
+                  ? `Times for ${city.name} unavailable`
+                  : 'Loading prayer times…'}
+              </Text>
+              <Muted>{prayerFailed
+                ? 'Live fetch failed; no saved times are held for this city.'
+                : `Live ${city.name} times from Aladhan, ${city.methodLabel}.`}</Muted>
             </>
           )}
         </Card>
@@ -182,38 +202,10 @@ export default function Dashboard() {
         </Row>
       </ScriptureCard>
 
-      {/* Azkar due + khatmah progress */}
-      <View style={{ flexDirection: 'row', marginHorizontal: -4 }}>
-        <TouchableOpacity
-          accessibilityLabel={due ? `Azkar due: ${due.title}` : 'Azkar due'}
-          onPress={() => (due
-            ? go('AthkarCounter', { id: due.id }) : go('Athkar'))}
-          style={[{ flex: 1, backgroundColor: '#FFF', borderRadius: 20,
-            padding: 16, margin: 4 }, shadow]}>
-          <Text style={{ fontSize: 28, color: BROWN, fontWeight: '800' }}>◉</Text>
-          <Text style={{ fontSize: 17, fontWeight: '800', color: '#111',
-            marginTop: 6 }}>Azkar due</Text>
-          <Muted>
-            {due
-              ? `${due.title} · ${due.when} · ${due.items.length} phrases`
-              : 'Loading Dubai prayer times to see which set is due…'}
-          </Muted>
-        </TouchableOpacity>
-        <TouchableOpacity accessibilityLabel="Khatmah progress"
-          onPress={() => go('Khatmah')}
-          style={[{ flex: 1, backgroundColor: '#FFF', borderRadius: 20,
-            padding: 16, margin: 4 }, shadow]}>
-          <Text style={{ fontSize: 28, color: BROWN, fontWeight: '800' }}>☰</Text>
-          <Text style={{ fontSize: 17, fontWeight: '800', color: '#111',
-            marginTop: 6 }}>Khatmah</Text>
-          <Muted>
-            {k
-              ? `Page ${k.currentPage} of 604 · ${k.days}-day plan`
-              : `No plan yet — wird ${wirdPct(s.lastSurah).toFixed(1)}% read. Add a plan`}
-          </Muted>
-          <ProgressBar pct={khatmahPct} height={5} />
-        </TouchableOpacity>
-      </View>
+      {/* Morning/evening azkar in one place + hifz/khatmah today */}
+      <SectionTitle>Today</SectionTitle>
+      <AzkarOnePlaceCard dueId={due?.id ?? null} />
+      <HifzKhatmahCard />
 
       {/* Every tab */}
       <SectionTitle>All Tabs</SectionTitle>
@@ -241,8 +233,9 @@ export default function Dashboard() {
       {/* Home features */}
       <SectionTitle>Features</SectionTitle>
       <CoreGrid>
-        <Tile glyph="☾" label="Prayer" detail="Times · tracker" route="Prayer" />
-        <Tile glyph="➤" label="Qibla" detail="258.2° from Dubai" route="Qibla" />
+        <Tile glyph="☾" label="Prayer" detail={`${city.name} · adhan`} route="Prayer" />
+        <Tile glyph="☰" label="Today's Plan" detail="Hifz · khatmah" route="DailyPlan" />
+        <Tile glyph="➤" label="Qibla" detail={`From ${city.name}`} route="QiblaMosques" />
         <Tile glyph="◉" label="Athkar" detail={due ? `${due.title} due` : 'Morning · evening'} route="Athkar" />
         <Tile glyph="◎" label="Tasbih" detail={`Misbaha · ${s.misbaha.toLocaleString()} counted`} route="Misbaha" />
         <Tile glyph="✦" label="Zakat" detail="Calculator" route="Zakat" />

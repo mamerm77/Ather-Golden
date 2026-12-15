@@ -2,10 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import {
   Screen, Card, MihrabArch, Band, CoreGrid, Tile, ListRow, QuietFooter,
-  H, P, Muted, Btn, Row, Badge,
+  H, P, Muted, Btn, Row, Badge, Chip, ToggleRow, SectionTitle,
 } from '../components/ui';
-import { fetchPrayer, QIBLA_DUBAI } from '../services/api';
-import { DAY_ORDER, SAVED_DUBAI_TIMINGS, nextPrayer } from '../services/prayerTime';
+import { fetchPrayer, qiblaBearing } from '../services/api';
+import {
+  DAY_ORDER, PRAYERS, SAVED_DUBAI_TIMINGS, nextPrayer,
+} from '../services/prayerTime';
+import {
+  PRAYER_CITIES, adhanPrefKey, prayerCity,
+} from '../data/imuslim360';
 import { useApp } from '../store/AppContext';
 
 /**
@@ -15,33 +20,50 @@ import { useApp } from '../store/AppContext';
  */
 export function Prayer() {
   const { go, theme, s, update } = useApp();
+  // Prayer & adhan by city (iMuslim360-style door): the picked city
+  // is shared with Qibla (s.location), drives the live fetch, the
+  // calculation method and the timezone "now" is read in.
+  const city = prayerCity(s.location);
   const [d, setD] = useState<any>(null);
   const [failed, setFailed] = useState(false);
-  useEffect(() => { fetchPrayer().then(setD).catch(() => setFailed(true)); }, []);
-  // Loading shows no times; saved times only after failure, labelled.
+  useEffect(() => {
+    let live = true;
+    setD(null); setFailed(false);
+    fetchPrayer(city.name, city.country, city.method)
+      .then((v) => { if (live) setD(v); })
+      .catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [city.name, city.country, city.method]);
+  // Loading shows no times; saved times only after failure and only
+  // for Dubai (the city they belong to), always labelled not-live.
+  const savedFallback = failed && city.name === 'Dubai';
   const t: Record<string, string> | null =
-    d?.timings ?? (failed ? SAVED_DUBAI_TIMINGS : null);
-  const next = t ? nextPrayer(t) : null;
+    d?.timings ?? (savedFallback ? SAVED_DUBAI_TIMINGS : null);
+  const next = t ? nextPrayer(t, new Date(), city.timeZone) : null;
+  const bearing = qiblaBearing(city.lat, city.lon);
   const hijri = d
     ? `${d.date.hijri.day} ${d.date.hijri.month.en} ${d.date.hijri.year} AH`
     : 'Hijri date loading';
   const markable = next?.name ?? null; // Sunrise is never next/markable
 
   return (
-    <Screen title="Prayer" context={`Dubai · UAE method · ${hijri}`}>
+    <Screen title="Prayer"
+      context={`${city.name} · ${city.methodLabel} · ${hijri}`}>
       <Band n={1} title="Next prayer" hint="Mark it here; the day continues on Home." />
       <MihrabArch variant="hero">
         {next && markable ? (
           <>
             <Badge center onDark label={failed ? 'SAVED DUBAI TIMES · NOT LIVE'
-              : next.tomorrow ? 'NEXT PRAYER · TOMORROW · DUBAI' : 'NEXT PRAYER · DUBAI'} />
+              : next.tomorrow ? `NEXT PRAYER · TOMORROW · ${city.name.toUpperCase()}`
+              : `NEXT PRAYER · ${city.name.toUpperCase()}`} />
             <Text style={{ color: '#FFFFFF', fontSize: 34, lineHeight: 40, fontWeight: '800',
               marginTop: 10, textAlign: 'center' }}>
               {next.name} <Text style={{ color: theme.gold }}>{next.time}</Text>
             </Text>
             <Text style={{ color: '#C8D8CC', marginTop: 4, textAlign: 'center' }}>
-              {failed ? 'Saved Dubai times — not live (fetch unavailable)'
-                : 'Aladhan · UAE method · Dubai time'}
+              {savedFallback
+                ? 'Saved Dubai times — not live (fetch unavailable)'
+                : `Aladhan · ${city.methodLabel} · ${city.name} time`}
             </Text>
             <Row style={{ marginTop: 10, justifyContent: 'center' }}>
               <Btn label={s.prayed[markable] ? `${markable} marked ✓` : `Mark ${markable} prayed`}
@@ -52,21 +74,55 @@ export function Prayer() {
           </>
         ) : (
           <>
-            <Badge center onDark label="PRAYER · DUBAI" />
+            <Badge center onDark
+              label={`PRAYER · ${city.name.toUpperCase()}`} />
             <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '700',
               marginTop: 12, textAlign: 'center' }}>
-              Loading prayer times…
+              {failed
+                ? `Times for ${city.name} unavailable`
+                : 'Loading prayer times…'}
             </Text>
             <Text style={{ color: '#C8D8CC', marginTop: 4, textAlign: 'center' }}>
-              Live Dubai times from Aladhan, UAE method.
+              {failed
+                ? 'Live fetch failed and no saved times are held for this city — none are shown rather than wrong ones.'
+                : `Live ${city.name} times from Aladhan, ${city.methodLabel}.`}
             </Text>
           </>
         )}
       </MihrabArch>
 
+      <SectionTitle>City</SectionTitle>
+      <Card>
+        <Row>
+          {PRAYER_CITIES.map((c) => (
+            <Chip key={c.name} label={c.name}
+              selected={city.name === c.name}
+              onPress={() => update({ location: c.name })} />
+          ))}
+        </Row>
+        <Muted>
+          {city.name}, {city.country} · {city.methodLabel} · times read
+          in {city.timeZone}. The same city drives Qibla.
+        </Muted>
+      </Card>
+
+      <SectionTitle>Adhan reminders</SectionTitle>
+      {PRAYERS.map((name) => (
+        <ToggleRow key={name} glyph="◐" label={`${name} adhan`}
+          detail={t?.[name]
+            ? `${String(t[name]).slice(0, 5)} · ${city.name}`
+            : city.name}
+          pref={adhanPrefKey(name)} />
+      ))}
+      <Muted>
+        Preferences are saved on this device. Adhan sound and scheduled
+        notifications are native-app surfaces — this preview does not
+        play or schedule the adhan, and never claims it has.
+      </Muted>
+
       <Band n={2} title="Direction, alarm, season" />
       <CoreGrid>
-        <Tile glyph="∩" label="Qibla" detail={`${QIBLA_DUBAI.bearing}° from Dubai`} route="Qibla" />
+        <Tile glyph="∩" label="Qibla" detail={`${bearing.toFixed(1)}° from ${city.name}`} route="Qibla" />
         <Tile glyph="◐" label="Fajr Alarm" detail="Mercy snooze" route="Fajr" />
         <Tile glyph="☾" label="Ramadan" detail="Suhoor · iftar" route="Ramadan" />
         <Tile glyph="✓" label="Tracker & qada" detail="Mercy denominators" route="Tracker" />
@@ -88,9 +144,11 @@ export function Prayer() {
           </Row>
         </Card>
       )) : (
-        <Card><P>Loading today's Dubai times…</P></Card>
+        <Card><P>{failed
+          ? `Today's ${city.name} times could not be loaded.`
+          : `Loading today's ${city.name} times…`}</P></Card>
       )}
-      {failed && (
+      {savedFallback && (
         <Muted>Times above are saved Dubai times, shown because the live
           fetch failed — they are not live.</Muted>
       )}
@@ -105,7 +163,7 @@ export function Prayer() {
       <ListRow glyph="✓" label="Tracker, qada & fasting" value="Private" route="Tracker" />
 
       <QuietFooter>
-        <Muted>Source: Aladhan, UAE method default in this preview. The native
+        <Muted>Source: Aladhan, per-city method in this preview. The native
           app calculates on device with authority-verified provenance;
           mosques, halal places and Hijri events join this hub there —
           unbuilt features stay absent, not greyed teasers.</Muted>
@@ -115,10 +173,19 @@ export function Prayer() {
 }
 
 export function Qibla() {
-  const { theme } = useApp();
+  const { theme, s, update } = useApp();
   const [mode, setMode] = useState('Compass');
+  const city = prayerCity(s.location);
+  const bearing = Math.round(qiblaBearing(city.lat, city.lon) * 10) / 10;
   return (
-    <Screen title="Qibla" context={`Dubai · ${QIBLA_DUBAI.bearing}° · ${QIBLA_DUBAI.distanceKm.toLocaleString()} km to the Kaaba`}>
+    <Screen title="Qibla" context={`${city.name} · ${bearing}° from north`}>
+      <Row>
+        {PRAYER_CITIES.map((c) => (
+          <Chip key={c.name} label={c.name}
+            selected={city.name === c.name}
+            onPress={() => update({ location: c.name })} />
+        ))}
+      </Row>
       <Row>
         {['Compass', 'Satellite', 'AR', 'Globe', 'Blind'].map((m) => (
           <Btn key={m} ghost={mode !== m} label={m} onPress={() => setMode(m)} />
@@ -129,20 +196,21 @@ export function Qibla() {
           borderColor: theme.gold, alignItems: 'center', justifyContent: 'center', marginTop: 8 }}>
           <Text style={{ color: theme.gold, fontSize: 40, fontWeight: '800' }}>↑</Text>
           <Text style={{ color: '#FFFFFF', fontSize: 24, fontWeight: '800' }}>
-            {QIBLA_DUBAI.bearing}°
+            {bearing}°
           </Text>
         </View>
         <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800', marginTop: 16, textAlign: 'center' }}>
-          Qibla from Dubai
+          Qibla from {city.name}
         </Text>
         <Text style={{ color: '#C8D8CC', textAlign: 'center', marginTop: 4 }}>
-          {QIBLA_DUBAI.distanceKm.toLocaleString()} km to the Kaaba · {mode} mode
+          {bearing}° from north · {mode} mode
         </Text>
       </MihrabArch>
       <Card>
         <P>Live compass, satellite, AR, globe and blind audio/haptic modes are
-          native surfaces. In this preview the bearing is the verified Dubai
-          value; location never leaves the device by design.</P>
+          native surfaces. In this preview the bearing is computed from
+          the picked city's coordinates; location never leaves the device
+          by design.</P>
       </Card>
     </Screen>
   );

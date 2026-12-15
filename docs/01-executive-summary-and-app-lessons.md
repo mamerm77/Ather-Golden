@@ -70,3 +70,6 @@ On the evening of 14 December 2026 Mohammed sent fifteen Islamic apps in sequenc
 
 ## Golden Quran spotlight
 Golden Quran is the main design benchmark and a depth benchmark: free/ad-free, King Fahd pages line-by-line, Hafs/Warsh/Qaloon, 60+ tafsir / 70 translations / 200+ reciters claimed, linguistic apparatus and mutashabihat. ATHAR Golden adopts its golden dignity and study depth, refuses its 459 MB bulk, streaks and catalogue-number marketing, and phases catalogue growth under licence. Full centrepiece: 05-golden-quran-deep-dive.md.
+
+## iMuslim360 website batch (2026-12-15) — lesson sharpened
+The website feature set confirms the iMuslim360 lesson is **reader ergonomics + daily-worship doors**, not catalogue size: one-touch font zoom in the reader, recitation that highlights each ayah as it sounds, tafsir and i'rab on the same ayah page, adhan organised by city with Qibla beside it, morning/evening azkar as first-class doors, and hifz+khatmah progress visible daily. All six are mirrored as original equivalents with detailed logic in master plan §18; Android native implementation is structural-verified, device proof pending. Refusals stand: tracking, bulk install, donation tiers, unverified claims, copied content/audio.

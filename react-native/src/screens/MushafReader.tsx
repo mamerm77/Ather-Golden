@@ -20,6 +20,11 @@ import { prefetchAdjacentSvg } from '../services/mushafSvg';
 import { TAYIBA_TAFSIRS, TAYIBA_TRANSLATIONS } from '../data/tayiba';
 import { addHistory, logPage } from '../services/tayiba/progress';
 import { khatmahBar } from '../data/batchLogic';
+import {
+  FollowAyah, IRAB_GUIDE, fontZoomLevel, followQueue, followRef,
+  irabWords, nextFontZoom, nextRepeat, nextSpeed, normaliseRepeat,
+  normaliseSpeed, stepQueueIndex, surahQueue,
+} from '../data/imuslim360';
 
 /**
  * Quran Tayiba Mushaf reader / cover / surah index — Golden layout
@@ -497,6 +502,9 @@ type PageFaceProps = {
   onGestureLock: (locked: boolean) => void;
   barsVisible: boolean;
   onInteract: () => void;
+  /** One-touch font zoom preset for the printed page (scale + tap #). */
+  presetZoom: number;
+  presetNonce: number;
   fontSize: number;
   lineHeight: number;
   playing: number | null;
@@ -573,11 +581,16 @@ function PageFace(p: PageFaceProps) {
   // keeps only a small safe padding so its first/last lines sit
   // clear of the status area and home indicator.
   void winW; void winH;
+  // Font-zoomed text fallback scrolls instead of clipping lines;
+  // at 100% (and for the printed page) the leaf never scrolls.
+  const Outer: any = !useSvg && p.presetZoom > 1 ? ScrollView : View;
   return (
-    <View style={{ flex: 1, backgroundColor: PAGE_CREAM, overflow: 'hidden',
+    <Outer style={{ flex: 1, backgroundColor: PAGE_CREAM, overflow: 'hidden',
       paddingHorizontal: useSvg ? 0 : 16,
       paddingTop: useSvg ? 0 : 14,
-      paddingBottom: useSvg ? 0 : 14 }}>
+      paddingBottom: useSvg ? 0 : 14 }}
+      contentContainerStyle={!useSvg && p.presetZoom > 1
+        ? { paddingBottom: 28 } : undefined}>
       {/* Hairline gilt frame inset — text fallback only; never drawn
           over the printed ink, which runs edge-to-edge. */}
       {!useSvg && (
@@ -590,6 +603,7 @@ function PageFace(p: PageFaceProps) {
         <MadinahSvgPage page={pos} interactive={interactive}
           selectedRef={p.selectedRef} playingRef={p.playingRef}
           barsVisible={p.barsVisible} onInteract={p.onInteract}
+          presetZoom={p.presetZoom} presetNonce={p.presetNonce}
           onAyah={p.onAyahRef} onControl={p.control}
           onGestureLock={p.onGestureLock}
           onError={() => setSvgFailed(true)} />
@@ -717,12 +731,12 @@ function PageFace(p: PageFaceProps) {
       })}
       </>)}
       <SpineGutter />
-    </View>
+    </Outer>
   );
 }
 
 export function MushafPage() {
-  const { s, update, go, route } = useApp();
+  const { s, update, setPref, go, route } = useApp();
   const { width, height } = useWindowDimensions();
   const edition = MUSHAFS.find((m) => m.id === s.editionId) ?? MUSHAFS[0];
   const storedPage = Math.min(604,
@@ -846,6 +860,19 @@ export function MushafPage() {
   }, [visibleClock]);
   const [sheet, setSheet] = useState<AyahRef>(null);
   const [playing, setPlaying] = useState<number | null>(null);
+  const [paused, setPaused] = useState(false);
+  // One-touch font zoom (iMuslim360-style): persisted level; the nonce
+  // tells the printed page to re-apply it centred on each tap.
+  const fontZoom = fontZoomLevel(s.prefs.mushafFontZoom);
+  const [fontZoomNonce, setFontZoomNonce] = useState(0);
+  const cycleFontZoom = () => {
+    setPref('mushafFontZoom', nextFontZoom(fontZoom.pct).pct);
+    setFontZoomNonce((n) => n + 1);
+  };
+  // Recitation follow-along preferences (persisted).
+  const reciteScope = s.prefs.recitationScope === 'surah' ? 'surah' : 'page';
+  const reciteSpeed = normaliseSpeed(s.prefs.recitationSpeed);
+  const reciteRepeat = normaliseRepeat(s.prefs.recitationRepeat);
   useEffect(() => {
     sheetOpenRef.current = !!sheet;
     if (sheet) { showBars(); clearHideTimer(); } // paused while open
@@ -892,8 +919,9 @@ export function MushafPage() {
   // Minus safe padding and the fallback label line above the text.
   const textAreaH = Math.max(height - 28 - 24, 450);
   const fillPitch = Math.floor(textAreaH / 15);
-  const fontSize = Math.round(Math.min(38, Math.max(20,
-    Math.min(width * 0.086, fillPitch / 1.42) * prefScale)));
+  const fontSize = Math.round(Math.min(64, Math.max(20,
+    Math.min(width * 0.086, fillPitch / 1.42) * prefScale *
+      fontZoom.scale)));
   const lineHeight = Math.max(fillPitch, Math.round(fontSize * 1.42));
   const bookW = Math.min(width, 560);
   const artWidth = Math.max(190, Math.min(300, bookW - 72,
@@ -934,32 +962,147 @@ export function MushafPage() {
       setPos(storedPage);
   }, [storedPage]);
 
+  // --- Recitation follow-along (iMuslim360-style) -------------------
+  // A queue of ayahs (page or whole-surah scope, each repeated per
+  // the repeat setting) plays ayah by ayah; `playing` drives the
+  // ayah-polygon highlight on the printed page (and the text
+  // fallback) and advances with the audio. When the next ayah lives
+  // on the next printed page the book seats itself there without
+  // stopping the recitation. Speed applies live via setRateAsync.
+  const queueRef = useRef<FollowAyah[]>([]);
+  const queueIndexRef = useRef(0);
+  const runRef = useRef(0);
+  const speedRef = useRef(reciteSpeed);
+  speedRef.current = reciteSpeed;
+  const followAdvanceRef = useRef(false);
+  const commitPosRef = useRef<(target: number) => void>(() => {});
+  const [followLabel, setFollowLabel] = useState('');
+
   const stopAudio = useCallback(async () => {
+    runRef.current++;
+    queueRef.current = [];
     const snd = soundRef.current;
     soundRef.current = null;
     setPlaying(null);
+    setPaused(false);
+    setFollowLabel('');
     if (snd) { try { await snd.stopAsync(); await snd.unloadAsync(); } catch {} }
   }, []);
-  useEffect(() => () => { stopAudio(); }, [stopAudio, pos]);
+  // Manual page turns stop recitation; follow-along's own page
+  // advance (flagged below) must not.
+  useEffect(() => () => {
+    if (followAdvanceRef.current) { followAdvanceRef.current = false; return; }
+    stopAudio();
+  }, [stopAudio, pos]);
 
-  const playAyah = useCallback(async (globalNumber: number, chain = false) => {
-    if (playing === globalNumber && !chain) { await stopAudio(); return; }
-    await stopAudio();
+  const playAt = useCallback(async (index: number) => {
+    const queue = queueRef.current;
+    const item = queue[index];
+    if (!item) { await stopAudio(); return; }
+    const run = ++runRef.current;
+    queueIndexRef.current = index;
+    const old = soundRef.current;
+    soundRef.current = null;
+    if (old) { try { await old.stopAsync(); await old.unloadAsync(); } catch {} }
+    if (run !== runRef.current) return;
+    // Seat the book on the page holding this ayah (next/prev leaf
+    // for sequential playback; a short forward search covers jumps).
+    if (isPrinted(posRef.current) &&
+        !(pages[posRef.current] ?? []).some((a) => a.number === item.global)) {
+      for (const cand of [posRef.current + 1, posRef.current - 1]) {
+        if (!isPrinted(cand)) continue;
+        try {
+          const d = await fetchMushafPage(cand);
+          if (run !== runRef.current) return;
+          if (d.ayahs.some((a) => a.number === item.global)) {
+            followAdvanceRef.current = true;
+            commitPosRef.current(cand);
+            break;
+          }
+        } catch { /* highlight simply waits for the page */ }
+      }
+    }
     try {
       const { sound } = await Audio.Sound.createAsync(
-        { uri: ayahAudioUrl(globalNumber) }, { shouldPlay: true });
+        { uri: ayahAudioUrl(item.global) },
+        { shouldPlay: true, rate: speedRef.current,
+          shouldCorrectPitch: true });
+      if (run !== runRef.current) { await sound.unloadAsync(); return; }
       soundRef.current = sound;
-      setPlaying(globalNumber);
+      setPlaying(item.global);
+      setPaused(false);
+      setFollowLabel(followRef(item));
       sound.setOnPlaybackStatusUpdate((st: any) => {
-        if (st?.didJustFinish) {
-          const idx = ayahs?.findIndex((a) => a.number === globalNumber) ?? -1;
-          const next = chain && idx >= 0 ? ayahs?.[idx + 1] : undefined;
-          if (next) playAyah(next.number, true);
-          else stopAudio();
-        }
+        if (st?.didJustFinish && run === runRef.current)
+          void playAt(index + 1);
       });
-    } catch { setPlaying(null); }
-  }, [playing, ayahs, stopAudio]);
+    } catch { if (run === runRef.current) await stopAudio(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pages, stopAudio]);
+
+  /** Start follow-along from an ayah within the chosen scope. */
+  const startFollow = useCallback((fromGlobal?: number) => {
+    const build = (list: PageAyah[]) => {
+    const first = list.find((a) => a.number === fromGlobal) ?? list[0];
+    if (!first) return;
+    let scopeAyahs: FollowAyah[];
+    if (reciteScope === 'surah') {
+      const surahN = first.surah.number;
+      const meta = SURAHS[surahN - 1];
+      const globalStart = SURAHS.slice(0, surahN - 1)
+        .reduce((acc, x) => acc + x.ayahs, 0) + 1;
+      scopeAyahs = surahQueue(surahN, meta?.ayahs ?? 0, globalStart)
+        .filter((a) => a.global >= first.number);
+    } else {
+      scopeAyahs = list
+        .filter((a) => a.number >= first.number)
+        .map((a) => ({ global: a.number, surah: a.surah.number,
+          ayahInSurah: a.numberInSurah }));
+    }
+    queueRef.current = followQueue(scopeAyahs, reciteRepeat);
+    void playAt(0);
+    };
+    if (ayahs?.length) { build(ayahs); return; }
+    // Printed artwork can land before page text: fetch, then start.
+    if (isPrinted(posRef.current))
+      fetchMushafPage(posRef.current).then((d) => {
+        setPages((prev) => ({ ...prev, [posRef.current]: d.ayahs }));
+        build(d.ayahs);
+      }).catch(() => {});
+  }, [ayahs, reciteScope, reciteRepeat, playAt]);
+
+  const togglePause = useCallback(async () => {
+    const snd = soundRef.current;
+    if (!snd || playing == null) return;
+    try {
+      if (paused) { await snd.playAsync(); setPaused(false); }
+      else { await snd.pauseAsync(); setPaused(true); }
+    } catch { /* status callback settles state */ }
+  }, [playing, paused]);
+
+  /** Single ayah from the sheet (repeat setting still applies). */
+  const playAyah = useCallback(async (globalNumber: number) => {
+    if (playing === globalNumber) { await togglePause(); return; }
+    const a = ayahs?.find((x) => x.number === globalNumber);
+    queueRef.current = followQueue([{
+      global: globalNumber,
+      surah: a?.surah.number ?? 0,
+      ayahInSurah: a?.numberInSurah ?? 0,
+    }], reciteRepeat);
+    void playAt(0);
+  }, [playing, ayahs, reciteRepeat, playAt, togglePause]);
+
+  const stepAyah = useCallback((dir: 1 | -1) => {
+    const idx = stepQueueIndex(
+      queueRef.current, queueIndexRef.current, dir);
+    if (idx != null) void playAt(idx);
+  }, [playAt]);
+
+  const cycleSpeed = useCallback(() => {
+    const next = nextSpeed(speedRef.current);
+    setPref('recitationSpeed', next);
+    soundRef.current?.setRateAsync(next, true).catch(() => {});
+  }, [setPref]);
 
   const commitPos = useCallback((target: number) => {
     setPos(target);
@@ -976,6 +1119,8 @@ export function MushafPage() {
       });
     }
   }, [s.mushafPositions, s.readingLog, s.history, edition.id, update]);
+
+  commitPosRef.current = commitPos;
 
   /** Animate the leaf from its current bend to fully turned, then seat. */
   const finishTurn = useCallback((dir: 'next' | 'prev', target: number,
@@ -1213,10 +1358,8 @@ export function MushafPage() {
     editionId: edition.id,
     selectedRef: sheet
       ? `${sheet.ayah.surah.number}:${sheet.ayah.numberInSurah}` : null,
-    playingRef: (() => {
-      const a = ayahs?.find((x) => x.number === playing);
-      return a ? `${a.surah.number}:${a.numberInSurah}` : null;
-    })(),
+    playingRef: playing != null && followLabel ? followLabel : null,
+    presetZoom: fontZoom.scale, presetNonce: fontZoomNonce,
     onAyahRef: openSheetRef,
     barsVisible,
     onInteract: resetBarsTimer,
@@ -1409,17 +1552,19 @@ export function MushafPage() {
             style={[pillText, { marginLeft: 5, fontSize: 13 }]}>Juz’ {juz}</Text>
         </TouchableOpacity>
         <View style={{ flex: 1 }} />
-        <TouchableOpacity accessibilityLabel={playing ? 'Pause recitation' : 'Play page recitation'}
+        <TouchableOpacity accessibilityLabel={playing && !paused ? 'Pause recitation'
+            : playing ? 'Resume recitation'
+            : `Play ${reciteScope} recitation with follow-along highlight`}
           hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           onPressIn={control}
-          onPress={() => { if (playing) stopAudio();
-            else { const a = ayahs?.[0]; if (a) playAyah(a.number, true); } }}
+          onPress={() => { if (playing) void togglePause();
+            else startFollow(); }}
           style={[pillStyle, { width: 38, height: 38, minHeight: 38,
             borderRadius: 19, paddingHorizontal: 0, justifyContent: 'center',
             flexShrink: 0, backgroundColor: pillBg,
             opacity: isPrinted(pos) ? 1 : 0.45 }]}>
           <Text style={{ color: PILL_TEXT, fontSize: 14, fontWeight: '800' }}>
-            {playing ? '❚❚' : '▶'}</Text>
+            {playing && !paused ? '❚❚' : '▶'}</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityLabel="Surah index"
           hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
@@ -1555,10 +1700,13 @@ export function MushafPage() {
             shadowOpacity: 0.16, shadowRadius: 18,
             shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
             {toolBtn('⌂', 'Tools', () => go('Tools'))}
-            {toolBtn(playing ? '⏸' : '▶', playing ? 'Pause' : 'Play',
-              () => { if (playing) stopAudio();
-                else { const a = ayahs?.[0]; if (a) playAyah(a.number, true); } },
-              !!playing)}
+            {toolBtn(playing && !paused ? '⏸' : '▶',
+              playing && !paused ? 'Pause' : 'Play',
+              () => { if (playing) void togglePause();
+                else startFollow(); },
+              !!playing && !paused)}
+            {toolBtn('A+', fontZoom.label, cycleFontZoom,
+              fontZoom.pct !== 100)}
             {toolBtn(pageBookmarked ? '★' : '☆', 'Bookmark',
               () => { if (isPrinted(pos)) toggleBookmark(pageBookmarkKey); },
               pageBookmarked)}
@@ -1569,9 +1717,35 @@ export function MushafPage() {
             }).catch(() => {}))}
             {toolBtn('⇄', 'Cover', () => go('Cover'))}
           </View>
+          {/* Follow-along controls: scope, prev/next ayah, speed,
+              repeat, stop. Highlight advances ayah by ayah. */}
+          <View style={{ flexDirection: 'row', alignItems: 'center',
+            backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 999,
+            padding: 4, marginBottom: 6, shadowColor: '#000',
+            shadowOpacity: 0.16, shadowRadius: 18,
+            shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
+            {toolBtn('⇄', reciteScope === 'page' ? 'Page' : 'Surah',
+              () => setPref('recitationScope',
+                reciteScope === 'page' ? 'surah' : 'page'),
+              reciteScope === 'surah')}
+            {toolBtn('⏮', 'Prev ayah', () => stepAyah(-1))}
+            {toolBtn(playing && !paused ? '⏸' : '▶',
+              playing ? (paused ? 'Resume' : 'Pause') : 'Follow',
+              () => { if (playing) void togglePause();
+                else startFollow(); }, !!playing && !paused)}
+            {toolBtn('⏭', 'Next ayah', () => stepAyah(1))}
+            {toolBtn('◔', `${reciteSpeed}×`, cycleSpeed,
+              reciteSpeed !== 1)}
+            {toolBtn('↺', `Repeat ${reciteRepeat}×`,
+              () => setPref('recitationRepeat', nextRepeat(reciteRepeat)),
+              reciteRepeat !== 1)}
+            {toolBtn('■', 'Stop', () => { void stopAudio(); })}
+          </View>
           <Text numberOfLines={1} style={{ textAlign: 'center',
             color: '#6E5518', fontSize: 10, marginTop: 5, fontWeight: '600' }}>
-            Web preview · tap an ayah · pinch to zoom · drag for next page
+            {playing
+              ? `Following ${followLabel} · ${reciteScope} scope · ${reciteSpeed}×${reciteRepeat > 1 ? ` · repeat ${reciteRepeat}×` : ''}${paused ? ' · paused' : ''}`
+              : `Web preview · A+ font zoom ${fontZoom.label} (tap to cycle) · tap an ayah · pinch to zoom`}
           </Text>
         </Animated.View>
       )}
@@ -1579,7 +1753,8 @@ export function MushafPage() {
       {sheet && (
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0,
           bottom: 0, zIndex: 60 }}>
-          <AyahSheet ayah={sheet.ayah} playing={playing === sheet.ayah.number}
+          <AyahSheet ayah={sheet.ayah}
+            playing={playing === sheet.ayah.number && !paused}
             onClose={() => setSheet(null)}
             onSearch={() => { setSheet(null); go('Search'); }}
             onPlay={() => playAyah(sheet.ayah.number)} />
@@ -1589,7 +1764,9 @@ export function MushafPage() {
   );
 }
 
-/** Ayah menu sheet: play · tafsir · translation · copy · share · bookmark · mark. */
+/** Ayah menu sheet: play · tafsir · i'rab study · translation · copy ·
+ *  share · bookmark · mark. The study panel keeps fetched tafsir and
+ *  the i'rab grammar table on the same sheet/page. */
 function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
   ayah: PageAyah; playing: boolean; onClose: () => void; onPlay: () => void;
   onSearch: () => void;
@@ -1599,20 +1776,24 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
   const bookmarkKey = `ayah:${ref}`;
   const bookmarked = s.bookmarks.includes(bookmarkKey);
   const marked = !!s.marks[ref];
-  const [panel, setPanel] = useState<'translation' | 'tafsir' | null>(null);
+  const [panel, setPanel] =
+    useState<'translation' | 'tafsir' | 'study' | null>(null);
   const [panelText, setPanelText] = useState('');
   const [note, setNote] = useState('');
 
-  const openPanel = (kind: 'translation' | 'tafsir') => {
+  const openPanel = (kind: 'translation' | 'tafsir' | 'study') => {
     if (panel === kind) { setPanel(null); return; }
     setPanel(kind);
     setPanelText('Loading…');
+    // Study panel fetches the same tafsir as the Tafsir action and
+    // shows it above the i'rab table — one sheet, no navigation.
     fetchAyahText(ayah.number, kind === 'translation'
       ? String(s.prefs.translationId || 'en.sahih')
       : String(s.prefs.tafsirId || 'ar.muyassar'))
       .then(setPanelText)
       .catch(() => setPanelText('Could not load — check connection and try again.'));
   };
+  const irab = irabWords(ayah.surah.number, ayah.numberInSurah, ayah.text);
   const copy = async () => {
     const text = `${ayah.text} ﴿${ref}﴾`;
     const clip = (globalThis as any).navigator?.clipboard;
@@ -1625,7 +1806,7 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
     active = false) => (
     <TouchableOpacity key={label} accessibilityLabel={`${label} ayah ${ref}`}
       accessibilityState={{ selected: active }} onPress={onPress}
-      style={{ width: '25%', alignItems: 'center', paddingVertical: 10,
+      style={{ width: '20%', alignItems: 'center', paddingVertical: 10,
         borderRadius: 16, backgroundColor: active ? '#FBF3DC' : 'transparent' }}>
       <Text style={{ fontSize: 21, color: active ? BROWN : '#3A2E12',
         fontWeight: '700' }}>{glyph}</Text>
@@ -1664,6 +1845,7 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>
           {action(playing ? '⏸' : '▶', playing ? 'Pause' : 'Play', onPlay, playing)}
           {action('▤', 'Tafsir', () => openPanel('tafsir'), panel === 'tafsir')}
+          {action('§', "I'rab", () => openPanel('study'), panel === 'study')}
           {action('文', 'Translation', () => openPanel('translation'),
             panel === 'translation')}
           {action('⧉', 'Copy', copy)}
@@ -1685,7 +1867,8 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
         {!!note && <Text style={{ color: BROWN, fontWeight: '700',
           textAlign: 'center' }}>{note}</Text>}
         {panel && (
-          <ScrollView style={{ maxHeight: 190, marginTop: 10,
+          <ScrollView style={{ maxHeight: panel === 'study' ? 340 : 190,
+            marginTop: 10,
             backgroundColor: PAGE_CREAM, borderRadius: 16, padding: 14 }}>
             <Text style={{ fontSize: 11, fontWeight: '800', color: BROWN,
               letterSpacing: 0.6 }}>
@@ -1693,13 +1876,56 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
                 ? `TRANSLATION · ${(TAYIBA_TRANSLATIONS.find((t) => t.id === s.prefs.translationId)?.author ?? 'Saheeh International').toUpperCase()} (ALQURAN CLOUD)`
                 : `TAFSIR · ${(TAYIBA_TAFSIRS.find((t) => t.id === s.prefs.tafsirId)?.name ?? 'Al-Muyassar').toUpperCase()} (ALQURAN CLOUD)`}
             </Text>
-            <Text style={panel === 'tafsir'
+            <Text style={panel !== 'translation'
               ? { fontFamily: QURAN_FONT, fontSize: 20, lineHeight: 36,
                   color: INK, writingDirection: 'rtl', textAlign: 'right',
                   marginTop: 6 }
               : { fontSize: 15, lineHeight: 22, color: '#33302A', marginTop: 6 }}>
               {panelText}
             </Text>
+            {panel === 'study' && (
+              <View style={{ marginTop: 14, borderTopWidth: 1,
+                borderTopColor: '#E3D5AE', paddingTop: 12 }}>
+                <Text style={{ fontSize: 11, fontWeight: '800',
+                  color: BROWN, letterSpacing: 0.6 }}>
+                  {irab.sample
+                    ? "I'RAB · GRAMMAR — ORIGINAL WORKED SAMPLE (1:1)"
+                    : "I'RAB · GRAMMAR — LICENSED DATASET NEEDED"}
+                </Text>
+                <Text style={{ fontSize: 12.5, lineHeight: 18,
+                  color: '#6E5518', marginTop: 4 }}>
+                  {irab.sample
+                    ? 'A worked example in our own words, showing how each word is analysed. The full per-ayah analysis arrives with a licensed i’rab dataset.'
+                    : 'Word-by-word analysis for this ayah needs a licensed i’rab dataset, which is not bundled yet — so no analysis is invented here. The words are laid out ready for it.'}
+                </Text>
+                {irab.words.map((w, i) => (
+                  <View key={i} style={{ flexDirection: 'row',
+                    alignItems: 'flex-start', marginTop: 8,
+                    backgroundColor: 'rgba(255,255,255,0.65)',
+                    borderRadius: 12, padding: 10 }}>
+                    <Text style={{ fontFamily: QURAN_FONT, fontSize: 21,
+                      lineHeight: 34, color: INK, minWidth: 92,
+                      writingDirection: 'rtl', textAlign: 'right' }}>
+                      {w.word}
+                    </Text>
+                    <Text style={{ flex: 1, fontSize: 13, lineHeight: 19,
+                      color: w.analysis ? '#33302A' : '#9A8655',
+                      marginLeft: 12 }}>
+                      {w.analysis ??
+                        'Part of speech · case ending · role in the sentence · root — awaiting licensed dataset.'}
+                    </Text>
+                  </View>
+                ))}
+                <Text style={{ fontSize: 11, fontWeight: '800',
+                  color: BROWN, letterSpacing: 0.6, marginTop: 14 }}>
+                  HOW TO READ I'RAB
+                </Text>
+                {IRAB_GUIDE.map((line) => (
+                  <Text key={line} style={{ fontSize: 13, lineHeight: 19,
+                    color: '#33302A', marginTop: 3 }}>· {line}</Text>
+                ))}
+              </View>
+            )}
           </ScrollView>
         )}
       </View>

@@ -10,6 +10,8 @@ import { QURAN_FONT } from '../theme/themes';
 import {
   searchAthkar, favouriteAthkar, athkarKey, toggleFavourite, wirdSchedule,
 } from '../data/batchLogic';
+import { PRAYER_CITIES, prayerCity } from '../data/imuslim360';
+import { qiblaBearing } from '../services/api';
 
 /** Star toggle shared by hub search results and the counter. */
 function StarButton({ item }: { item: { ar: string; tr: string; count: number; src: string } }) {
@@ -452,17 +454,21 @@ export function KhatmahDetails() {
 /** Qibla & Mosques: location picker, satellite-style map, compass. */
 export function QiblaMosques() {
   const { s, update } = useApp();
-  const city = MOSQUES[s.location] ? s.location : 'Dubai';
-  const bearing = QIBLA_BY_CITY[city] ?? 258.2;
-  const mosques = MOSQUES[city];
+  // Same picked city as Prayer (adhan by city); bearing computed
+  // from its coordinates, mosque pins only where preview data exists.
+  const cityInfo = prayerCity(s.location);
+  const city = cityInfo.name;
+  const bearing = QIBLA_BY_CITY[city] ??
+    qiblaBearing(cityInfo.lat, cityInfo.lon);
+  const mosques = MOSQUES[city] ?? [];
   const [picked, setPicked] = useState('');
   return (
     <Screen title="Qibla & Mosques" context={`${city} · qibla ${bearing.toFixed(1)}° from north`}>
       <SectionTitle>Location</SectionTitle>
       <Row>
-        {Object.keys(MOSQUES).map((c) => (
-          <Chip key={c} label={c} selected={city === c}
-            onPress={() => update({ location: c })} />
+        {PRAYER_CITIES.map((c) => (
+          <Chip key={c.name} label={c.name} selected={city === c.name}
+            onPress={() => update({ location: c.name })} />
         ))}
         <Chip label="Use my location" onPress={() => setPicked('Location permission is a native-app surface; preview uses the picked city.')} />
       </Row>
@@ -505,6 +511,11 @@ export function QiblaMosques() {
       </View>
 
       <SectionTitle>Nearby mosques</SectionTitle>
+      {mosques.length === 0 && (
+        <Muted>No preview mosque pins for {city} yet — the Qibla
+          bearing above is computed for {city}; nearby search opens
+          from Tools → Nearby.</Muted>
+      )}
       {mosques.map((m) => (
         <ListRow key={m.name} glyph="☾" label={m.name} value={m.dist}
           onPress={() => setPicked(`${m.name} · ${m.dist} — directions open in the native app.`)} />
