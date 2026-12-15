@@ -12,7 +12,7 @@ import { QURAN_FONT, RADIUS, SPACE } from '../theme/themes';
  */
 export const BROWN = '#8A5A12';
 export const GREY_BG = '#F2F2F4';
-export const PREVIEW_LABEL = 'Web preview — native app in development';
+export const PREVIEW_LABEL = 'Quran Tayiba · Web preview — native app in development';
 
 export function PreviewBanner() {
   return (
@@ -34,7 +34,7 @@ const shadow = {
 export function TopBar({ title, onShare }: { title?: string; onShare?: () => void }) {
   const { go, back, canGoBack } = useApp();
   const share = onShare ?? (() => {
-    Share.share({ message: 'ATHAR Golden — web preview' }).catch(() => {});
+    Share.share({ message: 'Quran Tayiba — web preview' }).catch(() => {});
   });
   const iconBtn = (glyph: string, label: string, onPress: () => void) => (
     <TouchableOpacity onPress={onPress} accessibilityLabel={label}
@@ -327,7 +327,7 @@ export function Ring({ pct, size = 120, label }: { pct: number; size?: number; l
  * Original navy/gold ornate Quran cover: layered geometric medallions and
  * corner diamonds drawn with Views — no copied artwork.
  */
-export function CoverArt({ width = 190, title = 'القرآن الكريم', sub = 'ATHAR Golden' }: any) {
+export function CoverArt({ width = 190, title = 'القرآن الكريم', sub = 'Quran Tayiba' }: any) {
   const height = width * 1.42;
   const diamond = (s: number, c: string) => ({
     width: s, height: s, backgroundColor: c, transform: [{ rotate: '45deg' }] as any,

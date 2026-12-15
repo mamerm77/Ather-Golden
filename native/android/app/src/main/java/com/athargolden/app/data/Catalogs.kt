@@ -146,7 +146,7 @@ object FeatureCatalog {
         FeatureItem("ATHAR", "Languages EN AR UR + drafts", "ui", "settings"),
         FeatureItem("ATHAR", "Family Circle", "ui", "family"),
         FeatureItem("ATHAR", "Schools", "ui", "family"),
-        FeatureItem("ATHAR", "Widgets (ATHAR)", "ui", "downloads"),
+        FeatureItem("ATHAR", "Widgets", "ui", "downloads"),
         FeatureItem("ATHAR", "Share cards hide counts", "ui", "shareStudio"),
         FeatureItem("ATHAR", "Progress calendar", "ui", "progress"),
         FeatureItem("ATHAR", "Masjid mode", "ui", "masjidMode"),

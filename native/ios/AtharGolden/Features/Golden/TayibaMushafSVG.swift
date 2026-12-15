@@ -1,0 +1,439 @@
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+import WebKit
+#endif
+
+// MARK: - Quran Tayiba printed Mushaf pages (exact Madinah SVG)
+
+/// The 604 printed Madinah pages, exactly as Quran Tayiba serves
+/// them: vector SVG from the quran-ws/quran-svg KFQC Hafs set on
+/// its immutable CDN (`…/svg/pages/v1.1.1/hafs-kfqc/NNN.svg`).
+/// Each page embeds `path.ayahPolygon` hit areas carrying
+/// `surah`/`ayah` attributes, so tapping a verse needs no separate
+/// coordinate file. Pages are cached on disk the first time they
+/// are opened (Application Support, excluded from backup as
+/// re-downloadable content) and open offline after that;
+/// neighbours are prefetched so the page-curl reveals the printed
+/// page, not a spinner. If a page cannot be fetched and is not
+/// cached, the reader falls back to the KFGQPC Uthmanic Hafs text
+/// page — never a blank leaf.
+public enum TayibaMushafSVG {
+    public static let totalPages = 604
+    public static let cdnBase =
+        "https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc"
+
+    public static func url(page: Int) -> URL {
+        URL(string: "\(cdnBase)/\(String(format: "%03d", clamp(page))).svg")!
+    }
+    public static func clamp(_ page: Int) -> Int {
+        min(max(1, page), totalPages)
+    }
+
+    /// Disk cache: one file per printed page, versioned by the
+    /// CDN path so a future artwork revision never serves stale
+    /// pages under the same name.
+    static var cacheDirectory: URL {
+        let base = FileManager.default.urls(
+            for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent(
+            "QuranTayiba/MushafSVG/v1.1.1-hafs-kfqc", isDirectory: true)
+    }
+    static func cacheFile(page: Int) -> URL {
+        cacheDirectory.appendingPathComponent(
+            String(format: "%03d.svg", clamp(page)))
+    }
+    public static func isCached(page: Int) -> Bool {
+        FileManager.default.fileExists(atPath: cacheFile(page: page).path)
+    }
+    public static var cachedPageCount: Int {
+        (try? FileManager.default.contentsOfDirectory(
+            atPath: cacheDirectory.path)
+            .filter { $0.hasSuffix(".svg") }.count) ?? 0
+    }
+
+    /// Remove anything executable before the SVG is put into the
+    /// web view (same rule as Tayiba's `sanitize`): script,
+    /// foreignObject, iframe, image and use elements, inline event
+    /// handlers, and javascript:/data:text/html hrefs. The only
+    /// script that ever runs is our own tap/highlight bridge.
+    static func sanitize(_ svg: String) -> String {
+        var out = svg
+        let patterns = [
+            #"(?is)<script\b[^>]*>.*?</script\s*>"#,
+            #"(?is)<foreignObject\b[^>]*>.*?</foreignObject\s*>"#,
+            #"(?is)<iframe\b[^>]*>.*?</iframe\s*>"#,
+            #"(?is)<(script|foreignObject|iframe|image|use)\b[^>]*/>"#,
+            #"(?is)\son\w+\s*=\s*"[^"]*""#,
+            #"(?is)\son\w+\s*=\s*'[^']*'"#,
+            #"(?is)\s(?:xlink:)?href\s*=\s*"\s*(?:javascript|data:text/html)[^"]*""#,
+            #"(?is)\s(?:xlink:)?href\s*=\s*'\s*(?:javascript|data:text/html)[^']*'"#,
+        ]
+        for pattern in patterns {
+            out = out.replacingOccurrences(
+                of: pattern, with: "", options: .regularExpression)
+        }
+        return out
+    }
+
+    static func isPrintedPage(_ svg: String) -> Bool {
+        svg.contains("<svg") && svg.contains("ayahPolygon")
+    }
+}
+
+/// Fetch + cache actor: memory cache, disk cache, one in-flight
+/// request per page shared by the visible leaf and prefetch.
+public actor TayibaMushafPageStore {
+    public static let shared = TayibaMushafPageStore()
+    private var memory: [Int: String] = [:]
+    private var inFlight: [Int: Task<String, Error>] = [:]
+
+    public func svg(page: Int) async throws -> String {
+        let page = TayibaMushafSVG.clamp(page)
+        if let hit = memory[page] { return hit }
+        if let task = inFlight[page] { return try await task.value }
+        let task = Task.detached(priority: .userInitiated) {
+            try await Self.load(page: page)
+        }
+        inFlight[page] = task
+        do {
+            let svg = try await task.value
+            memory[page] = svg
+            inFlight[page] = nil
+            // Keep the open spread and its neighbours in memory;
+            // the disk cache holds the rest of the book.
+            if memory.count > 9 {
+                for key in memory.keys where abs(key - page) > 4 {
+                    memory[key] = nil
+                }
+            }
+            return svg
+        } catch {
+            inFlight[page] = nil
+            throw error
+        }
+    }
+
+    private static func load(page: Int) async throws -> String {
+        let file = TayibaMushafSVG.cacheFile(page: page)
+        if let data = try? Data(contentsOf: file),
+           let cached = String(data: data, encoding: .utf8),
+           TayibaMushafSVG.isPrintedPage(cached) {
+            return TayibaMushafSVG.sanitize(cached)
+        }
+        var request = URLRequest(url: TayibaMushafSVG.url(page: page))
+        request.cachePolicy = .returnCacheDataElseLoad
+        request.timeoutInterval = 30
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse,
+              (200..<300).contains(http.statusCode),
+              let svg = String(data: data, encoding: .utf8),
+              TayibaMushafSVG.isPrintedPage(svg) else {
+            throw URLError(.badServerResponse)
+        }
+        // Persist for offline reading; failure to write never
+        // blocks the page that just arrived.
+        let dir = TayibaMushafSVG.cacheDirectory
+        try? FileManager.default.createDirectory(
+            at: dir, withIntermediateDirectories: true)
+        try? data.write(to: file, options: .atomic)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var mutableFile = file
+        try? mutableFile.setResourceValues(values)
+        return TayibaMushafSVG.sanitize(svg)
+    }
+
+    /// Warm disk+memory for neighbouring pages without blocking
+    /// the open one. Out-of-range pages are ignored.
+    public nonisolated func prefetch(pages: [Int]) {
+        for page in pages where (1...TayibaMushafSVG.totalPages).contains(page) {
+            Task.detached(priority: .background) {
+                _ = try? await TayibaMushafPageStore.shared.svg(page: page)
+            }
+        }
+    }
+    public nonisolated func prefetch(around page: Int, radius: Int = 2) {
+        prefetch(pages: (page - radius...page + radius)
+            .filter { $0 != page })
+    }
+
+    /// Download the whole printed Mushaf for offline reading
+    /// (Books → Downloaded). Sequential in small batches so the
+    /// CDN sees a reader, not a scraper; reports pages cached.
+    public func downloadAll(
+        progress: @escaping @Sendable (Int) -> Void
+    ) async -> Int {
+        var done = TayibaMushafSVG.cachedPageCount
+        progress(done)
+        for page in 1...TayibaMushafSVG.totalPages
+        where !TayibaMushafSVG.isCached(page: page) {
+            if Task.isCancelled { break }
+            if (try? await svg(page: page)) != nil {
+                done += 1
+                progress(done)
+            }
+        }
+        return TayibaMushafSVG.cachedPageCount
+    }
+}
+
+// MARK: - One printed page leaf (SVG, tap-an-ayah, text fallback)
+
+/// One side of the physical book when it is a Mushaf page: the
+/// exact printed Madinah SVG filling the leaf, inside the existing
+/// 608-leaf page-curl book. Tapping an ayah polygon opens that
+/// ayah's menu (JS bridge below); swiping still curls the leaf,
+/// and edge taps still turn — the reader delays its tap-zone
+/// action briefly so an ayah tap wins over a page turn.
+/// While the artwork loads a quiet skeleton holds the page; if it
+/// cannot be loaded (offline, never cached) the KFGQPC text page
+/// is shown instead, with a small retry pill for the printed page.
+public struct TayibaMushafPageView<Fallback: View>: View {
+    @Environment(\.agTokens) private var t
+    public let pageNumber: Int
+    public let pageColor: Color
+    /// "surah:ayah" to highlight on the artwork, if any.
+    public let selectedReference: String?
+    public let onTapAyah: (Int, Int) -> Void
+    @ViewBuilder public let fallback: () -> Fallback
+
+    @State private var svg: String?
+    @State private var failed = false
+    @State private var attempt = 0
+
+    public init(pageNumber: Int, pageColor: Color,
+                selectedReference: String?,
+                onTapAyah: @escaping (Int, Int) -> Void,
+                @ViewBuilder fallback: @escaping () -> Fallback) {
+        self.pageNumber = pageNumber
+        self.pageColor = pageColor
+        self.selectedReference = selectedReference
+        self.onTapAyah = onTapAyah
+        self.fallback = fallback
+    }
+
+    public var body: some View {
+        ZStack {
+            pageColor
+            if let svg {
+                #if canImport(UIKit)
+                TayibaSVGWebView(
+                    page: pageNumber, svg: svg,
+                    selectedReference: selectedReference,
+                    onTapAyah: onTapAyah)
+                #else
+                fallback()
+                #endif
+            } else if failed {
+                fallback()
+                VStack {
+                    Spacer()
+                    Button {
+                        failed = false
+                        attempt += 1
+                    } label: {
+                        Label("Printed page unavailable — showing text. Retry",
+                              systemImage: "arrow.clockwise")
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(t.primaryColor)
+                            .padding(.horizontal, 14).padding(.vertical, 9)
+                            .background(Color(hex: GoldenSpec.pillBeige))
+                            .clipShape(Capsule())
+                            .shadow(color: .black.opacity(0.12),
+                                    radius: 8, y: 3)
+                    }
+                    .padding(.bottom, 72)
+                }
+            } else {
+                VStack(spacing: 12) {
+                    ProgressView()
+                    Text("Loading printed page \(pageNumber)…")
+                        .font(.footnote).foregroundColor(t.mutedColor)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Loading printed Mushaf page \(pageNumber)")
+            }
+        }
+        .task(id: "\(pageNumber)-\(attempt)") {
+            svg = nil
+            failed = false
+            do {
+                svg = try await TayibaMushafPageStore.shared
+                    .svg(page: pageNumber)
+                TayibaMushafPageStore.shared.prefetch(around: pageNumber)
+            } catch is CancellationError {
+                // Leaf turned away mid-load; not a failure.
+            } catch {
+                if !Task.isCancelled { failed = true }
+            }
+        }
+    }
+}
+
+#if canImport(UIKit)
+/// WKWebView rendering one sanitized printed page. The SVG is
+/// inlined (never loaded as a remote document), fit to the leaf
+/// with `preserveAspectRatio="xMidYMid meet"`, scrolling and
+/// zoom disabled so the page-curl pan owns every swipe. The only
+/// JavaScript is the bridge below: a click on `path.ayahPolygon`
+/// posts `{surah, ayah}` to Swift, and Swift can highlight the
+/// selected/playing ayah by toggling a class on its polygons.
+/// Pages 1–2 (the ornate opening spread) are cropped to the ink:
+/// their declared viewBox is mostly empty, so — as in Tayiba —
+/// the viewBox is reset to the union of the ayah polygons.
+private struct TayibaSVGWebView: UIViewRepresentable {
+    let page: Int
+    let svg: String
+    let selectedReference: String?
+    let onTapAyah: (Int, Int) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(onTapAyah: onTapAyah) }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let config = WKWebViewConfiguration()
+        config.userContentController.add(context.coordinator,
+                                         name: "tayibaAyah")
+        // No remote subresources: the artwork is inline and
+        // sanitized; nothing else may load into the page.
+        config.websiteDataStore = .nonPersistent()
+        let webView = WKWebView(frame: .zero, configuration: config)
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
+        webView.scrollView.isScrollEnabled = false
+        webView.scrollView.bounces = false
+        webView.scrollView.panGestureRecognizer.isEnabled = false
+        webView.scrollView.pinchGestureRecognizer?.isEnabled = false
+        webView.accessibilityLabel =
+            "Mushaf al-Madinah, printed page \(page). Tap an ayah for its menu."
+        context.coordinator.webView = webView
+        context.coordinator.load(page: page, svg: svg,
+                                 selected: selectedReference, in: webView)
+        return webView
+    }
+
+    func updateUIView(_ webView: WKWebView, context: Context) {
+        context.coordinator.onTapAyah = onTapAyah
+        if context.coordinator.loadedPage != page
+            || context.coordinator.loadedSVGHash != svg.hashValue {
+            context.coordinator.load(page: page, svg: svg,
+                                     selected: selectedReference,
+                                     in: webView)
+        } else if context.coordinator.selectedReference != selectedReference {
+            context.coordinator.highlight(selectedReference, in: webView)
+        }
+    }
+
+    static func dismantleUIView(_ webView: WKWebView,
+                                coordinator: Coordinator) {
+        webView.configuration.userContentController
+            .removeScriptMessageHandler(forName: "tayibaAyah")
+        webView.stopLoading()
+    }
+
+    final class Coordinator: NSObject, WKScriptMessageHandler {
+        var onTapAyah: (Int, Int) -> Void
+        weak var webView: WKWebView?
+        var loadedPage: Int?
+        var loadedSVGHash: Int?
+        var selectedReference: String?
+
+        init(onTapAyah: @escaping (Int, Int) -> Void) {
+            self.onTapAyah = onTapAyah
+        }
+
+        func load(page: Int, svg: String, selected: String?,
+                  in webView: WKWebView) {
+            loadedPage = page
+            loadedSVGHash = svg.hashValue
+            selectedReference = selected
+            webView.loadHTMLString(
+                Self.html(page: page, svg: svg, selected: selected),
+                baseURL: nil)
+        }
+
+        func highlight(_ reference: String?, in webView: WKWebView) {
+            selectedReference = reference
+            let arg = reference.map { "'\($0)'" } ?? "null"
+            webView.evaluateJavaScript(
+                "window.__tayibaHighlight && window.__tayibaHighlight(\(arg));",
+                completionHandler: nil)
+        }
+
+        func userContentController(
+            _ userContentController: WKUserContentController,
+            didReceive message: WKScriptMessage
+        ) {
+            guard message.name == "tayibaAyah",
+                  let body = message.body as? [String: Any],
+                  let surah = (body["surah"] as? NSNumber)?.intValue,
+                  let ayah = (body["ayah"] as? NSNumber)?.intValue,
+                  (1...114).contains(surah), ayah >= 1 else { return }
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            onTapAyah(surah, ayah)
+        }
+
+        private static func html(page: Int, svg: String,
+                                 selected: String?) -> String {
+            let selectedJS = selected.map { "'\($0)'" } ?? "null"
+            return """
+            <!DOCTYPE html>
+            <html><head><meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+            <style>
+              html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent;
+                -webkit-user-select:none;-webkit-touch-callout:none;}
+              svg{width:100%;height:100%;display:block;}
+              path.ayahPolygon{fill:#C9A227;fill-opacity:0;pointer-events:all;cursor:pointer;
+                -webkit-tap-highlight-color:transparent;}
+              path.ayahPolygon.tayiba-selected{fill-opacity:0.32;}
+            </style></head>
+            <body>
+            \(svg)
+            <script>
+            (function(){
+              var svg=document.querySelector('svg');
+              if(!svg)return;
+              svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+              svg.setAttribute('role','img');
+              svg.setAttribute('aria-label','Mushaf al-Madinah, page \(page)');
+              // Opening spread (pages 1-2): crop the mostly-empty
+              // declared box to the ink, as Quran Tayiba does.
+              if(\(page)<=2){
+                var x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
+                svg.querySelectorAll('path.ayahPolygon').forEach(function(p){
+                  try{var b=p.getBBox();if(!b.width||!b.height)return;
+                    x1=Math.min(x1,b.x);y1=Math.min(y1,b.y);
+                    x2=Math.max(x2,b.x+b.width);y2=Math.max(y2,b.y+b.height);
+                  }catch(e){}
+                });
+                if(isFinite(x1)&&x2>x1){
+                  var pad=6;
+                  svg.setAttribute('viewBox',(x1-pad)+' '+(y1-pad)+' '+(x2-x1+pad*2)+' '+(y2-y1+pad*2));
+                }
+              }
+              window.__tayibaHighlight=function(key){
+                svg.querySelectorAll('path.ayahPolygon').forEach(function(p){
+                  var k=p.getAttribute('surah')+':'+p.getAttribute('ayah');
+                  p.classList.toggle('tayiba-selected',k===key);
+                });
+              };
+              window.__tayibaHighlight(\(selectedJS));
+              document.addEventListener('click',function(e){
+                var poly=e.target.closest?e.target.closest('path.ayahPolygon'):null;
+                if(!poly)return;
+                var s=Number(poly.getAttribute('surah'));
+                var a=Number(poly.getAttribute('ayah'));
+                if(s&&a&&window.webkit&&window.webkit.messageHandlers.tayibaAyah){
+                  window.webkit.messageHandlers.tayibaAyah.postMessage({surah:s,ayah:a});
+                }
+              },true);
+            })();
+            </script>
+            </body></html>
+            """
+        }
+    }
+}
+#endif

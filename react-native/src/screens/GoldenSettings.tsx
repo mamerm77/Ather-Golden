@@ -25,6 +25,9 @@ export function SettingsHome() {
       <SectionTitle>Mushaf</SectionTitle>
       <ListRow glyph="◈" label="Appearance" value="Colour · font · tajweed" route="Appearance" />
       <ListRow glyph="▤" label="Reading" value="Translation · scroll" route="ReadingSettings" />
+      <ListRow glyph="文" label="Translations" value="Choose meaning" route="Translations" />
+      <ListRow glyph="▤" label="Tafsir" value="Choose commentary" route="TafsirPicker" />
+      <ListRow glyph="◈" label="Themes" value="25 + System" route="TayibaThemes" />
       <ListRow glyph="⇄" label="Quran copy" value="Switch edition" route="Appearance" />
       <ListRow glyph="❋" label="Design packs" value="Golden main" route="Designs" />
 

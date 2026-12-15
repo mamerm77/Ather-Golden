@@ -3,10 +3,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemePack, themeById } from '../theme/themes';
 
 /**
- * Golden Quran flow (Mohammed's screen recording, 2026-12-15): five tabs in
- * a floating pill — Books · Audio · Alerts · Tools · Quran (Quran rightmost,
- * home of the Mushaf). ATHAR extras live inside Tools/Books, never as extra
- * tabs. Original layout/flow/behaviour only. Web preview; native is product.
+ * Quran Tayiba (user-facing product name; Golden Quran design language,
+ * Mohammed's screen recording, 2026-12-15, with the Quran Tayiba Mushaf
+ * artwork and tools merged in): five tabs in a floating pill —
+ * Books · Audio · Alerts · Tools · Quran (Quran rightmost, home of the
+ * Mushaf). Extras live inside Tools/Books, never as extra tabs. Original
+ * layout/flow/behaviour only. Web preview; native is product.
  */
 export const TABS = ['Books', 'Audio', 'Alerts', 'Tools', 'Quran'] as const;
 export type Tab = (typeof TABS)[number];
@@ -26,6 +28,11 @@ export const CANONICAL_TAB: Record<string, Tab> = {
   Settings: 'Tools', Appearance: 'Tools', ReadingSettings: 'Tools',
   NotificationsSettings: 'Tools', LookFeel: 'Tools', Designs: 'Tools',
   Index: 'Tools', Feature: 'Tools',
+  // Quran Tayiba merged surfaces (inside Tools/Books, never extra tabs)
+  Memorise: 'Tools', Hijri: 'Tools', Nearby: 'Tools', Progress: 'Tools',
+  TayibaThemes: 'Tools', TayibaDuas: 'Tools',
+  Qaida: 'Books', QaidaLesson: 'Books', Bookmarks: 'Books',
+  Translations: 'Books', TafsirPicker: 'Books',
 };
 export const TAB_ROOTS: Record<Tab, string> = {
   Books: 'Books', Audio: 'Audio', Alerts: 'Alerts', Tools: 'Tools',
@@ -36,6 +43,12 @@ export const TAB_ROOTS: Record<Tab, string> = {
 };
 
 export type Route = { name: string; params?: any };
+export type MemoPassage = {
+  id: string; surah: number; from: number; to: number;
+  status: 'learning' | 'revising' | 'memorised';
+  lastReviewed: string | null; nextReview: string | null;
+  repeat: number;
+};
 export type KhatmahPlan = {
   days: number; special: string; reminder: string; continuous: boolean;
   startPage: number; currentPage: number; createdAt: string;
@@ -56,6 +69,10 @@ type State = {
   misbaha: number; alertsRead: string[];
   playlists: { name: string; items: string[] }[];
   location: string;
+  // Quran Tayiba merged state
+  memo: MemoPassage[];
+  readingLog: Record<string, number[]>;
+  history: { surah: number; ayah: number; page: number; at: string }[];
 };
 const init: State = {
   themeId: 'golden', editionId: 'hafs', bookmarks: [], notes: {}, marks: {},
@@ -71,11 +88,14 @@ const init: State = {
     notifPrayer: true, notifAthkar: true, notifHadith: true,
     notifKhatmah: true, notifRamadan: false, language: 'English',
     hijriAdjust: 0, accountSync: false,
+    translationId: 'en.sahih', tafsirId: 'ar.muyassar',
+    reciterId: 'ar.alafasy', tayibaThemeId: 'system',
   },
   copies: ['hafs'], downloaded: ['hafs'], favorites: [],
   khatmah: null, athkarDone: {}, misbaha: 0, alertsRead: [],
   playlists: [{ name: 'Morning listening', items: ['Al-Faatiha', 'Ya-Seen'] }],
   location: 'Dubai',
+  memo: [], readingLog: {}, history: [],
 };
 const Ctx = createContext<any>(null);
 
@@ -89,7 +109,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [tab, setTabState] = useState<Tab>('Quran');
 
   useEffect(() => {
-    AsyncStorage.getItem('athar-golden')
+    // Product renamed ATHAR Golden -> Quran Tayiba: read the new key,
+    // fall back to the legacy key once so no reading position is lost.
+    AsyncStorage.getItem('quran-tayiba')
+      .then((v) => v ?? AsyncStorage.getItem('athar-golden'))
       .then((v) => {
         if (!v) return;
         const parsed = JSON.parse(v);
@@ -100,13 +123,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const update = (p: Partial<State>) =>
     setS((prev) => {
       const n = { ...prev, ...p };
-      AsyncStorage.setItem('athar-golden', JSON.stringify(n)).catch(() => {});
+      AsyncStorage.setItem('quran-tayiba', JSON.stringify(n)).catch(() => {});
       return n;
     });
   const setPref = (k: string, v: boolean | string | number) =>
     setS((prev) => {
       const n = { ...prev, prefs: { ...prev.prefs, [k]: v } };
-      AsyncStorage.setItem('athar-golden', JSON.stringify(n)).catch(() => {});
+      AsyncStorage.setItem('quran-tayiba', JSON.stringify(n)).catch(() => {});
       return n;
     });
 

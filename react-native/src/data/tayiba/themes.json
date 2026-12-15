@@ -1,0 +1,227 @@
+[
+ {
+  "id": "light",
+  "label": "Light",
+  "dark": false,
+  "bg": "#fbf9f2",
+  "text": "#100f1a",
+  "accent": "#4240b0",
+  "border": "#e3e3ef"
+ },
+ {
+  "id": "mint",
+  "label": "Mint paper",
+  "dark": false,
+  "bg": "#f4f5ea",
+  "text": "#0f1612",
+  "accent": "#1f6b3f",
+  "border": "#c4d9bf"
+ },
+ {
+  "id": "cream",
+  "label": "Cream",
+  "dark": false,
+  "bg": "#faf6e9",
+  "text": "#18160f",
+  "accent": "#2c6a4a",
+  "border": "#e1d5b2"
+ },
+ {
+  "id": "desert",
+  "label": "Desert",
+  "dark": false,
+  "bg": "#f9f3e6",
+  "text": "#19140f",
+  "accent": "#8a3f12",
+  "border": "#dcc7a6"
+ },
+ {
+  "id": "sage",
+  "label": "Sage",
+  "dark": false,
+  "bg": "#f5f4ea",
+  "text": "#121511",
+  "accent": "#3f6236",
+  "border": "#ccd6c2"
+ },
+ {
+  "id": "sky",
+  "label": "Sky",
+  "dark": false,
+  "bg": "#f5f5f2",
+  "text": "#0d141c",
+  "accent": "#1d5fae",
+  "border": "#c3d6ee"
+ },
+ {
+  "id": "peach",
+  "label": "Peach",
+  "dark": false,
+  "bg": "#fbf5eb",
+  "text": "#1a120e",
+  "accent": "#a33d1c",
+  "border": "#ecccb6"
+ },
+ {
+  "id": "pearl",
+  "label": "Pearl",
+  "dark": false,
+  "bg": "#f7f4ee",
+  "text": "#121214",
+  "accent": "#3b4a8c",
+  "border": "#d2d2d8"
+ },
+ {
+  "id": "sepia",
+  "label": "Sepia",
+  "dark": false,
+  "bg": "#f7f0e1",
+  "text": "#181510",
+  "accent": "#3d3ba6",
+  "border": "#dccfae"
+ },
+ {
+  "id": "rose",
+  "label": "Rose",
+  "dark": false,
+  "bg": "#fbf4ee",
+  "text": "#1a1014",
+  "accent": "#9a2a52",
+  "border": "#efd0da"
+ },
+ {
+  "id": "ocean",
+  "label": "Ocean",
+  "dark": false,
+  "bg": "#f6f6f0",
+  "text": "#0d151c",
+  "accent": "#0f5c8c",
+  "border": "#cbdcea"
+ },
+ {
+  "id": "lavender",
+  "label": "Lavender",
+  "dark": false,
+  "bg": "#f8f5f2",
+  "text": "#14111c",
+  "accent": "#5b3fb3",
+  "border": "#dcd2f3"
+ },
+ {
+  "id": "contrast-light",
+  "label": "High contrast",
+  "dark": false,
+  "bg": "#ffffff",
+  "text": "#000000",
+  "accent": "#0000c8",
+  "border": "#000000"
+ },
+ {
+  "id": "dark",
+  "label": "Dark",
+  "dark": true,
+  "bg": "#12112a",
+  "text": "#f3f2fc",
+  "accent": "#a9a7ff",
+  "border": "#34335f"
+ },
+ {
+  "id": "emerald",
+  "label": "Emerald",
+  "dark": true,
+  "bg": "#0e1f17",
+  "text": "#f0f8f3",
+  "accent": "#7fd6a5",
+  "border": "#2a4c3a"
+ },
+ {
+  "id": "teal",
+  "label": "Teal",
+  "dark": true,
+  "bg": "#0c1c1f",
+  "text": "#eff8f9",
+  "accent": "#6fd3df",
+  "border": "#27474d"
+ },
+ {
+  "id": "night",
+  "label": "Night (warm)",
+  "dark": true,
+  "bg": "#161412",
+  "text": "#f6f1e8",
+  "accent": "#e8b86b",
+  "border": "#3a342c"
+ },
+ {
+  "id": "forest",
+  "label": "Forest",
+  "dark": true,
+  "bg": "#101a12",
+  "text": "#f1f7f1",
+  "accent": "#9ad48a",
+  "border": "#2f4433"
+ },
+ {
+  "id": "plum",
+  "label": "Plum",
+  "dark": true,
+  "bg": "#1a1220",
+  "text": "#f7f1f9",
+  "accent": "#e0a3f0",
+  "border": "#423148"
+ },
+ {
+  "id": "navy",
+  "label": "Navy & gold",
+  "dark": true,
+  "bg": "#0d1526",
+  "text": "#f1f4fa",
+  "accent": "#f2c46d",
+  "border": "#2a3a58"
+ },
+ {
+  "id": "coffee",
+  "label": "Coffee",
+  "dark": true,
+  "bg": "#1c1612",
+  "text": "#f7f2ec",
+  "accent": "#e3a86b",
+  "border": "#45382d"
+ },
+ {
+  "id": "midnight",
+  "label": "Midnight",
+  "dark": true,
+  "bg": "#0b1626",
+  "text": "#f0f5fb",
+  "accent": "#7cc4ff",
+  "border": "#253a55"
+ },
+ {
+  "id": "slate",
+  "label": "Slate",
+  "dark": true,
+  "bg": "#1b1d21",
+  "text": "#f3f4f6",
+  "accent": "#9fb4ff",
+  "border": "#3b3f46"
+ },
+ {
+  "id": "black",
+  "label": "Black (OLED)",
+  "dark": true,
+  "bg": "#000000",
+  "text": "#f3f3f3",
+  "accent": "#b4b2ff",
+  "border": "#2a2a2a"
+ },
+ {
+  "id": "contrast-dark",
+  "label": "High contrast dark",
+  "dark": true,
+  "bg": "#000000",
+  "text": "#ffffff",
+  "accent": "#ffe14d",
+  "border": "#ffffff"
+ }
+]

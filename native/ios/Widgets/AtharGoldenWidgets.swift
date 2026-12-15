@@ -43,7 +43,7 @@ struct PrayerWidgetView: View {
     var entry: PrayerEntry
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label("ATHAR Golden", systemImage: "moon.stars.fill")
+            Label("Quran Tayiba", systemImage: "moon.stars.fill")
                 .font(.caption.bold()).foregroundColor(Color(hex: "#755C08"))
             Text(entry.nextPrayer).font(.title2.bold())
             Text(entry.nextTime).font(.headline).foregroundColor(Color(hex: "#0E7A4A"))

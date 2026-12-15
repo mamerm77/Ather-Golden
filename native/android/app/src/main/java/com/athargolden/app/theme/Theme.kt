@@ -14,6 +14,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.athargolden.app.R
+import com.athargolden.app.data.TayibaData
+import com.athargolden.app.data.TayibaTheme
 
 /**
  * Golden design language (blueprint section 2, approved 2026-12-15).
@@ -100,7 +102,7 @@ private fun light(
 
 object ThemeCatalog {
     val all: List<ThemePack> = listOf(
-        ThemePack("golden", "Golden", "ATHAR Golden — MAIN DESIGN",
+        ThemePack("golden", "Golden", "Quran Tayiba — MAIN DESIGN",
             "Light grey ground, white cards, bronze-brown primary, cream for scripture only.", true,
             ThemeTokens(
                 page = c(0xFFF2F2F4), surface = c(0xFFFFFFFF), card = c(0xFFFFFFFF),
@@ -117,7 +119,7 @@ object ThemeCatalog {
             "Fresh emerald, mint cards, friendly.", false,
             light(0xFFF3F9F1, 0xFFE6F4EA, 0xFF064E3B, 0xFF0E7A4A, 0xFFC9A227, 0xFF14231B, 0xFF3D5546, 0xFFD3E4D6),
             darkVariant(), isLaunchPack = true),
-        ThemePack("athar-emerald", "ATHAR Emerald", "ATHAR",
+        ThemePack("athar-emerald", "Tayiba Emerald", "Quran Tayiba",
             "Calm prototype identity evolved: deep emerald, sand warmth.", false,
             light(0xFFE6F4EA, 0xFFF4FBF6, 0xFF04382B, 0xFF0B6B45, 0xFFC9A227, 0xFF14231B, 0xFF5F7267, 0xFFCBE6D4),
             darkVariant(), isLaunchPack = true),
@@ -173,7 +175,7 @@ object ThemeCatalog {
             "Friendly live/community green, yellow crescent accent.", false,
             light(0xFFE6F7EE, 0xFFF4FCF7, 0xFF005C3A, 0xFF12A66A, 0xFFFFD93B, 0xFF0E2E1F, 0xFF5E7F6E, 0xFFB9E8CF),
             darkVariant(0xFF041A10, 0xFF0C2E1E, 0xFF003D27, 0xFF12A66A, 0xFFFFD93B)),
-        ThemePack("night-tahajjud", "Night / Tahajjud", "ATHAR + all dark modes",
+        ThemePack("night-tahajjud", "Night / Tahajjud", "Quran Tayiba + all dark modes",
             "True dark OLED, near-black emerald, Fajr-safe.", false,
             ThemeTokens(
                 page = c(0xFF101613), surface = c(0xFF141A12), card = c(0xFF1A2118),
@@ -189,6 +191,46 @@ object ThemeCatalog {
     val launchPacks: List<ThemePack> get() = all.filter { it.isLaunchPack }
 
     fun pack(id: String): ThemePack = all.firstOrNull { it.id == id } ?: all.first()
+
+    /**
+     * Quran Tayiba theme as a design pack: bg/text/accent/border
+     * from Tayiba, scripture cream/gold preserved so the printed
+     * Mushaf and Golden furniture keep their meaning.
+     */
+    fun tayibaPack(theme: TayibaTheme): ThemePack {
+        val tokens = ThemeTokens(
+            page = Color(theme.bg),
+            surface = Color(theme.bg),
+            card = if (theme.dark) Color(theme.bg).copy(alpha = 1f)
+                else Color.White,
+            header = Color(theme.bg),
+            primary = Color(theme.accent),
+            onPrimary = if (theme.dark) Color(0xFF141414) else Color.White,
+            accent = Color(theme.accent),
+            gold = c(0xFFC9A227), goldText = Color(theme.accent),
+            text = Color(theme.text),
+            muted = Color(theme.text).copy(alpha = 0.62f),
+            border = Color(theme.border),
+            mushafPage = if (theme.dark) c(0xFF141A12) else c(0xFFFBF3DC),
+            mushafText = if (theme.dark) c(0xFFE8E3D0) else c(0xFF1A1A14),
+            frameDeep = c(0xFF14264A),
+            sheet = Color(theme.bg),
+            primaryPressed = Color(theme.accent),
+            onHeader = Color(theme.text),
+            hairlineCream = Color(theme.border)
+        )
+        return ThemePack(
+            "tayiba-${theme.id}", theme.label, "Quran Tayiba",
+            "Quran Tayiba theme.", false, tokens, tokens
+        )
+    }
+
+    /** Selected Tayiba theme id ("" = Golden main, "system" = OS). */
+    fun tayibaTheme(id: String, systemDark: Boolean): TayibaTheme? = when (id) {
+        "" -> null
+        "system" -> TayibaData.theme(if (systemDark) "dark" else "light")
+        else -> TayibaData.theme(id)
+    }
 
     /** Production selection: a retained (non-launch) pack never applies. */
     fun productionPack(id: String): ThemePack =

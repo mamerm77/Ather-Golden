@@ -108,7 +108,7 @@ export const AUDIO_SECTIONS: { id: string; title: string; reciters: { name: stri
   ]},
   { id: 'learning', title: 'Learning & Repetition', reciters: [
     { name: 'Husary — Muallim', meta: 'Repeat-after-me · hifz', surah: 112 },
-    { name: 'Ayah-by-ayah drills', meta: 'Loop ranges · ATHAR', surah: 1 },
+    { name: 'Ayah-by-ayah drills', meta: 'Loop ranges · Memorise', surah: 1 },
   ]},
   { id: 'translated', title: 'Translated Recitation', reciters: [
     { name: 'Arabic + English', meta: 'Verse then meaning', surah: 1 },

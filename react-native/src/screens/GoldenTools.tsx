@@ -27,7 +27,9 @@ export function athkarPct(done: Record<string, number>) {
 
 /**
  * Tools tab: Today's Worship (Athkar/Khatmah), Hijri/prayer strip,
- * Qibla & Mosques, Statistics, Explore — ATHAR extras inside, not tabs.
+ * Qibla & Mosques, Statistics, Explore, and the merged Quran Tayiba
+ * tools (Memorise, Hijri, Nearby, Progress, Duas, Themes) — inside
+ * Tools, never extra tabs.
  * Prayer: Dubai-timezone arithmetic, Sunrise is a boundary (never next
  * prayer), saved times labelled as saved after a failed live fetch.
  */
@@ -152,7 +154,19 @@ export function Tools() {
         <Btn ghost label="Ramadan mode" onPress={() => go('Ramadan')} />
       </Card>
 
-      <SectionTitle>ATHAR Extras</SectionTitle>
+      <SectionTitle>Quran Tayiba Tools</SectionTitle>
+      <CoreGrid>
+        <Tile glyph="↺" label="Memorise" detail="Repeat ranges · review" route="Memorise" />
+        <Tile glyph="☾" label="Hijri Calendar" detail="Month · events" route="Hijri" />
+        <Tile glyph="➤" label="Nearby" detail="Mosques · halal food" route="Nearby" />
+        <Tile glyph="◎" label="Progress" detail="Pages · khatm plan" route="Progress" />
+        <Tile glyph="♡" label="Quranic Duas" detail="By topic" route="TayibaDuas" />
+        <Tile glyph="◈" label="Themes" detail="25 + System" route="TayibaThemes" />
+      </CoreGrid>
+      <ListRow glyph="☆" label="Bookmarks" value="Pages · ayahs" route="Bookmarks" />
+      <ListRow glyph="⌕" label="Search the Quran" value="Ayah text · surah · page" route="Search" />
+
+      <SectionTitle>More</SectionTitle>
       <CoreGrid>
         <Tile glyph="☾" label="Prayer" detail="Times · adhan" route="Prayer" />
         <Tile glyph="✓" label="Tracker" detail="Prayers & qada" route="Tracker" />

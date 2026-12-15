@@ -13,11 +13,20 @@ import {
 } from '../services/mushafPage';
 import { useApp } from '../store/AppContext';
 import { QURAN_FONT } from '../theme/themes';
+import { MadinahSvgPage } from '../components/MadinahSvgPage';
+import { prefetchAdjacentSvg } from '../services/mushafSvg';
+import { TAYIBA_TAFSIRS, TAYIBA_TRANSLATIONS } from '../data/tayiba';
+import { addHistory, logPage } from '../services/tayiba/progress';
 
 /**
- * Mushaf reader / cover / surah index — layout matched to Mohammed's
- * Golden Quran screen recording (2026-12-15), original code-drawn artwork
- * and licensed-API text only. Reader is full-bleed cream with NO app
+ * Quran Tayiba Mushaf reader / cover / surah index — Golden layout
+ * matched to Mohammed's Golden Quran screen recording (2026-12-15),
+ * with the printed page itself merged from Quran Tayiba: the exact
+ * Mushaf al-Madinah artwork (604 KFQC Hafs SVG pages, cdn.quran.ws,
+ * ayahPolygon hit paths) inside the physical-book reader, so the
+ * words/letterforms are the printed page, never re-typeset. Cover and
+ * chrome are original code-drawn artwork. Reader is full-bleed cream
+ * with NO app
  * header and NO tab bar (App.tsx hides both on this route): beige pills
  * across the top, justified Uthmani text filling the page, small beige
  * page pill at the foot. It behaves as a physical book: the cover
@@ -411,6 +420,9 @@ function TitleLeafFace({ editionName, riwayah, chromeInset }: {
             textAlign: 'center' }}>مصحف التلاوة</Text>
           <Text style={{ color: '#5C4A1E', fontSize: 14, textAlign: 'center',
             marginTop: 8 }}>{editionName} · {riwayah}</Text>
+          <Text style={{ color: '#8A6414', fontSize: 13, fontWeight: '800',
+            letterSpacing: 1.6, textAlign: 'center', marginTop: 6 }}>
+            QURAN TAYIBA</Text>
           <Text style={{ color: '#9A8655', fontSize: 12.5,
             textAlign: 'center', marginTop: 26, lineHeight: 18 }}>
             Title page — drag left to right, or tap the left edge,{'\n'}
@@ -497,6 +509,11 @@ type PageFaceProps = {
   pos: number;
   ayahs: PageAyah[] | null;
   failed: boolean;
+  editionId: string;
+  selectedRef: string | null;
+  playingRef: string | null;
+  onAyahRef: (surah: number, ayah: number) => void;
+  onGestureLock: (locked: boolean) => void;
   fontSize: number;
   lineHeight: number;
   playing: number | null;
@@ -521,6 +538,13 @@ type PageFaceProps = {
  */
 function PageFace(p: PageFaceProps) {
   const { pos, ayahs, fontSize, lineHeight, interactive } = p;
+  // Printed-page artwork (Quran Tayiba SVG) is the page for the Hafs
+  // edition on web. Other editions are never substituted with Hafs
+  // artwork, and any artwork failure falls back — labelled — to the
+  // KFGQPC Uthmanic Hafs text rendering below.
+  const [svgFailed, setSvgFailed] = useState(false);
+  const useSvg = isPrinted(pos) && p.editionId === 'hafs' &&
+    Platform.OS === 'web' && !svgFailed;
   if (pos === TITLE_LEAF)
     return <TitleLeafFace editionName={p.editionName} riwayah={p.riwayah}
       chromeInset />;
@@ -567,6 +591,21 @@ function PageFace(p: PageFaceProps) {
       <View pointerEvents="none" style={{ position: 'absolute', top: 6,
         left: 6, right: 6, bottom: 6, borderWidth: 1,
         borderColor: '#EAD9AC', borderRadius: 20 }} />
+      {useSvg ? (
+        <MadinahSvgPage page={pos} interactive={interactive}
+          selectedRef={p.selectedRef} playingRef={p.playingRef}
+          onAyah={p.onAyahRef} onControl={p.control}
+          onGestureLock={p.onGestureLock}
+          onError={() => setSvgFailed(true)} />
+      ) : (<>
+      {isPrinted(pos) && (
+        <Text style={{ textAlign: 'center', color: '#8A6414', fontSize: 11.5,
+          fontWeight: '700', marginBottom: 6 }}>
+          {p.editionId !== 'hafs'
+            ? 'Printed artwork for this edition is not licensed yet — KFGQPC Uthmanic Hafs text shown, not the printed page'
+            : 'Printed Madinah page artwork unavailable — KFGQPC Uthmanic Hafs text fallback, not the printed page'}
+        </Text>
+      )}
       {ayahs === null && !p.failed && (
         <Text style={{ textAlign: 'center', color: '#9A8655', marginTop: 60,
           fontSize: 15 }}>Loading page {pos}…</Text>
@@ -583,7 +622,8 @@ function PageFace(p: PageFaceProps) {
             Check your connection, then turn the page or tap Retry.
           </Text>
           <TouchableOpacity accessibilityLabel="Retry loading page"
-            disabled={!interactive} onPressIn={p.control} onPress={p.onRetry}
+            disabled={!interactive} onPressIn={p.control}
+            onPress={() => { setSvgFailed(false); p.onRetry(); }}
             style={[pillStyle, { marginTop: 16, backgroundColor: BROWN }]}>
             <Text style={{ color: '#FFF', fontWeight: '800', fontSize: 15 }}>
               Retry</Text>
@@ -678,6 +718,7 @@ function PageFace(p: PageFaceProps) {
           </View>
         );
       })}
+      </>)}
       <SpineGutter />
     </View>
   );
@@ -706,6 +747,9 @@ export function MushafPage() {
   const soundRef = useRef<Audio.Sound | null>(null);
   const controlPressAt = useRef(0);
   const suppressUntil = useRef(0); // ayah/edge presses after drag/long-press
+  // True while the printed page is pinch-zoomed/panning: page-turn
+  // drag is suspended so zoom gestures never flip a leaf.
+  const gestureLockRef = useRef(false);
 
   // --- Physical leaf-turn state -------------------------------------
   // flipAnim 0 = leaf flat, 1 = leaf fully turned over the right spine.
@@ -761,8 +805,11 @@ export function MushafPage() {
   // Current leaf plus both neighbours, so a turn never reveals a blank.
   useEffect(() => {
     fetchPage(pos - 1); fetchPage(pos); fetchPage(pos + 1);
-    if (isPrinted(pos)) preloadAdjacent(pos);
-  }, [pos, fetchPage]);
+    if (isPrinted(pos)) {
+      preloadAdjacent(pos);
+      if (edition.id === 'hafs') prefetchAdjacentSvg(pos);
+    }
+  }, [pos, fetchPage, edition.id]);
 
   // External position changes (surah index, search, edition switch)
   // re-seat the book — but never yank it off an end leaf.
@@ -808,9 +855,12 @@ export function MushafPage() {
         mushafPositions: { ...s.mushafPositions, [edition.id]: target },
         lastRead: `${surahDisplayName(first.n)} · page ${target}`,
         lastSurah: first.n,
+        readingLog: logPage(s.readingLog ?? {}, target),
+        history: addHistory(s.history ?? [],
+          { surah: first.n, ayah: 1, page: target }),
       });
     }
-  }, [s.mushafPositions, edition.id, update]);
+  }, [s.mushafPositions, s.readingLog, s.history, edition.id, update]);
 
   /** Animate the leaf from its current bend to fully turned, then seat. */
   const finishTurn = useCallback((dir: 'next' | 'prev', target: number,
@@ -891,7 +941,7 @@ export function MushafPage() {
   };
   const onTouchMove = (e: any) => {
     const d = dragRef.current;
-    if (!d || sheet || animatingRef.current) return;
+    if (!d || sheet || animatingRef.current || gestureLockRef.current) return;
     const { pageX, pageY } = e.nativeEvent;
     const now = Date.now();
     const dt = Math.max(1, now - d.lastT);
@@ -920,6 +970,11 @@ export function MushafPage() {
     const d = dragRef.current;
     dragRef.current = null;
     if (!d || sheet) return;
+    if (gestureLockRef.current) {
+      // A pinch began mid-drag: settle the leaf back, never turn.
+      if (flipRef.current && !animatingRef.current) cancelTurn();
+      return;
+    }
     const dx = e.nativeEvent.pageX - d.x;
     const dy = e.nativeEvent.pageY - d.y;
     if (d.moved && flipRef.current && !animatingRef.current) {
@@ -976,6 +1031,20 @@ export function MushafPage() {
     if (Date.now() < suppressUntil.current) return;
     setSheet({ ayah: a });
   };
+  const openSheetRef = (surahN2: number, ayahN: number) => {
+    if (Date.now() < suppressUntil.current) return;
+    const found = ayahs?.find((a) =>
+      a.surah.number === surahN2 && a.numberInSurah === ayahN);
+    if (found) { setSheet({ ayah: found }); return; }
+    // Printed artwork can land before the text API: fetch, then open.
+    if (isPrinted(pos)) {
+      fetchMushafPage(pos).then((d) => {
+        const a = d.ayahs.find((x) =>
+          x.surah.number === surahN2 && x.numberInSurah === ayahN);
+        if (a) setSheet({ ayah: a });
+      }).catch(() => {});
+    }
+  };
   const longPressSheet = (a: PageAyah) => {
     // Long-press opens the same sheet; swallow the release tap after it.
     suppressUntil.current = Date.now() + 600;
@@ -997,6 +1066,15 @@ export function MushafPage() {
     failed: isPrinted(facePos) && !!failedPages[facePos],
     fontSize, lineHeight, playing, marks: s.marks, interactive,
     editionName: edition.name, riwayah: edition.riwayah, artWidth,
+    editionId: edition.id,
+    selectedRef: sheet
+      ? `${sheet.ayah.surah.number}:${sheet.ayah.numberInSurah}` : null,
+    playingRef: (() => {
+      const a = ayahs?.find((x) => x.number === playing);
+      return a ? `${a.surah.number}:${a.numberInSurah}` : null;
+    })(),
+    onAyahRef: openSheetRef,
+    onGestureLock: (locked: boolean) => { gestureLockRef.current = locked; },
     control, onAyah: openSheet, onLongAyah: longPressSheet,
     onRetry: () => fetchPage(facePos, true),
     onRestart: restart, onCloseBook: closeBook,
@@ -1097,7 +1175,7 @@ export function MushafPage() {
         {flip && flip.target !== pos && (
           <View pointerEvents="none" style={{ position: 'absolute', top: 0,
             left: 0, right: 0, bottom: 0 }}>
-            <PageFace {...faceProps(flip.target, false)} />
+            <PageFace key={flip.target} {...faceProps(flip.target, false)} />
             <Animated.View pointerEvents="none" style={{
               position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
               opacity: revealShadow,
@@ -1121,7 +1199,7 @@ export function MushafPage() {
               { scale: leafScale },
             ] } as any}>
           <View style={{ flex: 1, backfaceVisibility: 'hidden' }}>
-            <PageFace {...faceProps(pos, true)} />
+            <PageFace key={pos} {...faceProps(pos, true)} />
             {/* Bend shading: darkens toward the spine as paper curls. */}
             <Animated.View pointerEvents="none" style={{
               position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
@@ -1145,7 +1223,7 @@ export function MushafPage() {
             <Diamond size={12} filled={false} />
             <Text style={{ color: '#B49B5E', fontSize: 13,
               fontWeight: '700', marginTop: 12 }}>
-              {isPrinted(pos) ? `Page ${pos}` : 'ATHAR Golden'}
+              {isPrinted(pos) ? `Page ${pos}` : 'Quran Tayiba'}
             </Text>
             <SpineGutter />
           </View>
@@ -1230,13 +1308,13 @@ export function MushafPage() {
             {toolBtn('⌕', 'Search', () => go('Search'))}
             {toolBtn('⚙', 'Settings', () => go('ReadingSettings'))}
             {toolBtn('⇪', 'Share', () => Share.share({
-              message: `${surahDisplayName(surahN)} · Mushaf page ${isPrinted(pos) ? pos : storedPage} — ATHAR Golden`,
+              message: `${surahDisplayName(surahN)} · Mushaf page ${isPrinted(pos) ? pos : storedPage} — Quran Tayiba`,
             }).catch(() => {}))}
             {toolBtn('⇄', 'Cover', () => go('Cover'))}
           </View>
           <Text style={{ textAlign: 'center', color: '#6E5518', fontSize: 11,
             marginTop: 7, fontWeight: '600' }}>
-            {PREVIEW_LABEL} · QPC Hafs text: Quran Foundation · KFGQPC Uthmanic Hafs · drag left to right for next page
+            {PREVIEW_LABEL} · Printed page: Mushaf al-Madinah SVG (KFQC Hafs, quran-ws) · tap an ayah · pinch to zoom · drag left to right for next page
           </Text>
         </View>
       )}
@@ -1272,7 +1350,9 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
     if (panel === kind) { setPanel(null); return; }
     setPanel(kind);
     setPanelText('Loading…');
-    fetchAyahText(ayah.number, kind === 'translation' ? 'en.sahih' : 'ar.muyassar')
+    fetchAyahText(ayah.number, kind === 'translation'
+      ? String(s.prefs.translationId || 'en.sahih')
+      : String(s.prefs.tafsirId || 'ar.muyassar'))
       .then(setPanelText)
       .catch(() => setPanelText('Could not load — check connection and try again.'));
   };
@@ -1353,8 +1433,8 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
             <Text style={{ fontSize: 11, fontWeight: '800', color: BROWN,
               letterSpacing: 0.6 }}>
               {panel === 'translation'
-                ? 'TRANSLATION · SAHEEH INTERNATIONAL (ALQURAN CLOUD)'
-                : 'TAFSIR · AL-MUYASSAR (ALQURAN CLOUD)'}
+                ? `TRANSLATION · ${(TAYIBA_TRANSLATIONS.find((t) => t.id === s.prefs.translationId)?.author ?? 'Saheeh International').toUpperCase()} (ALQURAN CLOUD)`
+                : `TAFSIR · ${(TAYIBA_TAFSIRS.find((t) => t.id === s.prefs.tafsirId)?.name ?? 'Al-Muyassar').toUpperCase()} (ALQURAN CLOUD)`}
             </Text>
             <Text style={panel === 'tafsir'
               ? { fontFamily: QURAN_FONT, fontSize: 20, lineHeight: 36,
@@ -1465,7 +1545,7 @@ export function Cover() {
         alignItems: 'center', gap: 10 }} pointerEvents="box-none">
         <Text style={{ color: 'rgba(232,199,102,0.85)', fontSize: 12.5,
           fontWeight: '600', textAlign: 'center' }}>
-          {edition.name} · {edition.riwayah} · tap the cover to open
+          Quran Tayiba · {edition.name} · {edition.riwayah} · tap the cover to open
         </Text>
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap',
           justifyContent: 'center', paddingHorizontal: 20 }}>

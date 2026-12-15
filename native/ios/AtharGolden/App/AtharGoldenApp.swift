@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// ATHAR Golden — fully native SwiftUI. Design/flow follow Mohammed's
+/// Quran Tayiba — fully native SwiftUI. Design/flow follow Mohammed's
 /// Golden Quran screen recording (2026-12-15): Books · Audio · Alerts
 /// · Tools · Quran floating pill tabs, grey ground, white cards,
 /// brown primary. ATHAR extras live inside Tools/Books. Original
@@ -183,7 +183,7 @@ public struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("أثر").font(.system(size: 64, weight: .semibold))
                 .foregroundColor(t.goldTextColor)
-            Text("ATHAR Golden").font(GoldenType.title).foregroundColor(t.textColor)
+            Text("Quran Tayiba").font(GoldenType.title).foregroundColor(t.textColor)
             Text("A trace that remains. Quran, athkar, prayer, audio and "
                  + "books in one calm place.")
                 .foregroundColor(t.mutedColor)

@@ -31,7 +31,7 @@ object ApiClient {
             connectTimeout = 15_000
             readTimeout = 20_000
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "ATHAR-Golden-Android/1.0")
+            setRequestProperty("User-Agent", "Quran-Tayiba-Android/1.0")
         }
         try {
             val code = conn.responseCode

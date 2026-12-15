@@ -223,7 +223,7 @@ public struct AboutView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("أثر").font(.system(size: 40, weight: .semibold))
                         .foregroundColor(t.goldTextColor)
-                    Text("ATHAR Golden").font(GoldenType.cardTitle)
+                    Text("Quran Tayiba").font(GoldenType.cardTitle)
                         .foregroundColor(t.textColor)
                     Text("Native SwiftUI. Golden design main; original artwork "
                          + "throughout — no copied name, medallion, calligraphy, "
@@ -503,7 +503,7 @@ public struct GreetingCardsView: View {
                     Image(systemName: "moon.stars.fill").font(.system(size: 48)).foregroundColor(t.goldColor)
                     Text(message).font(.title3.bold()).multilineTextAlignment(.center)
                         .foregroundColor(t.textColor)
-                    ShareLink(item: message + " · ATHAR Golden") {
+                    ShareLink(item: message + " · Quran Tayiba") {
                         Label("Share card", systemImage: "square.and.arrow.up")
                     }
                 }

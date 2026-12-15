@@ -4,6 +4,8 @@ import com.athargolden.app.data.ContentData
 import com.athargolden.app.data.FeatureCatalog
 import com.athargolden.app.data.FeaturePlacement
 import com.athargolden.app.data.SurahCatalog
+import com.athargolden.app.data.TayibaData
+import com.athargolden.app.screens.MushafSvgCache
 import com.athargolden.app.model.FeatureHome
 import com.athargolden.app.model.FeatureTier
 import com.athargolden.app.ui.Navigator
@@ -121,6 +123,43 @@ class AtharGoldenTest {
         assertTrue(nav.handleDeepLink("athar://me/look-and-feel"))
         assertEquals(Tab.TOOLS, nav.tab)
         assertTrue(!nav.handleDeepLink("https://example.com"))
+    }
+
+    @Test
+    fun tayibaMushafSvgPages() {
+        assertEquals(604, MushafSvgCache.TOTAL_PAGES)
+        assertEquals(
+            "https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/001.svg",
+            MushafSvgCache.url(1))
+        assertEquals(
+            "https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/042.svg",
+            MushafSvgCache.url(42))
+        assertEquals(
+            "https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/604.svg",
+            MushafSvgCache.url(604))
+        val dirty = "<svg><script>alert(1)</script>" +
+            "<path class=\"ayahPolygon\" surah=\"2\" ayah=\"255\" " +
+            "onclick=\"x()\"/></svg>"
+        val clean = MushafSvgCache.sanitize(dirty)
+        assertTrue(clean.contains("ayahPolygon"))
+        assertTrue(!clean.contains("script"))
+        assertTrue(!clean.contains("onclick"))
+    }
+
+    @Test
+    fun tayibaContentMerged() {
+        assertEquals(25, TayibaData.themes.size)
+        assertEquals(99, TayibaData.names.size)
+        assertEquals(33, TayibaData.duas.size)
+        assertEquals(28, TayibaData.qaidaLetters.size)
+        assertEquals(9, TayibaData.qaidaLessons.size)
+        assertEquals(12, TayibaData.hijriMonths.size)
+        assertTrue(TayibaData.theme("sage") != null)
+        val nav = Navigator()
+        assertTrue(nav.handleDeepLink("tayiba://tools/hijri"))
+        assertEquals(Tab.TOOLS, nav.tab)
+        assertTrue(nav.handleDeepLink("tayiba://quran/reader?surah=36&ayah=1"))
+        assertEquals(Tab.QURAN, nav.tab)
     }
 
     @Test

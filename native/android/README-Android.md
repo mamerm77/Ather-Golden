@@ -1,42 +1,39 @@
-# ATHAR Golden — Android (Kotlin + Jetpack Compose)
+# Quran Tayiba — Android (Kotlin + Jetpack Compose)
 
-Fully native Android half of ATHAR Golden, rebuilt to the approved
-redesign blueprint (15 December 2026): native is the product, layouts
-follow the Golden design language, and flow is organised by the
-worshipper's day — not by source app or feature coverage.
+Fully native Android Quran Tayiba: the Golden flow (Books · Audio ·
+Alerts · Tools · Quran) with Quran Tayiba merged in (15 December
+2026). User-facing name is **Quran Tayiba** (app label, cover,
+titles); package/applicationId remain `com.athargolden.app`.
 
-## Shape of the app
+## Mushaf
 
-- **Exactly five tabs:** Home · Quran · Dhikr · Prayer · Me.
-  Design packs live in **Me → Look & Feel** (Golden main + 4 launch
-  packs; 17 pack definitions retained as data). The 144-feature
-  registry is **internal QA only** (debug builds, from the Me tab);
-  it is not a tab and never appears in production navigation.
-- **Golden language:** mihrab arch only on the prayer hero/Qibla, the
-  reader surah heading/daily-ayah band, and completion states; three
-  fields — emerald frame, warm sand `#F3EAD3` for daily life, Mushaf
-  cream `#FBF3DC` for scripture only; gold for significance; ornament
-  rationed L1 sacred / L2 devotional / L3 functional; Arabic-first type.
-- **Four-band hubs** everywhere: resume/due-now → core grid → grouped
-  list → quiet footer (downloads/offline + Search Everything).
-  Home is the daily spine: Fajr hero → due azkar → wird → daily ayah →
-  tracker strip → istighfar Begin/Resume.
-- **Quran sequence:** hub → index → edition sheet → one unified reader
-  (Mushaf/Flowing/Scroll/Deck/Tadabbur/Memorise, exact ayah preserved)
-  → ayah panel sheet → study. 14 Mushaf editions in catalogue data;
-  only licensed/live-text editions appear in production — Warsh/Qaloon
-  and other pending riwayahs are absent, never substituted with Hafs.
-- **All 144 features placed** in `data/FeaturePlacement.kt`:
-  Home 33 · Quran 35 · Dhikr 16 · Prayer 18 · Me 18 · Contextual 24,
-  with T1/T2/T3 tiers. Placeholder/gated features (dreams, live Q&A,
-  QuranTV, Hajj guide, unlicensed texts…) are **absent from production**
-  navigation and search; there are no generic detail screens.
-- **Onboarding:** 7 steps, no account wall, explainer before any
-  permission, skippable and replayable from Settings.
-- **Deep links:** `athar://quran/reader?surah=18&ayah=1`,
-  `athar://prayer`, `athar://dhikr/counter`,
-  `athar://me/look-and-feel`, `athar://search?q=zakat` — landing on
-  the exact task in its canonical tab. Per-tab stacks are preserved.
+- Cold start / Quran tab: the closed Mushaf cover **full screen**;
+  tap or drag flips it open around the right spine (physical book:
+  cover → title page → pages 1–604 → end page → back cover).
+- Each leaf is the **exact printed Mushaf al-Madinah page**: 604
+  KFQC Hafs SVG pages from
+  `https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/NNN.svg`
+  (quran-ws/quran-svg), rendered in a Compose WebView
+  (`screens/MadinahSvgPage.kt`). Embedded `path.ayahPolygon`
+  hit areas bridge taps to the ayah menu (listen, bookmark, copy,
+  share, study); edge taps turn the leaf, a horizontal drag drives
+  the same finger-following flip, pinch zooms.
+- Pages download once into `filesDir/mushaf-svg-v1.1.1/`, neighbours
+  are prefetched, visited pages read offline; cache size/clear in
+  Downloads & Storage. Nothing is bundled (~422 MB set). If a page
+  cannot be downloaded, the leaf falls back to the KFGQPC Uthmanic
+  Hafs text page — scripture is never fabricated.
+
+## Quran Tayiba tools (Tools / Books)
+
+25 themes + System (Golden remains the main design), memorise with
+spaced review (1/3/14 days), Qaida lessons, the full 99 Names,
+33 duas from the Quran, tasbeeh, zakat, Hijri calendar (Umalqura +
+sighting adjustment), nearby mosques/halal food (OpenStreetMap
+Overpass, © OSM contributors ODbL), Quran-text search, bookmarks,
+and reading progress (log written as Mushaf leaves settle).
+Deep links: `tayiba://…` (legacy `athar://…` alias), e.g.
+`tayiba://quran/reader?surah=18&ayah=1`, `tayiba://tools/hijri`.
 
 ## Build
 

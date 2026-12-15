@@ -20,7 +20,7 @@
     "typescript": "^5.3.3"
   },
   "main": "node_modules/expo/AppEntry.js",
-  "name": "athar-golden",
+  "name": "quran-tayiba",
   "private": true,
   "scripts": {
     "android": "expo start --android",

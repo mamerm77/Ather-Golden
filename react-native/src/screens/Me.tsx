@@ -185,7 +185,7 @@ export function Sadaqa() {
   const [amt, setAmt] = useState('');
   return (
     <Screen title="Sadaqa & Giving"
-      context="Vetted partners · ATHAR never holds funds · no commission, no dark patterns">
+      context="Vetted partners · Quran Tayiba never holds funds · no commission, no dark patterns">
       <Card>
         <H style={{ marginTop: 0 }}>Give via a vetted partner</H>
         <P>External-browser handoff with a scholarly zakat-eligibility gate

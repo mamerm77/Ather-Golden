@@ -167,7 +167,7 @@ object FeaturePlacement {
         Entry("Languages EN AR UR + drafts", FeatureHome.ME, FeatureTier.T2, "settings", "language arabic urdu english"),
         Entry("Family Circle", FeatureHome.HOME, FeatureTier.T3, "family", "family circle group"),
         Entry("Schools", FeatureHome.HOME, FeatureTier.T3, "family", ""),
-        Entry("Widgets (ATHAR)", FeatureHome.CONTEXTUAL, FeatureTier.T3, "downloads", "widget home screen"),
+        Entry("Widgets", FeatureHome.CONTEXTUAL, FeatureTier.T3, "downloads", "widget home screen"),
         Entry("Share cards hide counts", FeatureHome.CONTEXTUAL, FeatureTier.T3, "shareStudio", "share ayah card hide counts"),
         Entry("Progress calendar", FeatureHome.ME, FeatureTier.T2, "progress", "progress stats calendar"),
         Entry("Masjid mode", FeatureHome.PRAYER, FeatureTier.T2, "masjidMode", "masjid mosque silent mode"),

@@ -1,4 +1,4 @@
-# ATHAR Golden — iOS native (SwiftUI)
+# Quran Tayiba — iOS native (SwiftUI)
 
 Fully native Swift/SwiftUI — the product. Design/flow now follow Mohammed's
 Golden Quran screen recording (2026-12-15): layout/flow/behaviour duplicated,

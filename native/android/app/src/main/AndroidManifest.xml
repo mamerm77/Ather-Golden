@@ -29,11 +29,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Stable deep-link registry: athar://quran/reader?surah=18&amp;ayah=1 -->
+            <!-- Stable deep-link registry (Quran Tayiba):
+                 tayiba://quran/reader?surah=18&amp;ayah=1
+                 athar:// kept as a legacy alias. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="tayiba" />
                 <data android:scheme="athar" />
             </intent-filter>
         </activity>

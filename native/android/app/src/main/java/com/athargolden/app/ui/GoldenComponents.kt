@@ -248,7 +248,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStar(
 /**
  * Original navy/gold Quran cover: deep navy field, gold lattice,
  * double rule frame, central medallion and arch. Own artwork and
- * ATHAR Golden branding only.
+ * Quran Tayiba branding only.
  */
 @Composable
 fun QuranCoverArt(
@@ -313,7 +313,7 @@ fun QuranCoverArt(
                 textAlign = TextAlign.Center)
             if (!compact) {
                 Spacer(Modifier.height(6.dp))
-                Text("ATHAR GOLDEN", color = Color(0xFFC9A227), fontSize = 13.sp,
+                Text("QURAN TAYIBA", color = Color(0xFFC9A227), fontSize = 13.sp,
                     fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
             }
         }

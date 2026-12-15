@@ -9,7 +9,7 @@
         android:id="@+id/widget_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="ATHAR Golden"
+        android:text="Quran Tayiba"
         android:textColor="#C9A227"
         android:textSize="15sp"
         android:textStyle="bold" />

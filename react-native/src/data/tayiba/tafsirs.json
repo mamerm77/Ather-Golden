@@ -1,0 +1,20 @@
+[
+ {
+  "id": "ar.muyassar",
+  "nameAr": "التفسير الميسر",
+  "name": "Al-Muyassar",
+  "about": "King Fahd Complex. Short, plain modern Arabic."
+ },
+ {
+  "id": "ar.jalalayn",
+  "nameAr": "تفسير الجلالين",
+  "name": "Al-Jalalayn",
+  "about": "Al-Mahalli and As-Suyuti (15th c.). Concise classical."
+ },
+ {
+  "id": "ar.baghawi",
+  "nameAr": "تفسير البغوي",
+  "name": "Al-Baghawi",
+  "about": "Al-Baghawi (12th c.). Fuller classical commentary."
+ }
+]

@@ -1,0 +1,100 @@
+[
+ {
+  "id": "en.sahih",
+  "language": "English",
+  "author": "Saheeh International",
+  "direction": "ltr",
+  "lang": "en"
+ },
+ {
+  "id": "en.pickthall",
+  "language": "English",
+  "author": "Marmaduke Pickthall",
+  "direction": "ltr",
+  "lang": "en"
+ },
+ {
+  "id": "en.yusufali",
+  "language": "English",
+  "author": "Abdullah Yusuf Ali",
+  "direction": "ltr",
+  "lang": "en"
+ },
+ {
+  "id": "ur.jalandhry",
+  "language": "Urdu",
+  "author": "Fateh Muhammad Jalandhry",
+  "direction": "rtl",
+  "lang": "ur"
+ },
+ {
+  "id": "ur.junagarhi",
+  "language": "Urdu",
+  "author": "Muhammad Junagarhi",
+  "direction": "rtl",
+  "lang": "ur"
+ },
+ {
+  "id": "tr.diyanet",
+  "language": "Turkish",
+  "author": "Diyanet İşleri",
+  "direction": "ltr",
+  "lang": "tr"
+ },
+ {
+  "id": "fr.hamidullah",
+  "language": "French",
+  "author": "Muhammad Hamidullah",
+  "direction": "ltr",
+  "lang": "fr"
+ },
+ {
+  "id": "bn.bengali",
+  "language": "Bengali",
+  "author": "Muhiuddin Khan",
+  "direction": "ltr",
+  "lang": "bn"
+ },
+ {
+  "id": "es.cortes",
+  "language": "Spanish",
+  "author": "Julio Cortés",
+  "direction": "ltr",
+  "lang": "es"
+ },
+ {
+  "id": "ms.basmeih",
+  "language": "Malay",
+  "author": "Abdullah Basmeih",
+  "direction": "ltr",
+  "lang": "ms"
+ },
+ {
+  "id": "de.aburida",
+  "language": "German",
+  "author": "Abu Rida Muhammad Rassoul",
+  "direction": "ltr",
+  "lang": "de"
+ },
+ {
+  "id": "ru.kuliev",
+  "language": "Russian",
+  "author": "Elmir Kuliev",
+  "direction": "ltr",
+  "lang": "ru"
+ },
+ {
+  "id": "hi.hindi",
+  "language": "Hindi",
+  "author": "Suhel Farooq Khan & Saifur Rahman Nadwi",
+  "direction": "ltr",
+  "lang": "hi"
+ },
+ {
+  "id": "fa.makarem",
+  "language": "Persian",
+  "author": "Naser Makarem Shirazi",
+  "direction": "rtl",
+  "lang": "fa"
+ }
+]

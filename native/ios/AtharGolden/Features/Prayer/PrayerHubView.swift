@@ -330,7 +330,7 @@ public struct MosquesView: View {
                     }
                 }
             }
-            SectionTitle("Mosque guide models", subtitle: "ATHAR mosque guides")
+            SectionTitle("Mosque guide models", subtitle: "Mosque guides")
             ForEach(["First visit guide", "Jumu'ah etiquette", "Women's section info", "Wudu facilities", "Parking & accessibility"], id: \.self) { guide in
                 AGCard { Text(guide).foregroundColor(t.textColor) }
             }

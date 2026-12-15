@@ -11,7 +11,7 @@ import com.athargolden.app.model.ReaderMode
 /**
  * Golden tab bar (Mohammed's screen recording): exactly five tabs —
  * Books · Audio · Alerts · Tools · Quran, Quran rightmost and the
- * cold-start tab. ATHAR extras live inside Tools/Books so the Golden
+ * cold-start tab. Extras live inside Tools/Books so the Golden
  * flow is never broken. Settings = gear pill, search = magnifier pill.
  */
 enum class Tab(val label: String, val symbol: String) {
@@ -95,8 +95,10 @@ class Navigator {
 
     /** Deep links; legacy home/dhikr/prayer/me land inside Tools. */
     fun handleDeepLink(uri: String?): Boolean {
-        if (uri.isNullOrBlank() || !uri.startsWith("athar://")) return false
-        val rest = uri.removePrefix("athar://")
+        if (uri.isNullOrBlank() ||
+            !(uri.startsWith("athar://") || uri.startsWith("tayiba://"))
+        ) return false
+        val rest = uri.removePrefix("athar://").removePrefix("tayiba://")
         val path = rest.substringBefore('?').trim('/')
         val params = rest.substringAfter('?', "").split('&')
             .filter { it.contains('=') }
@@ -127,6 +129,21 @@ class Navigator {
             "me", "settings" -> land(Tab.TOOLS, Route.Destination("settings"))
             "me/look-and-feel" -> land(Tab.TOOLS, Route.Destination("appearance"))
             "search" -> land(Tab.QURAN, Route.Search(params["q"] ?: ""))
+            // Quran Tayiba tools
+            "tools/themes", "themes" ->
+                land(Tab.TOOLS, Route.Destination("tayibaThemes"))
+            "tools/memorise", "memorise" ->
+                land(Tab.TOOLS, Route.Destination("memorise"))
+            "learn/qaida", "qaida" ->
+                land(Tab.TOOLS, Route.Destination("qaida"))
+            "tools/names" -> land(Tab.TOOLS, Route.Destination("names"))
+            "tools/duas" -> land(Tab.TOOLS, Route.Destination("duas"))
+            "tools/tasbeeh" -> land(Tab.TOOLS, Route.Destination("tasbih"))
+            "tools/zakat" -> land(Tab.TOOLS, Route.Destination("zakat"))
+            "tools/hijri" -> land(Tab.TOOLS, Route.Destination("hijri"))
+            "tools/nearby" -> land(Tab.TOOLS, Route.Destination("nearby"))
+            "bookmarks" -> land(Tab.QURAN, Route.Destination("bookmarks"))
+            "progress" -> land(Tab.TOOLS, Route.Destination("progress"))
             else -> return false
         }
         return true
@@ -166,7 +183,10 @@ private val TITLES = mapOf(
     "progress" to "Progress", "downloads" to "Downloads & Storage",
     "shareStudio" to "Share Studio", "moments" to "Duas for Moments",
     "readerSettings" to "Study Reader", "studyReader" to "Study Reader",
-    "moreTools" to "More from ATHAR"
+    "moreTools" to "More tools",
+    "tayibaThemes" to "Themes", "memorise" to "Memorise",
+    "qaida" to "Learn to read Arabic", "duas" to "Duas from the Quran",
+    "hijri" to "Hijri calendar", "nearby" to "Mosques & halal food"
 )
 
 /** Human title for the top bar; route keys never leak to the user. */

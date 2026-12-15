@@ -300,11 +300,14 @@ private enum BookTapZone { case left, centre, right }
 /// quarter-of-hizb pill — now with the book's own furniture over
 /// it: gutter shadow at the right spine, page-edge stack on the
 /// left fore-edge (thinner as the book is read), and the ribbon
-/// marker hanging at the gutter. Data is the AlQuran Cloud page
-/// API (604 Madani pages); the current page persists and
-/// adjacent pages preload. No page-image URLs, guessed or
-/// otherwise — the text layer is the page until licensed images
-/// arrive via manifest.
+/// marker hanging at the gutter. Each Mushaf leaf is the exact
+/// printed Madinah page from Quran Tayiba (604 SVG pages from
+/// cdn.quran.ws, KFQC Hafs, ayahPolygon hit areas, disk-cached,
+/// neighbours prefetched); tapping an ayah opens its menu. The
+/// AlQuran Cloud page API supplies the text layer alongside
+/// (translation/audio for the menu, and the KFGQPC fallback page
+/// if the artwork cannot be loaded). The current page persists
+/// and adjacent pages preload.
 public struct GoldenMushafView: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var audio: AudioPlayer
@@ -332,6 +335,11 @@ public struct GoldenMushafView: View {
     @State private var showIndex = false
     @State private var showTranslation = false
     @State private var selectedAyah: QuranService.MushafPageAyah?
+    /// A tap-zone action waiting to see whether the tap was really
+    /// on an ayah polygon (the JS bridge reports a beat later).
+    /// An ayah tap cancels it, so tapping a verse anywhere on the
+    /// printed page opens its menu instead of turning the leaf.
+    @State private var pendingTapZoneTask: Task<Void, Never>?
 
     public init(surah: Int, opensAtCover: Bool = false,
                 onClose: (() -> Void)? = nil,
@@ -489,15 +497,31 @@ public struct GoldenMushafView: View {
                 leafHint("Tap to begin Al-Fatihah")
             }
         case .mushaf(let candidatePage):
-            MushafPageContentView(
+            // The exact printed Madinah page (Quran Tayiba's 604
+            // SVG pages, ayahPolygon hit areas, disk-cached and
+            // prefetched) inside the same physical book leaf.
+            // Tapping an ayah opens its menu; if the artwork
+            // cannot be loaded the KFGQPC text page is the
+            // fallback, never a blank leaf.
+            TayibaMushafPageView(
                 pageNumber: candidatePage,
-                data: pages[candidatePage],
-                failed: failedPages.contains(candidatePage),
-                readerFontSize: store.readerFontSize,
                 pageColor: pageColor,
-                pageTextColor: pageTextColor,
-                onLongPressAyah: { selectedAyah = $0 },
-                onRetry: { retry(candidatePage) })
+                selectedReference: selectedAyah?.page == candidatePage
+                    ? selectedAyah?.reference : nil,
+                onTapAyah: { surah, ayah in
+                    selectAyah(surah: surah, ayah: ayah,
+                               page: candidatePage)
+                }) {
+                MushafPageContentView(
+                    pageNumber: candidatePage,
+                    data: pages[candidatePage],
+                    failed: failedPages.contains(candidatePage),
+                    readerFontSize: store.readerFontSize,
+                    pageColor: pageColor,
+                    pageTextColor: pageTextColor,
+                    onLongPressAyah: { selectedAyah = $0 },
+                    onRetry: { retry(candidatePage) })
+            }
             .overlay(BookPageEdges(
                 progress: Double(candidatePage) / 604,
                 bookmarked: isBookmarkedPage(candidatePage)))
@@ -537,7 +561,7 @@ public struct GoldenMushafView: View {
                     .font(.subheadline).foregroundColor(t.mutedColor)
                 Text("Madani pagination · 604 pages")
                     .font(.footnote).foregroundColor(t.mutedColor)
-                Text("ATHAR GOLDEN")
+                Text("QURAN TAYIBA")
                     .font(.system(size: 11, weight: .bold)).kerning(3)
                     .foregroundColor(t.goldTextColor)
                     .padding(.top, 10)
@@ -640,13 +664,22 @@ public struct GoldenMushafView: View {
         case .titlePage:
             turnLeaf(zone == .right ? -1 : 1)  // on to Al-Fatihah
         case .mushaf:
-            switch zone {
-            case .left: turnLeaf(1)
-            case .right: turnLeaf(-1)
-            case .centre:
-                // While the page is loading/failed the centre holds
-                // its spinner / Try again button — never steal it.
-                if let current, !current.ayahs.isEmpty { toggleChrome() }
+            // Single taps on the printed page belong first to the
+            // ayah under the finger (ayahPolygon bridge). The
+            // tap-zone action waits a beat; an ayah tap cancels
+            // it. Swipes curl immediately, unaffected.
+            pendingTapZoneTask?.cancel()
+            pendingTapZoneTask = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 320_000_000)
+                guard !Task.isCancelled else { return }
+                switch zone {
+                case .left: turnLeaf(1)
+                case .right: turnLeaf(-1)
+                case .centre:
+                    if let current, !current.ayahs.isEmpty {
+                        toggleChrome()
+                    }
+                }
             }
         case .endPage:
             // The end page's own buttons sit in its middle band;
@@ -656,6 +689,27 @@ public struct GoldenMushafView: View {
             turnLeaf(zone == .right ? -1 : 1)
         case .backCover:
             turnLeaf(-1)  // tap anywhere: turn back into the book
+        }
+    }
+
+    /// An ayah polygon was tapped on the printed page: cancel any
+    /// pending tap-zone turn and open that ayah's menu. The text
+    /// layer (translation/audio for the menu) loads alongside the
+    /// artwork; if it has not landed yet, fetch then open.
+    private func selectAyah(surah: Int, ayah: Int, page: Int) {
+        pendingTapZoneTask?.cancel()
+        pendingTapZoneTask = nil
+        if let found = pages[page]?.ayahs.first(where: {
+            $0.surahNumber == surah && $0.numberInSurah == ayah
+        }) {
+            selectedAyah = found
+            return
+        }
+        Task { @MainActor in
+            await ensurePage(page, force: true)
+            selectedAyah = pages[page]?.ayahs.first(where: {
+                $0.surahNumber == surah && $0.numberInSurah == ayah
+            })
         }
     }
 
@@ -670,8 +724,9 @@ public struct GoldenMushafView: View {
     /// A curl has begun toward this side: start loading its page
     /// (and neighbours) before the leaf lands.
     private func leafWillShow(_ candidate: BookLeaf) {
-        if let opened = candidate.mushafPage, opened != page {
-            page = opened
+        if let opened = candidate.mushafPage {
+            TayibaMushafPageStore.shared.prefetch(around: opened)
+            if opened != page { page = opened }
         }
     }
 
@@ -878,6 +933,9 @@ public struct GoldenMushafView: View {
         store.lastSurah = (current?.number == page ? current?.surahNumber : nil)
             ?? SurahCatalog.all.last { $0.startPage <= page }?.number
             ?? surahNumber
+        // Quran Tayiba reading progress: per-day page log +
+        // recently-read history, on-device.
+        TayibaReadingLog.record(page: page, surah: store.lastSurah)
     }
 
     private func playOrPausePage() {
@@ -896,6 +954,7 @@ public struct GoldenMushafView: View {
     /// curl reveals text, not a spinner; the service also warms
     /// ±2 in the background cache.
     private func loadAroundCurrentPage() async {
+        TayibaMushafPageStore.shared.prefetch(around: page)
         await ensurePage(page)
         QuranService.preloadAdjacentPages(
             around: page, translationEdition: store.translationEdition,
@@ -1800,7 +1859,7 @@ private struct AyahMenuSheet: View {
         store.isBookmarked(surah: ayah.surahNumber, ayah: ayah.numberInSurah)
     }
     private var shareText: String {
-        "\(ayah.arabic)\n\(ayah.translation)\n— Quran \(ayah.reference) · ATHAR Golden"
+        "\(ayah.arabic)\n\(ayah.translation)\n— Quran \(ayah.reference) · Quran Tayiba"
     }
 
     var body: some View {

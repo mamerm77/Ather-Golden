@@ -6,7 +6,10 @@ import {
   ListRow, QuietFooter, Sequence, H, P, Muted, Ar, Btn, Row, Badge,
 } from '../components/ui';
 import { SURAHS } from '../data/surahs';
-import { MUSHAFS, RECITERS, TRANSLATIONS, TAFSEERS } from '../data/content';
+import { MUSHAFS } from '../data/content';
+import {
+  TAYIBA_RECITERS, TAYIBA_TAFSIRS, TAYIBA_TRANSLATIONS,
+} from '../data/tayiba';
 import { fetchSurah } from '../services/api';
 import { useApp } from '../store/AppContext';
 import { QURAN_FONT, RADIUS } from '../theme/themes';
@@ -186,7 +189,7 @@ export function Mushaf({ params }: any) {
   return (
     <Screen title="Mushaf editions" context="Library › Edition › Reader — position kept per edition">
       <Sequence steps={['Library', 'Edition', 'Reader']} active={1} />
-      <Band n={1} title="Choose edition" hint="ATHAR's Mushafs. Unlicensed page images are labelled, never substituted." />
+      <Band n={1} title="Choose edition" hint="Quran Tayiba Mushafs. Hafs shows the printed Madinah page artwork; unlicensed editions are labelled, never substituted." />
       {MUSHAFS.map((m) => {
         const active = m.id === ed.id;
         return (
@@ -261,15 +264,20 @@ export function Deck() {
 }
 
 export function Catalogue() {
+  const { go } = useApp();
   return (
-    <Screen title="Catalogue" context="Counts come from the manifest — never marketing numbers">
-      <Band n={1} title={`Reciters (${RECITERS.length} wired in preview)`} />
-      <Card>{RECITERS.map((r) => <P key={r}>• {r}</P>)}
+    <Screen title="Catalogue" context="Quran Tayiba catalogs — pickers apply live in the reader">
+      <Band n={1} title={`Reciters (${TAYIBA_RECITERS.length})`} />
+      <Card>{TAYIBA_RECITERS.map((r) => (
+        <P key={r.id}>• {r.name} — {r.style} · {r.bitrate} kbps</P>))}
         <Muted>Full licensed catalogue ships in the native app; unlicensed entries stay absent.</Muted></Card>
-      <Band n={2} title="Translations" />
-      <Card>{TRANSLATIONS.map((r) => <P key={r}>• {r}</P>)}</Card>
-      <Band n={3} title="Tafseer" />
-      <Card>{TAFSEERS.map((r) => <P key={r}>• {r} — licensed source required</P>)}
+      <Band n={2} title={`Translations (${TAYIBA_TRANSLATIONS.length})`} />
+      <Card>{TAYIBA_TRANSLATIONS.map((r) => (
+        <P key={r.id}>• {r.language} — {r.author}</P>))}
+        <Btn label="Choose translation" onPress={() => go('Translations')} /></Card>
+      <Band n={3} title={`Tafsir (${TAYIBA_TAFSIRS.length})`} />
+      <Card>{TAYIBA_TAFSIRS.map((r) => <P key={r.id}>• {r.name} — {r.about}</P>)}
+        <Btn label="Choose tafsir" onPress={() => go('TafsirPicker')} />
         <Muted>Every annotation in the native app carries its source and review badge.</Muted></Card>
       <Band n={4} title="Playlists & offline" />
       <Card><P>Ayah, passage, hizb and juz repeat ranges; reading lists;

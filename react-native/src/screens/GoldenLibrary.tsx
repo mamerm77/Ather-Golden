@@ -30,7 +30,7 @@ export function Books() {
     setMsg(`${next.name} added to My Quran Copies.`);
   };
   return (
-    <Screen title="Library" context="Your Quran copies and books — ATHAR study extras live here too">
+    <Screen title="Library" context="Your Quran copies and books — Quran Tayiba study extras live here too">
       <SectionTitle action="Add copy" onAction={addCopy}>My Quran Copies</SectionTitle>
       {!!msg && <Muted>{msg}</Muted>}
       <Shelf>
@@ -81,10 +81,15 @@ export function Books() {
           route="BookCategory" params={{ id: c.id }} />
       ))}
 
-      <SectionTitle>ATHAR Study</SectionTitle>
+      <SectionTitle>Quran Tayiba Study</SectionTitle>
       <ListRow glyph="♪" label="Reciters, translations, tafseer" value="Catalogue" route="Catalogue" />
+      <ListRow glyph="文" label="Translations" value="Choose meaning" route="Translations" />
+      <ListRow glyph="▤" label="Tafsir" value="Choose commentary" route="TafsirPicker" />
+      <ListRow glyph="☆" label="Bookmarks" value="Pages · ayahs" route="Bookmarks" />
+      <ListRow glyph="↺" label="Memorise" value="Repeat ranges · review" route="Memorise" />
+      <ListRow glyph="ا" label="Qaida" value="Letters to Al-Fatihah" route="Qaida" />
       <ListRow glyph="◈" label="Ayah Deck" value="One ayah at a time" route="Deck" />
-      <ListRow glyph="✎" label="Foundations & Qaida" value="Learn" route="Foundations" />
+      <ListRow glyph="✎" label="Foundations & Learn" value="Learn" route="Foundations" />
       <Muted style={{ marginTop: 10 }}>Counts are preview catalogue sizes.
         Licensed texts ship in the native app; unlicensed entries stay absent.</Muted>
     </Screen>

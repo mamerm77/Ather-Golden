@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Golden Quran design/flow rebuild (Mohammed's screen recording,
 /// 2026-12-15). Layout, flow and behaviour follow the recording;
-/// artwork, text and branding are original ATHAR Golden work — no
+/// artwork, text and branding are original Quran Tayiba work — no
 /// copied assets, medallions, calligraphy or copy from any app.
 ///
 /// Visual language observed in the recording:
@@ -136,7 +136,7 @@ public struct GScreen<Content: View>: View {
 
             Spacer()
 
-            ShareLink(item: "ATHAR Golden — Quran, athkar, prayer and books in one calm place.") {
+            ShareLink(item: "Quran Tayiba — Quran, athkar, prayer and books in one calm place.") {
                 Image(systemName: "square.and.arrow.up")
                     .font(.system(size: 16, weight: .medium))
                     .frame(width: 40, height: 40)
@@ -336,7 +336,7 @@ public struct GBadge: View {
 /// medallion. Drawn from primitives — no copied artwork.
 public struct OrnateQuranCover: View {
     public var title: String = "القرآن الكريم"
-    public var subtitle: String = "ATHAR GOLDEN"
+    public var subtitle: String = "QURAN TAYIBA"
     public var compact: Bool = false
     /// Physical-book mode (page-curl reader): the cover fills the
     /// whole screen edge to edge — square corners, no card shadow,
@@ -345,7 +345,7 @@ public struct OrnateQuranCover: View {
     public var fullBleed: Bool = false
     /// Back covers are plain: medallion and star field, no title.
     public var showTitle: Bool = true
-    public init(title: String = "القرآن الكريم", subtitle: String = "ATHAR GOLDEN",
+    public init(title: String = "القرآن الكريم", subtitle: String = "QURAN TAYIBA",
                 compact: Bool = false, fullBleed: Bool = false,
                 showTitle: Bool = true) {
         self.title = title; self.subtitle = subtitle; self.compact = compact

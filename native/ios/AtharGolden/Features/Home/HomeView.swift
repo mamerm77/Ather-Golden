@@ -18,7 +18,7 @@ public struct HomeView: View {
     public init() {}
 
     public var body: some View {
-        ScreenScaffold(title: "ATHAR Golden") {
+        ScreenScaffold(title: "Quran Tayiba") {
             prayerArchHero
             if store.ramadanMode { ramadanCard }
             dueAdhkarDoor

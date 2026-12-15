@@ -158,6 +158,32 @@ fun GoldenSearchScreen(store: AppStore, nav: Navigator, initialQuery: String = "
     var mode by remember { mutableStateOf("Surah") }
     var chip by remember { mutableStateOf("All") }
     val q = query.trim().lowercase()
+    // Tayiba Quran-text search: Arabic or English words from the
+    // meaning, via the live search API (debounced, capped at 50).
+    var textHits by remember {
+        mutableStateOf<List<QuranService.SearchHit>>(emptyList())
+    }
+    var textSearchState by remember { mutableStateOf("") }
+    LaunchedEffect(query, chip) {
+        val term = query.trim()
+        if (term.length < 2 || chip == "Surah" || chip == "Arabic Topics") {
+            textHits = emptyList(); textSearchState = ""
+            return@LaunchedEffect
+        }
+        textSearchState = "Searching the Quran…"
+        kotlinx.coroutines.delay(350)
+        runCatching { QuranService.search(term) }
+            .onSuccess {
+                textHits = it.take(50)
+                textSearchState =
+                    if (it.isEmpty()) "No verses match \u201C$term\u201D."
+                    else "${it.size} verse${if (it.size == 1) "" else "s"}"
+            }
+            .onFailure {
+                textHits = emptyList()
+                textSearchState = "Quran text search is unavailable right now."
+            }
+    }
     ScreenColumn {
         GoldenTitle("Search")
         OutlinedTextField(
@@ -253,10 +279,29 @@ fun GoldenSearchScreen(store: AppStore, nav: Navigator, initialQuery: String = "
                 }
             }
         }
+        if (q.length >= 2 && chip != "Surah" && chip != "Arabic Topics") {
+            GoldenSection("Quran text")
+            if (textSearchState.isNotBlank()) {
+                Text(textSearchState, color = t.muted)
+            }
+            textHits.forEach { hit ->
+                val sNo = hit.reference.substringBefore(':').toIntOrNull() ?: 1
+                val aNo = hit.reference.substringAfter(':').toIntOrNull() ?: 1
+                WhiteCard(onClick = {
+                    nav.openReader(sNo, store.selectedEditionId, aNo)
+                }) {
+                    Text(
+                        "${hit.surahName} ${hit.reference}",
+                        color = t.primary, fontWeight = FontWeight.Bold
+                    )
+                    Text(hit.text, color = t.text)
+                }
+            }
+        }
         if (q.isNotEmpty()) {
             val features = FeaturePlacement.searchProduction(query)
             if (features.isNotEmpty()) {
-                GoldenSection("From ATHAR")
+                GoldenSection("More tools")
                 features.take(8).forEach { placed ->
                     GoldenRow("✦", placed.feature.name, placed.home.label) {
                         nav.openFeature(placed)
@@ -366,8 +411,33 @@ fun GoldenToolsScreen(store: AppStore, nav: Navigator) {
         GoldenRow("☾", "Ramadan countdown", "$ramadanDays days to Ramadan (expected)") {
             nav.go("ramadan")
         }
-        GoldenRow("✦", "More from ATHAR",
-            "Hadith, duas, hifz, family, journal and every extra") { nav.go("moreTools") }
+        GoldenSection("Daily tools")
+        GoldenRow("◈", "Your reading",
+            "Progress, khatm plan and recently read") { nav.go("progress") }
+        GoldenRow("✦", "Memorise",
+            "Passages with spaced review") { nav.go("memorise") }
+        GoldenRow("✿", "Learn to read Arabic",
+            "Qaida lessons to Al-Fatiha") { nav.go("qaida") }
+        GoldenRow("🤲", "Duas from the Quran",
+            "33 supplications, by topic") { nav.go("duas") }
+        GoldenRow("✿", "99 Names of Allah", "Al-Asma ul-Husna, with meanings") {
+            nav.go("names")
+        }
+        GoldenRow("◉", "Tasbeeh", "Dhikr counter with targets") { nav.go("tasbih") }
+        GoldenRow("◈", "Zakat calculator",
+            "Savings, gold and business") { nav.go("zakat") }
+        GoldenRow("☾", "Hijri calendar",
+            "Today, the month and key dates") { nav.go("hijri") }
+        GoldenRow("⌖", "Mosques & halal food",
+            "Near ${store.cityName}, from OpenStreetMap") { nav.go("nearby") }
+        GoldenRow("☆", "Bookmarks", "${store.bookmarks.size} saved ayahs") {
+            nav.go("bookmarks")
+        }
+        GoldenRow("✿", "Themes", "25 Quran Tayiba themes plus System") {
+            nav.go("tayibaThemes")
+        }
+        GoldenRow("✦", "More tools",
+            "Hadith, hifz, family, journal and every extra") { nav.go("moreTools") }
     }
 }
 
@@ -375,7 +445,7 @@ fun GoldenToolsScreen(store: AppStore, nav: Navigator) {
 @Composable
 fun MoreToolsScreen(store: AppStore, nav: Navigator) {
     ScreenColumn {
-        GoldenTitle("More from ATHAR")
+        GoldenTitle("More tools")
         listOf(
             Triple("☾", "Prayer times & tracker", "prayerHome"),
             Triple("◉", "Istighfar journey", "istighfar"),
@@ -391,6 +461,13 @@ fun MoreToolsScreen(store: AppStore, nav: Navigator) {
             Triple("✦", "Learn & academy", "academy"),
             Triple("✦", "Seerah", "seerah"),
             Triple("✿", "Kids & Qaida", "kids"),
+            Triple("✿", "Qaida lessons", "qaida"),
+            Triple("✦", "Memorise", "memorise"),
+            Triple("🤲", "Duas from the Quran", "duas"),
+            Triple("☾", "Hijri calendar", "hijri"),
+            Triple("⌖", "Mosques & halal food", "nearby"),
+            Triple("✿", "Themes", "tayibaThemes"),
+            Triple("☆", "Bookmarks", "bookmarks"),
             Triple("۞", "Hifz & study", "hifz"),
             Triple("▦", "E-Library", "eLibrary"),
             Triple("✦", "Ruqyah & calm", "ruqyah"),
@@ -656,7 +733,25 @@ fun GoldenBooksScreen(store: AppStore, nav: Navigator) {
                 store.setChoice("bookCategory", name); nav.go("bookCategory")
             }
         }
-        GoldenRow("▦", "E-Library", "ATHAR reading room") { nav.go("eLibrary") }
+        GoldenRow("▦", "E-Library", "Reading room") { nav.go("eLibrary") }
+        GoldenSection("Learn & study")
+        GoldenRow("✿", "Learn to read Arabic",
+            "Qaida lessons from the alphabet to Al-Fatiha") { nav.go("qaida") }
+        GoldenRow("✦", "Memorise", "Passages with spaced review") {
+            nav.go("memorise")
+        }
+        GoldenRow("✿", "99 Names of Allah", "With meanings, searchable") {
+            nav.go("names")
+        }
+        GoldenRow("🤲", "Duas from the Quran", "33 supplications, by topic") {
+            nav.go("duas")
+        }
+        GoldenRow("☆", "Bookmarks", "${store.bookmarks.size} saved ayahs") {
+            nav.go("bookmarks")
+        }
+        GoldenRow("◈", "Your reading", "Progress and recently read") {
+            nav.go("progress")
+        }
     }
 }
 
@@ -763,18 +858,21 @@ fun GoldenSettingsScreen(store: AppStore, nav: Navigator) {
         GoldenSection("General")
         GoldenRow("✦", "Language", store.language) { nav.go("languageSettings") }
         GoldenRow("☾", "Hijri calendar", "Adjustment ${store.hijriAdjust} day(s) · ${store.cityName}") {
-            nav.go("prayerHome")
+            nav.go("hijri")
+        }
+        GoldenRow("✿", "Themes", "25 Quran Tayiba themes plus System") {
+            nav.go("tayibaThemes")
         }
         GoldenRow("⬇", "Storage & Downloads", "Offline copies and audio") { nav.go("downloads") }
         GoldenRow("✿", "Design packs", "Golden is main; other looks selectable") {
             nav.go("lookAndFeel")
         }
         GoldenSection("Support")
-        GoldenRow("✦", "Guide & help", "How ATHAR Golden works") { nav.go("guide") }
+        GoldenRow("✦", "Guide & help", "How Quran Tayiba works") { nav.go("guide") }
         GoldenRow("✦", "Sources & scholarly review", "Where every text comes from") {
             nav.go("sources")
         }
-        Text("ATHAR Golden · original design and artwork · no ads, no tracking",
+        Text("Quran Tayiba · printed Mushaf al-Madinah · no ads, no tracking",
             color = t.muted, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth())
     }
@@ -882,6 +980,9 @@ fun GoldenAppearanceScreen(store: AppStore, nav: Navigator) {
         }
         Text("Applies to the Mushaf pills and floating tab bar.",
             color = t.muted)
+        GoldenRow("✿", "Themes", "25 Quran Tayiba themes plus System") {
+            nav.go("tayibaThemes")
+        }
         GoldenRow("✿", "Design packs", "Golden main · emerald and others selectable") {
             nav.go("lookAndFeel")
         }

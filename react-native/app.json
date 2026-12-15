@@ -7,15 +7,15 @@
       "bundleIdentifier": "com.athar.golden",
       "supportsTablet": true
     },
-    "name": "ATHAR Golden — Web Preview",
+    "name": "Quran Tayiba \u2014 Web Preview",
     "orientation": "portrait",
     "plugins": [
       "expo-location",
       "expo-notifications",
       "expo-asset"
     ],
-    "scheme": "athargolden",
-    "slug": "athar-golden",
+    "scheme": "qurantayiba",
+    "slug": "quran-tayiba",
     "splash": {
       "backgroundColor": "#F3EAD3"
     },

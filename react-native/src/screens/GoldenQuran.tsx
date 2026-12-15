@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Text, TextInput, TouchableOpacity, View, ScrollView } from 'react-native';
 import {
   Screen, Card, Btn, Row, Muted, P, Ar, Chip, Badge, BookCover,
@@ -23,6 +23,33 @@ export function Search({ params }: any) {
   const [mode, setMode] = useState(params?.mode || 'Surah');
   const [chip, setChip] = useState('All');
   const [q, setQ] = useState('');
+  // Ayah text search (merged from Quran Tayiba): Arabic or English
+  // words, matched across the whole Quran (AlQuran Cloud search).
+  const [hits, setHits] = useState<any[]>([]);
+  const [hitCount, setHitCount] = useState<number | null>(null);
+  const [searching, setSearching] = useState(false);
+  useEffect(() => {
+    if (mode !== 'Ayah' || q.trim().length < 2) {
+      setHits([]); setHitCount(null); return;
+    }
+    let live = true;
+    setSearching(true);
+    const t = setTimeout(() => {
+      const arabic = /[\u0600-\u06FF]/.test(q);
+      const edition = arabic ? 'quran-uthmani'
+        : String(s.prefs.translationId || 'en.sahih');
+      fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(q.trim())}/all/${edition}`)
+        .then((r) => r.json())
+        .then((j) => {
+          if (!live) return;
+          setHits((j.data?.matches ?? []).slice(0, 50));
+          setHitCount(j.data?.count ?? 0);
+        })
+        .catch(() => { if (live) { setHits([]); setHitCount(0); } })
+        .finally(() => { if (live) setSearching(false); });
+    }, 450);
+    return () => { live = false; clearTimeout(t); };
+  }, [mode, q, s.prefs.translationId]);
   const query = q.trim().toLowerCase();
   const surahHits = SURAHS.filter((x) =>
     !query || x.name.toLowerCase().includes(query) || String(x.n) === query ||
@@ -36,7 +63,7 @@ export function Search({ params }: any) {
     <Screen title="Search" context="Page, surah or reciter — then straight into the Mushaf">
       <View style={{ flexDirection: 'row', backgroundColor: '#FFF', borderRadius: 999,
         padding: 4, marginVertical: 8 }}>
-        {['Page', 'Surah', 'Reciter'].map((m) => (
+        {['Page', 'Surah', 'Ayah', 'Reciter'].map((m) => (
           <TouchableOpacity key={m} onPress={() => setMode(m)} accessibilityLabel={`${m} search`}
             style={{ flex: 1, borderRadius: 999, paddingVertical: 10, alignItems: 'center',
               backgroundColor: mode === m ? BROWN : 'transparent' }}>
@@ -47,7 +74,9 @@ export function Search({ params }: any) {
       <TextInput value={q} onChangeText={setQ}
         keyboardType={mode === 'Page' ? 'numeric' : 'default'}
         placeholder={mode === 'Page' ? 'Go to page (1–604)…' :
-          mode === 'Reciter' ? 'Search reciters…' : 'Search surah name or number…'}
+          mode === 'Reciter' ? 'Search reciters…' :
+          mode === 'Ayah' ? 'Search ayah text — Arabic or English…' :
+          'Search surah name or number…'}
         placeholderTextColor="#9A9AA0" accessibilityLabel="Search"
         style={{ backgroundColor: '#FFF', borderRadius: 16, padding: 16, minHeight: 54,
           color: '#111', fontSize: 16 }} />
@@ -62,7 +91,34 @@ export function Search({ params }: any) {
         ))}
       </ScrollView>
 
-      {mode === 'Reciter' ? (
+      {mode === 'Ayah' ? (
+        <>
+          <SectionTitle>Ayah results</SectionTitle>
+          {searching && <Muted>Searching the Quran…</Muted>}
+          {!searching && hitCount !== null && (
+            <Muted>{hitCount} match{hitCount === 1 ? '' : 'es'}
+              {hitCount > hits.length ? ` · showing ${hits.length}` : ''}</Muted>
+          )}
+          {q.trim().length < 2 && (
+            <Muted>Type at least two letters — e.g. “patience” or “الصبر”.</Muted>
+          )}
+          {hits.map((h: any) => (
+            <TouchableOpacity key={h.number}
+              accessibilityLabel={`Open ${h.surah.englishName} ${h.surah.number}:${h.numberInSurah}`}
+              onPress={() => openPage(SURAHS[h.surah.number - 1].page)}
+              style={[{ backgroundColor: '#FFF', borderRadius: 16,
+                padding: 14, marginVertical: 4 }, shadow]}>
+              <Badge label={`${h.surah.englishName.toUpperCase()} · ${h.surah.number}:${h.numberInSurah}`} />
+              {/[\u0600-\u06FF]/.test(h.text)
+                ? <Ar size={24} style={{ marginTop: 8 }}>{h.text}</Ar>
+                : <P style={{ marginTop: 8 }}>{h.text}</P>}
+            </TouchableOpacity>
+          ))}
+          {!searching && hitCount === 0 && q.trim().length >= 2 && (
+            <Card><P>No ayah matches “{q}”.</P></Card>
+          )}
+        </>
+      ) : mode === 'Reciter' ? (
         <>
           <SectionTitle>Reciters</SectionTitle>
           {RECITERS.filter((r) => !query || r.toLowerCase().includes(query)).map((r) => (

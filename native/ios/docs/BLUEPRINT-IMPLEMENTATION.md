@@ -1,4 +1,4 @@
-# ATHAR Golden iOS — Blueprint Implementation (2026-12-15)
+# Quran Tayiba iOS — Blueprint Implementation (2026-12-15)
 
 Response to Mohammed's critique (layouts not Golden Quran, flow/sequences
 disorganised, native not React) and the approved redesign blueprint

@@ -109,6 +109,14 @@ import com.athargolden.app.screens.SourcesScreen
 import com.athargolden.app.screens.StudyScreen
 import com.athargolden.app.screens.SurahIndexScreen
 import com.athargolden.app.screens.TasbihScreen
+import com.athargolden.app.screens.TayibaDuasScreen
+import com.athargolden.app.screens.TayibaHijriScreen
+import com.athargolden.app.screens.TayibaMemoriseScreen
+import com.athargolden.app.screens.TayibaNamesScreen
+import com.athargolden.app.screens.TayibaNearbyScreen
+import com.athargolden.app.screens.TayibaProgressScreen
+import com.athargolden.app.screens.TayibaQaidaScreen
+import com.athargolden.app.screens.TayibaThemesScreen
 import com.athargolden.app.screens.TrackerScreen
 import com.athargolden.app.screens.ZakatScreen
 import com.athargolden.app.data.ContentData
@@ -139,7 +147,9 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
     LaunchedEffect(deepLink) {
         if (store.onboarded) {
             // athar://quran lands on the closed full-screen cover.
-            if (deepLink == "athar://quran" || deepLink == "athar://quran/") {
+            if (deepLink == "athar://quran" || deepLink == "athar://quran/" ||
+                deepLink == "tayiba://quran" || deepLink == "tayiba://quran/"
+            ) {
                 quranLeafState.intValue = -2
             }
             nav.handleDeepLink(deepLink)
@@ -206,7 +216,7 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
                             val intent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT,
-                                    "ATHAR Golden — Quran, athkar, prayer and khatmah.")
+                                    "Quran Tayiba — the printed Mushaf, athkar, prayer and khatmah.")
                             }
                             context.startActivity(Intent.createChooser(intent, "Share"))
                         }
@@ -365,6 +375,13 @@ private fun DestinationScreen(
         "audioList" -> GoldenAudioListScreen(store, nav)
         "statistics" -> GoldenStatisticsScreen(store, nav)
         "moreTools" -> MoreToolsScreen(store, nav)
+        // Quran Tayiba merge (Tools/Books)
+        "tayibaThemes" -> TayibaThemesScreen(store, nav)
+        "memorise" -> TayibaMemoriseScreen(store, nav)
+        "qaida" -> TayibaQaidaScreen(store, nav)
+        "duas" -> TayibaDuasScreen(store, nav)
+        "hijri" -> TayibaHijriScreen(store, nav)
+        "nearby" -> TayibaNearbyScreen(store, nav)
         "studyReader", "readerSettings" -> ReaderScreen(
             store, nav, store.lastSurah, store.selectedEditionId, store.lastAyah
         )
@@ -399,7 +416,7 @@ private fun DestinationScreen(
         "tasbih" -> TasbihScreen(store, nav)
         "istighfar" -> IstighfarScreen(store, nav)
         "hisn" -> HisnScreen(nav)
-        "names" -> NamesScreen()
+        "names" -> TayibaNamesScreen()
         "rabbana" -> RabbanaScreen()
         "moments" -> MomentsScreen(nav)
         "ruqyah" -> RuqyahScreen(store, nav)
@@ -413,7 +430,7 @@ private fun DestinationScreen(
         "adhan" -> AdhanScreen(store, nav)
         "masjidMode" -> MasjidModeScreen(store)
         "places" -> PlacesScreen(store)
-        "progress" -> ProgressScreen(store)
+        "progress" -> TayibaProgressScreen(store, nav)
         "family" -> FamilyScreen(store, nav)
         "legacy" -> LegacyScreen(store)
         "journal" -> JournalScreen(store)

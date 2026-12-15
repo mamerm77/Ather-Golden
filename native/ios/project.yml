@@ -24,7 +24,7 @@ targets:
     info:
       path: AtharGolden/Info.plist
       properties:
-        CFBundleDisplayName: ATHAR Golden
+        CFBundleDisplayName: Quran Tayiba
         UILaunchStoryboardName: ""
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSLocationWhenInUseUsageDescription: "Prayer times, Qibla direction and nearby mosques use your location on-device."
@@ -49,6 +49,6 @@ targets:
     info:
       path: Watch/Info.plist
       properties:
-        CFBundleDisplayName: ATHAR Golden
+        CFBundleDisplayName: Quran Tayiba
         WKApplication: true
         WKCompanionAppBundleIdentifier: com.athargolden.AtharGolden

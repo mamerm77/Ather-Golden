@@ -907,7 +907,7 @@ fun ReaderScreen(
                             append(ayah.translation)
                             append("\n— Quran ${surah.number}:${ayah.numberInSurah}")
                             if (!store.hideCountsOnShare) {
-                                append("\nShared from ATHAR Golden")
+                                append("\nShared from Quran Tayiba")
                             }
                         }
                         val intent = Intent(Intent.ACTION_SEND).apply {

@@ -296,7 +296,7 @@ public struct GoldenKhatmahView: View {
                     Text("No khatmah yet")
                         .font(.system(size: 20, weight: .bold))
                         .foregroundColor(t.textColor)
-                    Text("Choose a duration and ATHAR Golden will portion the 604 pages into a calm daily wird.")
+                    Text("Choose a duration and Quran Tayiba will portion the 604 pages into a calm daily wird.")
                         .font(.subheadline).foregroundColor(t.mutedColor)
                         .multilineTextAlignment(.center)
                     GBrownPill("Add khatmah", icon: "plus") { showCreate = true }
@@ -306,7 +306,7 @@ public struct GoldenKhatmahView: View {
             GCard {
                 NavigationLink { KhatmahPlannerView() } label: {
                     GRow(icon: "calendar", title: "Khatmah planner",
-                         subtitle: "Ramadan and group plans from ATHAR")
+                         subtitle: "Ramadan and group plans")
                 }
             }
         }
@@ -540,7 +540,7 @@ public struct GoldenQiblaView: View {
             GCard {
                 VStack(spacing: 2) {
                     NavigationLink { QiblaView() } label: {
-                        GRow(icon: "location.north.line", title: "ATHAR Qibla tools",
+                        GRow(icon: "location.north.line", title: "Qibla tools",
                              subtitle: "AR and detailed bearing")
                     }
                     Divider()

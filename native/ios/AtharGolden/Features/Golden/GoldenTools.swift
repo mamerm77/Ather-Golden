@@ -4,7 +4,7 @@ import SwiftUI
 /// cards, a Hijri / prayer strip, Qibla & Mosques, Statistics
 /// (Reading · Athkar · Misbaha) and Explore (Misbaha · Islamic ·
 /// Ramadan countdown). ATHAR's extra features live below in
-/// "More from ATHAR" so the Golden flow stays intact.
+/// "More in Quran Tayiba" so the Golden flow stays intact.
 public struct GoldenToolsView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.agTokens) private var t
@@ -17,6 +17,7 @@ public struct GoldenToolsView: View {
             qiblaMosques
             statistics
             explore
+            TayibaToolsSection()
             atharExtras
         }
         .task { if store.prayerDay == nil { await store.refreshPrayer() } }
@@ -311,7 +312,7 @@ public struct GoldenToolsView: View {
 
     private var atharExtras: some View {
         VStack(alignment: .leading, spacing: 12) {
-            GSectionTitle("More from ATHAR")
+            GSectionTitle("More in Quran Tayiba")
             GCard {
                 VStack(spacing: 2) {
                     NavigationLink { HomeView() } label: {
@@ -341,7 +342,7 @@ public struct GoldenToolsView: View {
                     Divider()
                     NavigationLink { UniversalSearchView() } label: {
                         GRow(icon: "magnifyingglass", title: "Search everything",
-                             subtitle: "Every ATHAR feature, one search")
+                             subtitle: "Every feature, one search")
                     }
                 }
             }

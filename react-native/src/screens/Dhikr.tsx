@@ -2,9 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import {
   Screen, Card, ScriptureCard, MihrabArch, Band, CoreGrid, Tile, ListRow,
-  QuietFooter, H, P, Muted, Ar, Btn, Row,
+  QuietFooter, H, P, Muted, Ar, Btn, Row, BROWN,
 } from '../components/ui';
-import { AZKAR_SETS, RABBANA, NAMES, HADITH } from '../data/content';
+import { AZKAR_SETS, RABBANA, HADITH } from '../data/content';
+import { TAYIBA_NAMES } from '../data/tayiba';
 import { useApp } from '../store/AppContext';
 import { RADIUS } from '../theme/themes';
 import { fetchPrayer } from '../services/api';
@@ -195,17 +196,26 @@ export function Rabbana() {
 export function Names() {
   const { theme } = useApp();
   const [q, setQ] = useState('');
-  const list = NAMES.map((name, i) => ({ name, i }))
-    .filter(({ name }) => name.toLowerCase().includes(q.toLowerCase()));
+  const list = TAYIBA_NAMES.filter((n) =>
+    !q || n.tr.toLowerCase().includes(q.toLowerCase()) ||
+    n.en.toLowerCase().includes(q.toLowerCase()) || n.ar.includes(q.trim()));
   return (
-    <Screen title="99 Names of Allah" context="Search · meanings from a sourced edition in the native app">
+    <Screen title="99 Names of Allah" context="Arabic · transliteration · meaning — search any of them">
       <TextInput value={q} onChangeText={setQ} placeholder="Search name…"
         placeholderTextColor={theme.muted} accessibilityLabel="Search names"
         style={{ backgroundColor: theme.card, borderColor: theme.border, borderWidth: 1,
           borderRadius: RADIUS.input, padding: 14, minHeight: 52, color: theme.text, fontSize: 15.5 }} />
-      {list.map(({ name, i }) => (
-        <ListRow key={name} glyph={String(i + 1)} label={name} value="Meaning & virtue"
-          />
+      {list.map((n) => (
+        <Card key={n.n}>
+          <Row>
+            <Text style={{ color: BROWN, fontWeight: '800', width: 34 }}>{n.n}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: '800', fontSize: 15.5, color: '#111' }}>{n.tr}</Text>
+              <Muted>{n.en}</Muted>
+            </View>
+            <Ar size={26}>{n.ar}</Ar>
+          </Row>
+        </Card>
       ))}
       {list.length === 0 && <Card><P>No name matches “{q}”.</P></Card>}
     </Screen>

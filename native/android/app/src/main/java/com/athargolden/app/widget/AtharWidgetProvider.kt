@@ -25,7 +25,7 @@ class AtharWidgetProvider : AppWidgetProvider() {
         val city = prefs.getString("city", "Dubai") ?: "Dubai"
         for (id in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.widget_layout)
-            views.setTextViewText(R.id.widget_title, "ATHAR Golden · $city")
+            views.setTextViewText(R.id.widget_title, "Quran Tayiba · $city")
             // Minimum on the home/lock screen: no worship totals, ever.
             views.setTextViewText(
                 R.id.widget_body,

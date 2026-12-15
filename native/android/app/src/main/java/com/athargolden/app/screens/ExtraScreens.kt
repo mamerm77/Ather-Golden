@@ -144,7 +144,7 @@ fun OnboardingScreen(store: AppStore, nav: Navigator) {
         when (step) {
             1 -> {
                 HeroCard(
-                    "Welcome to ATHAR Golden",
+                    "Welcome to Quran Tayiba",
                     "Your day of worship, in order: prayer, azkar, wird, " +
                         "ayah, istighfar. No account needed."
                 )
@@ -382,7 +382,7 @@ fun CompanionScreen(store: AppStore) {
                 style = MaterialTheme.typography.titleLarge
             )
             Text(
-                "Safe-zone rule from the ATHAR audit: the companion never " +
+                "Safe-zone rule from the audit: the companion never " +
                     "overlays buttons, counters or Mushaf text, and hides " +
                     "in the reader, counter and prayer.",
                 color = t.muted, style = MaterialTheme.typography.bodyMedium
@@ -1111,7 +1111,7 @@ fun ShareStudioScreen(store: AppStore) {
                     append("\n\n")
                     append(translation)
                     append("\n— Quran $ref")
-                    if (!store.hideCountsOnShare) append("\nShared from ATHAR Golden")
+                    if (!store.hideCountsOnShare) append("\nShared from Quran Tayiba")
                 }
                 val intent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
@@ -1150,6 +1150,29 @@ fun DownloadsScreen(store: AppStore, nav: Navigator) {
                 color = t.muted, style = MaterialTheme.typography.bodyMedium
             )
         }
+        AtharCard {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            var cachedPages by androidx.compose.runtime.remember {
+                androidx.compose.runtime.mutableIntStateOf(
+                    MushafSvgCache.cachedCount(context))
+            }
+            Text(
+                "Printed Mushaf pages", color = t.text,
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                "$cachedPages of 604 Madinah pages cached on this " +
+                    "device for offline reading. Pages download as " +
+                    "you read (neighbours are prefetched); the full " +
+                    "set is about 422 MB, so it is never bundled.",
+                color = t.muted, style = MaterialTheme.typography.bodyMedium
+            )
+            if (cachedPages > 0) {
+                SecondaryButton("Clear printed-page cache") {
+                    MushafSvgCache.clear(context); cachedPages = 0
+                }
+            }
+        }
         SectionTitle("Editions available")
         ContentData.mushafEditions.filter { it.productionVisible }.forEach { edition ->
             TileRow(edition.name, "${edition.riwayah} · ${edition.kind}") {
@@ -1162,7 +1185,7 @@ fun DownloadsScreen(store: AppStore, nav: Navigator) {
                 style = MaterialTheme.typography.titleMedium
             )
             Text(
-                "The ATHAR widget opens prayer times and today's ayah. " +
+                "The Quran Tayiba widget opens prayer times and today's ayah. " +
                     "It shows no worship totals.",
                 color = t.muted, style = MaterialTheme.typography.bodyMedium
             )
@@ -1181,9 +1204,14 @@ fun SourcesScreen() {
     ScreenColumn {
         HeroCard("Sources & Review", "Where every text comes from")
         listOf(
-            "Quran text" to "Uthmani text via AlQuran Cloud; licensed " +
-                "Mushaf page images and riwayah texts join per edition, " +
-                "never substituted.",
+            "Printed Mushaf" to "Mushaf al-Madinah pages: quran-ws/" +
+                "quran-svg (KFQC Hafs), 604 SVG pages from cdn.quran.ws " +
+                "v1.1.1, cached on-device as you read.",
+            "Quran text" to "Uthmani text via AlQuran Cloud (KFGQPC " +
+                "Uthmanic Hafs fallback page); other riwayah texts " +
+                "join per edition, never substituted.",
+            "Nearby places" to "OpenStreetMap via Overpass; data " +
+                "\u00A9 OpenStreetMap contributors, ODbL.",
             "Prayer times" to "Aladhan calculation with your chosen " +
                 "method, Asr school and Hijri adjustment; confirm with " +
                 "your local masjid.",
@@ -1191,7 +1219,7 @@ fun SourcesScreen() {
                 "per item; full corpus after scholarly review.",
             "Hadith" to "Nine collections, authenticity-labelled; weak " +
                 "narrations flagged, never hidden silently.",
-            "Design" to "Original ATHAR Golden language. No other app's " +
+            "Design" to "Original Quran Tayiba language. No other app's " +
                 "name, artwork, translations, tafsir or audio is copied.",
             "Privacy" to "Guest first, on-device records, no ads, no " +
                 "tracking, sacred content free forever."

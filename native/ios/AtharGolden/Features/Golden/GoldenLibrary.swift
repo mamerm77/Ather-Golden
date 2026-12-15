@@ -417,6 +417,9 @@ public struct GoldenBooksView: View {
     @Environment(\.agTokens) private var t
     @State private var section = "My Quran Copies"
     @State private var showAddCopy = false
+    @State private var printedPagesCached =
+        TayibaMushafSVG.cachedPageCount
+    @State private var downloadingPrintedPages = false
     public init() {}
 
     private let sections = ["My Quran Copies", "Downloaded", "Suggested"]
@@ -456,6 +459,7 @@ public struct GoldenBooksView: View {
             default: myCopies
             }
             categoryList
+            TayibaToolsSection()
             atharExtras
         }
         .sheet(isPresented: $showAddCopy) { AddQuranCopySheet() }
@@ -525,6 +529,28 @@ public struct GoldenBooksView: View {
                         GRow(icon: "arrow.down.circle", title: "Download manager",
                              subtitle: "Surahs, audio and books on this device")
                     }
+                    Divider()
+                    Button {
+                        guard !downloadingPrintedPages else { return }
+                        downloadingPrintedPages = true
+                        Task {
+                            printedPagesCached = await TayibaMushafPageStore
+                                .shared.downloadAll { done in
+                                    Task { @MainActor in
+                                        printedPagesCached = done
+                                    }
+                                }
+                            downloadingPrintedPages = false
+                        }
+                    } label: {
+                        GRow(icon: "book.closed",
+                             title: "Printed Mushaf pages",
+                             subtitle: downloadingPrintedPages
+                                 ? "Downloading the 604 printed Madinah pages…"
+                                 : "Tap to download all 604 for offline reading",
+                             value: "\(printedPagesCached) of 604")
+                    }
+                    .buttonStyle(.plain)
                     Divider()
                     GRow(icon: "checkmark.circle", title: "Offline reading",
                          subtitle: "Prayer, adhkar and your wird need no connection",
@@ -596,7 +622,7 @@ public struct GoldenBooksView: View {
 
     private var atharExtras: some View {
         VStack(alignment: .leading, spacing: 12) {
-            GSectionTitle("More from ATHAR")
+            GSectionTitle("More in Quran Tayiba")
             GCard {
                 VStack(spacing: 2) {
                     NavigationLink { ELibraryView() } label: {

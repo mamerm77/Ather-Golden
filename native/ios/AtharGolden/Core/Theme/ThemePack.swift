@@ -96,7 +96,12 @@ private func darkVariant(page: String = "#0A1510", card: String = "#12261B", hea
 }
 
 public enum ThemeCatalog {
-    public static let all: [ThemePack] = [
+    /// Golden main + retained packs, then Quran Tayiba's 25 themes
+    /// as further selectable packs (Tools → Tayiba themes, and
+    /// Look & Feel → More packs). Golden remains the default.
+    public static let all: [ThemePack] =
+        launchAndRetained + TayibaThemeCatalog.packs
+    private static let launchAndRetained: [ThemePack] = [
         ThemePack(id: "golden", name: "Golden", source: "Golden Quran — MAIN DESIGN",
                   blurb: "As recorded: light grey ground, white cards, brown/bronze primary, cream Mushaf page, navy/gold cover.",
                   isMain: true,
@@ -118,7 +123,7 @@ public enum ThemeCatalog {
                                      primary: "#0E7A4A", onPrimary: "#FFFFFF", accent: "#C9A227", gold: "#C9A227",
                                      goldText: "#755C08", text: "#14231B", muted: "#3D5546", border: "#D3E4D6"),
                   dark: darkVariant()),
-        ThemePack(id: "athar-emerald", name: "ATHAR Emerald", source: "ATHAR",
+        ThemePack(id: "athar-emerald", name: "Emerald", source: "Emerald design",
                   blurb: "Calm prototype identity evolved: deep emerald, sand warmth.",
                   isMain: false,
                   isLaunchPack: true,
@@ -219,7 +224,7 @@ public enum ThemeCatalog {
                                      primary: "#12A66A", onPrimary: "#FFFFFF", accent: "#FFD93B", gold: "#C9A227",
                                      goldText: "#755C08", text: "#0E2E1F", muted: "#5E7F6E", border: "#B9E8CF"),
                   dark: darkVariant(page: "#041A10", card: "#0C2E1E", header: "#003D27", primary: "#12A66A", accent: "#FFD93B")),
-        ThemePack(id: "night-tahajjud", name: "Night / Tahajjud", source: "ATHAR + all dark modes",
+        ThemePack(id: "night-tahajjud", name: "Night / Tahajjud", source: "All dark modes",
                   blurb: "True dark OLED, near-black emerald, Fajr-safe.",
                   isMain: false,
                   light: ThemeTokens(page: "#101613", surface: "#141A12", card: "#1A2118", header: "#04150F",

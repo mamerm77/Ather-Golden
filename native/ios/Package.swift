@@ -1,5 +1,5 @@
 // swift-tools-version:5.9
-// ATHAR Golden — native iOS (SwiftUI). Original branding; no copied assets.
+// Quran Tayiba — native iOS (SwiftUI). Original branding; no copied assets.
 // NOTE: Swift Package builds the app *library* target for syntax/CI checks.
 // The shippable app + WidgetKit extension + Watch app are generated with
 // XcodeGen from project.yml (run `xcodegen generate` on macOS, then open

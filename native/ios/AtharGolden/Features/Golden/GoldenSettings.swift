@@ -11,7 +11,7 @@ public struct GoldenSettingsView: View {
     public init() {}
 
     public var body: some View {
-        GScreen("Settings", subtitle: "ATHAR Golden · private by default", showBack: true) {
+        GScreen("Settings", subtitle: "Quran Tayiba · private by default", showBack: true) {
             group("Account & Sync") {
                 NavigationLink { GoldenAccountView() } label: {
                     GRow(icon: "person.crop.circle", title: "Account & Sync",
@@ -84,7 +84,7 @@ public struct GoldenSettingsView: View {
             group("Support") {
                 NavigationLink { GuideView() } label: {
                     GRow(icon: "questionmark.circle", title: "Guide",
-                         subtitle: "How ATHAR Golden is organised")
+                         subtitle: "How Quran Tayiba is organised")
                 }
                 Divider()
                 NavigationLink { AboutView() } label: {

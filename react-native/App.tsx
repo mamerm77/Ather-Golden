@@ -22,13 +22,18 @@ import { Dhikr, AzkarSet, Tasbih, Rabbana, Names, Hadith, Personal } from './src
 import { Prayer, Qibla, Fajr, Ramadan } from './src/screens/Prayer';
 import { Me, Tracker, Zakat, Calm, Foundations, Sadaqa } from './src/screens/Me';
 import Designs from './src/screens/Designs';
+import {
+  Memorise, Qaida, QaidaLesson, Hijri, Nearby, Bookmarks, Progress,
+  TayibaThemes, TayibaDuas, Translations, TafsirPicker,
+} from './src/screens/Tayiba';
 import { Index, Feature } from './src/screens/FeatureIndex';
 
 /**
- * Golden Quran flow shell (screen recording, 2026-12-15): floating pill tab
- * bar — Books · Audio · Alerts · Tools · Quran (Quran rightmost) — on a
- * light grey ground. ATHAR extras live inside Tools/Books. Labelled web
- * preview; native SwiftUI/Kotlin is the product, no parity claim.
+ * Quran Tayiba shell: Golden Quran flow (screen recording, 2026-12-15)
+ * — floating pill tab bar Books · Audio · Alerts · Tools · Quran
+ * (Quran rightmost) on a light grey ground — with the Quran Tayiba
+ * printed-Madinah Mushaf and tools merged inside Tools/Books. Labelled
+ * web preview; native SwiftUI/Kotlin is the product, no parity claim.
  */
 const TAB_GLYPHS: Record<Tab, string> = {
   Books: '▤', Audio: '♪', Alerts: '✦', Tools: '⚒', Quran: '❋',
@@ -60,7 +65,7 @@ function Shell() {
       case 'Appearance': return <Appearance />;
       case 'ReadingSettings': return <ReadingSettings />;
       case 'NotificationsSettings': return <NotificationsSettings />;
-      // ATHAR extras (inside Tools/Books)
+      // Extras (inside Tools/Books)
       case 'Home': return <Home />;
       case 'Reader': return <Reader params={route.params} />;
       case 'Mushaf': return <Mushaf params={route.params} />;
@@ -85,6 +90,18 @@ function Shell() {
       case 'Sadaqa': return <Sadaqa />;
       case 'LookFeel':
       case 'Designs': return <Designs />;
+      // Quran Tayiba merged surfaces
+      case 'Memorise': return <Memorise />;
+      case 'Qaida': return <Qaida />;
+      case 'QaidaLesson': return <QaidaLesson params={route.params} />;
+      case 'Hijri': return <Hijri />;
+      case 'Nearby': return <Nearby />;
+      case 'Bookmarks': return <Bookmarks />;
+      case 'Progress': return <Progress />;
+      case 'TayibaThemes': return <TayibaThemes />;
+      case 'TayibaDuas': return <TayibaDuas />;
+      case 'Translations': return <Translations />;
+      case 'TafsirPicker': return <TafsirPicker />;
       // Internal QA only — not product navigation.
       case 'Index': return <Index />;
       case 'Feature': return <Feature params={route.params} />;
@@ -158,7 +175,7 @@ function FontGate({ onRetry }: { onRetry: () => void }) {
         alignItems: 'center', justifyContent: 'center', padding: 28 }}>
         <StatusBar style="light" />
         <Text style={{ color: '#E8C766', fontSize: 22, fontWeight: '800',
-          letterSpacing: 0.4 }}>ATHAR Golden</Text>
+          letterSpacing: 0.4 }}>Quran Tayiba</Text>
         <Text style={{ color: '#C9D2E4', fontSize: 13, marginTop: 10,
           textAlign: 'center', lineHeight: 19 }}>
           {fontError

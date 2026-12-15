@@ -103,6 +103,25 @@ class AppStore(context: Context) {
             if (i > 0) put(entry.substring(0, i), entry.substring(i + 1))
         }
     }
+    // Quran Tayiba merge: memorise passages (spaced review), reading
+    // log (date -> pages) and recent history, all on-device.
+    // Memo encode: surah|from|to|status|nextReviewMillis
+    val memoPassages = mutableStateListOf<String>().apply {
+        addAll(prefs.getStringSet("memoPassages", emptySet())!!)
+    }
+    // Reading log encode entries: yyyy-MM-dd=page,page,...
+    val readingLog = mutableStateMapOf<String, List<Int>>().apply {
+        prefs.getStringSet("readingLog", emptySet())!!.forEach { e ->
+            val i = e.indexOf('=')
+            if (i > 0) put(e.substring(0, i),
+                e.substring(i + 1).split(',').mapNotNull { it.toIntOrNull() })
+        }
+    }
+    // Recent history encode: surah|ayah|page|millis (newest first)
+    val recentHistory = mutableStateListOf<String>().apply {
+        addAll((prefs.getString("recentHistory", "") ?: "")
+            .split(';').filter { it.isNotBlank() })
+    }
     var companionName by mutableStateOf(prefs.getString("companion", "Noor") ?: "Noor"); private set
     var fajrAlarmEnabled by mutableStateOf(prefs.getBoolean("fajrAlarm", false)); private set
 
@@ -344,6 +363,76 @@ class AppStore(context: Context) {
                 .put("repeat", p.repeatCount).put("speed", p.speed))
         }
         put { putString("playlists", arr.toString()) }
+    }
+
+    fun saveMemoPassages() {
+        put { putStringSet("memoPassages", memoPassages.toSet()) }
+    }
+    fun addMemoPassage(surah: Int, from: Int, to: Int) {
+        val entry = "$surah|$from|$to|learning|0"
+        if (memoPassages.none { it.startsWith("$surah|$from|$to|") }) {
+            memoPassages.add(entry); saveMemoPassages()
+        }
+    }
+    fun removeMemoPassage(entry: String) {
+        memoPassages.remove(entry); saveMemoPassages()
+    }
+    /** Tayiba spaced review (REVIEW_DAYS 1/3/14): remembered keeps
+     *  or advances status, a slip drops back to learning/daily. */
+    fun reviewMemoPassage(entry: String, remembered: Boolean) {
+        val p = entry.split('|'); if (p.size < 5) return
+        val idx = memoPassages.indexOf(entry); if (idx < 0) return
+        val dayMs = 86_400_000L
+        val started = (p[4].toLongOrNull() ?: 0L) > 0L
+        val (status, days) = if (!remembered) {
+            "learning" to 1L
+        } else when {
+            p[3] == "learning" && started -> "revising" to 3L
+            p[3] == "revising" -> "memorised" to 14L
+            p[3] == "memorised" -> "memorised" to 14L
+            else -> "learning" to 1L
+        }
+        memoPassages[idx] = "${p[0]}|${p[1]}|${p[2]}|$status|" +
+            (System.currentTimeMillis() + days * dayMs)
+        saveMemoPassages()
+    }
+    /** Log a settled Mushaf page for today (Tayiba progress). */
+    fun logReadingPage(page: Int, surah: Int = 0, ayah: Int = 0) {
+        val cal = java.util.Calendar.getInstance()
+        val key = "%04d-%02d-%02d".format(
+            cal.get(java.util.Calendar.YEAR),
+            cal.get(java.util.Calendar.MONTH) + 1,
+            cal.get(java.util.Calendar.DAY_OF_MONTH))
+        val pages = readingLog[key] ?: emptyList()
+        if (page !in pages) {
+            readingLog[key] = pages + page
+            // Keep ~400 days, as Tayiba does.
+            val keys = readingLog.keys.sorted()
+            if (keys.size > 400) keys.take(keys.size - 400)
+                .forEach { readingLog.remove(it) }
+            put {
+                putStringSet("readingLog", readingLog.entries
+                    .map { "${it.key}=${it.value.joinToString(",")}" }.toSet())
+            }
+        }
+        if (surah > 0) {
+            val item = "$surah|$ayah|$page|${System.currentTimeMillis()}"
+            val recent = recentHistory.firstOrNull()?.split('|')
+            val sameSurahRecent = recent != null && recent.size >= 4 &&
+                recent[0].toIntOrNull() == surah &&
+                System.currentTimeMillis() - (recent[3].toLongOrNull() ?: 0L) < 1_800_000L
+            if (sameSurahRecent) recentHistory[0] = item
+            else {
+                recentHistory.removeAll {
+                    it.startsWith("$surah|$ayah|")
+                }
+                recentHistory.add(0, item)
+            }
+            while (recentHistory.size > 20) {
+                recentHistory.removeAt(recentHistory.lastIndex)
+            }
+            put { putString("recentHistory", recentHistory.joinToString(";")) }
+        }
     }
 
     private inline fun put(block: SharedPreferences.Editor.() -> Unit) {

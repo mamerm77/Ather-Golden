@@ -1,5 +1,5 @@
 /**
- * ATHAR Golden — design packs for the WEB PREVIEW.
+ * Quran Tayiba — design packs for the WEB PREVIEW.
  * This React Native / Expo codebase is a labelled web preview/catalogue only.
  * The product is native SwiftUI (iOS) + Jetpack Compose (Android); no parity
  * promise is made here. See README.md.

@@ -130,6 +130,13 @@ import kotlin.math.sin
  * with centred Basmala wherever a surah begins, bottom-right
  * "Quarter of Hizb · Page" pill.
  *
+ * Exact printed page (Quran Tayiba merge, 2026-12-15): each leaf
+ * is the KFQC Hafs Madinah SVG (604 pages, cdn.quran.ws v1.1.1)
+ * in a WebView — ayahPolygon tap bridge, on-device cache and
+ * neighbour prefetch (MadinahSvgPage.kt). If a page cannot be
+ * downloaded, the leaf falls back to the KFGQPC Uthmanic Hafs
+ * text page below; scripture is never fabricated.
+ *
  * Physical-book page change (Mohammed, 2026-12-15): no pager, no
  * vertical scroll. The Mushaf is a bound RTL book hinged on the
  * RIGHT spine — drag right and the sheet follows the finger around
@@ -283,6 +290,10 @@ fun GoldenMushafScreen(
     val cache = remember { mutableStateMapOf<Int, QuranService.MushafPageData>() }
     val errors = remember { mutableStateMapOf<Int, String>() }
     var reloadTick by remember { mutableIntStateOf(0) }
+    // Pages whose printed SVG could not be loaded: KFGQPC fallback.
+    val svgFailed = remember { mutableStateMapOf<Int, Boolean>() }
+    var readerWidthPx by remember { mutableIntStateOf(0) }
+    val dragTotalDx = remember { mutableFloatStateOf(0f) }
     var selectedAyah by remember { mutableStateOf<Ayah?>(null) }
     var showJuz by remember { mutableStateOf(false) }
     var showGoToPage by remember { mutableStateOf(false) }
@@ -365,16 +376,28 @@ fun GoldenMushafScreen(
                 cache[p]?.ayahs?.firstOrNull()?.let { first ->
                     if (first.surahNumber > 0) {
                         store.setLastRead(first.surahNumber, first.numberInSurah)
+                        store.logReadingPage(p, first.surahNumber, first.numberInSurah)
                     }
                 }
                 scope.launch {
                     listOf(p + 1, p - 1, p + 2, p - 2)
                         .forEach { loadPage(it, refresh = false) }
                 }
+                // Prefetch printed SVG neighbours so the leaf under a
+                // turning sheet is already exact, then offline.
+                scope.launch {
+                    MushafSvgCache.prefetch(
+                        context, listOf(p + 1, p - 1, p + 2, p - 2))
+                }
             }
-            leaf == LEAF_COVER || leaf == LEAF_TITLE ->
+            leaf == LEAF_COVER || leaf == LEAF_TITLE -> {
                 scope.launch { loadPage(1, refresh = false) }
-            else -> scope.launch { loadPage(604, refresh = false) }
+                scope.launch { MushafSvgCache.prefetch(context, listOf(1, 2)) }
+            }
+            else -> {
+                scope.launch { loadPage(604, refresh = false) }
+                scope.launch { MushafSvgCache.prefetch(context, listOf(604, 603)) }
+            }
         }
     }
 
@@ -384,11 +407,61 @@ fun GoldenMushafScreen(
         val target = turnTarget
         if (target != null && target in 0..603) {
             loadPage(target + 1, refresh = false)
+            MushafSvgCache.prefetch(context, listOf(target + 1))
         }
+    }
+
+    // Finger-following turn, shared by the Compose drag detector
+    // (text/cover leaves) and the SVG leaf's WebView touch bridge.
+    fun flipDragStart() { dragTotalDx.floatValue = 0f }
+    fun flipDrag(totalDx: Float) {
+        if (selectedAyah != null) return
+        dragTotalDx.floatValue = totalDx
+        if (turnDir != 0 && totalDx * turnDir < -18f) {
+            val opposite = -turnDir
+            turnDir = 0
+            turnTarget = null
+            beginTurn(opposite)
+        }
+        if (turnDir == 0 && abs(totalDx) > 6f) {
+            val dir = if (totalDx > 0) 1 else -1
+            if (!beginTurn(dir)) {
+                dragTotalDx.floatValue = totalDx.coerceIn(-24f, 24f)
+            }
+        }
+        if (turnDir != 0 && readerWidthPx > 0) {
+            val signed = (dragTotalDx.floatValue * turnDir).coerceAtLeast(0f)
+            val prog = dragProgress(signed, readerWidthPx.toFloat())
+            dragJob?.cancel()
+            dragJob = scope.launch { turn.snapTo(prog) }
+        }
+    }
+    fun flipDragEnd(velocityXPxPerSec: Float) {
+        if (turnDir == 0) return
+        val dirVelocity = velocityXPxPerSec * turnDir
+        val progress = turn.value
+        val fling = readerWidthPx > 0 &&
+            dirVelocity > 380f * (readerWidthPx / 400f).coerceAtLeast(1f) &&
+            progress > 0.03f
+        val commit = progress > 0.22f || fling
+        val denom = (PI * readerWidthPx.coerceAtLeast(1) *
+            sin(PI * progress.coerceIn(0.02f, 0.98f))).toFloat()
+        val pVel = (dirVelocity / denom).coerceIn(-6f, 6f)
+        scope.launch {
+            settleTurn(
+                commit,
+                if (commit) pVel.coerceAtLeast(0f)
+                else (-pVel).coerceAtLeast(0f)
+            )
+        }
+    }
+    fun flipDragCancel() {
+        if (turnDir != 0) scope.launch { settleTurn(commit = false) }
     }
 
     Box(
         Modifier.fillMaxSize().background(DeskColor)
+            .onSizeChanged { readerWidthPx = it.width }
             // The physical turn: horizontal drag only — a vertical
             // drag does nothing, there is no scroll in a bound book.
             // Drag right = next leaf, drag left = previous. The sheet
@@ -406,35 +479,16 @@ fun GoldenMushafScreen(
                         totalDx = 0f
                         tracker = VelocityTracker()
                         active = turnDir == 0 && !settling
+                        if (active) flipDragStart()
                     },
                     onDragEnd = {
-                        if (active && turnDir != 0) {
-                            val vx = tracker.calculateVelocity().x
-                            val dirVelocity = vx * turnDir // px/s toward commit
-                            val progress = turn.value
-                            val fling = dirVelocity > 380.dp.toPx() &&
-                                progress > 0.03f
-                            val commit = progress > 0.22f || fling
-                            // dp/dx = 1/(π·width·sin(πp)); cap the
-                            // near-flat singularity for the settle speed.
-                            val denom = (PI * size.width *
-                                sin(PI * progress.coerceIn(0.02f, 0.98f)))
-                                .toFloat()
-                            val pVel = (dirVelocity / denom).coerceIn(-6f, 6f)
-                            scope.launch {
-                                settleTurn(
-                                    commit,
-                                    if (commit) pVel.coerceAtLeast(0f)
-                                    else (-pVel).coerceAtLeast(0f)
-                                )
-                            }
+                        if (active) {
+                            flipDragEnd(tracker.calculateVelocity().x)
                         }
                         active = false
                     },
                     onDragCancel = {
-                        if (active && turnDir != 0) {
-                            scope.launch { settleTurn(commit = false) }
-                        }
+                        if (active) flipDragCancel()
                         active = false
                     },
                     onHorizontalDrag = { change, dragAmount ->
@@ -442,28 +496,7 @@ fun GoldenMushafScreen(
                         change.consume()
                         tracker.addPosition(change.uptimeMillis, change.position)
                         totalDx += dragAmount
-                        // Reversed back across the grab point: hand
-                        // the turn to the opposite direction.
-                        if (turnDir != 0 && totalDx * turnDir < -18f) {
-                            val opposite = -turnDir
-                            turnDir = 0
-                            turnTarget = null
-                            beginTurn(opposite)
-                        }
-                        if (turnDir == 0 && abs(totalDx) > 6f) {
-                            val dir = if (totalDx > 0) 1 else -1
-                            if (!beginTurn(dir)) {
-                                // At the cover/back cover the book
-                                // resists: the drag goes no further.
-                                totalDx = totalDx.coerceIn(-24f, 24f)
-                            }
-                        }
-                        if (turnDir != 0) {
-                            val signed = (totalDx * turnDir).coerceAtLeast(0f)
-                            val p = dragProgress(signed, size.width.toFloat())
-                            dragJob?.cancel()
-                            dragJob = scope.launch { turn.snapTo(p) }
-                        }
+                        flipDrag(totalDx)
                     }
                 )
             }
@@ -497,7 +530,42 @@ fun GoldenMushafScreen(
                         selectedAyah = ayah
                     }
                 },
-                onRetry = { p -> errors.remove(p); reloadTick++ },
+                onRetry = { p ->
+                    errors.remove(p); svgFailed.remove(p); reloadTick++
+                },
+                svgFailed = svgFailed,
+                reloadTick = reloadTick,
+                playingRef = playingRef,
+                onSvgUnavailable = { p -> svgFailed[p] = true },
+                onSvgAyahTap = { p, surah, ayahNo, fraction ->
+                    if (fraction < 0.16f || fraction > 0.84f) {
+                        handlePageTap(fraction) { chrome = !chrome }
+                    } else if (turnDir == 0) {
+                        highlightRef = "$surah:$ayahNo"
+                        val known = cache[p]?.ayahs?.firstOrNull {
+                            it.surahNumber == surah && it.numberInSurah == ayahNo
+                        }
+                        selectedAyah = known ?: Ayah(
+                            globalNumber = 0, numberInSurah = ayahNo,
+                            arabic = "", surahNumber = surah,
+                            surahEnglish = SurahCatalog.surah(surah)
+                                ?.englishName ?: "",
+                            surahArabic = SurahCatalog.surah(surah)
+                                ?.arabicName ?: "",
+                            juz = cache[p]?.juz ?: 0, page = p
+                        )
+                    }
+                },
+                leafCallbacks = MadinahLeafCallbacks(
+                    onAyahTap = { _, _, _ -> },
+                    onPageTap = { fraction ->
+                        handlePageTap(fraction) { chrome = !chrome }
+                    },
+                    onDragStart = { flipDragStart() },
+                    onDrag = { dx -> flipDrag(dx) },
+                    onDragEnd = { vx -> flipDragEnd(vx) },
+                    onDragCancel = { flipDragCancel() }
+                ),
                 onRestart = { jumpToLeaf(0) },
                 onContents = { nav.go("surahIndex") },
                 onCloseBook = { jumpToLeaf(LEAF_BACK) }
@@ -1257,6 +1325,12 @@ private fun LeafContent(
     onPageTap: (Float) -> Unit,
     onAyahTap: (Ayah) -> Unit,
     onRetry: (Int) -> Unit,
+    svgFailed: Map<Int, Boolean>,
+    reloadTick: Int,
+    playingRef: String,
+    onSvgUnavailable: (Int) -> Unit,
+    onSvgAyahTap: (page: Int, surah: Int, ayah: Int, fraction: Float) -> Unit,
+    leafCallbacks: MadinahLeafCallbacks,
     onRestart: () -> Unit,
     onContents: () -> Unit,
     onCloseBook: () -> Unit
@@ -1268,6 +1342,30 @@ private fun LeafContent(
         LEAF_BACK -> BackCoverLeaf(onPageTap)
         else -> {
             val p = (leaf + 1).coerceIn(1, 604)
+            if (svgFailed[p] != true) {
+                // Exact printed Madinah page (SVG ayahPolygon bridge).
+                MadinahSvgPage(
+                    page = p,
+                    pageColor = mushafPageColor(store),
+                    highlightRef = highlightRef,
+                    playingRef = playingRef,
+                    reloadTick = reloadTick,
+                    callbacks = MadinahLeafCallbacks(
+                        onAyahTap = { surah, ayahNo, fraction ->
+                            onSvgAyahTap(p, surah, ayahNo, fraction)
+                        },
+                        onPageTap = leafCallbacks.onPageTap,
+                        onDragStart = leafCallbacks.onDragStart,
+                        onDrag = leafCallbacks.onDrag,
+                        onDragEnd = leafCallbacks.onDragEnd,
+                        onDragCancel = leafCallbacks.onDragCancel
+                    ),
+                    onUnavailable = onSvgUnavailable
+                )
+            } else {
+            // Fallback: KFGQPC Uthmanic Hafs text page (exact face),
+            // with a way back to the printed page once online.
+            Box(Modifier.fillMaxSize()) {
             MushafPageContent(
                 store = store,
                 page = p,
@@ -1278,6 +1376,27 @@ private fun LeafContent(
                 onAyahTap = onAyahTap,
                 onRetry = { onRetry(p) }
             )
+            Box(
+                Modifier.align(Alignment.BottomCenter)
+                    .padding(bottom = 118.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(PillBeige)
+                    .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
+                    .clickable(role = Role.Button) { onRetry(p) }
+                    .semantics {
+                        contentDescription =
+                            "Printed page unavailable. Retry download."
+                    }
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    "Printed page unavailable · Retry",
+                    color = PillInk, fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
+                )
+            }
+            }
+            }
         }
     }
 }
@@ -1375,7 +1494,7 @@ private fun TitleLeaf(
             OrnamentDivider()
             Spacer(Modifier.height(14.dp))
             Text(
-                "ATHAR GOLDEN", color = t.goldText, fontSize = 15.sp,
+                "QURAN TAYIBA", color = t.goldText, fontSize = 15.sp,
                 fontWeight = FontWeight.Bold, letterSpacing = 4.sp,
                 textAlign = TextAlign.Center
             )
@@ -1519,7 +1638,7 @@ private fun BackCoverLeaf(onPageTap: (Float) -> Unit) {
                 }
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    "ATHAR GOLDEN", color = Color(0xFFC9A227),
+                    "QURAN TAYIBA", color = Color(0xFFC9A227),
                     fontSize = 13.sp, fontWeight = FontWeight.Bold,
                     letterSpacing = 3.sp, textAlign = TextAlign.Center
                 )
@@ -1766,10 +1885,13 @@ private fun AyahMenuSheet(
     val clipboard = LocalClipboardManager.current
     val ref = "${ayah.surahNumber}:${ayah.numberInSurah}"
     var translation by remember(ref) { mutableStateOf("") }
+    // SVG-tap entries may arrive before the text page loads; the
+    // sheet then fills the Arabic from the same live fetch.
+    var fetchedArabic by remember(ref) { mutableStateOf("") }
     var translationError by remember(ref) { mutableStateOf(false) }
     LaunchedEffect(ref, store.translationEdition) {
         runCatching { QuranService.fetchAyah(ref, store.translationEdition) }
-            .onSuccess { translation = it.translation }
+            .onSuccess { translation = it.translation; fetchedArabic = it.arabic }
             .onFailure { translationError = true }
     }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = t.sheet) {
@@ -1803,7 +1925,8 @@ private fun AyahMenuSheet(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        ayah.arabic, color = t.mushafText, fontSize = 27.sp,
+                        ayah.arabic.ifBlank { fetchedArabic },
+                        color = t.mushafText, fontSize = 27.sp,
                         lineHeight = 50.sp, fontFamily = UthmanicHafsFamily,
                         textAlign = TextAlign.End,
                         modifier = Modifier.fillMaxWidth()

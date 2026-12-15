@@ -381,7 +381,7 @@ public struct ReaderView: View {
 
     private func shareText(_ ayah: Ayah) -> String {
         // Share cards hide counts by default (blueprint §6); text + source only.
-        "\(ayah.arabic)\n\(ayah.translation)\n— Quran \(surah):\(ayah.numberInSurah) · ATHAR Golden"
+        "\(ayah.arabic)\n\(ayah.translation)\n— Quran \(surah):\(ayah.numberInSurah) · Quran Tayiba"
     }
     private func play(_ ayah: Ayah) {
         audio.speed = speed

@@ -61,7 +61,7 @@ export default function Home() {
   const prayedCount = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'].filter((p) => s.prayed[p]).length;
 
   return (
-    <Screen title="ATHAR Golden" context={`${hijri} · Dubai · UAE method`}>
+    <Screen title="Quran Tayiba" context={`${hijri} · Dubai · UAE method`}>
       <P style={{ color: theme.muted }}>
         Today, in order — Fajr, azkar, wird, ayah, istighfar.
       </P>

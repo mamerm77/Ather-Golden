@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// ATHAR Golden design language (blueprint §2) — original interpretation.
+/// Quran Tayiba design language (blueprint §2) — original interpretation.
 /// Threshold and reverence through structure, not decoration:
 /// emerald frame → sand daily life → cream scripture → gold significance.
 /// No copied name, medallion, calligraphy or artwork from any app.

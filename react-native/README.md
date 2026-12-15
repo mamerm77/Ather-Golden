@@ -1,51 +1,63 @@
-# ATHAR Golden — Web Preview (React Native / Expo, demoted)
+# Quran Tayiba — Web Preview (React Native / Expo)
 
-> **Web preview — native app in development.**
-> This codebase is a labelled web preview and catalogue deployed to Vercel
-> for design/flow review. It is **not the app** and carries **no parity
+> **Quran Tayiba · Web preview — native app in development.**
+> This codebase is a labelled web preview deployed to Vercel for
+> design/flow review. It is **not the app** and carries **no parity
 > promise**. The product is **native SwiftUI (iOS) + Jetpack Compose
 > (Android)** — widgets/Live Activities/Watch, adhan, Arabic shaping,
 > gestures and background audio are native surfaces. Do not present this
-> preview as ATHAR Golden the app.
+> preview as Quran Tayiba the app.
 
-It mirrors the deep redesign blueprint
-(`athar-golden-redesign-blueprint.md`, 15 Dec 2026) so the Vercel test
-reflects the redesign:
+**Product name: Quran Tayiba** (renamed from ATHAR Golden, 15 Dec 2026;
+saved preview state migrates from the legacy storage key). The Golden
+Quran design language is the main design; the Mushaf and tools are
+merged from **Quran Tayiba** (export 2026-12-13).
 
-- **Exactly five tabs:** Home · Quran · Dhikr · Prayer · Me. No emoji chrome;
-  gold dot marks the selected tab.
-- **Designs is not a tab.** Design packs live in **Me → Look & Feel →
-  Design Packs**. Golden is the main design and default; five launch packs
-  (Golden, Emerald Majeed, ATHAR Emerald, Deen Black, NihAyet Night) come
-  first, remaining pack definitions are retained as data.
-- **Feature Index is internal QA only** — no tab, no door on any product
-  surface; one labelled entry in Me's quiet footer. It is a coverage
-  registry (144 features), not navigation.
-- **Golden three fields:** emerald frame/header/prayer hero orients; warm
-  sand `#F3EAD3` (card `#FBF6E9`) is daily life — Home, hubs, lists,
-  settings; Mushaf cream `#FBF3DC` is **scripture only** (reader, ayah
-  cards, dua/Hisn text). Gold `#C9A227` is significance only (medallion
-  rings, selected indicator, large numerals, completion), never body text.
-- **Mihrab arch = prayer** (Home hero, Qibla, shallow surah band, quiet
-  completion outline) and nowhere else. **Gold frame = Mushaf** (full in
-  the reader, half on ayah blocks, none on hubs/lists/settings).
-- **Home is the daily spine:** Fajr/next-prayer hero → azkar due now →
-  today's wird → daily ayah (cream) → istighfar Begin, then a quiet
-  tracker strip and Continue doors.
-- **Quran sequence:** Library → Edition → Reader, one reader, position by
-  surah:ayah across modes/editions.
-- **Every tab root is a four-band hub:** 1 Resume/due-now → 2 Core grid →
-  3 Grouped list → 4 Quiet footer.
-- A persistent **“Web preview — native app in development”** banner sits
-  above the tab bar, and each header carries a WEB PREVIEW mark.
+- **Exactly five tabs** in a floating pill: **Books · Audio · Alerts ·
+  Tools · Quran** (Quran rightmost, home of the Mushaf). Extras live
+  inside Tools/Books, never as extra tabs.
+- **The Mushaf page is the printed page.** All 604 Mushaf al-Madinah
+  pages are the exact KFQC Hafs vector artwork from quran-ws
+  (`https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/NNN.svg`, viewBox
+  345×550), fetched, sanitized and injected inline on web
+  (`src/services/mushafSvg.ts`, `src/components/MadinahSvgPage.tsx`) —
+  the exact printed words/letterforms, never re-typeset. Embedded
+  `ayahPolygon` hit paths (surah/ayah attributes) make every ayah
+  tappable into the ayah sheet; pinch/wheel/double-tap zoom 1–5× with
+  pan; pages are cached (Cache Storage `quran-tayiba-mushaf-v1`) and
+  neighbours prefetched. The physical book is unchanged: full-screen
+  cover, title leaf, finger-drag RTL page turn with bend/shadow/edge
+  stacks/ribbon, top pills, foot page pill. On artwork error (or
+  non-Hafs editions, which are never substituted) the reader falls
+  back to KFGQPC Uthmanic Hafs text, clearly labelled as not the
+  printed page.
+- **Quran Tayiba tools merged into Tools/Books:** Memorise (passages,
+  repeat-each-ayah playback, spaced review), Qaida lessons, Hijri
+  calendar (Umm al-Qura month + events), Nearby mosques/halal food
+  (OpenStreetMap Overpass), Bookmarks (pages/ayahs/marks), Progress &
+  khatm plan (reading log + history), 25 themes + System, Quranic duas
+  by topic, 99 Names (Arabic/transliteration/meaning), ayah-text
+  search (Arabic/English), and translation/tafsir/reciter pickers.
+  Data catalogs are Tayiba's `src/data` JSON copied verbatim to
+  `src/data/tayiba/`; logic is ported in `src/services/tayiba/`.
+  Tasbeeh (Misbaha), zakat, prayer/Hijri strip and khatmah already
+  existed and are kept.
+- **Designs is not a tab.** Design packs live under Tools/Settings;
+  Golden is the main design and default; five launch packs (Golden,
+  Emerald Majeed, ATHAR Emerald, Deen Black, NihAyet Night) come first.
+- **Feature Index is internal QA only** — a coverage registry, not
+  navigation.
+- A persistent **“Quran Tayiba · Web preview”** banner sits above the
+  tab bar.
 
-Consolidation scope is unchanged: ATHAR + 15 analysed apps (Huzur, Khatmah,
-iMuslim360, AyahDeck, NihAyet, Ihsan Flow, Tarteel, Islambook, Muslim App,
-Quran Majeed, Athkar, Golden Quran, Deen, Dua & Azkar, Muslim Muna), good
-features only — no ads, tracking, streak shame, leaderboards, virtual
-currency, or premium-locking sacred content. All design work is original;
-no other app's name, artwork, calligraphy, page images, translations,
-tafsir or audio is copied.
+Consolidation scope: ATHAR + 15 analysed apps (Huzur, Khatmah,
+iMuslim360, AyahDeck, NihAyet, Ihsan Flow, Tarteel, Islambook, Muslim
+App, Quran Majeed, Athkar, Golden Quran, Deen, Dua & Azkar, Muslim
+Muna) plus Quran Tayiba, good features only — no ads, tracking, streak
+shame, leaderboards, virtual currency, or premium-locking sacred
+content. Credits: Mushaf artwork quran-ws/quran-svg (KFQC Hafs); Quran
+text Tanzil/Quran Foundation; recitation Islamic Network CDN;
+translation Saheeh International (default picker choice).
 
 ## Run (preview only)
 ```bash
@@ -63,9 +75,10 @@ only; the shippable app is the native project.
 - Full 114-surah library → edition choice → reader: Uthmani Arabic, Saheeh
   International translation, Alafasy per-ayah audio (AlQuran Cloud),
   bookmarks, playlist, hifz marking, hide-verses.
-- ATHAR Mushafs: Hafs, Warsh, Fahd, Qaloon, Indo-Pak — edition selection
-  and per-edition page position persist; licensed page-image packs plug
-  into `src/data/content.ts` (`MUSHAFS`).
+- Mushafs: Hafs (printed Madinah SVG artwork, above), Warsh, Fahd,
+  Qaloon, Indo-Pak — edition selection and per-edition page position
+  persist; unlicensed editions show labelled text, never substituted
+  artwork (`src/data/content.ts`, `MUSHAFS`).
 - Azkar sets with tap-to-count and completion, after-salah, ruqyah,
   Rabbana, 99 Names search, hadith with grading, tasbih/istighfar orb,
   personal duas / loved ones / custom azkar.
@@ -86,10 +99,12 @@ release.
 ## Placement map
 | Surface | Where it lives |
 |---|---|
-| Design packs | Me → Look & Feel → Design Packs |
+| Design packs | Tools → Design Packs / Settings → Appearance |
 | Feature Index (144) | Internal QA only; single door in Me footer |
 | Daily spine | Home (Fajr → azkar → wird → ayah → istighfar) |
-| Mushaf editions | Quran → Library → Edition → Reader |
+| Mushaf editions | Books → My Quran Copies / Settings → Appearance |
+| Memorise / Hijri / Nearby / Progress / Duas / Themes | Tools → Quran Tayiba Tools |
+| Qaida / Bookmarks / Translations / Tafsir | Books → Quran Tayiba Study |
 | Tracker/qada | Prayer (canonical); door from Home/Me |
 | Khatmah/wird | Quran (canonical); door from Home/Me |
 | Zakat/sadaqa | Me |
