@@ -1,6 +1,9 @@
 import SwiftUI
 import MapKit
 import CoreLocation
+#if canImport(UIKit)
+import UIKit
+#endif
 
 // MARK: - Athkar
 

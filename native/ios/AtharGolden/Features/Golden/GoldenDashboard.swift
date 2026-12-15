@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 /// Dashboard — the landing page on app open (Mohammed, 2026-12-15):
 /// one calm Golden screen over every tab. Greeting with Gregorian +

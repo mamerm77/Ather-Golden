@@ -293,10 +293,8 @@ private class MadinahWebView(
     private var tracker: VelocityTracker? = null
     private var edgeSwipeShown = false
 
-    override fun onScaleChanged(oldScale: Float, newScale: Float) {
-        super.onScaleChanged(oldScale, newScale)
-        currentScale = newScale
-    }
+    // WebView has no onScaleChanged callback; currentScale is
+    // resynced from the live `scale` on every touch event below.
 
     /** Page finished loading: its resting scale is the new base. */
     @Suppress("DEPRECATION")
@@ -329,6 +327,10 @@ private class MadinahWebView(
     @SuppressLint("ClickableViewAccessibility")
     @Suppress("DEPRECATION")
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        // No scale-change callback exists on WebView; resync the
+        // tracked scale from the live value on every event so
+        // pinch/double-tap zoom is seen by the gesture arbitration.
+        currentScale = scale
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = event.x; downY = event.y
@@ -336,9 +338,7 @@ private class MadinahWebView(
                 draggingFlip = false
                 gestureMoved = false
                 gesturePinched = false
-                // Belt and braces: resync with the live scale in
-                // case a zoom animation settled without us seeing
-                // the final onScaleChanged.
+                // (currentScale already resynced at entry above.)
                 currentScale = scale
                 tracker?.recycle(); tracker = VelocityTracker.obtain()
                 tracker?.addMovement(event)

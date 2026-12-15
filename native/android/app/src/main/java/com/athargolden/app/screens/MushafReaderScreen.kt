@@ -343,7 +343,7 @@ fun GoldenMushafScreen(
     // turn lands on (adjacent leaf, or a jump target for Juz'/go-to).
     val turn = remember { Animatable(0f) }
     var turnDir by remember { mutableIntStateOf(0) }
-    var turnTarget by remember { mutableIntStateOf<Int?>(null) }
+    var turnTarget by remember { mutableStateOf<Int?>(null) }
     var settling by remember { mutableStateOf(false) }
     var dragJob by remember { mutableStateOf<Job?>(null) }
 
@@ -960,7 +960,7 @@ fun GoldenMushafScreen(
                         180f * (1f - progress)
                     }
                     rotationZ = -0.6f * bend
-                    cameraDistance = 28f * density
+                    cameraDistance = 28f * density.density
                 }
             ) {
                 leafContent(sheetLeaf)
@@ -1181,7 +1181,7 @@ fun GoldenMushafScreen(
                 (khatmahActive || showClock) &&
                 svgFailed[page] != true,
             enter = fadeIn() + slideInVertically { -it },
-            exit = fadeOut() + slideInVertically { -it },
+            exit = fadeOut() + slideOutVertically { -it },
             modifier = Modifier.align(Alignment.TopCenter)
                 .padding(
                     start = 87.dp, end = 148.dp,

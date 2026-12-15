@@ -171,24 +171,26 @@ class AppStore(context: Context) {
     }
 
     // ---- mutators (each persists immediately) ----
+    // @JvmName("update…") on mutators whose name matches a property:
+    // otherwise the JVM signature clashes with the property setter.
     fun setThemePack(id: String) { themePackId = id; put { putString("themePackId", id) } }
-    fun setDarkMode(v: Boolean) { darkMode = v; put { putBoolean("darkMode", v) } }
-    fun setSimpleMode(v: Boolean) { simpleMode = v; put { putBoolean("simpleMode", v) } }
-    fun setOnboarded(v: Boolean) { onboarded = v; put { putBoolean("onboarded", v) } }
-    fun setLanguage(v: String) { language = v; put { putString("language", v) } }
+    @JvmName("updateDarkMode") fun setDarkMode(v: Boolean) { darkMode = v; put { putBoolean("darkMode", v) } }
+    @JvmName("updateSimpleMode") fun setSimpleMode(v: Boolean) { simpleMode = v; put { putBoolean("simpleMode", v) } }
+    @JvmName("updateOnboarded") fun setOnboarded(v: Boolean) { onboarded = v; put { putBoolean("onboarded", v) } }
+    @JvmName("updateLanguage") fun setLanguage(v: String) { language = v; put { putString("language", v) } }
     fun setLocation(lat: Double, lng: Double, city: String) {
         latitude = lat; longitude = lng; cityName = city
         put { putFloat("lat", lat.toFloat()); putFloat("lng", lng.toFloat()); putString("city", city) }
     }
     fun setMethod(id: Int) { methodId = id; put { putInt("methodId", id) } }
-    fun setAsrHanafi(v: Boolean) { asrHanafi = v; put { putBoolean("asrHanafi", v) } }
-    fun setHijriAdjust(v: Int) { hijriAdjust = v.coerceIn(-2, 2); put { putInt("hijriAdjust", hijriAdjust) } }
+    @JvmName("updateAsrHanafi") fun setAsrHanafi(v: Boolean) { asrHanafi = v; put { putBoolean("asrHanafi", v) } }
+    @JvmName("updateHijriAdjust") fun setHijriAdjust(v: Int) { hijriAdjust = v.coerceIn(-2, 2); put { putInt("hijriAdjust", hijriAdjust) } }
     fun setReciter(v: String) { reciterEdition = v; put { putString("reciter", v) } }
     fun setTranslation(v: String) { translationEdition = v; put { putString("translation", v) } }
     fun setTafsir(v: String) { tafsirName = v; put { putString("tafsir", v) } }
-    fun setArabicFontSize(v: Float) { arabicFontSize = v.coerceIn(18f, 44f); put { putFloat("arabicFont", arabicFontSize) } }
-    fun setShowTransliteration(v: Boolean) { showTransliteration = v; put { putBoolean("translit", v) } }
-    fun setHideVerses(v: Boolean) { hideVerses = v; put { putBoolean("hideVerses", v) } }
+    @JvmName("updateArabicFontSize") fun setArabicFontSize(v: Float) { arabicFontSize = v.coerceIn(18f, 44f); put { putFloat("arabicFont", arabicFontSize) } }
+    @JvmName("updateShowTransliteration") fun setShowTransliteration(v: Boolean) { showTransliteration = v; put { putBoolean("translit", v) } }
+    @JvmName("updateHideVerses") fun setHideVerses(v: Boolean) { hideVerses = v; put { putBoolean("hideVerses", v) } }
     fun setLastRead(surah: Int, ayah: Int) {
         lastSurah = surah; lastAyah = ayah
         put { putInt("lastSurah", surah); putInt("lastAyah", ayah) }
@@ -300,12 +302,12 @@ class AppStore(context: Context) {
     fun setSelectedEdition(id: String) {
         selectedEditionId = id; put { putString("selectedEdition", id) }
     }
-    fun setReaderMode(name: String) { readerMode = name; put { putString("readerMode", name) } }
-    fun setAzkarMinutes(v: Int) {
+    @JvmName("updateReaderMode") fun setReaderMode(name: String) { readerMode = name; put { putString("readerMode", name) } }
+    @JvmName("updateAzkarMinutes") fun setAzkarMinutes(v: Int) {
         azkarMinutes = if (v in listOf(2, 5, 10)) v else 5
         put { putInt("azkarMinutes", azkarMinutes) }
     }
-    fun setHideCountsOnShare(v: Boolean) {
+    @JvmName("updateHideCountsOnShare") fun setHideCountsOnShare(v: Boolean) {
         hideCountsOnShare = v; put { putBoolean("hideCounts", v) }
     }
     fun setAzkarDone(key: String) {

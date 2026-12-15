@@ -379,7 +379,7 @@ private fun TabRoot(
         Tab.DASHBOARD -> DashboardScreen(store, nav) {
             // Quran tile: same as selecting the Quran tab — the
             // closed cover full screen, never a reader shortcut.
-            quranLeafState.intValue = -2
+            quranLeafState.value = -2
             nav.popToRoot(Tab.QURAN)
             nav.selectTab(Tab.QURAN)
         }

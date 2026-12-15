@@ -730,6 +730,9 @@ public struct OrnateQuranCover: View {
 /// inset clear of the sheet's rule.
 public struct QuranEndpaperBackground: View {
     @AppStorage(QuranCoverEdition.storageKey) private var storedEdition = "classic"
+    private var coverEdition: QuranCoverEdition {
+        QuranCoverEdition(rawValue: storedEdition) ?? .classic
+    }
     public var pageColor: Color
     public init(pageColor: Color = Color(hex: GoldenSpec.mushafCream)) {
         self.pageColor = pageColor

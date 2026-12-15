@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Shared SwiftUI components in the Golden language (blueprint §2, §3.2, §5).
 /// Cards are places with one primary action; lists are calm; sheets opaque

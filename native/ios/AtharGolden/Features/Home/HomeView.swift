@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 /// Home = the worshipper's day, not a directory (blueprint §3–§4.2).
 /// Fixed daily-spine order: prayer arch hero → (Ramadan) → due adhkar →

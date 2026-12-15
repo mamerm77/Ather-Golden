@@ -784,7 +784,7 @@ public struct GoldenBooksView: View {
         case "Quran prints": MushafLibraryView()
         case "Hadith": HadithView()
         case "Tafsir", "Translations": CataloguesView()
-        default: LinguisticsView()
+        default: LinguisticsView(surah: store.lastSurah)
         }
     }
 

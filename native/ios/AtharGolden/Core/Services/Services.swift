@@ -1,6 +1,8 @@
 import Foundation
+import Combine
 import AVFoundation
 import CoreLocation
+import CoreMedia
 import UserNotifications
 
 // MARK: - Persistence (UserDefaults + JSON files in Documents; offline-first)
