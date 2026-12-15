@@ -113,8 +113,10 @@ async function loadMushafPageUncached(
   svg.setAttribute('width', '100%');
   svg.setAttribute('height', '100%');
   svg.setAttribute('style', 'display:block;width:100%;height:100%');
-  // Choice C: the page fills the full screen on every page.
-  svg.setAttribute('preserveAspectRatio', 'none');
+  // Choice C full fit on pages 3-604; opening spread (1-2) exact
+  // aspect, centred, large margins — never stretched/zoomed.
+  svg.setAttribute('preserveAspectRatio',
+    page <= 2 ? 'xMidYMid meet' : 'none');
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', `Mushaf al-Madinah, page ${page}`);
 
@@ -144,7 +146,8 @@ async function loadMushafPageUncached(
  * decoration cannot widen it), padded by 2 units, so the artwork's
  * own whitespace never becomes page margin. The cropped ink then
  * fills the full screen (preserveAspectRatio="none", choice C) on
- * every page, pages 1-2 included — no letterbox, minimal margins.
+ * pages 3-604. Pages 1-2 keep exact aspect ("xMidYMid meet")
+ * centred in large margins, exempt from full-page fitting.
  * No line is cropped and ayah polygons scale with the artwork.
  * Returns the cropped ink box.
  * Safe to call after the SVG is in the document, and again after a
@@ -191,7 +194,8 @@ export function cropToInk(page: number, host: any): MushafBox | null {
   const cy2 = Math.min(box.y + box.h, y2 + pad);
   if (cx2 - cx1 < box.w * 0.5 || cy2 - cy1 < box.h * 0.3) return null;
   svg.setAttribute('viewBox', `${cx1} ${cy1} ${cx2 - cx1} ${cy2 - cy1}`);
-  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('preserveAspectRatio',
+    page <= 2 ? 'xMidYMid meet' : 'none');
   return { x: cx1, y: cy1, w: cx2 - cx1, h: cy2 - cy1 };
 }
 

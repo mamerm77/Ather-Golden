@@ -38,7 +38,8 @@ import {
  * with NO app
  * header and NO tab bar (App.tsx hides both on this route). The page
  * fills the whole screen — full height and width, minimal margins,
- * every page (choice C; components/pageFit.ts); the beige info
+ * pages 3-604 (choice C; components/pageFit.ts); pages 1-2 exempt:
+ * exact aspect, centred, large margins, unzoomed; the beige info
  * pills (top, foot, Tabs, khatmah/clock) are translucent overlays
  * that reserve no layout, are hidden by default, and auto-hide
  * after a delay (Reading settings: 2/4/6/10s) — only a centre

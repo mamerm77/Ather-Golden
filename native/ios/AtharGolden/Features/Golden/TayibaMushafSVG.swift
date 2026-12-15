@@ -342,10 +342,9 @@ private final class TayibaZoomScrollView: UIScrollView {
 /// remote document) and fit to the leaf by filling it (see
 /// the bridge script): cropped to its ink for minimal margins,
 /// then stretched to the full leaf width and height with
-/// `preserveAspectRatio="none"` on every page, opening spread
-/// included — Mohammed's choice: the printed page always
-/// fills the screen edge to edge (letters stretch on a tall
-/// phone, accepted), never letterboxed. Recomputed on every
+/// `preserveAspectRatio="none"` on pages 3-604 (Mohammed's
+/// choice C). Pages 1-2 are exempt: exact aspect
+/// `xMidYMid meet`, centred in large cream margins, unzoomed. Recomputed on every
 /// resize/rotation. The web view's own
 /// scrolling/zoom stays disabled and the viewport stays
 /// `user-scalable=no`: zoom is the outer scroll view's native
@@ -465,7 +464,10 @@ private struct TayibaSVGWebView: UIViewRepresentable {
         }
         if context.coordinator.lastZoomRequestToken != zoomRequestToken {
             context.coordinator.lastZoomRequestToken = zoomRequestToken
-            context.coordinator.applyRequestedZoom(requestedZoomScale)
+            // Pages 1-2 exempt from zoom fitting: preset ignored,
+            // default unzoomed; manual pinch still available.
+            context.coordinator.applyRequestedZoom(
+                page <= 2 ? 1 : requestedZoomScale)
         }
         guard let webView = context.coordinator.webView else { return }
         if context.coordinator.loadedPage != page
@@ -869,20 +871,27 @@ private struct TayibaSVGWebView: UIViewRepresentable {
                     svg.setAttribute('viewBox',cx1+' '+cy1+' '+(cx2-cx1)+' '+(cy2-cy1));
                 }
               }
-              // Fill fit, any size/orientation (Mohammed's
-              // choice): the ink-cropped printed page fills the
-              // leaf's full width and height on every page,
-              // opening spread included — 'none', minimal
-              // margins all sides, no letterbox bands; letters
-              // stretch on a tall phone, accepted. Re-run on
-              // resize/rotation and when Swift reports a leaf
-              // size change so the pixel box always matches.
+              // Pages 3-604 fill fit (Mohammed's choice C):
+              // ink-cropped page fills leaf width/height, 'none',
+              // minimal margins. Pages 1-2 exempt: exact aspect
+              // 'xMidYMid meet', centred in large cream margins
+              // (10% sides / 12% top-bottom, clamped), unzoomed,
+              // never stretched. Re-run on resize/rotation.
               window.__tayibaFit=function(){
                 var w=window.innerWidth,h=window.innerHeight;
                 if(!(w>0)||!(h>0))return;
-                svg.setAttribute('preserveAspectRatio','none');
-                svg.style.left='0px';svg.style.top='0px';
-                svg.style.width=w+'px';svg.style.height=h+'px';
+                if(\(page)<=2){
+                  var mx=Math.max(36,Math.min(64,w*0.10));
+                  var my=Math.max(64,Math.min(140,h*0.12));
+                  svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+                  svg.style.left=mx+'px';svg.style.top=my+'px';
+                  svg.style.width=(w-mx*2)+'px';
+                  svg.style.height=(h-my*2)+'px';
+                }else{
+                  svg.setAttribute('preserveAspectRatio','none');
+                  svg.style.left='0px';svg.style.top='0px';
+                  svg.style.width=w+'px';svg.style.height=h+'px';
+                }
               };
               window.__tayibaFit();
               window.addEventListener('resize',window.__tayibaFit);

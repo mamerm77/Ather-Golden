@@ -515,12 +515,28 @@ private fun pageHtml(svg: String, page: Int, bgHex: String, highlightRef: String
 (function(){
   var svg=document.querySelector('#page svg');
   if(!svg) return;
-  // Mohammed choice C (2026-12-15), superseding capped/meet
-  // fit: the page FILLS the full screen on every page (1-604),
-  // preserveAspectRatio 'none' always, minimal margins via the
-  // ink crop below. No stage box, no bands, no aspect maths —
-  // rotation/resize refills automatically via the 100% CSS box.
-  svg.setAttribute('preserveAspectRatio','none');
+  // Pages 3-604: Mohammed choice C full-screen fill,
+  // preserveAspectRatio 'none', minimal margins via ink crop.
+  // Pages 1-2 exempt: exact aspect 'xMidYMid meet', centred in
+  // large cream margins (10% sides / 12% top-bottom, clamped),
+  // unzoomed, never stretched. Manual WebView pinch still works.
+  function fitPage(){
+    var w=window.innerWidth,h=window.innerHeight;
+    if(!(w>0)||!(h>0))return;
+    if($page<=2){
+      var mx=Math.max(36,Math.min(64,w*0.10));
+      var my=Math.max(64,Math.min(140,h*0.12));
+      svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+      svg.style.left=mx+'px';svg.style.top=my+'px';
+      svg.style.width=(w-mx*2)+'px';svg.style.height=(h-my*2)+'px';
+    }else{
+      svg.setAttribute('preserveAspectRatio','none');
+      svg.style.left='0px';svg.style.top='0px';
+      svg.style.width=w+'px';svg.style.height=h+'px';
+    }
+  }
+  fitPage();
+  window.addEventListener('resize',fitPage);
   var polys=svg.querySelectorAll('path.ayahPolygon');
   function key(p){return p.getAttribute('surah')+':'+p.getAttribute('ayah');}
   window.setHighlight=function(ref){

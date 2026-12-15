@@ -87,7 +87,7 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
   // resize/orientation.
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
   const fit = pageFitDecision({
-    containerW: containerSize.w, containerH: containerSize.h,
+    containerW: containerSize.w, containerH: containerSize.h, page: p.page,
   });
   // Only the % label is React state; the transform itself is a ref.
   const [labelZoom, setLabelZoom] = useState(1);
@@ -335,7 +335,9 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
   // per newly landed page, never fighting a manual pinch/pan.
   const presetAppliedRef = useRef('');
   useEffect(() => {
-    const zoom = clampZoom(p.presetZoom ?? 1);
+    // Pages 1-2 are exempt from zoom fitting: preset never applies,
+    // default stays unzoomed (manual pinch still available).
+    const zoom = p.page <= 2 ? 1 : clampZoom(p.presetZoom ?? 1);
     const key = `${p.page}:${p.presetNonce ?? 0}:${zoom}`;
     if (!markup || sizeRef.current.w <= 0) return;
     if (presetAppliedRef.current === key) return;
@@ -368,7 +370,15 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
   const localPoint = (clientX: number, clientY: number): Vec => {
     const rect = containerRef.current?.getBoundingClientRect?.();
     if (!rect) return { x: clientX, y: clientY };
-    return { x: clientX - rect.left, y: clientY - rect.top };
+    // Stage coordinates: subtract the fit margins (14pt sides on
+    // full-fit pages; large margins on opening pages 1-2) so pinch
+    // focal point / double-tap land under the fingers.
+    const f = pageFitDecision({
+      containerW: rect.width, containerH: rect.height,
+      page: propsRef.current.page,
+    });
+    return { x: clientX - rect.left - f.box.marginX,
+             y: clientY - rect.top - f.box.marginY };
   };
 
   // --- Wheel: native non-passive listener so preventDefault works -----
@@ -699,7 +709,7 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
           Math.abs(prev.w - w) < 0.5 && Math.abs(prev.h - h) < 0.5
             ? prev : { w, h });
         // Rotation/resize while zoomed keeps the page covering.
-        const next = pageFitDecision({ containerW: w, containerH: h });
+        const next = pageFitDecision({ containerW: w, containerH: h, page: p.page });
         sizeRef.current = { w: next.box.width, h: next.box.height };
         if (viewRef.current.zoom > 1.01 && !animRef.current) {
           const cur = viewRef.current;
