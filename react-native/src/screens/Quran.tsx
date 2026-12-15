@@ -124,7 +124,8 @@ export function Reader({ params }: any) {
       <Sequence steps={['Library', 'Edition', 'Reader']} active={2} />
       {/* Shallow arch band = surah heading (§2.1, second arch place) */}
       <MihrabArch variant="band">
-        <Ar size={30} center style={{ color: '#FFFFFF' }}>{surah.name}</Ar>
+        <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '800',
+          textAlign: 'center' }}>{surah.name}</Text>
         <Text style={{ color: '#C8D8CC', textAlign: 'center', marginTop: 2 }}>
           {surah.ayahs} ayahs · Juz {surah.juz} · Mushaf page {surah.page}
         </Text>
@@ -147,7 +148,7 @@ export function Reader({ params }: any) {
             <TouchableOpacity onPress={() => mark(key)} accessibilityLabel={`Ayah ${a.n}, tap to mark hifz`}>
               <Ar onCream size={29}>
                 {hide ? '••••••••••' : a.ar}{' '}
-                <Text style={{ color: theme.goldText, fontSize: 20, fontFamily: QURAN_FONT }}>﴿{a.n}﴾</Text>
+                <Text style={{ color: theme.goldText, fontSize: 20, fontFamily: QURAN_FONT }}>﴿{String(a.n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)])}﴾</Text>
               </Ar>
             </TouchableOpacity>
             <P style={{ color: theme.mushafText, marginTop: 6 }}>{a.en}</P>
