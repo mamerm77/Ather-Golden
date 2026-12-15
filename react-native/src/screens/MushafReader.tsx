@@ -43,13 +43,13 @@ import {
  * (assets/cover.jpg); chrome is original code-drawn artwork. Reader is full-bleed cream
  * with NO app
  * header and NO tab bar (App.tsx hides both on this route).
- * Cream bands are reserved above/below the page box (top 96 /
- * bottom 152 at 844pt, scaled on shorter screens;
+ * Compact cream bands are reserved above/below the page box
+ * (top 64 / bottom 88 at 844pt, scaled on shorter screens;
  * components/pageFit.ts) and every bar lives inside them at its
  * default, so header/footer never overlap the Quran contents;
  * the page box fits between the bands with 14pt+ side margins
- * and stretch capped at ~12%, so the words do not stretch
- * (390x844: box 362x596, ~2.5% vertical stretch). Pages 1-2
+ * and width stretch capped at ~12%
+ * (390x844: box 362x692). Pages 1-2
  * exempt: exact aspect, centred, large margins, unzoomed. The
  * beige info pills (top, Tabs, khatmah/clock) sit in the bands,
  * are hidden by default, and auto-hide
@@ -956,7 +956,7 @@ export function MushafPage() {
   // pitch = boxHeight / 15, and the face is sized to that pitch
   // (pitch / 1.42 — the printed ratio of line pitch to em size),
   // capped by box width so a line still holds a Madinah line of
-  // text. At 390x844: box 362x596, pitch 37, font 26. The
+  // text. At 390x844: box 362x692, pitch 43, font 30. The
   // Appearance font-size option scales the face from there.
   const prefScale = (Number(s.prefs.fontSize) || 30) / 30;
   const pageBox = pageFitDecision({
@@ -1505,17 +1505,17 @@ export function MushafPage() {
       hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
       onPressIn={control} onPress={chromeGuard(onPress)}
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center',
-        minHeight: Math.max(14, chromeGeo.toolbarRowH - 4),
+        minHeight: Math.max(14, chromeGeo.toolbarRowH - 2),
         borderRadius: 999,
         backgroundColor: active ? '#FBF3DC' : 'transparent' }}>
-      <Text style={{ fontSize: chromeGeo.toolbarTwoLine ? 14 : 13,
-        lineHeight: chromeGeo.toolbarTwoLine ? 15 : 14,
+      <Text style={{ fontSize: chromeGeo.toolbarTwoLine ? 11 : 13,
+        lineHeight: chromeGeo.toolbarTwoLine ? 12 : 14,
         color: active ? BROWN : '#3A2E12', fontWeight: '700' }}>{glyph}</Text>
       {/* Glyph-only on short screens so both toolbar rows still
           fit the scaled bottom band; the label stays as the
           accessibility label. */}
       {chromeGeo.toolbarTwoLine && (
-        <Text numberOfLines={1} style={{ fontSize: 8, lineHeight: 9,
+        <Text numberOfLines={1} style={{ fontSize: 6.5, lineHeight: 7,
           color: active ? BROWN : '#6E6E73', fontWeight: '700' }}>{label}</Text>
       )}
     </TouchableOpacity>
@@ -1637,8 +1637,8 @@ export function MushafPage() {
       {edgeZone('left')}
       {edgeZone('right')}
 
-      {/* Header pills in the reserved top band (pill top ~14,
-          h ~38 at reference height): bookmark+Juz' · play · grid
+      {/* Header pills in the reserved top band (pill top ~6,
+          h ~34 at reference height): bookmark+Juz' · play · grid
           · surah name. Auto-hides by default; khatmah/clock row
           just below, still inside the band. Long-press drags the
           whole header bar to a remembered place (anchor insets
@@ -1718,14 +1718,15 @@ export function MushafPage() {
 
       {/* Khatmah bar (video 2.8) + visible clock (2.10) as ONE
           compact row below the header, still inside the top band
-          (pill h ~28, ends ~88 of 96 at reference height):
-          khatmah text (truncates) · inline progress · clock,
-          side by side. Shrink-wrapped around the pill so touches
-          elsewhere pass through to page turn / pinch zoom / ayah
-          taps; only the pill itself is touchable, for long-press
-          drag to a remembered place (ordinary tap does nothing).
-          When the zoom pill takes the top band's second row on
-          short screens, this row's max width leaves it clear.
+          (pill top ~42, h ~20, ends ~62 of 64 at reference
+          height): khatmah text (truncates) · inline progress ·
+          clock, side by side. The zoom pill shares this row at
+          the right (MadinahSvgPage), so this row's max width
+          leaves it clear and no spacer row is reserved anywhere.
+          Shrink-wrapped around the pill so touches elsewhere
+          pass through to page turn / pinch zoom / ayah taps;
+          only the pill itself is touchable, for long-press drag
+          to a remembered place (ordinary tap does nothing).
           Absent entirely when no khatmah is active and the clock
           is off. */}
       {(() => {
@@ -1782,7 +1783,7 @@ export function MushafPage() {
       })()}
 
       {/* Foot page-number pill in the reserved bottom band
-          (pill bottom ~14, h ~34 at reference height) — odd
+          (pill bottom ~6, h ~30 at reference height) — odd
           pages right, even pages left (book spread). ALWAYS
           visible (Mohammed 2026-12-15): no barsAnim opacity/slide
           and no accessibility hiding tied to barsVisible, so it
@@ -1870,14 +1871,14 @@ export function MushafPage() {
       </DraggableChrome>
 
       {/* Toolbar group inside the bottom band, above the footer
-          row: reserved zoom/caption row + follow row + toolbar
-          row (wrapper bottom ~54, h ~91 at reference height, so
-          the group ends ~145 of the 152 band and never reaches
-          the page box). Shown/hidden together with the bars;
-          long-press drags the whole group to a remembered place.
-          The idle caption is dropped to make room; a playing
-          follow caption shares the zoom row, truncated clear of
-          the centred zoom pill. */}
+          row: follow row + toolbar row only, compact glyph +
+          short-label buttons (rows ~22 each; wrapper bottom
+          ~36, h ~50 at reference height, so the group ends ~86
+          of the 88 band and never reaches the page box). No
+          spacer/caption row — the zoom pill shares the khatmah
+          row in the top band. Shown/hidden together with the
+          bars; long-press drags the whole group to a remembered
+          place. */}
       {chrome && (
         <DraggableChrome {...chromeDragProps('toolbar')}
           anchor={{ left: 12, bottom: chromeGeo.toolbarBottom }}
@@ -1895,7 +1896,7 @@ export function MushafPage() {
           <View style={{ flexDirection: 'row',
             height: chromeGeo.toolbarRowH,
             backgroundColor: 'rgba(255,255,255,0.92)',
-            borderRadius: 999, padding: 2, shadowColor: '#000',
+            borderRadius: 999, padding: 1, shadowColor: '#000',
             shadowOpacity: 0.16, shadowRadius: 18,
             shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
             {toolBtn('⌂', 'Tools', () => go('Tools'))}
@@ -1921,7 +1922,7 @@ export function MushafPage() {
           <View style={{ flexDirection: 'row', alignItems: 'center',
             height: chromeGeo.toolbarRowH,
             backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 999,
-            padding: 2, marginBottom: chromeGeo.toolbarGap,
+            padding: 1, marginBottom: chromeGeo.toolbarGap,
             shadowColor: '#000',
             shadowOpacity: 0.16, shadowRadius: 18,
             shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
@@ -1942,20 +1943,6 @@ export function MushafPage() {
               reciteRepeat !== 1)}
             {toolBtn('■', 'Stop', () => { void stopAudio(); })}
           </View>
-          {chromeGeo.toolbarSpacerH > 0 && (
-            <View style={{ height: chromeGeo.toolbarSpacerH,
-              marginBottom: chromeGeo.toolbarSpacerGap,
-              justifyContent: 'center' }}>
-              {!!playing && (
-                <Text numberOfLines={1} ellipsizeMode="tail"
-                  style={{ color: '#6E5518', fontSize: 10,
-                    fontWeight: '600', paddingLeft: 10,
-                    maxWidth: '38%' }}>
-                  {`Following ${followLabel} · ${reciteScope} scope · ${reciteSpeed}×${reciteRepeat > 1 ? ` · repeat ${reciteRepeat}×` : ''}${paused ? ' · paused' : ''}`}
-                </Text>
-              )}
-            </View>
-          )}
         </DraggableChrome>
       )}
 

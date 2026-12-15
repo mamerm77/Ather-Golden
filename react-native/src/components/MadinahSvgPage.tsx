@@ -694,9 +694,9 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
   });
 
   // Zoom pill lives in a reserved band, never over the page
-  // text: in the toolbar group's top row in the bottom band at
-  // normal heights, above the toolbar on shorter screens, or in
-  // the top band's second row when the bottom band is full
+  // text: it shares the top band's khatmah row at the right
+  // (h ~20 at reference height), so the compact bottom band
+  // needs no spacer row for it
   // (chromeLayout.ts readerChromeGeometry).
   const chromeGeo = readerChromeGeometry(containerSize.h);
   const zoomBtnSize = Math.max(12, chromeGeo.zoomH - 4);

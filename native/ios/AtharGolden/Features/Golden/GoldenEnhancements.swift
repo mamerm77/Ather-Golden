@@ -161,11 +161,12 @@ public struct AthkarStarButton: View {
 // MARK: - Reader overlays (khatmah bar + visible clock)
 
 /// Compact khatmah progress row in the reader's reserved
-/// top cream band, under the header pills: one 30pt row
+/// top cream band, under the header pills: one 16pt row
 /// (icon, percent, wird pages, progress rule) so header +
-/// row fit the band without overlapping the page contents;
-/// `height` compresses on short screens. Absent with no
-/// active khatmah. The pill takes touches in the reader
+/// row fit the tightened band without overlapping the page
+/// contents; `height` compresses on short screens and the
+/// fonts/padding below scale with it so nothing spills.
+/// Absent with no active khatmah. The pill takes touches in the reader
 /// (long-press-drag moves the
 /// khatmah/clock row, tap toggles the bars — DraggableChrome
 /// in GoldenQuran); page turns, zoom and ayah taps elsewhere
@@ -192,23 +193,26 @@ public struct GoldenReaderKhatmahBar: View {
 
     public var body: some View {
         if active {
-            HStack(spacing: 7) {
+            HStack(spacing: 5) {
                 Image(systemName: "book.pages")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: min(11, max(7.5, height * 0.58)),
+                                  weight: .semibold))
                 Text("Khatmah \(Int((progress * 100).rounded()))%")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: min(12, max(8, height * 0.64)),
+                                  weight: .bold))
                     .monospacedDigit()
                     .lineLimit(1)
                 Text("Wird \(clampedPage)–\(min(604, clampedPage + perDay - 1))")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: min(11, max(7.5, height * 0.58)),
+                                  weight: .semibold))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 GoldProgressRule(progress: progress)
-                    .frame(width: 36)
+                    .frame(width: 26)
             }
             .foregroundColor(Color(hex: GoldenSpec.pillInk))
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 9)
             .frame(height: height)
             .background(Color(hex: GoldenSpec.pillBeige))
             .clipShape(Capsule())
@@ -236,15 +240,18 @@ public struct GoldenReaderClockPill: View {
     public var body: some View {
         if visibleClock {
             TimelineView(.periodic(from: .now, by: 60)) { context in
-                HStack(spacing: 5) {
+                HStack(spacing: 4) {
                     Image(systemName: "clock")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: min(11, max(7.5, height * 0.58)),
+                                      weight: .semibold))
                     Text(context.date, format: .dateTime.hour().minute())
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.system(size: min(12, max(8, height * 0.64)),
+                                      weight: .bold))
                         .monospacedDigit()
+                        .lineLimit(1)
                 }
                 .foregroundColor(Color(hex: GoldenSpec.pillInk))
-                .padding(.horizontal, 12).frame(height: height)
+                .padding(.horizontal, 9).frame(height: height)
                 .background(Color(hex: GoldenSpec.pillBeige))
                 .clipShape(Capsule())
                 .shadow(color: .black.opacity(0.10), radius: 8, y: 2)

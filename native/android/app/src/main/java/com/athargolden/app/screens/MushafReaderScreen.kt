@@ -209,15 +209,24 @@ private fun arabicIndic(n: Int): String =
  * fits in the box between the bands instead of running
  * full-screen underneath semi-transparent overlays.
  *
- * Bands (shared spec): top 96dp, bottom 152dp, side margin 14dp.
- * A band includes its system-bar inset with a 14dp allowance:
- * if the status/navigation inset exceeds 14dp the band grows by
- * the excess, so the header/footer clear the system bars and
- * still never reach the ink. On short screens the bands scale
- * down first (top = min(96, max(56, H*96/844)), bottom =
- * min(152, max(80, H*152/844))) and the chrome inside them
- * scales with the space left after the 14dp inset allowance, so
- * every default bar stays inside its band at any height.
+ * Bands (shared spec, tightened 2026-12-15 — Mohammed: side
+ * margins right, upper/bottom too much): top 64dp, bottom 88dp
+ * at the 844dp reference height, side margin still 14dp. A band
+ * includes its system-bar inset with a 14dp allowance: if the
+ * status/navigation inset exceeds 14dp the band grows by the
+ * excess (unchanged), so the header/footer clear the system
+ * bars and still never reach the ink. The bars are compacted to
+ * fit the smaller bands with a 16dp edge offset (2dp clear of
+ * a system bar beyond the allowance) and 2dp clear of the ink,
+ * mirroring the iOS row heights: top stack header 28 + gap 2 +
+ * khatmah/clock 16 = 46 (16 + 46 + 2 = 64); bottom stack
+ * footer 22 + gap 2 + toolbar 24 + gap 2 + follow-along 20 =
+ * 70 (16 + 70 + 2 = 88). On
+ * short screens the bands scale down first (top = min(64,
+ * max(44, H*64/844)), bottom = min(88, max(60, H*88/844))) and
+ * the chrome inside them scales with the space left after the
+ * 16dp offset and 2dp ink clearance, so every default bar
+ * stays inside its band, clear of the ink, at any height.
  * Pages 1-2 are exempt: exact aspect in large cream margins,
  * unchanged. Long-press drag (DraggableChrome.kt) still moves
  * any bar to a remembered place; only the defaults moved into
@@ -247,24 +256,25 @@ private fun mushafGeometry(
     widthDp: Float, heightDp: Float,
     statusInsetDp: Float, navInsetDp: Float
 ): MushafGeometry {
-    val topBase = (heightDp * 96f / 844f).coerceIn(56f, 96f)
-    val bottomBase = (heightDp * 152f / 844f).coerceIn(80f, 152f)
+    val topBase = (heightDp * 64f / 844f).coerceIn(44f, 64f)
+    val bottomBase = (heightDp * 88f / 844f).coerceIn(60f, 88f)
     val topBand = topBase + (statusInsetDp - 14f).coerceAtLeast(0f)
     val bottomBand = bottomBase + (navInsetDp - 14f).coerceAtLeast(0f)
-    // Chrome stacks: header 42 + gap 5 + khatmah/clock row 30 on
-    // top; footer 36 + gap 5 + toolbar 42 + gap 5 + follow 36 at
-    // the bottom, each starting 4dp clear of its system bar
-    // (18dp from the edge when the inset is within the 14dp
-    // allowance). Each stack scales only when its band cannot
-    // hold it at full size; band growth by the inset excess
-    // preserves the available stack height exactly.
-    val topScale = ((topBase - 18f) / 77f).coerceIn(0.4f, 1f)
-    val bottomScale = ((bottomBase - 18f) / 124f).coerceIn(0.4f, 1f)
-    val headerTop = maxOf(18f, statusInsetDp + 4f)
-    val headerHeight = 42f * topScale
-    val footerBottom = maxOf(18f, navInsetDp + 4f)
-    val footerHeight = 36f * bottomScale
-    val toolbarHeight = 42f * bottomScale
+    // Compact chrome stacks (see MushafGeometry doc): header 28
+    // + gap 2 + khatmah/clock 16 = 46 on top; footer 22 + gap 2
+    // + toolbar 24 + gap 2 + follow 20 = 70 at the bottom, each
+    // starting 2dp clear of its system bar (16dp from the edge
+    // when the inset is within the 14dp allowance) and ending
+    // 2dp clear of the ink. Each stack scales only when its
+    // band cannot hold it at full size; band growth by the
+    // inset excess preserves the available stack height exactly.
+    val topScale = ((topBase - 18f) / 46f).coerceIn(0.4f, 1f)
+    val bottomScale = ((bottomBase - 18f) / 70f).coerceIn(0.4f, 1f)
+    val headerTop = maxOf(16f, statusInsetDp + 2f)
+    val headerHeight = 28f * topScale
+    val footerBottom = maxOf(16f, navInsetDp + 2f)
+    val footerHeight = 22f * bottomScale
+    val toolbarHeight = 24f * bottomScale
     val boxHeight = (heightDp - topBand - bottomBand).coerceAtLeast(1f)
     // Printed ink aspect 341/548 = 0.622; width capped so the
     // horizontal stretch never exceeds 1.12x (words do not
@@ -277,21 +287,23 @@ private fun mushafGeometry(
         bottomBand = bottomBand.dp,
         headerTop = headerTop.dp,
         headerHeight = headerHeight.dp,
-        khatmahTop = (headerTop + headerHeight + 5f * topScale).dp,
-        khatmahHeight = (30f * topScale).dp,
+        khatmahTop = (headerTop + headerHeight + 2f * topScale).dp,
+        khatmahHeight = (16f * topScale).dp,
         footerBottom = footerBottom.dp,
         footerHeight = footerHeight.dp,
-        toolbarBottom = (footerBottom + footerHeight + 5f * bottomScale).dp,
+        toolbarBottom = (footerBottom + footerHeight + 2f * bottomScale).dp,
         toolbarHeight = toolbarHeight.dp,
-        followBottom = (footerBottom + footerHeight + 5f * bottomScale +
-            toolbarHeight + 5f * bottomScale).dp,
-        followHeight = (36f * bottomScale).dp,
+        followBottom = (footerBottom + footerHeight + 2f * bottomScale +
+            toolbarHeight + 2f * bottomScale).dp,
+        followHeight = (20f * bottomScale).dp,
         pageBoxWidth = boxWidth.dp,
         pageBoxHeight = boxHeight.dp,
-        // Type shrinks less than the pills on very short screens
-        // so labels stay legible inside the scaled chrome.
-        topFontScale = topScale.coerceIn(0.72f, 1f),
-        bottomFontScale = bottomScale.coerceIn(0.72f, 1f)
+        // Type is compacted less than the pills at full size
+        // (0.90/0.86) so labels stay legible in the tighter
+        // bars, and shrinks less than the pills on very short
+        // screens for the same reason.
+        topFontScale = topScale.coerceIn(0.58f, 0.90f),
+        bottomFontScale = bottomScale.coerceIn(0.58f, 0.86f)
     )
 }
 
@@ -1004,7 +1016,7 @@ fun GoldenMushafScreen(
         // ---- Top info bar (auto-hiding, default inside the
         // reserved top band): left bookmark + "Juz' N" pill, then
         // the overlapping play / contents-grid circles tucked
-        // into the surah-name pill on the right. 42dp beige pills
+        // into the surah-name pill on the right. 28dp beige pills
         // at full band size, scaled down on short screens.
         AnimatedVisibility(
             visible = onScripture && barsVisible,
@@ -1055,7 +1067,7 @@ fun GoldenMushafScreen(
                                     if (marked) "Remove page bookmark"
                                     else "Bookmark this page"
                             }
-                            .padding(start = 13.dp, end = 7.dp),
+                            .padding(start = 10.dp, end = 5.dp),
                         contentAlignment = Alignment.Center
                     ) { BookmarkGlyph(filled = marked, color = PillInk) }
                     Box(
@@ -1064,7 +1076,7 @@ fun GoldenMushafScreen(
                                 resetBarsTimer(); showJuz = true
                             }
                             .semantics { contentDescription = "Choose Juz'" }
-                            .padding(end = 13.dp),
+                            .padding(end = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -1113,7 +1125,7 @@ fun GoldenMushafScreen(
                     contentAlignment = Alignment.Center
                 ) { GridGlyph(color = PillInk) }
                 Row(
-                    Modifier.height(geometry.headerHeight).widthIn(max = 132.dp)
+                    Modifier.height(geometry.headerHeight).widthIn(max = 118.dp)
                         .shadow(3.dp, RoundedCornerShape(50))
                         .clip(RoundedCornerShape(50)).background(pillBg)
                         .border(1.dp, pillBorder, RoundedCornerShape(50))
@@ -1122,12 +1134,12 @@ fun GoldenMushafScreen(
                             contentDescription =
                                 "Surah ${data?.surahEnglish ?: ""} — contents"
                         }
-                        .padding(horizontal = 13.dp),
+                        .padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("‹", color = PillInk,
                         fontSize = (13f * geometry.topFontScale).sp)
-                    Spacer(Modifier.width(7.dp))
+                    Spacer(Modifier.width(5.dp))
                     Text(
                         data?.surahEnglish?.ifBlank { "Quran" } ?: "Quran",
                         color = PillInk, fontWeight = FontWeight.Bold,
@@ -1140,7 +1152,7 @@ fun GoldenMushafScreen(
         }
 
         // ---- Khatmah + visible clock: ONE compact row under
-        // the header, still inside the reserved top band (30dp
+        // the header, still inside the reserved top band (16dp
         // at full band size). Neither part is clickable and the
         // long-press drag observer consumes nothing until it
         // lifts, so page turns, taps and pinch zoom pass straight
@@ -1193,10 +1205,10 @@ fun GoldenMushafScreen(
                                     "percent, current wird pages " +
                                     "$wirdStart to $wirdEnd"
                             }
-                            .padding(horizontal = 12.dp),
+                            .padding(horizontal = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement =
-                            Arrangement.spacedBy(8.dp)
+                            Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
                             "Khatmah ${(khatmahFraction * 100).toInt()}%",
@@ -1235,7 +1247,7 @@ fun GoldenMushafScreen(
                             .semantics {
                                 contentDescription = "Time $clockText"
                             }
-                            .padding(horizontal = 11.dp),
+                            .padding(horizontal = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(clockText, color = PillInk,
@@ -1249,7 +1261,7 @@ fun GoldenMushafScreen(
         }
 
         // ---- Foot page pill: diamond · bordered page number ·
-        // diamond, 36dp beige at full band size, on the outer
+        // diamond, 22dp beige at full band size, on the outer
         // corner of the spread inside the reserved bottom band
         // — bottom-right on odd pages, bottom-left on even,
         // extreme corner (8dp side inset, clear of the nav bar
@@ -1290,16 +1302,16 @@ fun GoldenMushafScreen(
                     .semantics {
 contentDescription = "Page $page of 604. Go to page"
                     }
-                    .padding(horizontal = 14.dp),
+                    .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text("◇", color = Color(0xFFC29A3B),
                     fontSize = (10f * geometry.bottomFontScale).sp)
                 Box(
                     Modifier.border(
-                        1.4.dp, Color(0xFFC29A3B), RoundedCornerShape(10.dp)
-                    ).padding(horizontal = 12.dp, vertical = 3.dp)
+                        1.2.dp, Color(0xFFC29A3B), RoundedCornerShape(8.dp)
+                    ).padding(horizontal = 9.dp, vertical = 0.dp)
                 ) {
                     Text(
                         "$page", color = PillInk,
@@ -1339,7 +1351,7 @@ contentDescription = "Page $page of 604. Go to page"
                             "Quarter ${it.quarterInHizb} of hizb ${it.hizb}"
                         } ?: ""
                     }
-                    .padding(horizontal = 11.dp),
+                    .padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -1379,7 +1391,7 @@ contentDescription = "Page $page of 604. Go to page"
                             if (onExit != null) "Close the book, back to the tabs"
                             else "Close the book, back"
                     }
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -1469,7 +1481,7 @@ contentDescription = "Page $page of 604. Go to page"
                         1.dp, t.border.copy(alpha = barAlpha),
                         RoundedCornerShape(50)
                     )
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                    .padding(horizontal = 6.dp, vertical = 0.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val first = data?.ayahs?.firstOrNull()
@@ -1508,7 +1520,7 @@ contentDescription = "Page $page of 604. Go to page"
         }
 
         // ---- Follow-along recitation controls: ONE compact row
-        // in the bottom band above the toolbar (36dp at full
+        // in the bottom band above the toolbar (20dp at full
         // band size; the explanatory text of the shared
         // FollowAlongBar lives on the study screens, not over
         // the Mushaf). Prev/play/next ayah, highlight-follow and
@@ -1544,7 +1556,7 @@ contentDescription = "Page $page of 604. Go to page"
                         1.dp, t.border.copy(alpha = barAlpha),
                         RoundedCornerShape(50)
                     )
-                    .padding(horizontal = 6.dp),
+                    .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -2665,17 +2677,20 @@ private fun ToolbarItem(
 ) {
     val t = LocalTokens.current
     Column(
-        Modifier.clip(RoundedCornerShape(50))
+        Modifier.fillMaxHeight().clip(RoundedCornerShape(50))
             .clickable(role = Role.Button) { onClick() }
             .semantics { contentDescription = label }
-            .padding(horizontal = 9.dp, vertical = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = 7.dp, vertical = 0.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
         Text(symbol, color = t.primary,
-            fontSize = (15f * fontScale).sp,
+            fontSize = (14f * fontScale).sp,
+            lineHeight = (15f * fontScale).sp,
             fontWeight = FontWeight.Bold)
         Text(label, color = t.muted,
-            fontSize = (9f * fontScale).sp,
+            fontSize = (8.5f * fontScale).sp,
+            lineHeight = (10f * fontScale).sp,
             fontWeight = FontWeight.SemiBold)
     }
 }
@@ -2691,7 +2706,7 @@ private fun FollowPill(
 ) {
     val t = LocalTokens.current
     Box(
-        Modifier.clip(RoundedCornerShape(50))
+        Modifier.fillMaxHeight().clip(RoundedCornerShape(50))
             .background(
                 if (selected) t.primary.copy(alpha = 0.16f)
                 else Color.Transparent
@@ -2703,7 +2718,7 @@ private fun FollowPill(
             )
             .clickable(role = Role.Button) { onClick() }
             .semantics { contentDescription = description }
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .padding(horizontal = 8.dp, vertical = 0.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(

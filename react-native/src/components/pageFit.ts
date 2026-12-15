@@ -1,17 +1,18 @@
 /**
  * Printed-page fitting — reserved chrome bands, capped stretch
- * (Mohammed, 2026-12-15: header/footer margins suitable without
- * overlapping the Quran contents; left/right margins suitable so
- * the words do not stretch).
+ * (Mohammed, 2026-12-15: left/right margins OK, but the upper/
+ * bottom margins were too much — reduce them substantially
+ * without ever overlapping the Quran contents).
  *
- * Pages 3-604: cream bands are RESERVED above and below the page
- * box — TOP 96pt, BOTTOM 152pt at the 844pt reference height,
- * scaled down proportionally on shorter screens (floors 56 / 80
- * so landscape/short screens still work). Every header/footer
- * bar, the toolbar group and the zoom pill live inside those
- * bands (components/chromeLayout.ts readerChromeGeometry), so no
- * chrome ever sits over the printed ink. The page box fits
- * between the bands:
+ * Pages 3-604: compact cream bands are RESERVED above and below
+ * the page box — TOP 64pt, BOTTOM 88pt at the 844pt reference
+ * height (down from 96 / 152), scaled down proportionally on
+ * shorter screens (floors 50 / 70 so landscape/short screens
+ * still fit the compact bars). Every header/footer bar, the
+ * toolbar group and the zoom pill live inside those bands
+ * (components/chromeLayout.ts readerChromeGeometry), so no
+ * chrome ever sits over the printed ink at its default. The
+ * page box fits between the bands:
  *
  *   height = H - topBand - bottomBand
  *   width  = min(W - 28, height * 0.622 * 1.12), centred
@@ -20,12 +21,15 @@
  * horizontal-vs-vertical anisotropy within ~12% on wide/short
  * screens (tablet, landscape), where the extra width becomes
  * cream side margin instead of stretched letters. The 14pt side
- * margin stays: edge stacks, ribbon and spine gutter live inside
- * it, never over the ink. At 390x844 the box is 362x596 — about
- * 2.5% vertical stretch, down from ~45% when the page filled
- * the full height under overlay bars. The SVG is cropped to its
- * ink (services/mushafSvg.ts cropToInk) and stretched to this
- * box with preserveAspectRatio="none".
+ * margin is unchanged: edge stacks, ribbon and spine gutter
+ * live inside it, never over the ink. At 390x844 the box is
+ * 362x692 (844 - 64 - 88), up from 362x596 — the taller box is
+ * the point of the smaller bands; on a narrow tall phone that
+ * is ~19% vertical stretch against the printed ink, balanced
+ * by the width cap wherever the screen is wide enough for the
+ * cap to bind. The SVG is cropped to its ink
+ * (services/mushafSvg.ts cropToInk) and stretched to this box
+ * with preserveAspectRatio="none".
  *
  * Pages 1-2 (Mohammed, earlier 2026-12-15): the opening spread
  * is EXEMPT from this fitting. It is not zoomed and not
@@ -61,10 +65,10 @@ export const PAGE_SIDE_MARGIN = 14;
 
 /** Reserved chrome bands at the reference height, and their
  * floors on short screens. */
-export const TOP_BAND = 96;
-export const BOTTOM_BAND = 152;
-export const TOP_BAND_MIN = 56;
-export const BOTTOM_BAND_MIN = 80;
+export const TOP_BAND = 64;
+export const BOTTOM_BAND = 88;
+export const TOP_BAND_MIN = 50;
+export const BOTTOM_BAND_MIN = 70;
 /** Screen height the band sizes are specified at. */
 export const BAND_REFERENCE_H = 844;
 
@@ -83,10 +87,11 @@ export const isOpeningPage = (page?: number) =>
 
 /**
  * Reserved top/bottom cream bands for a screen height: full
- * 96/152 at 844pt and taller, scaled down proportionally below
- * that, floored at 56/80 so landscape/short screens still leave
- * a usable page box. An unmeasured (<= 0) height reserves
- * nothing; callers fall back to inset 0 until layout lands.
+ * 64/88 at 844pt and taller, scaled down proportionally below
+ * that, floored at 50/70 so landscape/short screens still fit
+ * the compact bars and leave a usable page box. An unmeasured
+ * (<= 0) height reserves nothing; callers fall back to inset 0
+ * until layout lands.
  */
 export function readerBands(containerH: number): {
   top: number; bottom: number;
