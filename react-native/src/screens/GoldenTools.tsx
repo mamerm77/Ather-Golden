@@ -64,7 +64,7 @@ export function Tools() {
     Math.ceil((new Date('2027-02-08T00:00:00+04:00').getTime() - Date.now()) / 86400000));
 
   return (
-    <Screen title="Tools" context="Today's worship first — everything else one tap in">
+    <Screen title="Muslim Tools" context="Today's worship first — everything else one tap in">
       <ListRow glyph="▦" label="Dashboard" value="Landing · all tabs · today"
         route="Dashboard" />
       {/* ATHAR daily home + full feature map: first doors, never buried. */}
@@ -171,6 +171,17 @@ export function Tools() {
           dependent). Freeze target 5 February 2027.</Muted>
         <Btn ghost label="Ramadan mode" onPress={() => go('Ramadan')} />
       </Card>
+
+      <SectionTitle>Listen, Watch & Create</SectionTitle>
+      <CoreGrid>
+        <Tile glyph="♪" label="Listen Player" detail="Repeat · speed · amplifier" route="Player" params={{ mode: 'listen' }} />
+        <Tile glyph="▶" label="Watch" detail="Verse video · up next" route="Player" params={{ mode: 'watch', surah: 36 }} />
+        <Tile glyph="✦" label="My generations" detail="Create verse video" route="Generations" />
+        <Tile glyph="✉" label="Notifications" detail="Hadith feed · share" route="Alerts" />
+        <Tile glyph="▦" label="Index" detail="Surahs · Parts · Notes" route="SurahIndex" />
+        <Tile glyph="▤" label="Quran Copies" detail="Carousel · add copy" route="Cover" />
+      </CoreGrid>
+      <ListRow glyph="▣" label="Play on TV" value="In the Listen/Watch player" route="Player" />
 
       <SectionTitle>Quran Tayiba Tools</SectionTitle>
       <CoreGrid>

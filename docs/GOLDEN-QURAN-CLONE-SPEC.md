@@ -5,8 +5,14 @@ reproduces the *behaviour, layout language and feature scope* Mohammed
 directed us to match from his installed Golden Quran, with original
 branding/artwork and licensed-or-labelled content only.
 **Prepared:** 15 December 2026 (Asia/Dubai), for Mohammed and the
-implementing developers. **Status:** specification, not a claim of
-completion. The gap matrix in §18 states what is actually built.
+implementing developers. **Updated:** 15 December 2026 with Mohammed's
+**Video 1** (197 s) — reader, Explore Mode, bookmark toasts, index,
+copies carousel and Add-copy flow, §0.5 — and Mohammed's **Video 2**
+(353 s) — Explore two-page spreads, reader view modes, vertical scroll,
+zoom/tajweed zoom, Listen/Watch player, reciters, playlists, Books,
+Media Library, Notifications hadith actions and Tools, §0.6.
+**Status:** specification, not a
+claim of completion. The gap matrix in §18 states what is actually built.
 
 ## 0. Evidence, method and how to read this document
 
@@ -15,20 +21,26 @@ completion. The gap matrix in §18 states what is actually built.
 | Source | What it evidences | Limits |
 |---|---|---|
 | Mohammed's Golden Quran screen recording, 277 s (4:37), 384×832, frames `/tmp/gq2/f001–f069.jpg` at ≈4 s intervals (f069 ≈4:32 is the screen-recorder app, excluded) | Every screen, element and state tagged **[V]** below, cited as `f### ~m:ss` | A 4 s sampling misses taps, menus that open and close between frames, and any screen never visited. Frame times are approximate (±4 s). |
+| **Mohammed's Video 1, 197 s (3:17), 2026-12-15** | Every screen, element and state tagged **[V1]** below, cited by elapsed seconds (`V1 34–78 s`); full timeline in §0.5 | Only what the timeline shows is observed. Labels read uncertainly are kept uncertain (`play?`, `Warsh?`, truncated copy names) and must not be expanded by guesswork. **Privacy: any notifications visible in Video 1 are excluded from this evidence — not transcribed, not described, and not used for any specification point.** |
+| **Mohammed's Video 2, 353 s (5:53), 2026-12-15** | Every screen, element and state tagged **[V2]** below; timed segments cited by elapsed seconds (`V2 21–45 s`), later segments cited in observed order where no exact timestamp was supplied; full timeline in §0.6 | Only the named screens/controls are observed. Exact timestamps are known only for 21–45 s, 48–57 s and 75–96 s; do not invent times for the remaining segments. **Privacy: personal/system notifications are excluded from this evidence — not transcribed, not described, and not used for any specification point. The app's own Notifications hadith feed (§11) is product UI and is specified.** |
 | `docs/VIDEO-FEATURES.md` (audit of the same recording at 1 frame/2 s, 139 frames) | Finer timestamps, the ✅/🟡/⛔/❓ status audit of preview + native, the 144-feature registry audit | Statuses were true when written; §18 re-states them against the later Mohammed-directed changes. |
 | `docs/05-golden-quran-deep-dive.md` (App Store listing study, id852497554, v17.1.10) | Listing-claimed scope tagged **[L]**: riwayat, catalogue sizes, linguistics, mutashabihat, kids/Qaida, Hajj/Umrah, widgets/Watch | A listing claim evidences that it is *claimed*, not its quality, licensing or exact UI. Nothing [L]-only is described here as observed UI. |
 | Current Quran Tayiba code (`react-native/` preview, `native/` SwiftUI + Compose) and Mohammed's directions of 2026-12-15 | Everything tagged **[T]** (Tayiba current) and **[M]** (Mohammed-directed divergence) | Native is structurally checked only on the Linux build machine; neither platform is compile-verified here (iOS needs Mac/Xcode, Android needs Android Studio/JDK 17 + SDK 35). |
 | This spec's own design decisions where the recording is silent | Tagged **[P]** (proposed) | [P] is a build instruction, never a description of Golden Quran. |
 
 **We cannot access Mohammed's installed app.** Ember has no way to open,
-tap or screenshot apps on his iPhone. Everything not in the recording is
+tap or screenshot apps on his iPhone. Everything not in any recording is
 therefore either [L], [P] or listed in §19 (not observed) with a capture
 request in §20. No screen in this document is described from imagined
 access to his phone.
 
 ### 0.2 Tags and status words
 
-- **[V]** observed in the recording frames · **[L]** listing claim ·
+- **[V]** observed in the 277 s recording frames · **[V1]** observed in
+  Mohammed's Video 1 (197 s, 2026-12-15), cited by elapsed seconds ·
+  **[V2]** observed in Mohammed's Video 2 (353 s, 2026-12-15), cited by
+  elapsed seconds where supplied, otherwise by observed order ·
+  **[L]** listing claim ·
   **[T]** Tayiba current behaviour · **[M]** Mohammed-directed ·
   **[P]** proposed where unobserved.
 - Gap status (§18): **Match** (behaviour + layout equivalent),
@@ -64,6 +76,78 @@ licensing and proofreading, never by copying.
    lines, and honest empty/loading/failure states are release gates.
 5. Mohammed's reader geometry decisions (§6.3) override Golden parity
    where they conflict; they are marked [M], not treated as gaps.
+
+### 0.5 Video 1 (197 s, Mohammed, 2026-12-15) — observed timeline [V1]
+
+Privacy note: notifications appearing in Video 1 are **excluded** — they
+are not evidence for this spec and are neither transcribed nor described
+anywhere below. Everything in this table is observed behaviour; the
+right-hand column states what the segment does *not* establish, so gaps
+stay gaps.
+
+| Time | Observed [V1] | Not established / gap |
+|---|---|---|
+| **0–10 s** | Mushaf reader, pages 1–5 on a cream page (`Warsh?` — narration not confirmed from the page alone); top reader pills: bookmark, `Juz'`, a `play?` pill, grid, surah name; foot pill carries Hizb / Quarter information | Whether the pages are the Warsh print; exact function/label of the `play?` pill (page recitation is [P] until tapped on camera); tap result of each pill beyond what later segments show |
+| **12–18 s** | **Explore Mode**: gear + search chrome, title, filter control; prayer line showing `Fajr`, an after/countdown element, and `05:37 AM`; the Mushaf page shown faded behind/inside the mode; a **right-edge mini-page scrubber thumb**; bottom bar with surah name, `Page 5`, and an ellipsis (`…`); a reciter row offering **play from this page**; the tab bar visible | Filter options, ellipsis menu contents, reciter identity/licence, what the scrubber tooltip (if any) reads, how Explore Mode is entered/exited |
+| **20–28 s** | Bookmark toggle on the page with toast confirmation both ways: **“Page bookmarked”** on add and a corresponding **removed** toast on toggle off | Toast duration/position/accessibility announcement; whether the bookmark anchors page only or page+ayah |
+| **34–78 s** | **Index** screen: header shows the current copy/narration (`Warsh`) with a **Change** affordance; segmented tabs **Surah List · Parts · Notes · Bookmarks**; search field. *Surah List:* grouped under **Juz'** section headers; each surah row shows verse count, **Makki/Madani**, and starting page; the current surah is marked with a **circle** indicator. *Parts:* hizb/quarter rows with the **Arabic incipit** (opening words), a **fraction circle** (quarter/half/three-quarter/full), and page number. *Notes* and *Bookmarks:* **sort by date / by page** control; empty states; guidance that a verse is added by **tap-and-hold** | Change destination (presumed copies/edition picker [P]); search scope/results; exact empty-state copy; note editor after tap-and-hold; sort persistence |
+| **78–98 s** | Index jumps land in the reader: jumping via the index to **page 22** and to **page 128** | Whether the jump preserves khatmah/wird anchor; animation; back behaviour to the index |
+| **98–128 s** | **Copies carousel is vertical**: covers stacked vertically with the adjacent cover **peeking**; **English** language pill; **edit pencil** on the cover; **Current** badge on the active copy; copy names as read — `Warsh`, `Faced`, `Am`, `Hats`, `مصحف التلاوة` (some labels appear truncated; do not expand them by guesswork) — each with a narration/print subtitle; the current copy offers **Continue + Start**, other copies offer **Open**; **Add new** copy affordance; carousel **dots** | Full untruncated copy names; edit-pencil sheet contents; whether scrolling the carousel alone changes Current or only Open/Continue does; Start's exact destination label |
+| **130–197 s** | **Add copy** flow: sheet with **Cancel**; segmented control **Hafs Narration Prints · Other Narrations**. *Hafs prints:* 2001 (1422H), 1985 (1405H), 2017 (1439H). *Other Narrations:* Qaloon (King Fahd), Warsh (Madinah, Arabic). Selecting an edition opens a **detail** with a two-page **spread preview**, a title chip, and a **save-name field**; **Add is disabled until a name is entered**. Confirming shows a **download confirmation with size**, then a **progress card** showing **%** and **“Downloading”** | Download sizes per edition (only that a size is shown); completion state, cancel/pause, failure/retry, storage check, whether the new copy becomes Current, name validation rules beyond non-empty |
+
+Consequences for earlier sections: the copies carousel is **vertical**
+(§5, correcting any horizontal assumption); the edition picker and
+add-copy/download flow are now **[V1] observed**, not [L]/[P] (§5.3);
+the surah index is a four-tab Index with Parts/Notes/Bookmarks (§6.7);
+bookmarking has toast feedback (§6.2); a mini-page scrubber thumb exists
+in Explore Mode (§6.4) — the reader's own edge-scrub tooltip remains
+unobserved.
+
+### 0.6 Video 2 (353 s, Mohammed, 2026-12-15) — observed timeline [V2]
+
+Privacy note: personal/system notifications are **excluded** — they are
+not evidence for this spec and are neither transcribed nor described
+anywhere below. (The in-app **Notifications** tab's hadith feed is
+product UI, not personal notification content, and is specified in §11.)
+Exact elapsed times were supplied for the first three timed segments;
+the remaining segments are listed **in observed order without invented
+timestamps**, all within the 353 s recording. The right-hand column
+states what each segment does *not* establish, so gaps stay gaps.
+
+| Time / order | Observed [V2] | Not established / gap |
+|---|---|---|
+| **21–45 s** | **Explore Mode, two-page spreads**: the Mushaf shown as facing two-page spreads (book-spread layout) and scrolled through in Explore (§6.2b) | Spread page pairing at book ends (cover/title/pp.1–2/604/back cover), whether spread scrolling snaps per spread or free-scrolls, zoom in spread, ayah tap in spread, exact entry gesture |
+| **48–57 s** | **Reader view menu** with four view modes: **Bookmarks**, **Pages**, **Vertical page scrolling**, **Vertical with translation** (§6.4) | Whether Bookmarks/Pages are destinations or modes in the same menu grammar; selected-state marking; persistence per copy vs. global; translation language/source in Vertical-with-translation |
+| After view menu (exact time not supplied) | **Vertical scroll** reading: pages scroll vertically as a continuous column (§6.4) | Page-boundary treatment, chrome behaviour while scrolling, position/bookmark anchoring mid-scroll, whether Vertical-with-translation interleaves translation per ayah or per page |
+| **75–96 s** | **Zoom slider with % readout**, including **tajweed zoom** — zooming into the page where tajweed colouring is visible/applied at zoom (§6.6) | Slider range/step and whether % is absolute scale or relative; whether tajweed colours appear only above a zoom threshold or are toggled separately; pan/return-to-100% affordance |
+| Later, in order | **Audio — Listen / Watch player**: a player offering **Listen** and **Watch** modes; **repeat range**, **speed**, **download**, **amplifier** (volume boost), **Play on TV**, **Follow**, and **Replay verse** controls (§10.3) | Repeat-range granularity (ayah range/surah/page) and repeat count/delay; speed values; amplifier range and audio-quality effect; Play-on-TV protocol (AirPlay/Chromecast) and TV UI; Follow semantics (follow-along highlight vs. follow reciter); Replay-verse scope |
+| Later | **Audio Settings**: **select reciter** and a **continue** toggle (§10.4) | What continue resumes (last surah/ayah/position, across reciters or per reciter); remaining settings rows |
+| Later | **Reciter list**: **search**, per-reciter **Visit** and **download** actions, grouped under **Suggested** and **Murattal** (§10.4) | Visit destination (reciter page vs. external); download scope (full Mushaf vs. per-surah) and sizes; full group set beyond Suggested/Murattal in this list |
+| Later | **Playlists — 9 preset playlists**: **Short**, **Juz Amma**, **Daily four**, **three Quls**, **Friday Kahf**, **Before sleep**, **Ruqyah**, **Night**, **Friday Reading**; **Apply & Play** and **Save** actions (§10.5) | Exact contents/order of each preset (surahs/ayah ranges, reciter); whether Apply & Play applies a reciter/settings then plays, vs. plays the playlist as-is; Save destination (copy of preset vs. edited playlist); editability of presets |
+| Later | **Watch**: verse video playing **Ya-Sin**, an **up next** queue, **Play on TV**, **Video settings**, and **landscape** playback (§10.6) | Video source/licence and whether verses are generated or streamed catalogue; up-next ordering logic; Video-settings rows (quality, subtitles/translation, repeat); landscape entry (rotate vs. button) |
+| Later | **Books Library**: **My Quran Copies**, **downloaded** books and **suggested** books (§9) — confirming the [V] structure live | Category interiors, book detail, download progress (unchanged §19 items) |
+| Later | **Media Library**: **My generations** with **create first video**, **playlists**, reciter categories **Suggested / Murattal / Mujawwad / Hadr**, a **reciter surah list** with **Download all** and **play** (§10.1–§10.2) | Video-creator flow beyond the create entry; Download-all size/queue behaviour; per-surah row actions beyond play |
+| Later | **Notifications** (in-app hadith feed): hadith card sourced to **dorar.net**, **Share** offering **Copy Text** and **Copy Image** (as read: share/copy text/image), and **Open** leading to an **in-app web** view (§11) | Whether Copy Text/Image sit under Share or beside it; in-app web destination (dorar.net hadith page presumed, not confirmed), web chrome/controls, hadith detail beyond the web view |
+| Later | **Tools**: **Today's Worship** with **Athkar** and **Khatmah**, the **prayer strip**, and **Qibla & Mosques** shown **LIVE** (§12, §16) | Exact meaning of the LIVE state/label (live location/compass vs. live content); prayer-strip values/location state in this segment; Athkar/Khatmah card states |
+
+Consequences for earlier sections: Explore Mode is not only the faded
+single page of Video 1 — it has a **two-page spread** presentation that
+scrolls (§6.2b); the reader has an explicit **view menu** (Bookmarks /
+Pages / Vertical page scrolling / Vertical with translation), so
+vertical scrolling and vertical-with-translation are **[V2] observed**,
+not merely Reading-settings claims (§6.4, §13.4); zoom has a **slider
+with % readout and tajweed zoom** (§6.6); audio is a full **Listen/Watch
+player** with repeat range, speed, download, amplifier, Play on TV,
+Follow and Replay verse, plus **Audio Settings** (select reciter,
+continue toggle), a searchable **reciter list** (Visit/download,
+Suggested/Murattal), **9 preset playlists** with Apply & Play / Save,
+and a **Watch** verse-video surface (Ya-Sin, up next, Play on TV, Video
+settings, landscape) (§10); Books Library copies/downloaded/suggested,
+Media Library generations/playlists/categories/reciter surah list with
+Download all, the Notifications hadith card's dorar.net source with
+Copy Text / Copy Image and Open-to-in-app-web, and Tools Today's
+Worship (Athkar/Khatmah), prayer strip and Qibla & Mosques LIVE are all
+confirmed live (§9, §10.1, §11, §12).
 
 ---
 
@@ -118,7 +202,7 @@ Two variants, both floating pills over the light-grey ground:
 - **Sheets (modal, drag-dismiss, `×` or Cancel):** Settings (f019),
   Search overlay (f029 ~1:52), Add New Khatmah (f046 ~3:00, Cancel left /
   title centre), Special Khatmah picker (f047 ~3:04), Location On Map
-  (f060 ~3:56, Cancel left), ayah menu [P], edition/copy picker [P].
+  (f060 ~3:56, Cancel left), ayah menu [P], Add-copy sheet [V1 130–197 s, §5.3].
 - **Pushes:** Athkar hub → chapter → counter; Tools → Qibla; Books →
   category; Audio → reciter; Alerts card → Open.
 - A sheet never stacks a second sheet except system share / date-time
@@ -292,55 +376,107 @@ design system.
 
 ---
 
-## 5. Quran cover & copies carousel [V f006 ~0:20]
+## 5. Quran cover & copies carousel [V f006 ~0:20] [V1 98–128 s]
 
 ### 5.1 Elements
 
 - Full-screen warm beige backdrop, soft vignette; **no tab bar, no top
-  chrome** except language pill top-right ("🌐 English" capsule).
+  chrome** except language pill top-right ("🌐 English" capsule)
+  [V1 98–128 s: **English** pill confirmed on the copies screen].
 - Centred physical book, ~78% screen width, portrait ≈1:1.45, navy field,
   gold arabesque frame, central medallion, drop shadow, slight top light.
   Clone artwork must be original (§21) — same *presence*, different
   ornament.
 - "Current" badge: small tan capsule overlapping the cover's top edge,
-  centred, on the active copy only.
-- Edit pencil: cream circle overlapping top-right cover corner.
+  centred, on the active copy only [V1 98–128 s confirmed].
+- Edit pencil: cream circle overlapping top-right cover corner
+  [V1 98–128 s confirmed present; its sheet is still not observed].
 - Copy name under the book, Arabic bold (مصحف التلاوة in the recording —
   clone shows the user's copy name), then edition line in grey:
   "Hafs narration second Madinah print 2001 (1422H)" [V exact string
   pattern: `{riwayah} narration {print} {year} ({hijri}H)`].
-- Button row: **Continue reading** (brown capsule, white text) +
-  **Start from Al-Fatihah** (tan capsule, brown/black text), equal width.
-- **+ Add a new Quran Copy** tan capsule, centred, narrower.
-- Carousel dots / edge peek: adjacent copy peeks at the right edge with a
-  dot indicator (f006) — horizontal swipe cycles copies.
+  [V1 98–128 s] Copy names as read in Video 1: `Warsh`, `Faced`, `Am`,
+  `Hats`, `مصحف التلاوة` — several appear truncated at carousel size, so
+  the clone must not treat those strings as full names; each copy carries
+  a narration/print subtitle under its name.
+- Button row depends on state [V1 98–128 s]: the **current** copy offers
+  **Continue** (brown capsule, white text) + **Start** (tan capsule,
+  brown/black text), equal width; a **non-current** copy offers a single
+  **Open** action instead. (Earlier wording "Continue reading" /
+  "Start from Al-Fatihah" [V] is the same pair, fuller labels.)
+- **Add new** copy affordance (tan capsule, centred, narrower)
+  [V1 98–128 s; earlier "+ Add a new Quran Copy" [V]] → §5.3.
+- **Vertical carousel** [V1 98–128 s]: copies stack vertically, the
+  adjacent cover **peeks** from the edge of the stack, and **dots**
+  indicate position. This corrects any horizontal-swipe assumption from
+  the 277 s frames (f006 edge peek): cycling copies is a vertical
+  scroll/swipe through the stack.
 
 ### 5.2 Behaviour
 
 - Tap cover or Continue reading → book opens (§6) at last position of
   that copy. Start from Al-Fatihah → opens at page 1 without erasing the
   saved position [P: confirm only if it would move a khatmah anchor].
-- Swipe left/right (RTL-aware) cycles copies; the centred copy becomes
-  Current on settle [P — verify against capture §20]; dots update.
+- Vertical swipe/scroll cycles copies through the stack, adjacent cover
+  peeking, dots updating [V1 98–128 s]. Whether merely settling on a copy
+  makes it Current, or only **Open**/**Continue** does, is not
+  established [gap §19]; clone rule [P]: Current changes only on
+  Open/Continue, so browsing the stack never silently switches the
+  reader's edition. Non-current copy → **Open**; current copy →
+  **Continue** (last position) or **Start** (from the beginning)
+  [V1 98–128 s].
 - Edit pencil → copy options sheet [P, not observed]: rename, edition/
   riwayah, page colour, set current, download/remove offline pages,
   delete copy (destructive confirm; deleting the last copy is blocked).
 - Language pill → language list (§13.7); changing language re-renders UI
   and edition line, position preserved.
-- + Add a new Quran Copy → edition picker (§5.3) → new copy appears in
-  carousel and in Books → My Quran Copies, marked Current [P].
+- Add new → Add-copy sheet (§5.3) [V1 130–197 s] → name the copy →
+  download confirmation (size shown) → progress card (% + "Downloading")
+  → new copy appears in the carousel and in Books → My Quran Copies
+  [P for placement/Current-on-add, not shown in Video 1].
 
-### 5.3 Edition / riwayah picker [L][P]
+### 5.3 Add copy — edition / riwayah picker [V1 130–197 s]
 
-Golden claims Hafs classic, Hafs modern, Warsh, Qaloon [L]; the picker UI
-itself is not in the recording. Clone spec (doc 05 §6): each edition row =
-Arabic + Latin name, riwayah, print tradition, publisher/licence line,
-page count, download size/state, selected = border + check. Unlicensed
-editions are **absent**, not greyed teasers. Switching edition preserves
-canonical `surah:ayah`, bookmarks, wird and repeat range; a sourced
-"reading differs" marker appears only on reviewer-approved difference
-notes. Tayiba today: Hafs SVG leaf + cover editions in Books [T];
-Warsh/Qaloon page content is licence-blocked sample [T].
+Observed end-to-end in Video 1; this replaces the earlier [L]/[P]-only
+description of this flow.
+
+**Sheet:** presented over the copies screen, **Cancel** to dismiss.
+Segmented control with two segments:
+
+- **Hafs Narration Prints** — print editions listed by year, Gregorian
+  with Hijri alongside: **2001 (1422H)**, **1985 (1405H)**,
+  **2017 (1439H)** [V1].
+- **Other Narrations** — **Qaloon** (King Fahd print) and **Warsh**
+  (Madinah print, Arabic) [V1].
+
+Each row is an edition (narration + print), not merely a riwayah name:
+the same narration can appear in several prints, and the print is part
+of the copy's identity and subtitle (§5.1).
+
+**Edition detail:** selecting an edition opens its detail: a two-page
+**spread preview** of the printed pages, a **title chip** naming the
+edition, and a **save-name field** for naming the new copy. **Add is
+disabled until a name is entered** [V1] — the clone must reproduce this
+gate exactly (empty/whitespace-only name keeps Add disabled [P];
+duplicate-name handling is not observed [gap §19]).
+
+**Download:** confirming Add shows a **download confirmation stating the
+size**, then a **progress card** with a percentage and **"Downloading"**
+label [V1]. Not observed: per-edition sizes, completion state,
+cancel/pause/resume, failure/retry, insufficient-storage handling, or
+whether reading is available for already-fetched pages during download
+[gap §19] — clone behaviour for those follows §9.4 [P] and must not be
+described as Golden behaviour.
+
+**Licensing boundary unchanged:** Golden's catalogue (Hafs prints,
+Qaloon King Fahd, Warsh Madinah) evidences the *shape* of the picker
+only. Tayiba lists an edition only when its page artwork/text is
+licensed and proofread; unlicensed editions are **absent**, not greyed
+teasers (§21). Switching edition preserves canonical `surah:ayah`,
+bookmarks, wird and repeat range [P]. Tayiba today: Hafs SVG leaf +
+cover editions in Books [T]; Warsh/Qaloon page content is
+licence-blocked sample [T] — the Add-copy sheet, name gate and download
+card are therefore a **Partial** gap (§18), not a content claim.
 
 ### 5.4 States & edges
 
@@ -353,12 +489,14 @@ Warsh/Qaloon page content is licence-blocked sample [T].
   the previous tab, not out of the app [P].
 
 **Current Tayiba:** photoreal cover (2 editions), Continue/Start/Add in
-Books; **no edit pencil or language pill on the cover itself** — Partial
-(VIDEO §2.7).
+Books; **no edit pencil or language pill on the cover itself, no vertical
+copies carousel with peek/dots, no Continue+Start-vs-Open state split, and
+no observed-shape Add-copy sheet** (segmented prints/narrations, spread
+preview, name gate, download size + progress card) — Partial (§18).
 
 ---
 
-## 6. Mushaf reader — the book [V f001, f004–f005, f007–f008, f050–f053]
+## 6. Mushaf reader — the book [V f001, f004–f005, f007–f008, f050–f053] [V1 0–28 s, 78–98 s]
 
 The most important screen in the clone. Mohammed: the Quran layout is
 "the most importance" and must be the same exactly; where his later
@@ -370,6 +508,10 @@ geometry directions refine it, those win and are marked [M].
   band with surah name in calligraphy, Basmala on its own line, ayah
   medallion markers with numerals, justified lines edge-to-edge
   (f001 Al-Baqarah p.5; f005/f007 Al-Fatihah p.1; f050 p.1 with band).
+  [V1 0–10 s] Pages 1–5 turn on the same cream page; the copy in use may
+  be Warsh (`Warsh?` — the index header at 34–78 s reads Warsh, but the
+  narration of the pages at 0–10 s is not confirmed from the page alone,
+  so Warsh page artwork remains unobserved as artwork).
 - Tayiba renders the real printed page as 604 vector SVG leaves
   (Tayiba/KFQC Hafs) with embedded ayah tap polygons, cached offline
   after first view [T]; text fallback (QPC Hafs + KFGQPC Uthmanic Hafs
@@ -389,9 +531,10 @@ Top row, tan translucent capsules, brown text, over/above the page:
 
 | Pill | Content | Action |
 |---|---|---|
-| Left | bookmark ribbon icon + `Juz' n` | Bookmark toggle for current page/ayah + juz indicator; long-press → bookmarks list [P] |
+| Left | bookmark ribbon icon + `Juz' n` | Bookmark toggle for current page/ayah + juz indicator [V1 0–10 s pills; 20–28 s toggle + toasts, below]; long-press → bookmarks list [P] |
+| (Video 1) | `play?` pill among the top pills [V1 0–10 s] | Function not established — page recitation play is [P] until tapped on camera; do not label it definitively in UI copy or marketing |
 | Centre-left (appears in khatmah/toolbar state f050) | open-book icon | Reader tools / copy switch [P — not observed tapped] |
-| Centre | grid (4 dots) icon | Surah index (§6.7) |
+| Centre | grid (4 dots) icon | Index — Surah List · Parts · Notes · Bookmarks (§6.7) [V1 34–78 s] |
 | Right | `<` + surah name (Al-Baqarah / Al-Fatihah) | Surah picker / back-to-cover affordance [P — verify §20] |
 
 Foot row:
@@ -401,11 +544,64 @@ Foot row:
 | Left/centre pill (khatmah state f050) | book icon + `197` + progress track + `5%` | Khatmah wird progress: pages read in wird + %; pointer-transparent in Tayiba [T] |
 | Right pill | `Quarter of Hizb 1` + page number `5` (f001); `Hizb 1 · 1` (f050) | Hizb fraction label + printed page number |
 
+Bookmark feedback [V1 20–28 s]: toggling the bookmark pill confirms with
+a toast — **“Page bookmarked”** when added, a corresponding **removed**
+toast when toggled off. Clone rule: the toast names the page action,
+never blocks reading, and is announced to VoiceOver/TalkBack [P];
+duration/position are not established by Video 1 [gap §19].
+
 Tayiba divergence [M]: **only the page number is always shown**, fixed
 alone in the extreme bottom corner (right on odd pages, left on even —
 book-spread logic); hizb info is a separate pill that follows auto-hide
 with all other chrome. This is Mohammed's explicit correction and
 supersedes the combined Golden foot pill.
+
+### 6.2b Explore Mode [V1 12–18 s]
+
+A distinct reader-adjacent mode observed in Video 1 (entry/exit gesture
+not established):
+
+- Chrome: **gear** + **search** pills, a title, and a **filter** control.
+- Prayer line: **`Fajr`**, an **after/countdown** element, and the time
+  **`05:37 AM`** together — next-prayer name + countdown + clock time
+  (contrast the Tools strip's `--:--` no-location state, §12; here a
+  location/time evidently exists). Sunrise-as-boundary rule (§12) still
+  applies [P].
+- The Mushaf page is shown **faded** (dimmed under/behind the mode's
+  surface), keeping page context visible without competing for reading.
+- **Right-edge mini-page scrubber thumb**: a small page thumbnail/thumb
+  on the right edge for scrubbing through the book [V1]. This is the
+  first observed scrubber; its tooltip/label while dragging is not
+  established, and it is observed in Explore Mode — the plain reader's
+  edge scrub (§6.4) remains partly [P].
+- Bottom bar: **surah name**, **`Page 5`**, and an **ellipsis (`…`)**
+  menu affordance (menu contents not observed).
+- **Reciter row** offering **play from this page** — recitation starts at
+  the current page from within Explore Mode [V1]; reciter identity,
+  repeat/highlight behaviour and licensing are not established.
+- The **tab bar is visible** in Explore Mode (unlike inside the book,
+  §6.2), so Explore is a tab-level surface over a faded page, not the
+  immersive reader.
+
+Clone gaps: filter options, ellipsis contents, scrubber tooltip,
+entry/exit, and reciter depth are §19 items; Tayiba has no Explore Mode
+surface yet — **Missing** (§18), to be built to this shape with licensed
+recitation only.
+
+**Two-page spreads [V2 21–45 s]:** Explore also presents the Mushaf as
+**facing two-page spreads** — left and right printed pages side by side
+in book order (RTL: the earlier page on the right) — and the spreads
+**scroll** through the book. Clone rules [P where V2 is silent]: spread
+pairing follows the printed book (even page left, odd page right in
+RTL), the gutter/spine sits between the leaves without covering ink,
+scrolling advances spread-by-spread with the current surah/page chrome
+(§6.2b bottom bar) tracking the spread, and tapping a page/ayah in a
+spread opens the single-page reader at that position. Pairing at the
+book ends (cover/title leaf, pp.1–2, p.604/back cover), snap vs.
+free-scroll, pinch zoom within a spread, and ayah-tap behaviour in
+spread are not established by Video 2 [gap §19]. This spread
+presentation is Explore's; it does not by itself establish the plain
+reader's landscape spread (§6.4), which remains specified separately.
 
 ### 6.3 Page geometry — Mohammed's settled rules [M][T]
 
@@ -457,13 +653,42 @@ chrome-over-ink.
   centre = chrome toggle (auto-hide mode) / nothing (auto-hide off,
   except toolbar reveal where applicable). Ayah tap (§6.5) wins over
   tap-zone when it hits a polygon.
-- Edge scrub thumb with page/juz tooltip while dragging the edge:
-  Golden shows a side tab [V]; Tayiba has the edge stack but **no scrub
-  thumb** — Partial (VIDEO §2.9).
-- Vertical scrolling, landscape single-large-font vs two-page spread,
-  landscape touch: Golden Reading settings claim these [V/VIDEO §2.10];
-  Tayiba keeps translation/transliteration/word-by-word/auto-scroll/
-  keep-screen-on and a working visible-clock pill, but vertical scroll +
+- Edge scrub thumb: Golden shows a side tab while turning [V], and
+  Explore Mode shows a **right-edge mini-page scrubber thumb**
+  [V1 12–18 s, §6.2b]; the plain reader's scrub tooltip text is still
+  unobserved. Tayiba has the edge stack but **no scrub thumb** —
+  Partial (VIDEO §2.9).
+- **Reader view menu [V2 48–57 s]:** the reader offers a view menu with
+  four entries — **Bookmarks**, **Pages**, **Vertical page scrolling**,
+  **Vertical with translation**. Bookmarks/Pages read as navigation
+  destinations (bookmarks list; page picker/grid) sitting in the same
+  menu as the two vertical reading modes; the exact grammar, selected
+  marking and persistence are not established [gap §19]. Clone rule
+  [P]: the menu is one sheet/popover from reader chrome, the active
+  reading mode is marked, Bookmarks opens the Index Bookmarks tab
+  (§6.7) and Pages opens page navigation, and choosing a vertical mode
+  re-renders the same canonical position without losing place,
+  bookmark, khatmah anchor or recitation position.
+- **Vertical page scrolling [V2, after 48–57 s]:** observed live —
+  pages scroll vertically as a continuous column instead of turning.
+  Clone rules [P where V2 is silent]: printed-page leaves keep their
+  geometry and order top-to-bottom, page numbers/juz markers remain
+  legible at leaf boundaries, chrome follows the same auto-hide rules
+  (§6.3.5), position persists as canonical `surah:ayah` + page, and
+  switching back to Pages restores the turned-page reader at the same
+  place. Boundary treatment and mid-scroll anchoring are §19 items.
+- **Vertical with translation [V2 48–57 s]:** the vertical column with
+  translation shown alongside the Arabic. Whether translation
+  interleaves per ayah or per page, and its language/source, are not
+  established [gap §19]; clone translation is licensed, source-labelled
+  and follows the reader's chosen translation (§17.1), never sample
+  text presented as real.
+- Landscape single-large-font vs two-page spread and landscape touch:
+  Golden Reading settings claim these [V/VIDEO §2.10]; Video 2 observes
+  two-page spreads in **Explore** (§6.2b) and landscape in **Watch**
+  (§10.6), not the plain reader rotated. Tayiba keeps translation/
+  transliteration/word-by-word/auto-scroll/keep-screen-on and a working
+  visible-clock pill, but vertical modes, the view menu and reader
   landscape spread are labelled gaps — **no fake toggles**.
 
 ### 6.5 Ayah interaction
@@ -485,19 +710,58 @@ chrome-over-ink.
 |---|---|
 | Page loading (first view, online) | Cream skeleton with surah/juz/page label ≤100 ms; leaf fades in; never blank white |
 | Page not downloaded (offline) | Cream page frame + "Download this copy" action + size; navigation still works |
-| Zoomed | Pinch 1–3×, pan, double-tap toggles 1×/2×; page-turn gesture disabled above 1×; pills stay fixed |
+| Zoomed | Pinch 1–3×, pan, double-tap toggles 1×/2×; page-turn gesture disabled above 1×; pills stay fixed. **Zoom slider with % readout [V2 75–96 s]:** a slider sets page zoom with the current percentage shown, including **tajweed zoom** — at zoom the tajweed colouring is visible/applied on the page. Slider range/step, %-basis, and whether tajweed colours are threshold-triggered or separately toggled are not established [gap §19]; clone: slider and pinch stay in sync, % is announced to VoiceOver, tajweed hues pass §2.1 contrast on every page colour, and a return-to-100% affordance exists [P] |
 | Khatmah active | Khatmah bar (§6.2) below top pills, transparency per Appearance slider; absent with no khatmah |
 | Clock visible | Small clock pill ticks each minute (Reading toggle) [T] |
 | End of book | Back cover; Continue becomes Restart/Close; khatmah completion flow if wird finished (§15) |
 | Rotation | Portrait locked by default [P]; landscape spread is a labelled gap, not a broken rotation |
 
-### 6.7 Surah index (grid pill)
+### 6.7 Index — Surah List · Parts · Notes · Bookmarks [V1 34–98 s]
 
-Grid/list of 114 surahs: number, Arabic name, transliteration, ayah
-count, revelation place, starting page/juz [P layout; door observed V].
-Search filter at top; current surah highlighted; tap jumps and closes.
-Juz' index (30) reachable by segment or from Search juz chips (§8).
-Tayiba index exists [T].
+The grid pill opens the **Index**, observed in full in Video 1. This
+replaces the earlier [P]-only surah-grid description.
+
+**Header:** the current copy/narration (reads **`Warsh`** in Video 1)
+with a **Change** affordance beside it — presumed door to the copies
+carousel / Add-copy picker (§5) [P: destination not shown]; a **search**
+field filters the index (scope/results not established [gap §19]).
+
+**Segmented tabs:** **Surah List · Parts · Notes · Bookmarks** [V1].
+
+- **Surah List:** surahs grouped under **Juz' section headers** (the list
+  is juz-structured, not a flat 114). Each surah row shows the surah,
+  its **verse count**, **Makki/Madani** classification, and its
+  **starting page**. The **current surah is marked with a circle**
+  indicator on its row. Tap a row → reader at that surah [V1 jumps
+  below].
+- **Parts:** hizb/quarter navigation. Rows are organised by hizb and its
+  quarters; each row shows the **Arabic incipit** (opening words of that
+  part), a **fraction circle** indicating the quarter position
+  (¼ / ½ / ¾ / full hizb), and the **page number**. Tap → reader at that
+  part [P for tap, consistent with Surah List jumps].
+- **Notes:** the reader's verse notes, with a **sort control (by date /
+  by page)** and an **empty state** when there are none; guidance in the
+  empty state indicates a note is added by **tap-and-hold on a verse**
+  [V1]. The note editor itself is not observed [gap §19].
+- **Bookmarks:** page/verse bookmarks (cf. toast toggle §6.2), same
+  **sort by date / by page** control, same **empty state** and
+  **tap-and-hold-a-verse** guidance [V1]. Whether page bookmarks and
+  verse bookmarks list together or separately is not established.
+
+**Jumps:** selecting from the index lands directly in the reader —
+observed jumps to **page 22** and **page 128** [V1 78–98 s]. Back
+behaviour (return to Index vs. cover) and khatmah-anchor interaction are
+not established [P: back returns to the Index with tab/scroll preserved;
+a jump never silently moves a khatmah wird anchor].
+
+**Clone rules:** Makki/Madani and verse counts come from the licensed
+metadata manifest, never typed from the video; Arabic incipits are
+sourced text with the same proofreading gate as the page; current-surah
+circle and fraction circles must have text equivalents for VoiceOver
+("current surah", "second quarter of Hizb n") [P]. Tayiba's existing
+index [T] lacks the four-tab structure, juz-sectioned rows with
+Makki/Madani, Parts incipits/fraction circles, and Notes/Bookmarks
+sort + empty states — **Partial** (§18).
 
 ### 6.8 Reader toolbar
 
@@ -516,11 +780,18 @@ Licence-blocked/Partial.
 |---|---|---|
 | Tap tab | Tab bar | Switch stack; Quran → cover full-screen |
 | Tap chrome gear / magnifier | Tab roots | Settings sheet / Search overlay |
-| Swipe ←/→ (RTL book) | Cover | Cycle copies |
+| Vertical swipe/scroll | Copies carousel [V1 98–128 s] | Cycle copies (adjacent cover peeks, dots update); Current changes on Open/Continue [P] |
 | Drag page edge / swipe | Reader | Finger-following RTL page turn (§6.4) |
 | Tap left/right third | Reader | Next / previous page (RTL) |
 | Tap centre | Reader | Toggle chrome (auto-hide enabled only) |
 | Tap ayah | Reader | Ayah menu |
+| Tap bookmark pill | Reader [V1 20–28 s] | Toggle page bookmark + toast (“Page bookmarked” / removed) |
+| Tap-and-hold verse | Reader [V1 34–78 s guidance] | Add note/bookmark (Index Notes/Bookmarks empty-state guidance; editor unobserved) |
+| Drag mini-page thumb | Explore Mode right edge [V1 12–18 s] | Scrub through pages (tooltip unobserved) |
+| Scroll spreads | Explore Mode [V2 21–45 s] | Move through facing two-page spreads |
+| Tap view menu | Reader chrome [V2 48–57 s] | Bookmarks · Pages · Vertical page scrolling · Vertical with translation |
+| Scroll vertically | Reader, vertical modes [V2] | Continuous page column (with translation in that mode) |
+| Drag zoom slider | Reader [V2 75–96 s] | Set zoom %; tajweed zoom at zoom |
 | Long-press ayah | Reader | Study panel [P] |
 | Long-press + drag pill | Reader chrome [M] | Reposition chrome; persists; reset in Settings |
 | Pinch / double-tap / pan | Reader page | Zoom 1–3× / toggle 2× / pan when zoomed |
@@ -596,7 +867,7 @@ no download badges — Partial (VIDEO §3.2).
 
 ### 9.2 Behaviour
 
-- Change → copies carousel/edition picker (§5.3); selecting a copy makes
+- Change → copies carousel / Add-copy picker (§5, §5.3) [V1]; selecting a copy makes
   it Current everywhere (cover, reader, Dashboard).
 - Category → book list (cover, title, author, language, size, download
   state) → book detail [P, not observed]: description, contents,
@@ -606,6 +877,11 @@ no download badges — Partial (VIDEO §3.2).
   download happened [T].
 - Downloaded row swipe → remove download (keeps licence/entitlement);
   storage line links to Settings → Storage & Downloads.
+
+**Video 2 confirmation [V2]:** Books Library live shows **My Quran
+Copies**, **downloaded** books and **suggested** books together — the
+§9.1 group structure is observed behaviour, not only frame inference.
+Category interiors, book detail and download progress remain §19 items.
 
 ### 9.3 States
 
@@ -633,6 +909,9 @@ Tayiba: row with offline copy count only — Missing/Partial.
 - **My generations** card: "Turn verses and their recitation into a
   video to share" + brown **+ Create your first video** button.
 - **My Playlists** section (icon + label, chevron).
+- **Playlists** entry and the reciter **categories Suggested / Murattal /
+  Mujawwad / Hadr** are confirmed live in the Media Library, together
+  with My generations / create-first-video [V2].
 - Reciter sections, each a white group of rows (avatar, name, chevron)
   ending in a "+N more" row with stacked avatars:
   **Suggested Recitations** (incl. "translated (Arabic – English)"),
@@ -643,21 +922,148 @@ Tayiba: row with offline copy count only — Missing/Partial.
 ### 10.2 Behaviour
 
 - In-library search filters reciters/sections live, honest empty [T].
-- Reciter row → reciter screen [P, not observed]: surah list (114),
-  play, download per surah/juz/full, repeat ayah/passage/hizb/juz with
-  count + delay [L], speed, sleep timer [P]. Playback: background audio,
+- Reciter row → reciter screen: **surah list with Download all and
+  play** observed [V2]; per-surah play starts the Listen/Watch player
+  (§10.3). Download-all size/queue and per-surah row actions beyond
+  play are not established [gap §19]; clone: Download all states total
+  size before downloading, queues through the download manager (§9.4),
+  and marks downloaded surahs. Repeat/speed live in the player
+  (§10.3); sleep timer remains [P]. Playback: background audio,
   lock-screen controls, ayah highlight in reader, resume position.
 - "+N more" → full section list with same row pattern.
-- Playlists: create/rename/delete/reorder; add from reader/audio/search;
-  mixed listen/read items; offline prefetch with total size; share as
-  references-only link/QR [P, doc 05 §9]. Tayiba: create/delete/play
-  sample [T].
-- Generations → ayah-video creator [L]: pick ayah range, template
+- Playlists: **9 preset playlists observed [V2]** (§10.5) plus user
+  playlists — create/rename/delete/reorder; add from reader/audio/
+  search; mixed listen/read items; offline prefetch with total size;
+  share as references-only link/QR [P, doc 05 §9]. Tayiba: create/
+  delete/play sample [T]; the preset set is Missing (§18).
+- Generations → ayah-video creator: the **My generations / create
+  first video** entry is observed live [V2]; the creator flow itself
+  remains [L]: pick ayah range, template
   (9:16/1:1), licensed recitation audio, translation line, source label,
   export/share; music-free by default. Tayiba: **Missing** (registry
   placeholder) — the card must not fake a creator.
 
-### 10.3 States
+### 10.3 Listen / Watch player [V2]
+
+The audio player is a first-class surface with two modes, **Listen**
+and **Watch**, over the same recitation item. Observed controls [V2]:
+**repeat range**, **speed**, **download**, **amplifier** (volume
+boost), **Play on TV**, **Follow**, and **Replay verse**, alongside
+ordinary play/pause and progress. Clone specification:
+
+- **Listen / Watch switch:** toggling mode keeps item, position,
+  reciter and repeat range; Watch shows the verse video surface
+  (§10.6), Listen shows the audio player (reciter/surah identity,
+  progress, controls). Neither mode restarts playback on switch [P].
+- **Repeat range:** repeat a chosen range (granularity — ayah range,
+  surah, page — and repeat count/delay not established [gap §19]);
+  clone shows the active range in words (e.g. `Al-Kahf 1–8 · repeat`)
+  with a clear off state, and repeat never silently loops a whole
+  surah when the user set verses [P]. Memorisation repeat (count +
+  delay) remains [L] until captured.
+- **Speed:** playback-speed control (values not established); clone
+  offers a labelled rate list, persists per user, and pitch-corrects
+  [P].
+- **Download:** downloads the playing item for offline use through the
+  download manager (§9.4), size stated first [P]; downloaded state is
+  marked in player and surah list.
+- **Amplifier:** volume-boost control beyond system volume (range not
+  established); clone labels it plainly, warns at high boost, and never
+  distorts recitation silently [P — hearing-safety copy required].
+- **Play on TV:** casts playback to a TV (protocol — AirPlay/
+  Chromecast — and TV UI not established [gap §19]); clone uses
+  platform casting only, shows the connected device name, and keeps
+  phone controls live [P].
+- **Follow:** follow control (semantics not established — follow-along
+  ayah highlight in the Mushaf vs. following the reciter are both
+  plausible; do not label definitively until captured [gap §19]).
+  Clone [P]: if follow-along, the reader highlights the current ayah
+  and auto-turns (§6.5); the toggle state is visible in the player.
+- **Replay verse:** restarts the current verse from its beginning
+  without leaving the player; scope (single ayah vs. current range
+  start) not established [gap §19].
+
+**Current Tayiba:** sample-ayah streaming with basic play; no Listen/
+Watch player surface, repeat range, speed, amplifier, Play on TV,
+Follow or Replay verse — Missing/Partial (§18), licence-blocked for
+real recitation depth.
+
+### 10.4 Audio Settings & reciter list [V2]
+
+- **Audio Settings** contains **select reciter** (the default/current
+  reciter choice) and a **continue** toggle [V2]. What continue
+  resumes — last surah/ayah/position, globally or per reciter — and
+  the remaining settings rows are not established [gap §19]. Clone
+  [P]: continue ON resumes the last listened position on opening the
+  player/library; OFF starts the chosen item from its beginning; the
+  selected reciter is the same identity used by Explore play-from-page
+  (§6.2b), reader recitation (§6.8) and playlists (§10.5), and
+  changing it never loses position.
+- **Reciter list:** **search** filters reciters; each reciter offers
+  **Visit** and **download** actions; the list groups reciters under
+  **Suggested** and **Murattal** (full group set in this list not
+  established; Media Library categories also include Mujawwad/Hadr
+  [V2]) [V2]. Visit destination (reciter surah list presumed vs.
+  external page) and download scope/size are not established
+  [gap §19]. Clone: Visit opens the reciter surah list (§10.2),
+  download states scope + size first (§9.4), search is honest-empty,
+  and reciter identity/portraits are licensed or monogram discs (§2.4).
+
+### 10.5 Preset playlists [V2]
+
+**9 preset playlists** are observed, named as read: **Short**,
+**Juz Amma**, **Daily four**, **three Quls**, **Friday Kahf**,
+**Before sleep**, **Ruqyah**, **Night**, **Friday Reading**, with
+**Apply & Play** and **Save** actions [V2]. Clone specification:
+
+- Each preset is a curated, sourced list (surahs/ayah ranges in a
+  stated order) — contents, order and reciter per preset are not
+  established by Video 2 [gap §19] and must be authored/licensed, not
+  guessed from the names. Names transfer as generic worship labels;
+  any descriptive copy is original (§21).
+- **Apply & Play** applies the playlist (and, presumed, the selected
+  reciter/settings) and starts playback in the Listen/Watch player
+  (§10.3); the exact apply semantics are not established [gap §19].
+- **Save** saves the playlist (presumed as the user's own copy for
+  later editing); destination and editability of presets are not
+  established [gap §19]. Clone [P]: Save copies the preset into My
+  Playlists without mutating the preset; saved copies are renameable,
+  reorderable and deletable; presets themselves are not deletable.
+- Preset rows show item count/duration and download state once real
+  content exists [P]; no preset may list items the manifest cannot
+  play (§0.4.3).
+
+**Current Tayiba:** user playlists sample only; the 9 presets,
+Apply & Play and Save are Missing (§18).
+
+### 10.6 Watch — verse video [V2]
+
+**Watch** mode plays **verse video** — observed playing **Ya-Sin** —
+with an **up next** queue, **Play on TV**, **Video settings**, and
+**landscape** playback [V2]. Clone specification:
+
+- The video surface shows the verse (Arabic text over/with the
+  recitation) with surah/ayah identity and source label; whether
+  videos are generated from licensed recitation or a streamed
+  catalogue, and their licensing, are not established [gap §19] —
+  clone ships only licensed/generated-from-licensed media, music-free
+  by default (§10.2 generations rules apply to exports).
+- **Up next:** the queued next item(s) are visible and tappable;
+  ordering logic (next surah, playlist order, suggestions) is not
+  established [gap §19]; clone states the queue source in words and
+  never autoplays unrelated content silently [P].
+- **Play on TV** mirrors §10.3 casting for video; **Video settings**
+  rows (quality, translation/subtitles, repeat) are not established
+  [gap §19] and must be captured before being specified as Golden
+  behaviour.
+- **Landscape:** playback rotates/expands to landscape full-screen
+  (entry by rotation vs. button not established); controls auto-hide
+  and return cleanly to portrait Watch/Listen with position kept [P].
+
+**Current Tayiba:** no Watch surface, verse video, up-next queue, TV
+playback or video settings — Missing (§18).
+
+### 10.7 States
 
 Streaming vs downloaded badge per reciter/surah; buffering indicator in
 player; offline play only for downloads; interrupted playback resumes.
@@ -677,12 +1083,25 @@ licence-blocked (200+ claim needs a manifest).
   pattern, date stamp, footer actions **Share** (left) / **Open** (right).
 - Cards are white, radius ~20, generous Arabic line-height; explanation
   block on pale wash.
+- **Video 2 confirmation [V2]:** the hadith card's source is
+  **dorar.net**; **Share** offers **Copy Text** and **Copy Image**
+  (share/copy text/image as read — whether the copy actions sit under
+  Share or beside it is not established); **Open** leads to an
+  **in-app web** view (destination presumed the dorar.net hadith page,
+  not confirmed; web chrome/controls not established) [gap §19].
 
 ### 11.2 Behaviour
 
-- Scroll feed (newest first); Open → hadith detail [P]: full text,
-  translation, grading, explanation, source link (external, labelled),
-  related hadith. Share → share sheet with source label.
+- Scroll feed (newest first); **Open → in-app web view [V2]** of the
+  source (dorar.net pattern); clone labels the external source before
+  opening, keeps an obvious return to the feed, and never presents
+  third-party web content as Tayiba's own. A native hadith detail
+  (full text, translation, grading, explanation, related hadith)
+  remains [P] in addition to, not instead of, the observed web Open.
+  **Share [V2]** includes **Copy Text** (hadith text + source line to
+  clipboard) and **Copy Image** (rendered hadith card image to
+  clipboard/share) alongside the system share sheet with source label;
+  copied payloads carry the source/grading line and no user data [P].
 - Mark read / unread dot; notification settings deep-link from feed
   header [P]. Delivery cadence is governed by Settings → Notifications
   (§13.5); the feed is the in-app record of what was sent.
@@ -690,7 +1109,8 @@ licence-blocked (200+ claim needs a manifest).
   dorar.net content is not copied (§21).
 
 **Current:** 5 sample hadith, Arabic + translation + source + grade,
-Share/Open/Mark-read; no explanations or source links — Partial.
+Share/Open/Mark-read; **no Copy Text / Copy Image, no dorar.net-pattern
+source line, no in-app web Open**, no explanations — Partial (§18).
 
 ---
 
@@ -713,7 +1133,11 @@ Share/Open/Mark-read; no explanations or source links — Partial.
   --:--" countdown right; six columns Fajr · Sunrise · Dhuhr · Asr ·
   Maghrib · Isha with times or `--:--` when location unset (f002).
 - **Qibla & Mosques** row card: title + chevron; compass-arrow icon +
-  "Find your Qibla orientation" + chevron.
+  "Find your Qibla orientation" + chevron. **Video 2 [V2]** confirms
+  Tools live — Today's Worship **Athkar** + **Khatmah**, the **prayer
+  strip**, and **Qibla & Mosques** shown **LIVE**; the exact meaning
+  of the LIVE state/label (live location/compass vs. live content) is
+  not established [gap §19] and must not be marketed until captured.
 - **Statistics** header; horizontally paging cards: Reading (average
   daily pages), Athkar (dhikr/day), Misbaha (tasbeeh/day, "0 tasbeeh per
   day", "Nothing recorded this week"), weekly bar chart (f055).
@@ -785,12 +1209,16 @@ only — Partial. No sacred content behind account.
 
 ### 13.4 Reading [V/VIDEO §2.10, §5.6] + [M] additions
 
-Golden toggles: visible clock while reading; vertical page scrolling;
-landscape single-large-font vs two side-by-side pages; touch in
-landscape; resume from ayah beginning; return to Mushaf while listening.
-Tayiba keeps: translation, transliteration, word-by-word, auto-scroll,
-keep-screen-on, visible clock (working) [T]; vertical scroll + landscape
-are labelled gaps.
+Golden toggles: visible clock while reading; vertical page scrolling
+(**now observed live via the reader view menu [V2 48–57 s]**, §6.4,
+together with Vertical with translation); landscape single-large-font
+vs two side-by-side pages; touch in landscape; resume from ayah
+beginning; return to Mushaf while listening. Two-page spreads are
+observed in Explore [V2 21–45 s] and landscape in Watch [V2], not yet
+the plain reader rotated. Tayiba keeps: translation, transliteration,
+word-by-word, auto-scroll, keep-screen-on, visible clock (working)
+[T]; the view menu, vertical modes + reader landscape are labelled
+gaps.
 [M] additions that must live here: **Auto-hide reader bars (off by
 default)** + delay picker (2/4/6/10 s); **Reset reader chrome positions**
 (undo long-press drag); page-fit explanation (Option C) in plain words.
@@ -1074,18 +1502,26 @@ not compile-verified here). "Sample" = labelled placeholder content.
 |---|---|---|---|
 | Tabs | Books·Audio·Alerts·Tools·Quran pill bar | Same + **Dashboard leftmost/landing [M]** | Divergence (kept) |
 | Top chrome | Gear+search left, share/switch right | Same; preview share generic | Match/Partial |
-| Cover | Navy/gold, Current, edit pencil, language pill, edition line, Continue/Start/Add, carousel | Photoreal cover, 2 editions, Continue/Start/Add in Books; **no edit pencil/language pill on cover** | Partial |
+| Cover / copies | Navy/gold, Current badge, edit pencil, English pill, edition subtitle, **vertical carousel with cover peek + dots**, current = Continue+Start, others = Open, Add new [V1 98–128 s] | Photoreal cover, 2 editions, Continue/Start/Add in Books; **no edit pencil/language pill on cover, no vertical carousel, no Open-vs-Continue/Start split** | Partial |
+| Add copy | Sheet + Cancel; segmented Hafs Narration Prints (2001/1422H, 1985/1405H, 2017/1439H) · Other Narrations (Qaloon King Fahd, Warsh Madinah Arabic); spread preview + title chip + save-name field, **Add disabled until named**; download confirmation with size; progress card % + “Downloading” [V1 130–197 s] | Add-copy in Books only; **no segmented prints/narrations sheet, spread preview, name gate, size confirmation or progress card in this shape**; editions licence-gated | Partial / Licence-blocked |
+| Index | Warsh + Change header, search, tabs Surah List (Juz' sections; verses, Makki/Madani, page, current-surah circle) · Parts (hizb/quarter Arabic incipits, fraction circles, page) · Notes · Bookmarks (sort date/page, empty states, tap-and-hold-verse guidance); jumps to pp.22/128 [V1 34–98 s] | Surah index exists [T]; **no four-tab Index, juz-sectioned Makki/Madani rows, Parts incipits/fraction circles, or Notes/Bookmarks sort/empty states** | Partial |
+| Explore Mode | Gear/search/title/filter, Fajr + after/countdown + 05:37 AM, faded page, right mini-page scrubber thumb, bottom surah/Page 5/ellipsis, reciter play-from-page, tab bar visible [V1 12–18 s]; **two-page spreads that scroll [V2 21–45 s]** | **No Explore Mode surface, no spread presentation** | Missing |
+| Reader view modes | View menu: **Bookmarks · Pages · Vertical page scrolling · Vertical with translation** [V2 48–57 s]; vertical scroll observed live | **No view menu, no vertical modes** | Missing |
+| Bookmarking | Pill toggle with “Page bookmarked” / removed toasts [V1 20–28 s]; Bookmarks tab in Index | Bookmark toggle exists [T]; **no toast pair, no Index Bookmarks tab** | Partial |
 | Reader page | Cream 15-line printed page, band+Basmala | 604 SVG printed leaves + ayah polygons; text fallback labelled; licence to verify | Match / Licence-blocked |
-| Reader pills | Bookmark+Juz · grid · surah; foot hizb+page | Same family; **page number alone fixed corner, hizb auto-hides [M]** | Divergence (kept) |
+| Reader pills | Bookmark+Juz · `play?` · grid · surah [V1 0–10 s]; foot Hizb/Quarter | Same family (play pill function unconfirmed in Golden, §19); **page number alone fixed corner, hizb auto-hides [M]** | Divergence (kept) / Partial |
 | Page geometry | Full-bleed page, pills over page | **Bands 44/56, sides 14, pages 3–604 full-fit Option C, pages 1–2 large margins [M]** | Divergence (kept) |
 | Chrome hide | (not observed) | **Auto-hide opt-in, off by default, 2/4/6/10 s [M]** | Divergence (kept) |
 | Chrome move | (not observed) | **Long-press drag all chrome, persisted, reset [M]** | Divergence (kept) |
-| Page turn | RTL physical turn, edge tab | Finger-following turn, bend/shadow/spine/edge stack; **no edge scrub thumb** | Partial |
-| Zoom | Pinch/pan/double-tap [VIDEO] | Same; turn only at 1× | Match |
+| Page turn | RTL physical turn, edge tab [V]; Explore mini-page scrubber thumb [V1 12–18 s] | Finger-following turn, bend/shadow/spine/edge stack; **no scrub thumb in reader or Explore** | Partial |
+| Zoom | Pinch/pan/double-tap [VIDEO]; **zoom slider with % readout, tajweed zoom [V2 75–96 s]** | Pinch/pan/double-tap, turn only at 1×; **no zoom slider/%, no tajweed zoom** | Partial |
 | Ayah tap | Menu (play/bookmark/share…) | Menu; tafsir/translation/word depth sample | Partial |
 | Reader audio | Page recitation | Sample ayah stream; no licensed full recitation/highlight | Partial/Licence |
+| Listen/Watch player | Listen + Watch modes; repeat range, speed, download, amplifier, Play on TV, Follow, Replay verse [V2]; Audio Settings select reciter + continue toggle; reciter list search + Visit/download, Suggested/Murattal [V2] | **No player surface or Audio Settings in this shape**; sample streaming only | Missing / Licence |
+| Preset playlists | 9 presets (Short, Juz Amma, Daily four, three Quls, Friday Kahf, Before sleep, Ruqyah, Night, Friday Reading), Apply & Play + Save [V2] | User playlists sample; **no presets, Apply & Play or Save** | Missing |
+| Watch verse video | Ya-Sin verse video, up next, Play on TV, Video settings, landscape [V2] | **No Watch surface** | Missing / Licence |
 | Khatmah bar | % + wird overlay in reader | % + wird + rule, pointer-transparent, transparency pref | Match |
-| Vertical scroll / landscape | Reading settings claim | Labelled gaps; visible clock works | Missing (labelled) |
+| Vertical scroll / landscape | View menu + vertical scroll + Vertical with translation observed [V2 48–57 s]; Explore spreads [V2 21–45 s]; Watch landscape [V2]; reader landscape still settings-claim | Labelled gaps; visible clock works | Missing (labelled) |
 | Search | Chips, books shelf+badges, juz row, suggestions | Modes+chips+30 juz+suggestions+ayah FTS; shelf dismiss/save, **no download badges**; topics sample (10) | Partial |
 | Tools hub | Athkar/Khatmah cards, prayer strip `--:--`, Qibla row, Statistics, Explore | Same structure; due set + stats real; **Dubai times default, no `--:--` state**; Ramadan countdown labelled | Partial |
 | Settings root | §13.1 structure/values | All rows; live "N on"; Account toggle only | Partial |
@@ -1097,45 +1533,108 @@ not compile-verified here). "Sample" = labelled placeholder content.
 | Contact/Follow/Credits | FB/X, transliteration credit | Honest empty/contact, real credits incl. licence flags | Match (honest) |
 | Athkar | Sets+counts, Favourites, 132 Hisn chapters, counter, complete | Search+star+counter+complete; sample items, 16/132 chapters; bell/menu partial | Partial/Licence |
 | Khatmah | Create, named special plans, reminder time/prayer, continuous, details, daily wird | Create/continuous/details/dated wird/continue/mark/add/restart; **plans are chips, no reminder picker/scheduling** | Partial |
-| Qibla | Loading/failure, map picker, satellite+compass+pins+count | City chips, drawn preview, sample mosques, fixed bearing; **no map picker** | Missing/Partial |
-| Alerts | Hadith cards + explanation + dorar link + Share/Open | 5 sample, translation+grade, Share/Open/read; no explanation/links | Partial/Licence |
-| Audio | Generations video, playlists, 6 reciter sections, +N more | Sections+search+playlists sample; **video creator missing**; translated = labels | Partial/Missing |
-| Books | Copies+Change, downloaded, suggested+download, 9 categories w/ counts | Copies/add; downloaded=copies only; suggested dismiss/save labelled; preview counts/sample shelves | Partial/Licence |
-| Editions | Hafs classic/modern, Warsh, Qaloon [L] | Hafs leaf; Warsh/Qaloon unlicensed sample | Licence-blocked |
+| Qibla | Loading/failure, map picker, satellite+compass+pins+count; Tools Qibla & Mosques **LIVE** [V2, meaning unconfirmed] | City chips, drawn preview, sample mosques, fixed bearing; **no map picker, no LIVE state** | Missing/Partial |
+| Alerts | Hadith cards + explanation + **dorar.net source, Share with Copy Text / Copy Image, Open → in-app web** [V2] | 5 sample, translation+grade, Share/Open/read; **no Copy Text/Image, no in-app web Open**, no explanation | Partial/Licence |
+| Audio | Generations/create-first-video, playlists + 9 presets, categories Suggested/Murattal/Mujawwad/Hadr, reciter surah list + Download all + play [V2], 6 reciter sections, +N more | Sections+search+playlists sample; **video creator, presets, Download-all shape missing**; translated = labels | Partial/Missing |
+| Books | Copies+Change, downloaded, suggested+download [V2 confirmed live], 9 categories w/ counts | Copies/add; downloaded=copies only; suggested dismiss/save labelled; preview counts/sample shelves | Partial/Licence |
+| Editions | Hafs prints 2001/1985/2017, Qaloon (King Fahd), Warsh (Madinah Arabic) in Add-copy picker [V1 130–197 s]; Hafs classic/modern [L] | Hafs leaf; Warsh/Qaloon unlicensed sample; picker shape missing (Add-copy row above) | Licence-blocked / Partial |
 | Linguistics/mutashabihat/encyclopedia | Claimed [L] | Sample/labelled or registry placeholder | Partial/Missing |
 | Kids/Qaida/Hajj/zakat/widgets/Watch | Claimed [L] | Registry placeholders (49 no-screen features), gated | Missing (gated) |
 | Registry 144 | — | 95 real screens via Directory, 49 labelled planned; 60/60 preview routes reachable | Internal QA only |
 
-**Reading the matrix:** the book and the five-tab skeleton are close;
+**Reading the matrix (Video 2 update):** Video 2 moves Explore spreads,
+the reader view menu + vertical modes, zoom slider/% + tajweed zoom,
+the Listen/Watch player and its controls, Audio Settings, the reciter
+list, the 9 preset playlists, Watch verse video, Media Library
+categories/reciter surah list/Download all, Notifications Copy Text /
+Copy Image / in-app-web Open, and Tools LIVE from unobserved to
+observed [V2] — each is now a specified-and-missing/partial gap above,
+while recitation/video/hadith *content* stays licence-blocked.
+**Reading the matrix (Video 1 update):** Video 1 moves the Index,
+copies carousel and Add-copy/download flow from unobserved to observed
+[V1], which makes their Tayiba gaps concrete rather than speculative:
+four-tab Index, vertical carousel with Open-vs-Continue/Start, segmented
+Add-copy with name gate and download card, bookmark toasts, and the
+whole Explore Mode surface are now specified-and-missing/partial, while
+edition *content* (Warsh/Qaloon/Hafs prints) stays licence-blocked.
+The book and the five-tab skeleton are close;
 content depth (athkar/Hisn, hadith, books, reciters, languages, topics)
-is sample everywhere Golden shows a full corpus; the two outright
-Missing video features are the **map location picker** and the
-**ayah-video creator**; every [M] divergence is Mohammed's direction and
+is sample everywhere Golden shows a full corpus; the outright Missing
+video features are now the **map location picker**, the
+**ayah-video creator**, **Explore Mode** [V1] and, from Video 2, the
+**view menu/vertical modes, Listen/Watch player, preset playlists and
+Watch surface** [V2]; every [M] divergence is Mohammed's direction and
 must not be "fixed" back to Golden without his say-so.
 
 ---
 
 ## 19. Not observed — do not claim
 
-From the recording + listing, the following were **not seen** and must
+From the recordings + listing, the following were **not seen** and must
 not be described as Golden behaviour until captured:
 
 1. First-run/onboarding, account sign-in, sync conflict behaviour.
-2. Cover edit-pencil sheet; copy carousel swipe/settle; add-copy flow;
-   edition/riwayah picker; Warsh/Qaloon pages; Hafs classic vs modern.
-3. Reader: surah-name pill tap, book-icon pill tap, bookmark list, ayah
-   menu contents, toolbar composition, edge scrub tooltip, vertical
-   scroll, landscape/spread, night page, tajweed/topic colouring live,
-   line-focus, notes.
+2. Cover edit-pencil sheet contents; whether settling in the vertical
+   copies carousel changes Current (vs. Open/Continue only); full
+   untruncated copy names (`Faced`/`Am`/`Hats` as read, V1 98–128 s);
+   Warsh/Qaloon page artwork as artwork (V1 pages 1–5 are `Warsh?`,
+   unconfirmed); Hafs classic vs modern. **Now observed [V1], no longer
+   in this list:** vertical carousel + peek + dots, Current badge, edit
+   pencil presence, English pill, Continue+Start vs. Open, Add new, and
+   the full Add-copy flow (segmented Hafs prints 2001/1985/2017 · Other
+   Narrations Qaloon/Warsh, spread preview, title chip, save-name gate,
+   download size confirmation, % “Downloading” progress card) — except
+   its completion/cancel/failure states and per-edition sizes, which
+   remain unobserved.
+3. Reader: surah-name pill tap, book-icon pill tap, the `play?` pill's
+   function (V1 0–10 s), ayah menu contents, toolbar composition, plain-
+   reader edge scrub tooltip (Explore Mode's mini-page thumb is observed
+   [V1 12–18 s], its tooltip is not), bookmark toast duration/position
+   and page-vs-ayah anchoring, plain-reader landscape/spread (Explore
+   spreads and Watch landscape are observed [V2], reader rotation is
+   not), night page, topic colouring live, line-focus, note editor
+   after tap-and-hold. **Now observed [V1]:** bookmark toggle toasts,
+   the four-tab Index (Surah List/Parts/Notes/Bookmarks, sort, empty
+   states) and index jumps (pp.22/128), and Explore Mode's surface
+   (§6.2b) — except Explore's filter options, ellipsis menu, entry/exit
+   and reciter depth, which remain unobserved. **Now observed [V2]:**
+   Explore two-page spreads scrolling (21–45 s), the view menu
+   (Bookmarks/Pages/Vertical page scrolling/Vertical with translation,
+   48–57 s), vertical scroll, and the zoom slider with % + tajweed zoom
+   (75–96 s) — except spread pairing/snap at book ends, view-menu
+   grammar/persistence, vertical boundary/anchoring and translation
+   interleaving/source, and zoom range/step/%-basis/tajweed threshold,
+   which remain unobserved.
 4. Search: full chip set, typed results per filter, topics index,
    reciter/book result screens, recent searches.
-5. Books: category list, book detail, reader for tafsir/translation,
-   download progress, storage management screens.
-6. Audio: reciter screen, surah list, player, repeat/speed/sleep,
-   playlist creation, generations/video creator flow, downloads.
-7. Alerts: hadith detail (Open), mark-read, delivery cadence.
+5. Books: category interiors, book detail, reader for tafsir/
+   translation, download progress, storage management screens.
+   **Now observed [V2]:** Books Library copies/downloaded/suggested
+   live (§9).
+6. Audio: sleep timer, playlist creation/editing, generations/video
+   creator flow beyond create-first-video, download queue behaviour.
+   **Now observed [V2]:** Listen/Watch player (repeat range, speed,
+   download, amplifier, Play on TV, Follow, Replay verse), Audio
+   Settings (select reciter, continue toggle), reciter list (search,
+   Visit/download, Suggested/Murattal), 9 preset playlists with
+   Apply & Play / Save, Watch verse video (Ya-Sin, up next, Play on
+   TV, Video settings, landscape), Media Library generations/
+   playlists/categories (Suggested/Murattal/Mujawwad/Hadr) and reciter
+   surah list with Download all + play — except repeat granularity/
+   count/delay, speed values, amplifier range, TV protocol/UI, Follow
+   semantics, Replay-verse scope, continue semantics, Visit
+   destination, download scopes/sizes, preset contents/order/reciter
+   and Apply/Save semantics, video source/licence, up-next logic and
+   Video-settings rows, which remain unobserved.
+7. Alerts: native hadith detail beyond the web view, mark-read,
+   delivery cadence. **Now observed [V2]:** dorar.net source, Share
+   with Copy Text / Copy Image, Open → in-app web — except copy-action
+   placement, web destination/chrome, which remain unobserved.
 8. Tools: prayer screen/timetable/adhan settings, statistics detail,
    Misbaha, Islamic hub, Ramadan hub, Explore tile destinations.
+   **Now observed [V2]:** Today's Worship Athkar/Khatmah, prayer strip
+   and Qibla & Mosques LIVE live — except the LIVE state's exact
+   meaning and the strip's values/location state in that segment.
 9. Settings: Account, Appearance, Reading, Progress Levels, Language,
    Storage sub-screens in full (only root + Notifications + Hijri
    captured in gq2; Appearance/Reading detail rests on VIDEO-FEATURES).
@@ -1145,7 +1644,8 @@ not be described as Golden behaviour until captured:
     history (clock icon), `…` menu, completion/continuous rollover,
     missed-day handling.
 12. Qibla: mosque detail/directions, compass calibration, heading
-    accuracy states, radius/count definition.
+    accuracy states, radius/count definition, and the exact meaning
+    of the Tools **LIVE** state [V2].
 13. Listing-only: linguistics tabs, mutashabihat, encyclopedia, Qaida,
     kids mode, Hajj/Umrah, zakat, widgets, Watch, Spotlight, iPad/Mac/TV.
 14. Accessibility (VoiceOver order/labels), Dynamic Type extremes,
@@ -1162,15 +1662,47 @@ no payment, account, email, personal totals or notifications from other
 apps in any capture; pause on each screen 2 s; scroll slowly to the end
 of every list; tap each icon once and pause on the result.
 
-**Priority 1 — the book (one video, ~3 min):**
-1. Quran tab → cover; swipe copies left/right; tap edit pencil (pause on
-   sheet); tap language pill (pause); Cancel both.
-2. Continue reading; tap each top pill in turn (bookmark/Juz, book icon,
-   grid, surah name), pausing on each result; tap foot pill.
+**Priority 1 — the book (one video, ~3 min):** *(Video 1, 2026-12-15,
+already covers: reader pills pp.1–5, Explore Mode surface, bookmark
+toasts, four-tab Index + jumps to pp.22/128, vertical copies carousel,
+Add-copy flow to the “Downloading” progress card — §0.5. Video 2,
+2026-12-15, already covers: Explore two-page spreads scrolling
+(21–45 s), view menu + vertical scroll (48–57 s), zoom slider/% +
+tajweed zoom (75–96 s), Listen/Watch player controls, Audio Settings,
+reciter list, 9 preset playlists, Watch Ya-Sin/up-next/TV/settings/
+landscape, Books copies/downloaded/suggested, Media Library
+generations/playlists/categories/reciter surah list/Download all,
+Notifications dorar.net Copy Text/Image + in-app-web Open, and Tools
+Today's Worship/prayer strip/Qibla & Mosques LIVE — §0.6. Do not
+re-record those; capture only the gaps below. Privacy: personal/system
+notifications are excluded evidence — please silence them before
+recording so nothing personal is captured at all.)*
+1. Copies: tap edit pencil (pause on sheet); scroll the vertical
+   carousel and pause — does Current move on settle, or only on Open?
+   Pause on each copy name in full.
+2. Continue reading; tap each top pill in turn (bookmark/Juz, the
+   `play?` pill, book icon, grid, surah name), pausing on each result;
+   tap foot pill. Enter Explore Mode, open its filter and ellipsis,
+   drag the mini-page scrubber (pause on any tooltip), tap play-from-page.
+   In the Index: tap Change, search for a surah, open a note via
+   tap-and-hold on a verse (pause on the editor).
+   In Add copy: let a download finish (pause on completion), and if
+   possible cancel one mid-download.
 3. Tap an ayah (pause on menu); long-press an ayah; pinch zoom in/out;
-   double-tap; drag page edge slowly (scrub tab/tooltip); turn to
-   p.1, p.2, p.604 and beyond (back cover); rotate to landscape both ways.
-4. Play page recitation; pause; show player controls and ayah highlight.
+   double-tap; drag the zoom slider to both ends (pause on % values,
+   tajweed on/off); drag page edge slowly (scrub tab/tooltip); turn to
+   p.1, p.2, p.604 and beyond (back cover); rotate the plain reader to
+   landscape both ways. In Explore spreads, scroll to the first/last
+   spread and tap a page. In the view menu, select each entry in turn
+   (pause on Bookmarks/Pages destinations and on Vertical-with-
+   translation interleaving).
+4. Play page recitation; pause; show ayah highlight. In the Listen/
+   Watch player: open repeat range (pause on options), speed list,
+   amplifier, Play on TV device list, Follow on/off (pause on result),
+   Replay verse; Audio Settings full list + continue off/on behaviour;
+   reciter Visit + download (pause on scope/size); open each preset
+   playlist (pause on contents), Apply & Play and Save results; Watch
+   Video settings full list and up-next queue.
 
 **Priority 2 — settings & search (screenshots, scrolled):**
 5. Settings → each row: Account & Sync, Appearance, Reading, Progress
@@ -1181,10 +1713,10 @@ of every list; tap each icon once and pause on the result.
    Quran Topics.
 
 **Priority 3 — library & audio:**
-7. Books: Change copies; one category list; one book detail; start a
-   download (progress + storage); Downloaded Books row actions.
-8. Audio: one reciter screen; player with repeat/speed; My Playlists
-   create flow; Create your first video flow to export screen.
+7. Books: Change copies; one category interior; one book detail; start
+   a download (progress + storage); Downloaded Books row actions.
+8. Audio: My Playlists create/edit flow; Download all (pause on size/
+   queue); Create your first video flow to export screen.
 
 **Priority 4 — worship:**
 9. Tools: tap prayer strip; Statistics cards detail; Misbaha; Islamic;
@@ -1195,7 +1727,10 @@ of every list; tap each icon once and pause on the result.
     prayer-relative options, history icon, Details `…` menu.
 12. Qibla: tap a mosque pin and its name pill; search pill; compass
     calibration if shown.
-13. Alerts: Open one hadith to detail.
+13. Alerts: Share menu in full (Copy Text/Image placement); Open —
+    pause on the in-app web destination and its controls; mark-read.
+    Tools: pause on Qibla & Mosques LIVE (what changes when location/
+    compass is off?).
 
 **Priority 5 — listing scope (only if present in his install):**
 14. Tafsir/translation panel on one ayah; word meanings/i'rab/morphology
@@ -1230,8 +1765,41 @@ until replaced by licensed, proofread content.
 ## 22. Acceptance checklist (clone definition of done, per surface)
 
 - [ ] Five Golden tabs + Dashboard landing; Quran opens full-screen cover.
-- [ ] Cover: Current badge, edit, language, edition line, Continue/Start/
-      Add, carousel — original artwork.
+- [ ] Cover/copies: Current badge, edit pencil, English pill, edition
+      subtitle, **vertical carousel with peek + dots**, current =
+      Continue+Start, others = Open, Add new — original artwork [V1].
+- [ ] Add copy: Cancel sheet, segmented Hafs Narration Prints · Other
+      Narrations, spread preview + title chip + save-name field with
+      **Add disabled until named**, download confirmation with size,
+      progress card (% + “Downloading”) [V1]; licensed editions only.
+- [ ] Index: copy/narration + Change header, search, Surah List (Juz'
+      sections, verses, Makki/Madani, page, current circle) · Parts
+      (Arabic incipits, fraction circles, page) · Notes · Bookmarks
+      (sort date/page, empty states, tap-and-hold guidance); jumps land
+      in reader [V1].
+- [ ] Explore Mode: gear/search/title/filter, next-prayer countdown +
+      time, faded page, right mini-page scrubber thumb, bottom
+      surah/Page/ellipsis, reciter play-from-page, tab bar visible [V1].
+- [ ] Bookmark toggle toasts (“Page bookmarked” / removed) [V1].
+- [ ] Explore two-page spreads scroll [V2 21–45 s]; reader view menu
+      (Bookmarks · Pages · Vertical page scrolling · Vertical with
+      translation) [V2 48–57 s] with vertical scroll live; zoom slider
+      with % readout + tajweed zoom [V2 75–96 s].
+- [ ] Listen/Watch player: repeat range, speed, download, amplifier,
+      Play on TV, Follow, Replay verse; Audio Settings select reciter
+      + continue toggle; reciter list search + Visit/download,
+      Suggested/Murattal [V2].
+- [ ] 9 preset playlists (Short, Juz Amma, Daily four, three Quls,
+      Friday Kahf, Before sleep, Ruqyah, Night, Friday Reading) with
+      Apply & Play + Save; Watch verse video with up next, Play on TV,
+      Video settings, landscape [V2].
+- [ ] Media Library generations/create-first-video, playlists,
+      categories Suggested/Murattal/Mujawwad/Hadr, reciter surah list
+      with Download all + play [V2].
+- [ ] Notifications hadith: dorar.net-pattern source, Share with Copy
+      Text / Copy Image, Open → labelled in-app web [V2].
+- [ ] Tools Today's Worship Athkar/Khatmah, prayer strip, Qibla &
+      Mosques LIVE state as captured [V2].
 - [ ] Reader: printed leaf 1–604, band+Basmala intact pp.1–2, bands
       44/56, sides 14, Option C fit, page number fixed corner, hizb
       auto-hide, auto-hide opt-in off, long-press drag + reset.
@@ -1254,4 +1822,8 @@ until replaced by licensed, proofread content.
 
 *End of specification. Companions: `docs/VIDEO-FEATURES.md` (frame audit
 + status), `docs/05-golden-quran-deep-dive.md` (listing study, tickets
-GQ-ATH-001…018). Next revision trigger: Mohammed's §20 captures.*
+GQ-ATH-001…018). Evidence: 277 s recording [V] + Mohammed's Video 1,
+197 s, 2026-12-15 [V1] (§0.5; personal notifications excluded) +
+Mohammed's Video 2, 353 s, 2026-12-15 [V2] (§0.6; personal/system
+notifications excluded, in-app Notifications hadith feed specified).
+Next revision trigger: Mohammed's §20 gap captures.*

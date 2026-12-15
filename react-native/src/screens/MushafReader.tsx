@@ -1,15 +1,16 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated, Easing, Platform, ScrollView, Share, Text, TextInput, TouchableOpacity,
   View, useWindowDimensions,
 } from 'react-native';
 import { Audio } from 'expo-av';
-import { BROWN, LanguagePill, PREVIEW_LABEL, TAB_BAR_CLEARANCE } from '../components/ui';
+import { BROWN, TAB_BAR_CLEARANCE } from '../components/ui';
 import {
-  copyNamePrefKey, edgeYForPage, juzForPage, pageFromEdgeY,
-  resolveCopyName, sanitiseCopyName,
+  edgeYForPage, juzForPage, pageFromEdgeY,
 } from '../components/goldenGaps';
-import { SURAHS } from '../data/surahs';
+import { SURAHS, surahDisplayName } from '../data/surahs';
+import { CopiesCarousel, ExploreOverlay, IndexPanel } from './video1';
+export { surahDisplayName };
 import { SURAH_AR } from '../data/golden';
 import { MUSHAFS } from '../data/content';
 import {
@@ -82,14 +83,6 @@ const PILL_BG = 'rgba(240,225,192,0.88)';
 const PILL_TEXT = '#6E5518';
 const GOLD = '#C29A3B';
 const INK = '#1A1508';
-
-/** Display names as in the recording (Al-Baqarah, Al-Fatihah…). */
-const DISPLAY_OVERRIDES: Record<number, string> = {
-  1: 'Al-Fatihah', 2: 'Al-Baqarah', 3: 'Aal-e-Imran', 36: 'Ya-Sin',
-  67: 'Al-Mulk', 78: 'An-Naba', 112: 'Al-Ikhlas',
-};
-export const surahDisplayName = (n: number) =>
-  DISPLAY_OVERRIDES[n] ?? SURAHS[n - 1]?.name ?? `Surah ${n}`;
 
 /** Arabic-Indic digits ٠١٢٣٤٥٦٧٨٩ for ayah end markers. */
 const arabicIndic = (n: number) =>
@@ -568,7 +561,7 @@ function PageFace(p: PageFaceProps) {
   // KFGQPC Uthmanic Hafs text rendering below.
   const [svgFailed, setSvgFailed] = useState(false);
   const { width: winW, height: winH } = useWindowDimensions();
-  const useSvg = isPrinted(pos) && p.editionId === 'hafs' &&
+  const useSvg = isPrinted(pos) && p.editionId.startsWith('hafs') &&
     Platform.OS === 'web' && !svgFailed;
   if (pos === TITLE_LEAF)
     return <TitleLeafFace editionName={p.editionName} riwayah={p.riwayah} />;
@@ -650,7 +643,7 @@ function PageFace(p: PageFaceProps) {
       {isPrinted(pos) && (
         <Text style={{ textAlign: 'center', color: '#8A6414', fontSize: 11.5,
           fontWeight: '700', marginBottom: 6 }}>
-          {p.editionId !== 'hafs'
+          {!p.editionId.startsWith('hafs')
             ? 'Printed artwork for this edition is not licensed yet — KFGQPC Uthmanic Hafs text shown, not the printed page'
             : 'Printed Madinah page artwork unavailable — KFGQPC Uthmanic Hafs text fallback, not the printed page'}
         </Text>
@@ -783,8 +776,10 @@ export function MushafPage() {
   // which then turns itself to the Al-Fatihah opening — the physical
   // sequence cover -> inside cover/title -> Fatihah.
   const fromCover = !!route?.params?.fromCover;
+  const startPage = Math.min(604,
+    Math.max(1, Number(route?.params?.startPage) || storedPage));
   const [pos, setPos] = useState<number>(
-    fromCover && storedPage === 1 ? TITLE_LEAF : storedPage);
+    fromCover && startPage === 1 ? TITLE_LEAF : startPage);
   const posRef = useRef(pos);
   posRef.current = pos;
   const [pages, setPages] = useState<Record<number, PageAyah[]>>({});
@@ -965,6 +960,21 @@ export function MushafPage() {
   // while dragging and the book seats there on release. While
   // scrubbing, root page-turn/centre-tap handling is suppressed.
   const [scrub, setScrub] = useState<{ page: number } | null>(null);
+  // Video 1: Explore Mode overlay, four-tab Index sheet, bookmark toast.
+  const [explore, setExplore] = useState(false);
+  const [indexOpen, setIndexOpen] = useState(false);
+  const [indexTab, setIndexTab] = useState<
+    'surahs' | 'parts' | 'notes' | 'bookmarks'>('surahs');
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 2400);
+  }, []);
+  useEffect(() => () => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+  }, []);
   const scrubbingRef = useRef(false);
   const scrubSuppressUntil = useRef(0);
 
@@ -1015,13 +1025,15 @@ export function MushafPage() {
     fetchPage(pos - 1); fetchPage(pos); fetchPage(pos + 1);
     if (isPrinted(pos)) {
       preloadAdjacent(pos);
-      if (edition.id === 'hafs') prefetchAdjacentSvg(pos);
+      if (edition.id.startsWith('hafs')) prefetchAdjacentSvg(pos);
     }
   }, [pos, fetchPage, edition.id]);
 
   // External position changes (surah index, search, edition switch)
   // re-seat the book — but never yank it off an end leaf.
+  const startLandingRef = useRef(!!route?.params?.startPage);
   useEffect(() => {
+    if (startLandingRef.current) return; // Start keeps saved place
     if (isPrinted(posRef.current) && storedPage !== posRef.current &&
         !flipRef.current && !animatingRef.current)
       setPos(storedPage);
@@ -1434,6 +1446,13 @@ export function MushafPage() {
       ? s.bookmarks.filter((b: string) => b !== key)
       : [...s.bookmarks, key],
   });
+  /** Page bookmark toggle + confirmation toast (Video 1, 20-28s). */
+  const togglePageBookmark = () => {
+    if (!isPrinted(pos)) return;
+    showToast(pageBookmarked
+      ? 'Page bookmark removed' : 'Page bookmarked');
+    toggleBookmark(pageBookmarkKey);
+  };
 
   const openSheet = (a: PageAyah) => {
     if (Date.now() < suppressUntil.current) return;
@@ -1684,7 +1703,7 @@ export function MushafPage() {
       <BookmarkRibbon bookmarked={pageBookmarked} onPressIn={control}
         notchColor={pos === BACK_COVER_LEAF ? '#0E1830'
           : isPrinted(pos) ? PAGE_CREAM : '#16233F'}
-        onPress={() => { if (isPrinted(pos)) toggleBookmark(pageBookmarkKey); }} />
+        onPress={togglePageBookmark} />
       {edgeZone('left')}
       {edgeZone('right')}
 
@@ -1781,9 +1800,7 @@ export function MushafPage() {
           accessibilityHint="Long-press and drag to move the header bar"
           hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           onPressIn={control}
-          onPress={chromeGuard(() => {
-            if (isPrinted(pos)) toggleBookmark(pageBookmarkKey);
-          })}
+onPress={chromeGuard(togglePageBookmark)}
           style={[pillStyle, { height: chromeGeo.headerPillH,
             minHeight: chromeGeo.headerPillH, paddingHorizontal: 8,
             flexShrink: 0, backgroundColor: pillBg }]}>
@@ -1812,7 +1829,7 @@ export function MushafPage() {
         </TouchableOpacity>
         <TouchableOpacity accessibilityLabel="Surah index"
           hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-          onPressIn={control} onPress={chromeGuard(() => go('SurahIndex'))}
+          onPressIn={control} onPress={chromeGuard(() => setIndexOpen(true))}
           style={[pillStyle, { width: chromeGeo.headerPillH - 4,
             height: chromeGeo.headerPillH - 4,
             minHeight: chromeGeo.headerPillH - 4,
@@ -1823,7 +1840,7 @@ export function MushafPage() {
         </TouchableOpacity>
         <TouchableOpacity accessibilityLabel={`${surahDisplayName(surahN)} — open surah index`}
           hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-          onPressIn={control} onPress={chromeGuard(() => go('SurahIndex'))}
+          onPressIn={control} onPress={chromeGuard(() => setIndexOpen(true))}
           style={[pillStyle, { height: chromeGeo.headerPillH,
             minHeight: chromeGeo.headerPillH, paddingHorizontal: 8,
             flexShrink: 1, minWidth: 0, maxWidth: 78,
@@ -2041,8 +2058,9 @@ export function MushafPage() {
             {toolBtn('A+', fontZoom.label, cycleFontZoom,
               fontZoom.pct !== 100)}
             {toolBtn(pageBookmarked ? '★' : '☆', 'Bookmark',
-              () => { if (isPrinted(pos)) toggleBookmark(pageBookmarkKey); },
-              pageBookmarked)}
+              togglePageBookmark, pageBookmarked)}
+            {toolBtn('◉', 'Explore Mode', () => setExplore(true),
+              explore)}
             {toolBtn('⌕', 'Search', () => go('Search'))}
             {toolBtn('⚙', 'Settings', () => go('ReadingSettings'))}
             {toolBtn('⇪', 'Share', () => Share.share({
@@ -2074,6 +2092,54 @@ export function MushafPage() {
         </DraggableChrome>
       )}
 
+      {explore && isPrinted(pos) && (
+        <ExploreOverlay page={pos} surahN={surahN} juz={juz}
+          playing={playing != null} paused={paused}
+          bookmarked={pageBookmarked}
+          onClose={() => setExplore(false)}
+          onPlayFromPage={() => {
+            if (playing) void togglePause(); else startFollow();
+          }}
+          onOpenIndex={(tab) => { setExplore(false);
+            setIndexTab(tab ?? 'surahs'); setIndexOpen(true); }}
+          onToggleBookmark={togglePageBookmark}
+          onCommitPage={(target) => { fetchPage(target); commitPos(target); }} />
+      )}
+      {indexOpen && (
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0,
+          bottom: 0, zIndex: 58, backgroundColor: 'rgba(26,21,8,0.35)',
+          paddingTop: 34 }}>
+          <View style={{ flex: 1, borderTopLeftRadius: 24,
+            borderTopRightRadius: 24, overflow: 'hidden' }}>
+            <IndexPanel key={indexTab} initialTab={indexTab}
+              currentPage={isPrinted(pos) ? pos : storedPage}
+              currentSurah={surahN}
+              onClose={() => setIndexOpen(false)}
+              onChangeCopy={() => { setIndexOpen(false); go('Cover'); }}
+              onOpenPage={(target) => {
+                setIndexOpen(false); fetchPage(target);
+                commitPos(target);
+              }} />
+          </View>
+        </View>
+      )}
+      {toast && (
+        <View pointerEvents="none" accessibilityLiveRegion="polite"
+          style={{ position: 'absolute', left: 0, right: 0,
+            bottom: chromeGeo.bottomBand + 18, zIndex: 70,
+            alignItems: 'center' }}>
+          <View style={{ backgroundColor: 'rgba(58,46,18,0.95)',
+            borderRadius: 999, paddingHorizontal: 20,
+            paddingVertical: 11, flexDirection: 'row',
+            alignItems: 'center', gap: 8, shadowColor: '#000',
+            shadowOpacity: 0.3, shadowRadius: 10,
+            shadowOffset: { width: 0, height: 3 }, elevation: 8 }}>
+            <BookmarkIcon filled={toast === 'Page bookmarked'} size={11} />
+            <Text style={{ color: '#FFF9EA', fontSize: 14.5,
+              fontWeight: '800' }}>{toast}</Text>
+          </View>
+        </View>
+      )}
       {sheet && (
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0,
           bottom: 0, zIndex: 60 }}>
@@ -2101,9 +2167,10 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
   const bookmarked = s.bookmarks.includes(bookmarkKey);
   const marked = !!s.marks[ref];
   const [panel, setPanel] =
-    useState<'translation' | 'tafsir' | 'study' | null>(null);
+    useState<'translation' | 'tafsir' | 'study' | 'note' | null>(null);
   const [panelText, setPanelText] = useState('');
   const [note, setNote] = useState('');
+  const [draftNote, setDraftNote] = useState(s.notes?.[ref] ?? '');
 
   const openPanel = (kind: 'translation' | 'tafsir' | 'study') => {
     if (panel === kind) { setPanel(null); return; }
@@ -2186,11 +2253,60 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
             if (marked) delete marks[ref]; else marks[ref] = 'gold';
             update({ marks });
           }, marked)}
+          {action('✎', s.notes?.[ref] ? 'Note ●' : 'Note',
+            () => { setDraftNote(s.notes?.[ref] ?? '');
+              setPanel(panel === 'note' ? null : 'note'); },
+            panel === 'note' || !!s.notes?.[ref])}
           {action('⌕', 'Search', onSearch)}
         </View>
         {!!note && <Text style={{ color: BROWN, fontWeight: '700',
           textAlign: 'center' }}>{note}</Text>}
-        {panel && (
+        {panel === 'note' && (
+          <View style={{ marginTop: 10, backgroundColor: PAGE_CREAM,
+            borderRadius: 16, padding: 14 }}>
+            <Text style={{ fontSize: 11, fontWeight: '800', color: BROWN,
+              letterSpacing: 0.6 }}>NOTE · {ref} · ON THIS DEVICE</Text>
+            <TextInput value={draftNote} onChangeText={setDraftNote}
+              multiline autoFocus placeholder="Write a note on this verse…"
+              placeholderTextColor="#B4A276"
+              accessibilityLabel={`Note on ayah ${ref}`}
+              style={{ backgroundColor: '#FFFFFF', borderRadius: 12,
+                borderWidth: 1, borderColor: '#E3D0A0', padding: 12,
+                minHeight: 76, color: INK, fontSize: 15, marginTop: 10,
+                textAlignVertical: 'top' }} />
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 12,
+              flexWrap: 'wrap' }}>
+              <TouchableOpacity accessibilityLabel="Save note"
+                onPress={() => {
+                  const notes = { ...s.notes };
+                  if (draftNote.trim()) notes[ref] = draftNote.trim();
+                  else delete notes[ref];
+                  update({ notes }); setNote('Note saved.');
+                  setPanel(null);
+                }}
+                style={{ backgroundColor: BROWN, borderRadius: 999,
+                  paddingHorizontal: 20, minHeight: 44,
+                  justifyContent: 'center' }}>
+                <Text style={{ color: '#FFF', fontWeight: '800',
+                  fontSize: 14.5 }}>Save note</Text>
+              </TouchableOpacity>
+              {!!s.notes?.[ref] && (
+                <TouchableOpacity accessibilityLabel="Delete note"
+                  onPress={() => {
+                    const notes = { ...s.notes }; delete notes[ref];
+                    update({ notes }); setDraftNote('');
+                    setNote('Note deleted.'); setPanel(null);
+                  }}
+                  style={{ paddingHorizontal: 14, minHeight: 44,
+                    justifyContent: 'center' }}>
+                  <Text style={{ color: '#9B2C2C', fontWeight: '800',
+                    fontSize: 14.5 }}>Delete</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        )}
+        {panel && panel !== 'note' && (
           <ScrollView style={{ maxHeight: panel === 'study' ? 340 : 190,
             marginTop: 10,
             backgroundColor: PAGE_CREAM, borderRadius: 16, padding: 14 }}>
@@ -2258,56 +2374,44 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
 }
 
 /**
- * Quran cover — selecting the Quran tab lands on the closed book:
- * the navy/gold cover fills the whole screen edge-to-edge like a
- * physical Mushaf. NO pill tab bar, NO header, NO preview banner over
- * it (App.tsx treats Cover as immersive, like the reader). Tap the
- * cover and it swings open on its right spine (RTL) over the title
- * leaf, then the reader turns to Al-Fatihah / the saved page — the
- * existing physical-book sequence, now full-screen. The only chrome
- * is a minimal close affordance (back to the tabs) and two quiet
- * text actions at the foot; edition/font/colour customisation lives
- * in Settings → Appearance, never on the cover.
+ * Quran cover / copies carousel (Video 1, 98-128s): selecting the
+ * Quran tab lands on the copies stack — covers scroll vertically
+ * with the adjacent cover peeking, dots, language pill, edit pencil
+ * and Current badge; the current copy offers Continue + Start, other
+ * copies Open, and Add opens the Add-copy sheet (video1.tsx).
+ * Opening a copy swings its full-screen cover open on the right
+ * spine (RTL) over the title leaf, then the reader turns to
+ * Al-Fatihah / the saved page. Start lands on page 1 without
+ * erasing the saved position (route startPage).
  */
 export function Cover() {
-  const { s, update, go, setPref } = useApp();
+  const { s, update, go } = useApp();
   const { width, height } = useWindowDimensions();
-  const edition = MUSHAFS.find((m) => m.id === s.editionId) ?? MUSHAFS[0];
-  const page = s.mushafPositions?.[edition.id] || 1;
-  // Edit pencil (Golden cover): rename this copy; the name is
-  // persisted per edition (copyName_<id>) and shown here, in
-  // Books and in Downloaded. Empty/reset restores the edition name.
-  const copyName = resolveCopyName(s.prefs, edition.id, edition.name);
-  const [renaming, setRenaming] = useState(false);
-  const [draftName, setDraftName] = useState('');
-  const saveRename = () => {
-    const clean = sanitiseCopyName(draftName);
-    setPref(copyNamePrefKey(edition.id),
-      clean === edition.name ? '' : clean);
-    setRenaming(false);
-  };
-  // Closed-book opening: tapping the cover swings the front cover
-  // open on its right spine (RTL), revealing the inside cover /
-  // title leaf underneath, then enters the reader — at page 1 the
-  // reader itself turns the title leaf to the Al-Fatihah opening.
-  const [opening, setOpening] = useState(false);
+  const [openingId, setOpeningId] = useState<string | null>(null);
   const openAnim = useRef(new Animated.Value(0)).current;
-  const startOpen = useCallback((targetPage: number) => {
-    if (opening) return;
-    if (targetPage === 1) {
-      update({ mushafPositions: { ...s.mushafPositions, [edition.id]: 1 },
-        lastRead: 'Al-Fatihah · page 1', lastSurah: 1 });
-    }
-    setOpening(true);
+  const opening = MUSHAFS.find((m) => m.id === openingId);
+
+  const startOpen = useCallback((editionId: string,
+    mode: 'continue' | 'start' | 'open') => {
+    if (openingId) return;
+    const ed = MUSHAFS.find((m) => m.id === editionId) ?? MUSHAFS[0];
+    const page = s.mushafPositions?.[ed.id] || 1;
+    update({ editionId: ed.id,
+      lastRead: mode === 'start'
+        ? 'Al-Fatihah · page 1'
+        : `${surahDisplayName(SURAHS.filter((x) => x.page <= page)
+            .pop()?.n ?? 1)} · page ${page}` });
+    setOpeningId(ed.id);
     openAnim.setValue(0);
     Animated.timing(openAnim, {
       toValue: 1, duration: 1080, easing: Easing.inOut(Easing.cubic),
       useNativeDriver: false,
     }).start(({ finished }) => {
-      if (finished) go('Quran', { fromCover: true });
-      else setOpening(false);
+      setOpeningId(null);
+      if (finished) go('Quran', { fromCover: true,
+        ...(mode === 'start' ? { startPage: 1 } : {}) });
     });
-  }, [opening, openAnim, go, update, s.mushafPositions, edition.id]);
+  }, [openingId, openAnim, go, update, s.mushafPositions]);
 
   const coverRotateY = openAnim.interpolate({
     inputRange: [0, 0.25, 0.5, 0.75, 1],
@@ -2319,210 +2423,22 @@ export function Cover() {
   const coverShadow = openAnim.interpolate({
     inputRange: [0, 0.5, 1], outputRange: [0, 0.45, 0],
   });
-  // Alive, not a poster: the closed cover breathes almost imperceptibly
-  // (scale + lift) and a soft sheen rakes across the leather every few
-  // seconds. Both stop the moment the opening swing starts.
-  const breathe = useRef(new Animated.Value(0)).current;
-  const sheen = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (opening) return;
-    const breatheLoop = Animated.loop(Animated.sequence([
-      Animated.timing(breathe, { toValue: 1, duration: 3400,
-        easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
-      Animated.timing(breathe, { toValue: 0, duration: 3400,
-        easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
-    ]));
-    const sheenLoop = Animated.loop(Animated.sequence([
-      Animated.delay(1600),
-      Animated.timing(sheen, { toValue: 1, duration: 1900,
-        easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
-      Animated.timing(sheen, { toValue: 0, duration: 0,
-        useNativeDriver: false }),
-      Animated.delay(3400),
-    ]));
-    breatheLoop.start(); sheenLoop.start();
-    return () => { breatheLoop.stop(); sheenLoop.stop(); };
-  }, [opening, breathe, sheen]);
-  const breatheScale = breathe.interpolate({
-    inputRange: [0, 1], outputRange: [1.012, 1.04] });
-  const breatheLift = breathe.interpolate({
-    inputRange: [0, 1], outputRange: [0, -7] });
-  const sheenX = sheen.interpolate({
-    inputRange: [0, 1], outputRange: [-width * 0.85, width * 1.05] });
-  const sheenOpacity = sheen.interpolate({
-    inputRange: [0, 0.18, 0.82, 1], outputRange: [0, 1, 1, 0] });
   const titleShadow = openAnim.interpolate({
     inputRange: [0, 0.45, 1], outputRange: [0.5, 0.28, 0],
   });
 
-  const footAction = (label: string, onPress: () => void) => (
-    <TouchableOpacity accessibilityLabel={label} onPress={onPress}
-      disabled={opening} activeOpacity={0.8}
-      style={{ borderWidth: 1, borderColor: 'rgba(232,199,102,0.55)',
-        borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9,
-        backgroundColor: 'rgba(14,24,48,0.55)' }}>
-      <Text style={{ color: '#E8C766', fontSize: 13, fontWeight: '700' }}>
-        {label}</Text>
-    </TouchableOpacity>
-  );
-
   return (
     <View style={{ flex: 1, backgroundColor: '#0C1626',
       overflow: 'hidden' }}>
-      {/* The closed book itself, edge-to-edge, breathing slowly. */}
-      <Animated.View style={{ position: 'absolute', top: 0, left: 0,
-        right: 0, bottom: 0, transform: [{ scale: breatheScale },
-          { translateY: breatheLift }] }}>
-        <CoverArtwork width={width} height={height} />
-      </Animated.View>
-      {/* Sheen raking across the leather / gilt tooling. */}
-      <Animated.View pointerEvents="none" style={{
-        position: 'absolute', top: -height * 0.2, bottom: -height * 0.2,
-        left: 0, width: width * 0.55, opacity: sheenOpacity,
-        transform: [{ translateX: sheenX }, { skewX: '-16deg' }],
-        ...(Platform.OS === 'web' ? {
-          backgroundImage:
-            'linear-gradient(to right, rgba(255,240,200,0), rgba(255,240,200,0.16) 45%, rgba(255,255,255,0.07) 58%, rgba(255,240,200,0))',
-        } as any : { backgroundColor: 'rgba(255,240,200,0.07)' }) }} />
-      {/* Foot scrim so the quiet actions stay legible over the gilt. */}
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0,
-        right: 0, bottom: 0, height: 170,
-        ...(Platform.OS === 'web' ? {
-          backgroundImage:
-            'linear-gradient(to top, rgba(3,6,16,0.62), rgba(3,6,16,0))',
-        } as any : { backgroundColor: 'rgba(3,6,16,0.22)' }) }} />
-      {/* Tap anywhere on the cover to open the book. */}
-      <TouchableOpacity accessibilityLabel="Open the Mushaf"
-        accessibilityHint={`Opens the cover to the title page, then ${page === 1 ? 'Al-Fatihah' : `page ${page}`}`}
-        disabled={opening} activeOpacity={1}
-        onPress={() => startOpen(page)}
-        style={{ position: 'absolute', top: 0, left: 0, right: 0,
-          bottom: 0 }} />
-      {/* Minimal way back to the tabs — the cover never strands you. */}
-      <TouchableOpacity accessibilityLabel="Close cover — back to tabs"
-        onPress={() => go('Tools')} disabled={opening} activeOpacity={0.85}
-        style={{ position: 'absolute', top: 10, left: 18, height: 42,
-          borderRadius: 21, flexDirection: 'row', alignItems: 'center',
-          gap: 6, paddingHorizontal: 14, borderWidth: 1,
-          borderColor: 'rgba(232,199,102,0.55)',
-          backgroundColor: 'rgba(14,24,48,0.55)' }}>
-        <Text style={{ color: '#E8C766', fontSize: 15, fontWeight: '800' }}>
-          ✕ Tabs</Text>
-      </TouchableOpacity>
-      <TouchableOpacity accessibilityLabel="ATHAR Daily Home"
-        onPress={() => go('Home')} disabled={opening} activeOpacity={0.85}
-        style={{ position: 'absolute', top: 10, right: 18, height: 42,
-          borderRadius: 21, flexDirection: 'row', alignItems: 'center',
-          gap: 6, paddingHorizontal: 14, borderWidth: 1,
-          borderColor: 'rgba(232,199,102,0.55)',
-          backgroundColor: 'rgba(14,24,48,0.55)' }}>
-        <Text style={{ color: '#E8C766', fontSize: 15, fontWeight: '800' }}>
-          ⌂ Home</Text>
-      </TouchableOpacity>
-      {/* Edit pencil + language pill (Golden cover chrome): rename
-          this copy, and switch app language without leaving the
-          closed book. Both sit below the Tabs/Home row. */}
-      <View style={{ position: 'absolute', top: 62, left: 0, right: 0,
-        flexDirection: 'row', justifyContent: 'center', gap: 10,
-        paddingHorizontal: 16 }} pointerEvents="box-none">
-        <TouchableOpacity
-          accessibilityLabel={`Rename this Quran copy, currently ${copyName}`}
-          disabled={opening} activeOpacity={0.85}
-          onPress={() => { setDraftName(copyName); setRenaming(true); }}
-          style={{ height: 42, borderRadius: 21, flexDirection: 'row',
-            alignItems: 'center', gap: 6, paddingHorizontal: 14,
-            borderWidth: 1, borderColor: 'rgba(232,199,102,0.55)',
-            backgroundColor: 'rgba(14,24,48,0.55)' }}>
-          <Text style={{ color: '#E8C766', fontSize: 15, fontWeight: '800' }}>
-            ✎ Rename</Text>
-        </TouchableOpacity>
-        <LanguagePill onDark />
-      </View>
-      {/* Quiet foot actions inside the gilt frame. */}
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 10,
-        alignItems: 'center', gap: 10 }} pointerEvents="box-none">
-        <Text numberOfLines={2} style={{ color: 'rgba(232,199,102,0.85)',
-          fontSize: 12.5, lineHeight: 17, fontWeight: '600',
-          textAlign: 'center', paddingHorizontal: 28 }}>
-          Quran Tayiba · {copyName} · {edition.riwayah} · tap the cover to open
-        </Text>
-        <View style={{ flexDirection: 'row', gap: 10,
-          justifyContent: 'center', paddingHorizontal: 16 }}>
-          {footAction(`Continue · page ${page}`, () => startOpen(page))}
-          {footAction('Al-Fatihah', () => startOpen(1))}
-        </View>
-      </View>
-
-      {/* Rename sheet: edits only this copy's display name. */}
-      {renaming && (
-        <View style={{ position: 'absolute', top: 0, left: 0, right: 0,
-          bottom: 0, zIndex: 60, backgroundColor: 'rgba(3,6,16,0.62)',
-          alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-          <View style={{ width: '100%', maxWidth: 420,
-            backgroundColor: '#FFF9EA', borderRadius: 20, padding: 20,
-            borderWidth: 1, borderColor: '#C29A3B' }}>
-            <Text style={{ fontSize: 18, fontWeight: '800', color: INK }}>
-              Rename this copy</Text>
-            <Text style={{ fontSize: 13, color: '#6E5518', marginTop: 4,
-              lineHeight: 18 }}>
-              {edition.name} · {edition.riwayah}. Your name shows on
-              the cover and in Books, and is saved on this device.</Text>
-            <TextInput value={draftName} onChangeText={setDraftName}
-              autoFocus maxLength={40} returnKeyType="done"
-              onSubmitEditing={saveRename}
-              placeholder={edition.name} placeholderTextColor="#9A8655"
-              accessibilityLabel="Copy name"
-              style={{ backgroundColor: '#FFFFFF', borderRadius: 14,
-                borderWidth: 1, borderColor: '#E3D0A0', padding: 14,
-                minHeight: 52, color: INK, fontSize: 16, marginTop: 14 }} />
-            <View style={{ flexDirection: 'row', gap: 10, marginTop: 16,
-              flexWrap: 'wrap' }}>
-              <TouchableOpacity accessibilityLabel="Save copy name"
-                onPress={saveRename}
-                style={{ backgroundColor: BROWN, borderRadius: 999,
-                  paddingHorizontal: 20, paddingVertical: 12, minHeight: 46,
-                  justifyContent: 'center' }}>
-                <Text style={{ color: '#FFF', fontWeight: '800',
-                  fontSize: 15 }}>Save</Text>
-              </TouchableOpacity>
-              <TouchableOpacity accessibilityLabel="Cancel renaming"
-                onPress={() => setRenaming(false)}
-                style={{ backgroundColor: '#FFFFFF', borderRadius: 999,
-                  borderWidth: 1, borderColor: '#E3D0A0',
-                  paddingHorizontal: 20, paddingVertical: 12, minHeight: 46,
-                  justifyContent: 'center' }}>
-                <Text style={{ color: INK, fontWeight: '700',
-                  fontSize: 15 }}>Cancel</Text>
-              </TouchableOpacity>
-              {copyName !== edition.name && (
-                <TouchableOpacity
-                  accessibilityLabel="Reset copy name to edition name"
-                  onPress={() => {
-                    setPref(copyNamePrefKey(edition.id), '');
-                    setRenaming(false);
-                  }}
-                  style={{ paddingHorizontal: 12, paddingVertical: 12,
-                    minHeight: 46, justifyContent: 'center' }}>
-                  <Text style={{ color: BROWN, fontWeight: '700',
-                    fontSize: 15 }}>Reset name</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-        </View>
-      )}
-
-      {/* Open-cover animation: the full-screen front cover swings on
-          the right spine over the inside cover / title leaf. */}
+      <CopiesCarousel onOpenCopy={startOpen} />
       {opening && (
         <View accessibilityLabel="Opening the Mushaf"
           style={{ position: 'absolute', top: 0, left: 0, right: 0,
             bottom: 0, zIndex: 50, backgroundColor: '#131F38' }}>
-          {/* Inside cover / title leaf revealed underneath. */}
           <View style={{ position: 'absolute', top: 0, left: 0, right: 0,
             bottom: 0, overflow: 'hidden' }}>
-            <TitleLeafFace editionName={edition.name}
-              riwayah={edition.riwayah} />
+            <TitleLeafFace editionName={opening.name}
+              riwayah={opening.riwayah} />
             <Animated.View pointerEvents="none" style={{
               position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
               opacity: titleShadow,
@@ -2531,7 +2447,6 @@ export function Cover() {
                   'linear-gradient(to right, rgba(74,52,8,0.55), rgba(74,52,8,0) 50%)',
               } as any : { backgroundColor: 'rgba(74,52,8,0.35)' }) }} />
           </View>
-          {/* The front cover leaf, hinged at its right (spine) edge. */}
           <Animated.View style={{ position: 'absolute', top: 0, left: 0,
             width, height, transformOrigin: '100% 50%',
             transform: [
@@ -2549,15 +2464,12 @@ export function Cover() {
                     'linear-gradient(to left, rgba(10,16,32,0.65), rgba(255,255,255,0.14) 70%, rgba(10,16,32,0.3) 100%)',
                 } as any : { backgroundColor: 'rgba(10,16,32,0.4)' }) }} />
             </View>
-            {/* Inside of the front cover: navy endpaper, gilt frame. */}
             <View style={{ position: 'absolute', top: 0, left: 0, right: 0,
               bottom: 0, backgroundColor: '#0C1626', overflow: 'hidden',
               backfaceVisibility: 'hidden', alignItems: 'center',
               justifyContent: 'center',
               transform: [{ perspective: 1500 },
                 { rotateY: '180deg' }] }}>
-              {/* Inside of the front cover: endpaper derived from the
-                  cover photograph, cropped and darkened. */}
               <PhotorealCover fill width={width} height={height}
                 variant="endpaper" />
               <View style={{ position: 'absolute', top: 12, left: 12,
@@ -2581,141 +2493,30 @@ export function Cover() {
 }
 
 /**
- * Surah index (from the grid pill): all 114 surahs with Arabic names,
- * grouped under Juz’ section headers; list/grid toggle + search.
+ * Surah Index route: the same four-tab Index as the reader sheet
+ * (Surah List · Parts · Notes · Bookmarks, Video 1 34-98s), full
+ * screen for doors that navigate here.
  */
 export function SurahIndex() {
   const { s, update, go, back, canGoBack } = useApp();
-  const [mode, setMode] = useState<'list' | 'grid'>('list');
-  const [q, setQ] = useState('');
-  const query = q.trim().toLowerCase();
-  const hits = SURAHS.filter((x) => !query ||
-    x.name.toLowerCase().includes(query) ||
-    surahDisplayName(x.n).toLowerCase().includes(query) ||
-    String(x.n) === query || SURAH_AR[x.n - 1].includes(q.trim()));
-  const open = (n: number) => {
-    const target = SURAHS[n - 1];
-    update({
-      mushafPositions: { ...s.mushafPositions, [s.editionId]:
-        Math.min(604, target.page) },
-      lastRead: `${surahDisplayName(n)} · page ${Math.min(604, target.page)}`,
-      lastSurah: n,
-    });
-    go('Quran');
-  };
-  const sections = useMemo(() => {
-    const out: { juz: number; items: typeof hits }[] = [];
-    for (const x of hits) {
-      const last = out[out.length - 1];
-      if (last && last.juz === x.juz) last.items.push(x);
-      else out.push({ juz: x.juz, items: [x] });
-    }
-    return out;
-  }, [hits]);
-
-  const row = (x: (typeof SURAHS)[number]) => (
-    <TouchableOpacity key={x.n} accessibilityLabel={`Read ${surahDisplayName(x.n)}`}
-      onPress={() => open(x.n)}
-      style={{ flexDirection: 'row', alignItems: 'center',
-        backgroundColor: '#FFFDF4', borderRadius: 16, paddingHorizontal: 14,
-        paddingVertical: 11, marginVertical: 3.5 }}>
-      <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1.4,
-        borderColor: GOLD, backgroundColor: '#FBF3DC', alignItems: 'center',
-        justifyContent: 'center' }}>
-        <Text style={{ color: BROWN, fontWeight: '800', fontSize: 13.5 }}>{x.n}</Text>
-      </View>
-      <View style={{ flex: 1, marginLeft: 12 }}>
-        <Text style={{ fontWeight: '800', fontSize: 15.5, color: INK }}>
-          {surahDisplayName(x.n)}
-        </Text>
-        <Text style={{ color: '#9A8655', fontSize: 12.5 }}>
-          {x.ayahs} ayahs · page {Math.min(604, x.page)}
-        </Text>
-      </View>
-      <Text numberOfLines={1} style={{ fontFamily: QURAN_FONT,
-        fontSize: 25, color: INK, writingDirection: 'rtl',
-        flexShrink: 1, marginLeft: 8 }}>{SURAH_AR[x.n - 1]}</Text>
-    </TouchableOpacity>
-  );
-  const card = (x: (typeof SURAHS)[number]) => (
-    <TouchableOpacity key={x.n} accessibilityLabel={`Read ${surahDisplayName(x.n)}`}
-      onPress={() => open(x.n)}
-      style={{ width: '31.5%', backgroundColor: '#FFFDF4', borderRadius: 16,
-        paddingVertical: 14, paddingHorizontal: 6, margin: '0.9%',
-        alignItems: 'center' }}>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{
-        fontFamily: QURAN_FONT, fontSize: 24, color: INK,
-        writingDirection: 'rtl', maxWidth: '100%' }}>{SURAH_AR[x.n - 1]}</Text>
-      <Text numberOfLines={1} style={{ fontWeight: '800', fontSize: 12.5,
-        color: INK, marginTop: 4 }}>{x.n}. {surahDisplayName(x.n)}</Text>
-      <Text style={{ color: '#9A8655', fontSize: 11 }}>
-        {x.ayahs} ayahs · p.{Math.min(604, x.page)}
-      </Text>
-    </TouchableOpacity>
-  );
-
+  const page = s.mushafPositions?.[s.editionId] || 1;
+  const surahN = SURAHS.filter((x) => x.page <= page).pop()?.n ?? 1;
   return (
-    <View style={{ flex: 1, backgroundColor: PAGE_CREAM }}>
-      {/* Top inset comes from the shell's in-flow preview banner. */}
-      <View style={{ paddingTop: 12, paddingHorizontal: 16 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <TouchableOpacity accessibilityLabel="Back to Mushaf"
-            onPress={() => (canGoBack ? back() : go('Quran'))}
-            style={[pillStyle, { width: 44, height: 44, minHeight: 44,
-              borderRadius: 22, paddingHorizontal: 0,
-              justifyContent: 'center', flexShrink: 0 }]}>
-            <Text style={{ color: PILL_TEXT, fontSize: 17, fontWeight: '800' }}>‹</Text>
-          </TouchableOpacity>
-          <Text style={{ flex: 1, fontSize: 21, fontWeight: '800', color: INK }}>
-            Surah Index
-          </Text>
-          <View style={{ flexDirection: 'row', backgroundColor: PILL_BG,
-            borderRadius: 999, padding: 3 }}>
-            {(['list', 'grid'] as const).map((m) => (
-              <TouchableOpacity key={m} accessibilityLabel={`${m} view`}
-                accessibilityState={{ selected: mode === m }}
-                onPress={() => setMode(m)}
-                style={{ borderRadius: 999, paddingHorizontal: 14,
-                  paddingVertical: 7,
-                  backgroundColor: mode === m ? '#FFFDF4' : 'transparent' }}>
-                <Text style={{ color: PILL_TEXT, fontWeight: '800',
-                  fontSize: 13 }}>{m === 'list' ? '☰ List' : '▦ Grid'}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-        <TextInput value={q} onChangeText={setQ}
-          placeholder="Search surah name, number or Arabic…"
-          placeholderTextColor="#B4A276" accessibilityLabel="Search surahs"
-          style={{ backgroundColor: '#FFFDF4', borderRadius: 999,
-            paddingHorizontal: 18, minHeight: 48, color: INK, fontSize: 15,
-            marginTop: 14, borderWidth: 1, borderColor: '#EAD9AC' }} />
-      </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16,
-        paddingTop: 8, paddingBottom: TAB_BAR_CLEARANCE }}>
-        {sections.map((sec) => (
-          <View key={sec.juz}>
-            <View style={{ flexDirection: 'row', alignItems: 'center',
-              marginTop: 16, marginBottom: 6 }}>
-              <View style={[pillStyle, { minHeight: 32, paddingHorizontal: 14 }]}>
-                <Text style={[pillText, { fontSize: 13 }]}>Juz’ {sec.juz}</Text>
-              </View>
-              <View style={{ flex: 1, height: 1, backgroundColor: '#EAD9AC',
-                marginLeft: 12 }} />
-            </View>
-            {mode === 'list' ? sec.items.map(row) : (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-                {sec.items.map(card)}
-              </View>
-            )}
-          </View>
-        ))}
-        {hits.length === 0 && (
-          <Text style={{ textAlign: 'center', color: '#9A8655', marginTop: 40 }}>
-            No surah matches “{q}”.
-          </Text>
-        )}
-      </ScrollView>
+    <View style={{ flex: 1, backgroundColor: PAGE_CREAM,
+      paddingBottom: TAB_BAR_CLEARANCE }}>
+      <IndexPanel currentPage={page} currentSurah={surahN}
+        onClose={() => (canGoBack ? back() : go('Quran'))}
+        onChangeCopy={() => go('Cover')}
+        onOpenPage={(target) => {
+          update({
+            mushafPositions: { ...s.mushafPositions,
+              [s.editionId]: target },
+            lastRead: `${surahDisplayName(
+              SURAHS.filter((x) => x.page <= target).pop()?.n ?? 1)}` +
+              ` · page ${target}`,
+          });
+          go('Quran');
+        }} />
     </View>
   );
 }

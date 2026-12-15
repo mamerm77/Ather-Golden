@@ -352,6 +352,24 @@ public final class AudioPlayer: ObservableObject {
     /// Times each queued ayah repeats before advancing (1 = once).
     @Published public var repeatEach = 1
     public var speed: Double = 1.0 { didSet { player?.rate = Float(speed) } }
+    /// Amplifier (Video2 player): output gain 0...1 applied to
+    /// the player; system volume stays the reader's own.
+    @Published public var volume: Double = 1.0 {
+        didSet { player?.volume = Float(min(max(volume, 0), 1)) }
+    }
+    /// Up-next labels after the current queue item (Watch/Listen).
+    public var upNextLabels: [String] {
+        guard queueCount > 0, queueIndex + 1 < queue.count else { return [] }
+        return Array(queue[(queueIndex + 1)...].prefix(5)).map(\.label)
+    }
+    /// Replay verse: restart the current ayah from its beginning.
+    public func replayCurrent() {
+        guard let player else { return }
+        player.seek(to: .zero)
+        player.rate = Float(speed)
+        player.play()
+        isPlaying = true
+    }
     public var isFollowAlong: Bool { queueCount > 0 }
     public var hasNext: Bool { queueIndex + 1 < queueCount }
     public var hasPrevious: Bool { queueIndex > 0 }
@@ -436,6 +454,7 @@ public final class AudioPlayer: ObservableObject {
             queue: .main) { [weak self] _ in
             self?.itemFinished()
         }
+        player?.volume = Float(min(max(volume, 0), 1))
         player?.rate = Float(speed)
         player?.play()
         isPlaying = true

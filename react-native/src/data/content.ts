@@ -28,7 +28,9 @@ export const FOUNDATIONS = ['5 Pillars of Islam','How to make Wudu — step by s
 export const CALM = ['Breathing — 4-4-6 calm','Sleep wind-down adhkar','Rain / nature sounds (licensed audio placeholder)','Anxiety: duas and grounding','Grief: mercy, no streaks'];
 export const SEERAH = ['Makkah: revelation begins','Migration to Madinah','Badr and Uhud — lessons','Treaty of Hudaybiyyah','Conquest of Makkah — mercy','Farewell Sermon'];
 export const MUSHAFS = [
- {id:'hafs',name:'Mushaf Hafs',riwayah:"Hafs 'an 'Asim",pages:604,note:'Quran Tayiba — printed Mushaf al-Madinah SVG pages (KFQC Hafs, quran-ws)'},
+ {id:'hafs',name:'Mushaf Hafs',riwayah:"Hafs 'an 'Asim",pages:604,note:'Madinah print 2001 (1422H) — printed Mushaf al-Madinah SVG pages (KFQC Hafs, quran-ws)'},
+ {id:'hafs-1985',name:'Mushaf Hafs 1985',riwayah:"Hafs 'an 'Asim",pages:604,note:'Madinah print 1985 (1405H) — same Hafs page artwork in preview; print-specific artwork licence pending'},
+ {id:'hafs-2017',name:'Mushaf Hafs 2017',riwayah:"Hafs 'an 'Asim",pages:604,note:'Madinah print 2017 (1439H) — same Hafs page artwork in preview; print-specific artwork licence pending'},
  {id:'warsh',name:'Mushaf Warsh',riwayah:"Warsh 'an Nafi'",pages:604,note:'Warsh edition — licensed page artwork pending, labelled text fallback'},
  {id:'fahd',name:'Mushaf Fahd',riwayah:'King Fahd Complex print',pages:604,note:'Fahd Complex edition — licence verification required'},
  {id:'qaloon',name:'Mushaf Qaloon',riwayah:"Qaloon 'an Nafi'",pages:604,note:'Golden Quran delta — Qaloon edition placeholder'},

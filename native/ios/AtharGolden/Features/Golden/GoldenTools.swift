@@ -14,6 +14,7 @@ public struct GoldenToolsView: View {
     @AppStorage("ag.khatmah.days") private var khatmahDays = 30
     @AppStorage("ag.khatmah.page") private var khatmahPage = 1
     @AppStorage("ag.khatmah.started") private var khatmahStarted = 0.0
+    @State private var showExploreMode = false
     public init() {}
 
     private var khatmahProgress: Double {
@@ -40,6 +41,9 @@ public struct GoldenToolsView: View {
             atharExtras
         }
         .task { if store.prayerDay == nil { await store.refreshPrayer() } }
+        .sheet(isPresented: $showExploreMode) {
+            ExploreModeOverlayView()
+        }
     }
 
     // MARK: Home door (ATHAR daily home, first in Tools)
@@ -267,7 +271,10 @@ public struct GoldenToolsView: View {
 
     private var qiblaMosques: some View {
         VStack(alignment: .leading, spacing: 12) {
-            GSectionTitle("Qibla & Mosques")
+            // Video2: Qibla & Mosques LIVE once place times load.
+            GSectionTitle("Qibla & Mosques",
+                          trailing: store.prayerDay != nil
+                              ? "● LIVE · \(store.city)" : nil)
             HStack(spacing: 12) {
                 NavigationLink { GoldenQiblaView() } label: {
                     worshipCard(icon: "location.north.line", title: "Qibla",
@@ -347,6 +354,30 @@ public struct GoldenToolsView: View {
     private var explore: some View {
         VStack(alignment: .leading, spacing: 12) {
             GSectionTitle("Explore")
+            Button { showExploreMode = true } label: {
+                GCard {
+                    HStack(spacing: 14) {
+                        Image(systemName: "safari")
+                            .font(.title3).foregroundColor(t.primaryColor)
+                            .frame(width: 44, height: 44)
+                            .background(t.primaryColor.opacity(0.10))
+                            .clipShape(Circle())
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Explore Mode")
+                                .font(.headline).foregroundColor(t.textColor)
+                            Text("Index, bookmarks, search and daily companions in one overlay")
+                                .font(.footnote).foregroundColor(t.mutedColor)
+                                .multilineTextAlignment(.leading)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundColor(t.mutedColor)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Explore Mode overlay")
             NavigationLink { RamadanView() } label: {
                 GCard {
                     HStack(spacing: 14) {
@@ -437,5 +468,157 @@ public struct GoldenToolsView: View {
                 }
             }
         }
+    }
+}
+
+
+/// Explore Mode overlay (Video1): one calm sheet over Tools or
+/// the Mushaf reader gathering the exploring doors — Index,
+/// bookmarks & notes, search, Misbaha, Names, Ramadan, Qibla —
+/// each the existing screen, nothing duplicated. Original
+/// glyphs/artwork only.
+public struct ExploreModeOverlayView: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.agTokens) private var t
+    @Environment(\.dismiss) private var dismiss
+    public init() {}
+    public var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Wander with purpose — jump to a surah, part, note or bookmark, or open a daily companion. Your place in the Mushaf is kept.")
+                        .font(.subheadline).foregroundColor(t.mutedColor)
+                    LazyVGrid(columns: [GridItem(.flexible()),
+                                        GridItem(.flexible())],
+                              spacing: 12) {
+                        tile("list.bullet", "Index",
+                             "Surah · Parts · Notes · Bookmarks") {
+                            SurahIndexView()
+                        }
+                        tile("bookmark", "Bookmarks & notes",
+                             "\(store.bookmarks.count) bookmarks · \(store.notes.count) notes") {
+                            BookmarksView()
+                        }
+                        tile("magnifyingglass", "Search",
+                             "Ayahs, surahs, features") {
+                            GoldenSearchView()
+                        }
+                        tile("circle.dotted", "Misbaha",
+                             "Calm counter with presets") {
+                            TasbihView()
+                        }
+                        tile("sparkles", "99 Names",
+                             "Reflect, name by name") {
+                            NamesView()
+                        }
+                        tile("moon.stars", "Ramadan",
+                             "Countdown and preparation") {
+                            RamadanView()
+                        }
+                        tile("location.north.line", "Qibla",
+                             "Orientation and mosques") {
+                            QiblaView()
+                        }
+                        tile("books.vertical", "Quran copies",
+                             "Prints and other narrations") {
+                            MushafLibraryView()
+                        }
+                    }
+                    spreads
+                }
+                .padding(16)
+                .padding(.bottom, 32)
+            }
+            .background(t.pageColor.ignoresSafeArea())
+            .navigationTitle("Explore Mode")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
+                }
+            }
+        }
+    }
+    /// Two-page spreads (Video2 Explore): facing pages around
+    /// your place, scrolled vertically; tap a spread to open
+    /// the book there. Arabic order: earlier page on the right.
+    private var spreads: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            GSectionTitle("Two-page spreads")
+            Text("Scroll the facing pages around page \(store.lastMushafPage). Tap a spread to open it in the book.")
+                .font(.footnote).foregroundColor(t.mutedColor)
+            ForEach(spreadStarts, id: \.self) { first in
+                NavigationLink {
+                    GoldenMushafView(page: first)
+                } label: {
+                    VStack(spacing: 6) {
+                        HStack(spacing: 2) {
+                            spreadPage(min(first + 1, 604))
+                            spreadPage(first)
+                        }
+                        Text("Pages \(first)–\(min(first + 1, 604))")
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(t.mutedColor)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(
+                    "Spread pages \(first) and \(min(first + 1, 604)). Open in the book")
+            }
+        }
+    }
+    private var spreadStarts: [Int] {
+        let current = min(max(1, store.lastMushafPage), 603)
+        let base = current % 2 == 1 ? current : current - 1
+        return [base - 2, base, base + 2]
+            .map { min(max(1, $0), 603) }
+            .reduce(into: [Int]()) { acc, page in
+                if !acc.contains(page) { acc.append(page) }
+            }
+    }
+    private func spreadPage(_ page: Int) -> some View {
+        TayibaMushafPageView(
+            pageNumber: page,
+            pageColor: t.mushafPageColor,
+            selectedReference: nil,
+            onTapAyah: { _, _ in }) {
+            ZStack {
+                t.mushafPageColor
+                Text("Page \(page)")
+                    .font(.caption).foregroundColor(t.mutedColor)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 240)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8)
+            .stroke(t.borderColor, lineWidth: 1))
+        .allowsHitTesting(false)
+    }
+
+    private func tile<Destination: View>(
+        _ icon: String, _ title: String, _ subtitle: String,
+        @ViewBuilder destination: @escaping () -> Destination
+    ) -> some View {
+        NavigationLink { destination() } label: {
+            GCard {
+                VStack(alignment: .leading, spacing: 8) {
+                    Image(systemName: icon)
+                        .font(.title3).foregroundColor(t.primaryColor)
+                        .frame(width: 44, height: 44)
+                        .background(t.primaryColor.opacity(0.10))
+                        .clipShape(Circle())
+                    Text(title).font(.headline)
+                        .foregroundColor(t.textColor)
+                        .multilineTextAlignment(.leading)
+                    Text(subtitle).font(.footnote)
+                        .foregroundColor(t.mutedColor)
+                        .multilineTextAlignment(.leading)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title). \(subtitle)")
     }
 }

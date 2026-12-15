@@ -24,6 +24,11 @@ public final class AppStore: ObservableObject {
     @Published public var bookmarks: [Bookmark] { didSet { Persistence.save(bookmarks, key: "bookmarks") } }
     @Published public var notes: [AyahNote] { didSet { Persistence.save(notes, key: "notes") } }
     @Published public var editionPositions: [String: Int] { didSet { Persistence.save(editionPositions, key: "editionPositions") } }
+    /// User-given name per Quran copy (edition id -> name, Video1
+    /// Add Copy); absent = the edition's own name.
+    @Published public var copyNames: [String: String] { didSet { Persistence.save(copyNames, key: "copyNames") } }
+    /// Copies whose offline download finished on this device.
+    @Published public var downloadedCopyIDs: [String] { didSet { Persistence.save(downloadedCopyIDs, key: "downloadedCopyIDs") } }
     @Published public var wordMarks: [String: WordMark] { didSet { Persistence.save(wordMarks, key: "wordMarks") } }
     @Published public var playlists: [Playlist] { didSet { Persistence.save(playlists, key: "playlists") } }
     @Published public var lastSurah: Int { didSet { save(lastSurah, "lastSurah") } }
@@ -102,6 +107,8 @@ public final class AppStore: ObservableObject {
         bookmarks = Persistence.load([Bookmark].self, key: "bookmarks") ?? []
         notes = Persistence.load([AyahNote].self, key: "notes") ?? []
         editionPositions = Persistence.load([String: Int].self, key: "editionPositions") ?? [:]
+        copyNames = Persistence.load([String: String].self, key: "copyNames") ?? [:]
+        downloadedCopyIDs = Persistence.load([String].self, key: "downloadedCopyIDs") ?? []
         wordMarks = Persistence.load([String: WordMark].self, key: "wordMarks") ?? [:]
         playlists = Persistence.load([Playlist].self, key: "playlists") ?? [Playlist(name: "Morning listening", references: ["36:1-12", "67:1-30"])]
         lastSurah = Persistence.load(Int.self, key: "lastSurah") ?? 1
@@ -209,6 +216,20 @@ public final class AppStore: ObservableObject {
         if let i = bookmarks.firstIndex(where: { $0.surah == surah && $0.ayah == ayah }) {
             bookmarks.remove(at: i)
         } else { bookmarks.append(Bookmark(surah: surah, ayah: ayah, editionID: editionID)) }
+    }
+    public func copyName(for edition: MushafEdition) -> String {
+        let custom = copyNames[edition.id]?.trimmingCharacters(in: .whitespaces)
+        return (custom?.isEmpty == false) ? custom! : edition.name
+    }
+    public func setCopyName(_ name: String, for editionID: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty { copyNames[editionID] = nil }
+        else { copyNames[editionID] = trimmed }
+    }
+    public func markCopyDownloaded(_ editionID: String) {
+        if !downloadedCopyIDs.contains(editionID) {
+            downloadedCopyIDs.append(editionID)
+        }
     }
     public func isBookmarked(surah: Int, ayah: Int) -> Bool {
         bookmarks.contains { $0.surah == surah && $0.ayah == ayah }

@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Text, TextInput, TouchableOpacity, View, ScrollView, Share } from 'react-native';
+import { Linking, Switch, Text, TextInput, TouchableOpacity, View, ScrollView, Share } from 'react-native';
 import { Audio } from 'expo-av';
 import {
   Screen, Card, Btn, Row, Muted, P, Ar, Chip, Badge, BookCover, CoverArt,
@@ -11,6 +11,14 @@ import { BOOK_CATEGORIES, SUGGESTED_BOOKS, AUDIO_SECTIONS, ALERT_HADITH } from '
 import { useApp } from '../store/AppContext';
 import { filterAudioSections } from '../data/batchLogic';
 import { CoverEditionPicker } from '../components/PhotorealCover';
+import { AddCopySheet } from './video1';
+import {
+  SimulatedDownload, copyTextToClipboard, readGenerations,
+  shareCardImage,
+} from './video2';
+import { PRESET_PLAYLISTS } from '../components/goldenGaps';
+import { SURAHS, surahDisplayName } from '../data/surahs';
+import { TAYIBA_RECITERS } from '../data/tayiba';
 
 const shadow = { shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 10,
   shadowOffset: { width: 0, height: 3 }, elevation: 2 } as const;
@@ -24,15 +32,11 @@ function Shelf({ children }: any) {
 
 /** Books tab: Library — copies, downloaded, suggested, categories. */
 export function Books() {
-  const { s, update, go, theme } = useApp();
+  const { s, update, go, theme, setPref } = useApp();
   const [msg, setMsg] = useState('');
-  const addCopy = () => {
-    const next = MUSHAFS.find((m) => !s.copies.includes(m.id));
-    if (!next) { setMsg('All preview copies are already in your library.'); return; }
-    update({ copies: [...s.copies, next.id] });
-    setMsg(`${next.name} added to My Quran Copies.`);
-  };
-  return (
+  const [adding, setAdding] = useState(false);
+  const addCopy = () => setAdding(true);
+  return (<>
     <Screen title="Library" context="Your Quran copies and books — Quran Tayiba study extras live here too">
       <Row style={{ marginTop: 4 }}>
         <LanguagePill />
@@ -79,6 +83,19 @@ export function Books() {
       ))}
       {s.downloaded.length === 0 && <Card><P>Nothing downloaded yet.</P></Card>}
 
+      <SectionTitle>My generations</SectionTitle>
+      <Card>
+        <P>Turn verses and their recitation into a video to share.
+          {readGenerations(s.prefs).length
+            ? ` ${readGenerations(s.prefs).length} saved on this device.`
+            : ''}</P>
+        <Row>
+          <Btn label="+ Create your first video"
+            onPress={() => go('Generations')} />
+          <Btn ghost label="Media Library" onPress={() => go('Audio')} />
+        </Row>
+      </Card>
+
       <SectionTitle>Suggested for you</SectionTitle>
       {SUGGESTED_BOOKS.every((b) => (s.dismissedBooks ?? []).includes(b.title)) ? (
         <Card>
@@ -121,6 +138,10 @@ export function Books() {
                       <Text style={{ color: '#9A9AA0', fontWeight: '800', fontSize: 15 }}>×</Text>
                     </TouchableOpacity>
                   </Row>
+                  <SimulatedDownload label="Download" doneLabel="Downloaded"
+                    size="~24 MB"
+                    done={!!s.prefs[`dlBook_${b.title}`]}
+                    onDone={() => setPref(`dlBook_${b.title}`, true)} />
                 </View>
               );
             })}
@@ -161,7 +182,13 @@ export function Books() {
       <Muted style={{ marginTop: 10 }}>Counts are preview catalogue sizes.
         Licensed texts ship in the native app; unlicensed entries stay absent.</Muted>
     </Screen>
-  );
+    {adding && (
+      <AddCopySheet onClose={() => setAdding(false)}
+        onAdded={(id) => setMsg(
+          `${MUSHAFS.find((m) => m.id === id)?.name ?? 'Copy'} ` +
+          'added to My Quran Copies.')} />
+    )}
+  </>);
 }
 
 export function BookCategory({ params }: any) {
@@ -195,7 +222,7 @@ export function BookCategory({ params }: any) {
 
 /** Audio tab: My Media Library, playlists, recitation styles. */
 export function AudioScreen() {
-  const { s, update, go, theme } = useApp();
+  const { s, update, go, theme, setPref } = useApp();
   const [playing, setPlaying] = useState('');
   const [newList, setNewList] = useState('');
   const [audioQuery, setAudioQuery] = useState('');
@@ -224,8 +251,58 @@ export function AudioScreen() {
     }
   };
 
+  const reciter = TAYIBA_RECITERS.find(
+    (r) => r.id === s.prefs.reciterId) ?? TAYIBA_RECITERS[0];
   return (
-    <Screen title="Audio" context="My Media Library — recitation by style, playlists kept on device">
+    <Screen title="My Media Library" context="Recitation by style, generations, playlists kept on device">
+      <SectionTitle>My generations</SectionTitle>
+      <Card>
+        <P>Turn verses and their recitation into a video to share.
+          {readGenerations(s.prefs).length
+            ? ` ${readGenerations(s.prefs).length} saved on this device.`
+            : ''}</P>
+        <Row>
+          <Btn label="+ Create your first video"
+            onPress={() => go('Generations')} />
+          <Btn ghost label="▶ Watch" onPress={() =>
+            go('Player', { mode: 'watch', surah: 36 })} />
+        </Row>
+      </Card>
+      <SectionTitle>Listen / Watch player</SectionTitle>
+      <Card>
+        <P>Repeat range, speed, amplifier, Play on TV, Follow and
+          Replay verse — over the same recitation item.</P>
+        <Row>
+          <Btn label="♪ Listen" onPress={() =>
+            go('Player', { mode: 'listen' })} />
+          <Btn ghost label="▶ Watch Ya-Sin" onPress={() =>
+            go('Player', { mode: 'watch', surah: 36 })} />
+        </Row>
+      </Card>
+      <SectionTitle>Audio Settings</SectionTitle>
+      <Card>
+        <Text style={{ fontWeight: '800', fontSize: 15.5,
+          color: theme.text }}>Select reciter</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingVertical: 6, paddingRight: 8 }}>
+          {TAYIBA_RECITERS.map((r) => (
+            <Chip key={r.id} label={r.name}
+              selected={reciter?.id === r.id}
+              onPress={() => setPref('reciterId', r.id)} />
+          ))}
+        </ScrollView>
+        <Row>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontWeight: '800', fontSize: 15.5,
+              color: theme.text }}>Continue</Text>
+            <Muted>Resume the last listened surah and ayah when the
+              player opens.</Muted>
+          </View>
+          <Switch value={s.prefs.audioContinue !== false}
+            accessibilityLabel="Continue last listened position"
+            onValueChange={(v) => setPref('audioContinue', v)} />
+        </Row>
+      </Card>
       <SectionTitle>My Media Library</SectionTitle>
       <Card>
         <Row>
@@ -243,7 +320,7 @@ export function AudioScreen() {
 
       <ListRow glyph="♪" label="Reciters" value="Choose reciter" route="Reciters" />
       <TextInput value={audioQuery} onChangeText={setAudioQuery}
-        placeholder="Search reciters and sections…"
+        placeholder="Search reciters and categories…"
         placeholderTextColor="#9A9AA0"
         accessibilityLabel="Search the audio library"
         style={[{ backgroundColor: theme.card, borderRadius: 999,
@@ -259,8 +336,24 @@ export function AudioScreen() {
         <Card key={pl.name}>
           <Text style={{ fontSize: 16.5, fontWeight: '800', color: theme.text }}>{pl.name}</Text>
           <Muted>{pl.items.join(' · ') || 'Empty — add from the reader.'}</Muted>
+          <Row style={{ flexWrap: 'wrap' }}>
+            {pl.items.map((item: string) => (
+              <Chip key={item} label={`${item} ×`} onPress={() =>
+                update({ playlists: s.playlists.map((x: any) =>
+                  x.name === pl.name
+                    ? { ...x, items: x.items.filter(
+                        (i: string) => i !== item) }
+                    : x) })} />
+            ))}
+          </Row>
           <Row>
-            <Btn label="▶ Play" onPress={() => togglePlay(`pl:${pl.name}`, 1)} />
+            <Btn label="▶ Play" onPress={() => {
+              const surahs = pl.items.map((name: string) =>
+                SURAHS.find((x) => surahDisplayName(x.n) === name ||
+                  x.name === name)?.n).filter(Boolean);
+              go('Player', { surahs: surahs.length ? surahs : [1],
+                surah: surahs[0] || 1, playlistName: pl.name });
+            }} />
             <Btn ghost label="Delete" onPress={() =>
               update({ playlists: s.playlists.filter((x: any) => x.name !== pl.name) })} />
           </Row>
@@ -278,6 +371,33 @@ export function AudioScreen() {
         }} />
       </Row>
 
+      <SectionTitle>Preset playlists</SectionTitle>
+      <Muted>Names observed in Video 2; surah selections are our own
+        authored defaults until the real contents are captured.</Muted>
+      {PRESET_PLAYLISTS.map((preset) => (
+        <Card key={preset.name}>
+          <Text style={{ fontWeight: '800', fontSize: 15.5,
+            color: theme.text }}>{preset.name}</Text>
+          <Muted>{preset.surahs.length} surahs ·{' '}
+            {preset.surahs.slice(0, 4)
+              .map((n) => surahDisplayName(n)).join(' · ')}
+            {preset.surahs.length > 4 ? '…' : ''}</Muted>
+          <Row style={{ marginTop: 8 }}>
+            <Btn label="Apply & Play" onPress={() => go('Player', {
+              surahs: preset.surahs, surah: preset.surahs[0],
+              playlistName: preset.name })} />
+            <Btn ghost label="Save" onPress={() => {
+              if (!s.playlists.some((x: any) => x.name === preset.name)) {
+                update({ playlists: [...s.playlists, {
+                  name: preset.name,
+                  items: preset.surahs.map((n) => surahDisplayName(n)),
+                }] });
+              }
+            }} />
+          </Row>
+        </Card>
+      ))}
+      <SectionTitle>Reciters by category</SectionTitle>
       {audioSections.map((sec) => (
         <View key={sec.id}>
           <SectionTitle>{sec.title}</SectionTitle>
@@ -299,12 +419,21 @@ export function AudioScreen() {
                   <Text numberOfLines={2} style={{ fontWeight: '800', fontSize: 15.5, color: theme.text }}>{r.name}</Text>
                   <Muted>{r.meta}</Muted>
                 </View>
-                <TouchableOpacity accessibilityLabel={`Open ${r.name} in reader`}
-                  onPress={() => go('Reader', { surah: r.surah })}
-                  style={{ width: 36, height: 48, alignItems: 'center',
-                    justifyContent: 'center', flexShrink: 0 }}>
-                  <Text style={{ color: '#B9B9BE', fontSize: 20 }}>›</Text>
-                </TouchableOpacity>
+                <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                  <TouchableOpacity
+                    accessibilityLabel={`Visit ${r.name}`}
+                    onPress={() => go('Player', { surah: r.surah })}
+                    style={{ backgroundColor: '#FBF3DC', borderRadius: 999,
+                      paddingHorizontal: 12, minHeight: 36,
+                      justifyContent: 'center' }}>
+                    <Text style={{ color: BROWN, fontSize: 12.5,
+                      fontWeight: '800' }}>Visit</Text>
+                  </TouchableOpacity>
+                  <SimulatedDownload label="Download"
+                    doneLabel="Downloaded" size="~96 MB"
+                    done={!!s.prefs[`dlReciter_${r.name}`]}
+                    onDone={() => setPref(`dlReciter_${r.name}`, true)} />
+                </View>
               </View>
             );
           })}
@@ -320,12 +449,14 @@ export function AudioScreen() {
 export function Alerts() {
   const { s, update, go, theme } = useApp();
   const [shared, setShared] = useState('');
+  const [status, setStatus] = useState<Record<string, string>>({});
+  const [webOpen, setWebOpen] = useState<string | null>(null);
   const share = (h: typeof ALERT_HADITH[number]) => {
     Share.share({ message: `${h.text}\n— ${h.src}` }).catch(() => {});
     setShared(h.id);
   };
   return (
-    <Screen title="Alerts" context="A hadith a day — sourced, graded, never noisy">
+    <Screen title="Notifications" context="Hadith feed — sourced, graded, never noisy">
       <Row>
         <Chip label={`${ALERT_HADITH.length - s.alertsRead.length} unread`} selected />
         <Chip label="Notification settings" onPress={() => go('NotificationsSettings')} />
@@ -344,10 +475,37 @@ export function Alerts() {
             </Row>
             <Ar size={27} style={{ marginTop: 10 }}>{h.ar}</Ar>
             <P style={{ marginTop: 6 }}>{h.text}</P>
-            <Muted>Source: {h.src}</Muted>
-            <Row style={{ marginTop: 8 }}>
+            <View style={{ backgroundColor: '#FBF3DC', borderRadius: 12,
+              padding: 12, marginTop: 10 }}>
+              <Text style={{ fontSize: 11, fontWeight: '800',
+                color: BROWN, letterSpacing: 0.6 }}>EXPLANATION</Text>
+              <Muted style={{ marginTop: 4 }}>
+                Licensed explanation (sharh) is pending — no commentary
+                is invented here. Open the source to read it in full.
+              </Muted>
+            </View>
+            <Muted style={{ marginTop: 8 }}>
+              Source: {h.src} · dorar.net pattern (preview sample;
+              dorar.net content is not copied)</Muted>
+            <Row style={{ marginTop: 8, flexWrap: 'wrap' }}>
               <Btn label="Share" onPress={() => share(h)} />
+              <Btn ghost label="Copy Text" onPress={async () => {
+                const ok = await copyTextToClipboard(
+                  `${h.ar}\n${h.text}\n— ${h.src} (${h.grade})`);
+                setStatus((v) => ({ ...v, [h.id]: ok
+                  ? 'Hadith text copied with its source line.'
+                  : 'Clipboard unavailable here — use Share instead.' }));
+              }} />
+              <Btn ghost label="Copy Image" onPress={async () => {
+                const result = await shareCardImage(
+                  'Hadith', h.text, `${h.src} · ${h.grade}`);
+                setStatus((v) => ({ ...v, [h.id]: result }));
+              }} />
               <Btn ghost label="Open" onPress={() => {
+                if (!read) update({ alertsRead: [...s.alertsRead, h.id] });
+                setWebOpen(h.id);
+              }} />
+              <Btn ghost label="Read in Quran" onPress={() => {
                 if (!read) update({ alertsRead: [...s.alertsRead, h.id] });
                 go('Reader', { surah: h.surah });
               }} />
@@ -357,6 +515,42 @@ export function Alerts() {
               )}
             </Row>
             {shared === h.id && <Muted>Share sheet opened.</Muted>}
+            {!!status[h.id] && <Muted>{status[h.id]}</Muted>}
+            {webOpen === h.id && (
+              <View style={{ marginTop: 12, borderRadius: 16,
+                overflow: 'hidden', borderWidth: 1,
+                borderColor: theme.border }}>
+                <Row style={{ padding: 10, backgroundColor: '#FBF3DC' }}>
+                  <Text style={{ flex: 1, fontWeight: '800', color: BROWN,
+                    fontSize: 13 }}>
+                    In-app web · dorar.net (third-party source)</Text>
+                  <TouchableOpacity
+                    accessibilityLabel="Close source web view"
+                    onPress={() => setWebOpen(null)} style={{ padding: 6 }}>
+                    <Text style={{ color: BROWN, fontWeight: '800' }}>✕</Text>
+                  </TouchableOpacity>
+                </Row>
+                {(globalThis as any).document
+                  ? React.createElement('iframe', {
+                      src: 'https://dorar.net/',
+                      title: 'dorar.net hadith source',
+                      style: { width: '100%', height: 420, border: 'none' },
+                    })
+                  : (
+                    <View style={{ padding: 16 }}>
+                      <P>The source opens in your browser on this
+                        platform.</P>
+                      <Btn label="Open dorar.net" onPress={() =>
+                        Linking.openURL('https://dorar.net/')
+                          .catch(() => {})} />
+                    </View>
+                  )}
+                <Muted style={{ padding: 10 }}>
+                  External content is dorar.net's, not Quran Tayiba's.
+                  Search the hadith there by its source: {h.src}.
+                </Muted>
+              </View>
+            )}
           </Card>
         );
       })}

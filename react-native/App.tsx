@@ -31,6 +31,7 @@ import {
 } from './src/screens/Tayiba';
 import { Index, Feature } from './src/screens/FeatureIndex';
 import { Directory } from './src/screens/Directory';
+import { GenerationsScreen, PlayerScreen } from './src/screens/video2';
 
 /**
  * Quran Tayiba shell: Golden Quran flow (screen recording, 2026-12-15)
@@ -114,6 +115,8 @@ function Shell() {
       case 'TafsirPicker': return <TafsirPicker />;
       case 'Reciters': return <Reciters />;
       case 'Directory': return <Directory />;
+      case 'Player': return <PlayerScreen params={route.params} />;
+      case 'Generations': return <GenerationsScreen />;
       // Internal QA only — not product navigation.
       case 'Index': return <Index />;
       case 'Feature': return <Feature params={route.params} />;

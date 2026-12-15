@@ -115,12 +115,15 @@ import com.athargolden.app.service.QuranService
 import com.athargolden.app.theme.LocalTokens
 import com.athargolden.app.theme.UthmanicHafsFamily
 import com.athargolden.app.ui.BrownPill
+import com.athargolden.app.ui.ChipRow
+import com.athargolden.app.ui.GoldenRow
 import com.athargolden.app.ui.GoldenTitle
 import com.athargolden.app.ui.Navigator
 import com.athargolden.app.ui.OutlinePill
 import com.athargolden.app.ui.QuranCoverArt
 import com.athargolden.app.ui.QuranCoverVariant
 import com.athargolden.app.ui.SurahHeaderBand
+import com.athargolden.app.ui.ToggleRow
 import com.athargolden.app.ui.WhiteCard
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -482,6 +485,30 @@ fun GoldenMushafScreen(
     var selectedAyah by remember { mutableStateOf<Ayah?>(null) }
     var showJuz by remember { mutableStateOf(false) }
     var showGoToPage by remember { mutableStateOf(false) }
+    var showExploreMode by remember { mutableStateOf(false) }
+    var showViewMenu by remember { mutableStateOf(false) }
+    var zoomPercent by remember { mutableStateOf(100f) }
+    // Bookmark toast (Video1): transient confirmation capsule
+    // over the page foot, auto-dismissed; never blocks turns.
+    var bookmarkToast by remember { mutableStateOf<String?>(null) }
+    var bookmarkToastTick by remember { mutableIntStateOf(0) }
+    fun toggleBookmarkWithToast(surah: Int, ayah: Int) {
+        val wasBookmarked = store.isBookmarked(surah, ayah)
+        store.toggleBookmark(Bookmark(surah, ayah, editionId))
+        val name = SurahCatalog.surah(surah)?.englishName ?: "Surah"
+        bookmarkToast = if (wasBookmarked) {
+            "Bookmark removed · $name $surah:$ayah"
+        } else {
+            "Bookmark added · $name $surah:$ayah"
+        }
+        bookmarkToastTick++
+    }
+    LaunchedEffect(bookmarkToastTick) {
+        if (bookmarkToast != null) {
+            delay(2_200L)
+            bookmarkToast = null
+        }
+    }
     // Auto-hide countdown: starts when the bars appear, restarts
     // only on visible-bar interaction (barsTick) — page turns
     // neither show the bars nor reset it — pauses while the
@@ -1055,11 +1082,9 @@ fun GoldenMushafScreen(
                         Modifier.fillMaxHeight().clickable(role = Role.Button) {
                             resetBarsTimer()
                             if (first != null && first.surahNumber > 0) {
-                                store.toggleBookmark(
-                                    Bookmark(
-                                        first.surahNumber,
-                                        first.numberInSurah, editionId
-                                    )
+                                toggleBookmarkWithToast(
+                                    first.surahNumber,
+                                    first.numberInSurah
                                 )
                             }
                         }
@@ -1542,6 +1567,12 @@ contentDescription = "Page $page of 604. Go to page"
                         store.arabicFontSize + READER_FONT_STEP_SP)
                 }
                 ToolbarItem(geometry.bottomFontScale, "⚙", "Settings") { nav.go("settings") }
+                ToolbarItem(geometry.bottomFontScale, "◎", "Explore Mode") {
+                    resetBarsTimer(); showExploreMode = true
+                }
+                ToolbarItem(geometry.bottomFontScale, "▦", "View menu") {
+                    resetBarsTimer(); showViewMenu = true
+                }
                 if (onScripture) {
                     // Follow-along recitation controls, merged
                     // into this same row (20dp at full band size;
@@ -1644,8 +1675,129 @@ contentDescription = "Page $page of 604. Go to page"
                 }
             }
         }
+
+        // Bookmark toast capsule above the toolbar band.
+        AnimatedVisibility(
+            visible = bookmarkToast != null,
+            enter = fadeIn() + slideInVertically { it },
+            exit = fadeOut() + slideOutVertically { it },
+            modifier = Modifier.align(Alignment.BottomCenter)
+                .padding(bottom = 92.dp)
+        ) {
+            Box(
+                Modifier.shadow(6.dp, RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(50))
+                    .background(PillBeige.copy(alpha = 0.95f))
+                    .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
+                    .semantics {
+                        contentDescription = bookmarkToast ?: ""
+                    }
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    "🔖 ${bookmarkToast ?: ""}",
+                    color = PillInk, fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp, maxLines = 1
+                )
+            }
+        }
     }
 
+    if (showExploreMode) {
+        ExploreModeOverlay(store, nav) { showExploreMode = false }
+    }
+    if (showViewMenu) {
+        // Reader view menu (Video2): Bookmarks · Pages ·
+        // Vertical page scrolling · Vertical with translation,
+        // plus zoom slider with % readout and tajweed zoom.
+        ModalBottomSheet(
+            onDismissRequest = { showViewMenu = false },
+            containerColor = t.sheet
+        ) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 8.dp)
+                    .padding(bottom = 26.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("View", color = t.text, fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp)
+                GoldenRow("☆", "Bookmarks",
+                    "${store.bookmarks.size} saved pages and ayahs") {
+                    showViewMenu = false; nav.go("bookmarks")
+                }
+                GoldenRow("☰", "Pages",
+                    "Surah and parts index, page $page of 604") {
+                    showViewMenu = false; nav.go("surahIndex")
+                }
+                GoldenRow("↕", "Vertical page scrolling",
+                    "Continuous vertical reading from this surah") {
+                    showViewMenu = false; nav.go("studyReader")
+                }
+                GoldenRow("▤", "Vertical with translation",
+                    "Vertical reading with ${store.translationEdition} " +
+                        "under each ayah") {
+                    store.setFlag("showTranslation", true)
+                    showViewMenu = false; nav.go("studyReader")
+                }
+                GoldenTitle("Zoom")
+                WhiteCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Page zoom", color = t.text,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f))
+                        Text(
+                            "${zoomPercent.toInt()}%", color = t.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Slider(
+                        value = zoomPercent,
+                        onValueChange = { percent ->
+                            zoomPercent = percent
+                            store.setArabicFontSize(
+                                (28f * percent / 100f).coerceIn(18f, 44f))
+                            resetBarsTimer()
+                        },
+                        valueRange = 100f..210f, steps = 21,
+                        modifier = Modifier.semantics {
+                            contentDescription =
+                                "Zoom slider, ${zoomPercent.toInt()} percent"
+                        }
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(100f, 150f, 210f).forEach { preset ->
+                            OutlinePill(
+                                "${preset.toInt()}%",
+                                selected = zoomPercent == preset
+                            ) {
+                                zoomPercent = preset
+                                store.setArabicFontSize(
+                                    (28f * preset / 100f)
+                                        .coerceIn(18f, 44f))
+                            }
+                        }
+                    }
+                }
+                ToggleRow(
+                    "Tajweed zoom",
+                    when {
+                        !store.flag("tajweedZoom") -> "Tajweed zoom off"
+                        zoomPercent > 100f ->
+                            "Tajweed colours at ${zoomPercent.toInt()}% " +
+                                "— reviewer-confirmed tajweed markup " +
+                                "is licence-pending, so the printed " +
+                                "page is shown uncoloured rather " +
+                                "than guessed"
+                        else -> "Zoom past 100% to inspect tajweed detail"
+                    },
+                    store.flag("tajweedZoom")
+                ) { store.setFlag("tajweedZoom", it) }
+                OutlinePill("Close") { showViewMenu = false }
+            }
+        }
+    }
     if (showJuz) {
         JuzSheet(
             currentJuz = data?.juz ?: 1,
@@ -1688,6 +1840,9 @@ contentDescription = "Page $page of 604. Go to page"
                     )
                 }
                 context.startActivity(Intent.createChooser(intent, "Share ayah"))
+            },
+            onBookmarkToggle = { surah, ayahNumber ->
+                toggleBookmarkWithToast(surah, ayahNumber)
             }
         )
     }
@@ -2751,7 +2906,8 @@ private fun AyahMenuSheet(
     onListen: () -> Unit,
     onDismiss: () -> Unit,
     onStudy: () -> Unit,
-    onShare: () -> Unit
+    onShare: () -> Unit,
+    onBookmarkToggle: ((Int, Int) -> Unit)? = null
 ) {
     val t = LocalTokens.current
     val clipboard = LocalClipboardManager.current
@@ -2833,9 +2989,16 @@ private fun AyahMenuSheet(
                         "☆ Bookmark"
                     }
                 ) {
-                    store.toggleBookmark(
-                        Bookmark(ayah.surahNumber, ayah.numberInSurah, editionId)
-                    )
+                    if (onBookmarkToggle != null) {
+                        onBookmarkToggle(ayah.surahNumber, ayah.numberInSurah)
+                    } else {
+                        store.toggleBookmark(
+                            Bookmark(
+                                ayah.surahNumber, ayah.numberInSurah,
+                                editionId
+                            )
+                        )
+                    }
                 }
                 OutlinePill("Copy") {
                     clipboard.setText(
@@ -2959,103 +3122,274 @@ private fun GoToPageSheet(
 // ------------------------------------------------------------- surah index
 
 /**
- * Contents: all 114 surahs with search and a juz' quick row; tapping
- * a surah opens the Mushaf at its first page (exact ayah preserved
- * for search/deep-link entries via the reader's page resolution).
+ * Contents / Index (Video1): four tabs — Surah · Parts · Notes ·
+ * Bookmarks — each with sort chips and an honest empty state
+ * (never fake rows). Search filters the open tab. Tapping a
+ * surah/part opens the Mushaf at its page; notes/bookmarks open
+ * the reader at the saved ayah. Notes are bookmark notes (the
+ * on-device note model); empty until the reader saves one.
  */
 @Composable
 fun GoldenSurahIndexScreen(store: AppStore, nav: Navigator) {
     val t = LocalTokens.current
+    var tab by remember { mutableStateOf("Surah") }
     var query by remember { mutableStateOf("") }
+    var sort by remember { mutableStateOf("1–114") }
     val q = query.trim().lowercase()
+    val sortOptions = when (tab) {
+        "Surah" -> listOf("1–114", "Name A–Z", "Most ayahs")
+        "Parts" -> listOf("1–30", "30–1")
+        else -> listOf("Recent", "Reference")
+    }
     val surahs = SurahCatalog.all.filter {
         q.isEmpty() || it.englishName.lowercase().contains(q) ||
             it.arabicName.contains(query.trim()) ||
-            it.number.toString() == q
+            it.number.toString() == q || "juz ${it.startJuz}" == q
+    }.let { rows ->
+        when (sort) {
+            "Name A–Z" -> rows.sortedBy { it.englishName }
+            "Most ayahs" -> rows.sortedByDescending { it.ayahCount }
+            else -> rows.sortedBy { it.number }
+        }
+    }
+    val parts = (1..30).filter {
+        q.isEmpty() || it.toString() == q || "juz $it" == q ||
+            "part $it" == q
+    }.let { if (sort == "30–1") it.reversed() else it }
+    val noteBookmarks = store.bookmarks.filter { b ->
+        b.note.isNotBlank() && (q.isEmpty() ||
+            b.note.lowercase().contains(q) ||
+            "${b.surah}:${b.ayah}".contains(q))
+    }.let { rows ->
+        if (sort == "Reference") {
+            rows.sortedWith(compareBy({ it.surah }, { it.ayah }))
+        } else rows.reversed()
+    }
+    val bookmarkRows = store.bookmarks.filter { b ->
+        q.isEmpty() || "${b.surah}:${b.ayah}".contains(q) ||
+            (SurahCatalog.surah(b.surah)?.englishName
+                ?.lowercase()?.contains(q) == true)
+    }.let { rows ->
+        if (sort == "Reference") {
+            rows.sortedWith(compareBy({ it.surah }, { it.ayah }))
+        } else rows.reversed()
     }
     Column(
         Modifier.fillMaxSize().padding(horizontal = 16.dp)
             .padding(bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        GoldenTitle("Contents")
-        Text(
-            "114 surahs · tap to open the Mushaf",
-            color = t.muted, style = MaterialTheme.typography.bodyMedium
-        )
+        GoldenTitle("Index")
+        ChipRow(listOf("Surah", "Parts", "Notes", "Bookmarks"), tab) {
+            tab = it
+            sort = when (it) {
+                "Surah" -> "1–114"; "Parts" -> "1–30"; else -> "Recent"
+            }
+        }
         OutlinedTextField(
             value = query, onValueChange = { query = it },
-            placeholder = { Text("Search surah name or number") },
+            placeholder = { Text("Search this tab — try “kahf”") },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(50)
         )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items((1..30).toList()) { juz ->
-                Box(
-                    Modifier.clip(RoundedCornerShape(50)).background(t.card)
-                        .border(1.dp, t.border, RoundedCornerShape(50))
-                        .clickable(role = Role.Button) {
-                            nav.openPage(
-                                JUZ_START_PAGES[juz - 1],
-                                store.selectedEditionId
-                            )
-                        }
-                        .semantics { contentDescription = "Juz' $juz" }
-                        .padding(horizontal = 13.dp, vertical = 8.dp)
-                ) {
-                    Text("Juz' $juz", color = t.primary,
-                        fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Sort", color = t.muted, fontSize = 13.sp)
+            Box(Modifier.weight(1f)) {
+                ChipRow(sortOptions, sort) { sort = it }
             }
         }
         LazyColumn(
             Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(surahs, key = { it.number }) { surah ->
-                WhiteCard(onClick = {
-                    nav.openReader(surah.number, store.selectedEditionId, 1)
-                }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            Modifier.size(44.dp).clip(CircleShape)
-                                .background(t.primary.copy(alpha = 0.1f))
-                                .border(1.5.dp, t.gold, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "${surah.number}", color = t.primary,
-                                fontWeight = FontWeight.Bold, fontSize = 14.sp
-                            )
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                surah.englishName, color = t.text,
-                                fontWeight = FontWeight.Bold, fontSize = 16.sp
-                            )
-                            Text(
-                                "${surah.ayahCount} ayahs · Juz' ${surah.startJuz}" +
-                                    " · Page ${surah.startPage.coerceAtMost(604)}",
-                                color = t.muted, fontSize = 13.sp
-                            )
-                        }
+            when (tab) {
+                "Surah" -> {
+                    item {
                         Text(
-                            surah.arabicName, color = t.primary,
-                            fontFamily = UthmanicHafsFamily,
-                            fontSize = 25.sp, fontWeight = FontWeight.Bold
+                            "${surahs.size} of 114 surahs",
+                            color = t.muted, fontSize = 13.sp
                         )
+                    }
+                    if (surahs.isEmpty()) item {
+                        IndexEmpty(
+                            "No surah matches “$query”",
+                            "Try a name like “kahf”, an Arabic name, " +
+                                "or a number 1–114.",
+                            showClear = q.isNotEmpty()
+                        ) { query = "" }
+                    }
+                    items(surahs, key = { it.number }) { surah ->
+                        IndexRow(
+                            number = surah.number,
+                            title = surah.englishName,
+                            detail = "${surah.ayahCount} ayahs · " +
+                                "Juz' ${surah.startJuz} · Page " +
+                                "${surah.startPage.coerceAtMost(604)}",
+                            arabic = surah.arabicName
+                        ) {
+                            nav.openReader(
+                                surah.number, store.selectedEditionId, 1)
+                        }
+                    }
+                }
+                "Parts" -> {
+                    item {
+                        Text(
+                            "${parts.size} of 30 parts (ajza')",
+                            color = t.muted, fontSize = 13.sp
+                        )
+                    }
+                    if (parts.isEmpty()) item {
+                        IndexEmpty(
+                            "No part matches “$query”",
+                            "Parts are numbered 1–30 — try “juz 18”.",
+                            showClear = q.isNotEmpty()
+                        ) { query = "" }
+                    }
+                    items(parts, key = { it }) { juz ->
+                        val page = JUZ_START_PAGES[juz - 1]
+                        val start = SurahCatalog.all
+                            .lastOrNull { it.startPage <= page }
+                        IndexRow(
+                            number = juz,
+                            title = "Juz' $juz",
+                            detail = "Page $page" + (start?.let {
+                                " · begins in ${it.englishName}"
+                            } ?: ""),
+                            arabic = start?.arabicName ?: ""
+                        ) {
+                            nav.openPage(page, store.selectedEditionId)
+                        }
+                    }
+                }
+                "Notes" -> {
+                    item {
+                        Text(
+                            "${noteBookmarks.size} notes on this device",
+                            color = t.muted, fontSize = 13.sp
+                        )
+                    }
+                    if (noteBookmarks.isEmpty()) item {
+                        IndexEmpty(
+                            if (q.isEmpty()) "No notes yet"
+                            else "No note matches “$query”",
+                            if (q.isEmpty()) {
+                                "Notes you save on a bookmarked ayah " +
+                                    "in the reader appear here."
+                            } else {
+                                "Try a word from the note, or its " +
+                                    "reference like 2:255."
+                            },
+                            showClear = q.isNotEmpty()
+                        ) { query = "" }
+                    }
+                    items(
+                        noteBookmarks,
+                        key = { "n${it.surah}:${it.ayah}" }
+                    ) { b ->
+                        val surah = SurahCatalog.surah(b.surah)
+                        IndexRow(
+                            number = b.surah,
+                            title = b.note,
+                            detail = "${surah?.englishName ?: "Surah"} " +
+                                "${b.surah}:${b.ayah}",
+                            arabic = surah?.arabicName ?: ""
+                        ) {
+                            nav.openReader(b.surah, b.editionId, b.ayah)
+                        }
+                    }
+                }
+                else -> {
+                    item {
+                        Text(
+                            "${bookmarkRows.size} bookmarks on this device",
+                            color = t.muted, fontSize = 13.sp
+                        )
+                    }
+                    if (bookmarkRows.isEmpty()) item {
+                        IndexEmpty(
+                            if (q.isEmpty()) "No bookmarks yet"
+                            else "No bookmark matches “$query”",
+                            if (q.isEmpty()) {
+                                "Tap the bookmark pill in the Mushaf " +
+                                    "reader and the page is saved here."
+                            } else {
+                                "Try a surah name or a reference " +
+                                    "like 18:1."
+                            },
+                            showClear = q.isNotEmpty()
+                        ) { query = "" }
+                    }
+                    items(
+                        bookmarkRows,
+                        key = { "b${it.surah}:${it.ayah}" }
+                    ) { b ->
+                        val surah = SurahCatalog.surah(b.surah)
+                        IndexRow(
+                            number = b.surah,
+                            title = "${surah?.englishName ?: "Surah"} " +
+                                "${b.surah}:${b.ayah}",
+                            detail = b.note.ifBlank { "Page bookmark" },
+                            arabic = surah?.arabicName ?: ""
+                        ) {
+                            nav.openReader(b.surah, b.editionId, b.ayah)
+                        }
                     }
                 }
             }
-            if (surahs.isEmpty()) {
-                item {
-                    Text(
-                        "No surah matches “$query”. Try “kahf” or “18”.",
-                        color = t.muted,
-                        modifier = Modifier.padding(vertical = 16.dp)
-                    )
-                }
+        }
+    }
+}
+
+@Composable
+private fun IndexEmpty(
+    title: String, detail: String, showClear: Boolean,
+    onClear: () -> Unit
+) {
+    val t = LocalTokens.current
+    WhiteCard {
+        Text(title, color = t.text, fontWeight = FontWeight.Bold)
+        Text(detail, color = t.muted)
+        if (showClear) OutlinePill("Clear search") { onClear() }
+    }
+}
+
+@Composable
+private fun IndexRow(
+    number: Int, title: String, detail: String, arabic: String,
+    onClick: () -> Unit
+) {
+    val t = LocalTokens.current
+    WhiteCard(onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(44.dp).clip(CircleShape)
+                    .background(t.primary.copy(alpha = 0.1f))
+                    .border(1.5.dp, t.gold, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    "$number", color = t.primary,
+                    fontWeight = FontWeight.Bold, fontSize = 14.sp
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title, color = t.text, fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+                Text(detail, color = t.muted, fontSize = 13.sp)
+            }
+            if (arabic.isNotBlank()) {
+                Text(
+                    arabic, color = t.primary,
+                    fontFamily = UthmanicHafsFamily,
+                    fontSize = 25.sp, fontWeight = FontWeight.Bold
+                )
             }
         }
     }

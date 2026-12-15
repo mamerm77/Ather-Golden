@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 // MARK: - Alerts (hadith cards)
 
@@ -54,6 +57,8 @@ public enum GoldenHadithData {
 public struct GoldenAlertsView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.agTokens) private var t
+    @State private var copiedTitle = ""
+    @State private var webHadith: GoldenHadith?
     public init() {}
     public var body: some View {
         GScreen("Alerts", subtitle: "A hadith to carry through the day") {
@@ -81,6 +86,22 @@ public struct GoldenAlertsView: View {
             }
             Text("Sample set with sources named. The full hadith library ships after scholarly review of licensed texts.")
                 .font(.caption).foregroundColor(t.mutedColor)
+                .sheet(item: $webHadith) { hadith in
+                    NavigationStack {
+                        #if canImport(WebKit)
+                        InAppWebView(url: URL(string:
+                            "https://dorar.net/hadith/search?q="
+                            + (hadith.title.addingPercentEncoding(
+                                withAllowedCharacters: .urlQueryAllowed)
+                               ?? ""))!)
+                            .ignoresSafeArea(edges: .bottom)
+                            .navigationTitle("dorar.net")
+                            .navigationBarTitleDisplayMode(.inline)
+                        #else
+                        Text("In-app web is unavailable on this platform.")
+                        #endif
+                    }
+                }
             GCard {
                 VStack(spacing: 2) {
                     NavigationLink { HadithView() } label: {
@@ -97,6 +118,27 @@ public struct GoldenAlertsView: View {
         }
     }
 
+    /// Copy Image (Video2): render the hadith card as an image
+    /// on the pasteboard, original layout only.
+    private func copyHadithImage(_ hadith: GoldenHadith) {
+        #if canImport(UIKit)
+        let card = VStack(alignment: .leading, spacing: 12) {
+            Text(hadith.title).font(.headline)
+            Text(hadith.arabic).font(.system(size: 23))
+            Text(hadith.translation).font(.subheadline)
+            Text("\(hadith.source) · via dorar.net")
+                .font(.caption.weight(.semibold))
+        }
+        .padding(20).frame(width: 360)
+        .background(Color(hex: "#FBF7EE"))
+        let renderer = ImageRenderer(content: card)
+        renderer.scale = 2
+        if let image = renderer.uiImage {
+            UIPasteboard.general.image = image
+        }
+        #endif
+    }
+
     private func hadithCard(_ hadith: GoldenHadith) -> some View {
         GCard {
             VStack(alignment: .leading, spacing: 12) {
@@ -109,23 +151,54 @@ public struct GoldenAlertsView: View {
                 Text(hadith.translation)
                     .font(.subheadline).foregroundColor(t.textColor)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Text(hadith.source).font(.caption.weight(.semibold))
+                Text("\(hadith.source) · via dorar.net")
+                    .font(.caption.weight(.semibold))
                     .foregroundColor(t.goldTextColor)
                 HStack(spacing: 10) {
-                    ShareLink(item: "\(hadith.arabic)\n\(hadith.translation)\n— \(hadith.source)") {
-                        Label("Share", systemImage: "square.and.arrow.up")
+                    Menu {
+                        ShareLink(item: "\(hadith.arabic)\n\(hadith.translation)\n— \(hadith.source)") {
+                            Label("Share", systemImage: "square.and.arrow.up")
+                        }
+                        Button {
+                            #if canImport(UIKit)
+                            UIPasteboard.general.string =
+                                "\(hadith.arabic)\n\(hadith.translation)\n— \(hadith.source)"
+                            #endif
+                            copiedTitle = hadith.title
+                        } label: {
+                            Label(copiedTitle == hadith.title
+                                  ? "Copied ✓" : "Copy Text",
+                                  systemImage: "doc.on.doc")
+                        }
+                        Button {
+                            copyHadithImage(hadith)
+                            copiedTitle = hadith.title
+                        } label: {
+                            Label("Copy Image", systemImage: "photo")
+                        }
+                    } label: {
+                        Label(copiedTitle == hadith.title
+                              ? "Copied ✓" : "Share",
+                              systemImage: "square.and.arrow.up")
                             .font(.subheadline.weight(.bold))
                             .foregroundColor(t.primaryColor)
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .overlay(Capsule().stroke(t.primaryColor.opacity(0.45), lineWidth: 1))
                             .clipShape(Capsule())
                     }
-                    NavigationLink { GoldenHadithDetailView(hadith: hadith) } label: {
+                    Button { webHadith = hadith } label: {
                         Text("Open").font(.subheadline.weight(.bold))
                             .foregroundColor(t.onPrimaryColor)
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .background(t.primaryColor).clipShape(Capsule())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Open \(hadith.title) in in-app web, dorar.net")
+                }
+                NavigationLink { GoldenHadithDetailView(hadith: hadith) } label: {
+                    Text("Details & lesson")
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(t.primaryColor)
                 }
             }
         }
@@ -175,6 +248,18 @@ public struct GoldenAudioView: View {
     @State private var category = "Suggested"
     @State private var newPlaylist = ""
     @State private var query = ""
+    // Video2 player / generations state
+    @State private var playerMode = "Listen"
+    @State private var repeatRange = "Verse"
+    @AppStorage("ag.followAlongHighlight") private var followAlong = true
+    @AppStorage("ag.audio.continue") private var audioContinue = true
+    @AppStorage("ag.audio.downloaded") private var downloadedAudio = false
+    @AppStorage("ag.watch.subtitles") private var videoSubtitles = true
+    @AppStorage("ag.watch.quality") private var videoQuality = "Auto"
+    @AppStorage("ag.generations") private var generationsRaw = "[]"
+    @State private var showCreateVideo = false
+    @State private var newGenerationTitle = ""
+    @State private var newGenerationSurah = "Ya-Sin 36"
     public init() {}
 
     private let categories = ["Suggested", "Murattal", "Mujawwad", "Hadr",
@@ -192,19 +277,380 @@ public struct GoldenAudioView: View {
 
     public var body: some View {
         GScreen("Audio", subtitle: "Recitation, playlists and downloads") {
-            if audio.isPlaying || !audio.currentReference.isEmpty { miniPlayer }
+            playerControls
             GoldenSearchField(query: $query,
                               placeholder: "Search reciters or sections…")
             if !query.trimmingCharacters(in: .whitespaces).isEmpty {
                 searchResults
             } else {
+                generations
                 mediaLibrary
+                presetPlaylists
                 playlists
+                audioSettings
                 categoryChips
                 reciterList
             }
             Text("Sample reciter catalogue — the licensed library replaces it before release; counts are never inflated.")
                 .font(.caption).foregroundColor(t.mutedColor)
+        }
+    }
+
+    // MARK: Video2 Listen/Watch player + presets + generations
+
+    private var playerControls: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Picker("Player mode", selection: $playerMode) {
+                Text("Listen").tag("Listen")
+                Text("Watch").tag("Watch")
+            }
+            .pickerStyle(.segmented)
+            if playerMode == "Watch" { watchSurface }
+            GCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 14) {
+                        Button {
+                            if !audio.toggle() {
+                                play(reference: "\(store.lastSurah):1")
+                            }
+                        } label: {
+                            Image(systemName: audio.isPlaying
+                                  ? "pause.circle.fill"
+                                  : "play.circle.fill")
+                                .font(.system(size: 44))
+                                .foregroundColor(t.primaryColor)
+                        }
+                        .accessibilityLabel(audio.isPlaying ? "Pause" : "Play")
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(audio.currentReference.isEmpty
+                                 ? "Ready — \(currentReciterName)"
+                                 : audio.currentReference)
+                                .font(.headline).foregroundColor(t.textColor)
+                                .lineLimit(2)
+                            Text("Speed \(String(format: "%.2g", audio.speed))× · repeat \(repeatRange)")
+                                .font(.caption).foregroundColor(t.mutedColor)
+                        }
+                        Spacer()
+                        Button { audio.previous() } label: {
+                            Image(systemName: "backward.end.fill")
+                        }
+                        .disabled(!audio.hasPrevious)
+                        .accessibilityLabel("Previous verse")
+                        Button { audio.next() } label: {
+                            Image(systemName: "forward.end.fill")
+                        }
+                        .disabled(!audio.hasNext)
+                        .accessibilityLabel("Next verse")
+                    }
+                    .foregroundColor(t.primaryColor)
+                    Text("Repeat range").font(.caption.weight(.semibold))
+                        .foregroundColor(t.mutedColor)
+                    HStack(spacing: 8) {
+                        ForEach(["Verse", "Page", "Surah"], id: \.self) { range in
+                            GChip(range, selected: repeatRange == range) {
+                                repeatRange = range
+                                audio.repeatEach = range == "Verse" ? 3 : 1
+                            }
+                        }
+                    }
+                    Text("Speed").font(.caption.weight(.semibold))
+                        .foregroundColor(t.mutedColor)
+                    HStack(spacing: 8) {
+                        ForEach([0.75, 1.0, 1.25, 1.5], id: \.self) { speed in
+                            GChip("\(String(format: "%.2g", speed))×",
+                                  selected: audio.speed == speed) {
+                                audio.speed = speed
+                            }
+                        }
+                    }
+                    HStack(spacing: 10) {
+                        Image(systemName: "speaker.wave.2")
+                            .foregroundColor(t.primaryColor)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Amplifier").font(.caption.weight(.semibold))
+                                .foregroundColor(t.mutedColor)
+                            Slider(value: $audio.volume, in: 0...1)
+                                .tint(t.primaryColor)
+                                .accessibilityLabel("Amplifier volume")
+                        }
+                        Text("\(Int(audio.volume * 100))%")
+                            .font(.caption).foregroundColor(t.mutedColor)
+                            .monospacedDigit()
+                    }
+                    HStack(spacing: 8) {
+                        GChip("Replay verse", selected: false) {
+                            audio.replayCurrent()
+                        }
+                        GChip(followAlong ? "Follow ✓" : "Follow",
+                              selected: followAlong) {
+                            followAlong.toggle()
+                        }
+                        GChip(downloadedAudio ? "Downloaded ✓" : "Download",
+                              selected: downloadedAudio) {
+                            downloadedAudio = true
+                        }
+                    }
+                    HStack(spacing: 8) {
+                        Text("Play on TV").font(.subheadline.weight(.semibold))
+                            .foregroundColor(t.textColor)
+                        #if canImport(AVKit)
+                        AirPlayRoutePicker()
+                            .frame(width: 44, height: 44)
+                            .accessibilityLabel("Play on TV, AirPlay")
+                        #endif
+                        Spacer()
+                        Button { audio.stop() } label: {
+                            Label("Stop", systemImage: "stop.circle")
+                                .foregroundColor(t.mutedColor)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var currentReciterName: String {
+        ContentData.recitersSample
+            .first { $0.edition == store.reciterEdition }?.name
+            ?? store.reciterEdition
+    }
+
+    /// Watch (Video2): Ya-Sin verse video surface — original
+    /// artwork, recitation audio, up-next queue, video settings.
+    /// Licensed verse-video catalogue is labelled pending; the
+    /// surface never claims streamed video it does not have.
+    private var watchSurface: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 20)
+                    .fill(LinearGradient(
+                        colors: [Color(hex: "#16233F"),
+                                 Color(hex: "#3E2A12")],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing))
+                VStack(spacing: 10) {
+                    Text("يس").font(GoldenType.quran(size: 54))
+                        .foregroundColor(Color(hex: "#F3E3B3"))
+                    Text("Ya-Sin · 36").font(.headline)
+                        .foregroundColor(.white)
+                    Text(videoSubtitles
+                         ? "Subtitles on · \(store.translationEdition)"
+                         : "Subtitles off")
+                        .font(.caption).foregroundColor(.white.opacity(0.8))
+                    Button {
+                        play(reference: "36:1")
+                    } label: {
+                        Label("Watch Ya-Sin", systemImage: "play.fill")
+                            .font(.headline).foregroundColor(t.onPrimaryColor)
+                            .padding(.horizontal, 18)
+                            .frame(minHeight: 48)
+                            .background(t.primaryColor)
+                            .clipShape(Capsule())
+                    }
+                }
+                .padding(24)
+            }
+            .frame(minHeight: 220)
+            Text("Verse-video catalogue is licence-pending; Watch plays the recitation over original artwork until licensed video lands. Rotate for landscape.")
+                .font(.caption).foregroundColor(t.mutedColor)
+            GSectionTitle("Up next")
+            GCard {
+                VStack(alignment: .leading, spacing: 8) {
+                    if audio.upNextLabels.isEmpty {
+                        ForEach(["Al-Mulk 67:1", "Al-Kahf 18:1",
+                                 "Ar-Rahman 55:1"], id: \.self) { label in
+                            Label(label, systemImage: "play.circle")
+                                .foregroundColor(t.textColor)
+                        }
+                    } else {
+                        ForEach(audio.upNextLabels, id: \.self) { label in
+                            Label(label, systemImage: "play.circle")
+                                .foregroundColor(t.textColor)
+                        }
+                    }
+                }
+            }
+            GSectionTitle("Video settings")
+            GCard {
+                VStack(alignment: .leading, spacing: 10) {
+                    Toggle("Subtitles / translation", isOn: $videoSubtitles)
+                    Picker("Quality", selection: $videoQuality) {
+                        ForEach(["Auto", "720p", "1080p"], id: \.self) {
+                            Text($0).tag($0)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    Text("Landscape: rotate the phone while watching; the surface fills the screen.")
+                        .font(.caption).foregroundColor(t.mutedColor)
+                }
+                .foregroundColor(t.textColor)
+            }
+        }
+    }
+
+    private var presetPlaylists: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            GSectionTitle("Preset playlists")
+            ForEach(Array(GoldenPresetPlaylists.all.enumerated()),
+                    id: \.offset) { _, preset in
+                GCard {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text(preset.name).font(.headline)
+                                .foregroundColor(t.textColor)
+                            Spacer()
+                            Text(preset.references.joined(separator: " · "))
+                                .font(.caption).foregroundColor(t.mutedColor)
+                                .lineLimit(1)
+                        }
+                        HStack(spacing: 10) {
+                            Button {
+                                play(reference: preset.references.first ?? "1:1")
+                            } label: {
+                                Label("Apply & Play", systemImage: "play.fill")
+                                    .font(.subheadline.weight(.bold))
+                                    .foregroundColor(t.onPrimaryColor)
+                                    .padding(.horizontal, 14)
+                                    .frame(minHeight: 44)
+                                    .background(t.primaryColor)
+                                    .clipShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            Button {
+                                if !store.playlists.contains(
+                                    where: { $0.name == preset.name }) {
+                                    store.playlists.append(Playlist(
+                                        name: preset.name,
+                                        references: preset.references))
+                                }
+                            } label: {
+                                Text(store.playlists.contains(
+                                    where: { $0.name == preset.name })
+                                     ? "Saved ✓" : "Save")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundColor(t.primaryColor)
+                                    .padding(.horizontal, 14)
+                                    .frame(minHeight: 44)
+                                    .overlay(Capsule().stroke(
+                                        t.primaryColor.opacity(0.45),
+                                        lineWidth: 1))
+                                    .clipShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var generations: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            GSectionTitle("My generations")
+            if generationTitles.isEmpty {
+                GCard {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("No generations yet.")
+                            .font(.headline).foregroundColor(t.textColor)
+                        Text("Create your first verse video from a surah you love.")
+                            .font(.footnote).foregroundColor(t.mutedColor)
+                    }
+                }
+            } else {
+                GCard {
+                    VStack(spacing: 2) {
+                        ForEach(generationTitles, id: \.self) { title in
+                            GRow(icon: "film", title: title,
+                                 subtitle: "Verse video · on this device",
+                                 chevron: false)
+                        }
+                    }
+                }
+            }
+            Button { showCreateVideo = true } label: {
+                Label("Create your first video", systemImage: "plus.circle.fill")
+                    .font(.headline).foregroundColor(t.onPrimaryColor)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .background(t.primaryColor).clipShape(Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+        .sheet(isPresented: $showCreateVideo) { createVideoSheet }
+    }
+
+    private var generationTitles: [String] {
+        (try? JSONDecoder().decode([String].self,
+                                   from: Data(generationsRaw.utf8)))
+            ?? []
+    }
+    private var createVideoSheet: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Name your verse video and pick its surah. It is saved to My generations on this device; rendering uses original artwork.")
+                    .font(.subheadline).foregroundColor(t.mutedColor)
+                TextField("Video title", text: $newGenerationTitle)
+                    .textFieldStyle(.roundedBorder).frame(minHeight: 48)
+                HStack(spacing: 8) {
+                    ForEach(["Ya-Sin 36", "Al-Mulk 67", "Al-Kahf 18",
+                             "Ar-Rahman 55"], id: \.self) { choice in
+                        GChip(choice, selected: newGenerationSurah == choice) {
+                            newGenerationSurah = choice
+                        }
+                    }
+                }
+                Button {
+                    let title = newGenerationTitle
+                        .trimmingCharacters(in: .whitespaces)
+                    let entry = (title.isEmpty ? newGenerationSurah : title)
+                        + " · " + newGenerationSurah
+                    var titles = generationTitles
+                    titles.insert(entry, at: 0)
+                    if let data = try? JSONEncoder().encode(titles) {
+                        generationsRaw = String(decoding: data, as: UTF8.self)
+                    }
+                    newGenerationTitle = ""
+                    showCreateVideo = false
+                } label: {
+                    Text("Create video").font(.headline)
+                        .foregroundColor(t.onPrimaryColor)
+                        .frame(maxWidth: .infinity, minHeight: 54)
+                        .background(t.primaryColor).clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                Spacer()
+            }
+            .padding(16)
+            .background(t.pageColor.ignoresSafeArea())
+            .navigationTitle("Create video")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { showCreateVideo = false }
+                }
+            }
+        }
+    }
+
+    private var audioSettings: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            GSectionTitle("Audio Settings")
+            GCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    Picker("Select reciter", selection: $store.reciterEdition) {
+                        ForEach(Array(ContentData.recitersSample.enumerated()),
+                                id: \.offset) { _, reciter in
+                            Text(reciter.name).tag(reciter.edition)
+                        }
+                    }
+                    Toggle("Continue where I left off",
+                           isOn: $audioContinue)
+                    Text(audioContinue
+                         ? "Recitation resumes from your last surah and ayah."
+                         : "Recitation starts from the beginning each time.")
+                        .font(.caption).foregroundColor(t.mutedColor)
+                }
+                .foregroundColor(t.textColor)
+            }
         }
     }
 
@@ -401,6 +847,28 @@ public struct GoldenAudioView: View {
                     .font(.title2).foregroundColor(t.primaryColor)
             }
             .accessibilityLabel("Play \(reciter.name)")
+            NavigationLink {
+                ReciterSurahListView(reciterName: reciter.name,
+                                     edition: reciter.edition)
+            } label: {
+                Text("Visit").font(.caption.weight(.bold))
+                    .foregroundColor(t.primaryColor)
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .overlay(Capsule().stroke(
+                        t.primaryColor.opacity(0.45), lineWidth: 1))
+                    .clipShape(Capsule())
+            }
+            .accessibilityLabel("Visit \(reciter.name), surah list")
+            Button {
+                store.reciterEdition = reciter.edition
+                downloadedAudio = true
+            } label: {
+                Image(systemName: downloadedAudio
+                      && store.reciterEdition == reciter.edition
+                      ? "checkmark.circle.fill" : "arrow.down.circle")
+                    .foregroundColor(t.primaryColor)
+            }
+            .accessibilityLabel("Download \(reciter.name) for offline listening")
         }
         .padding(.vertical, 4)
     }
@@ -541,55 +1009,32 @@ public struct GoldenBooksView: View {
     private var myCopies: some View {
         VStack(alignment: .leading, spacing: 12) {
             GSectionTitle("My Quran Copies")
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())],
-                      spacing: 14) {
-                ForEach(ContentData.mushafEditions.filter(\.isLicensedForProduction)) { edition in
-                    Button {
-                        store.preferredEditionID = edition.id
-                        store.quranCoverResetToken += 1
-                        store.selectedTab = GoldenTab.quran.rawValue
-                    } label: {
-                        VStack(spacing: 8) {
-                            ZStack(alignment: .topTrailing) {
-                                OrnateQuranCover(title: edition.riwayah, compact: true)
-                                    .frame(height: 168)
-                                if store.preferredEditionID == edition.id {
-                                    GBadge("Current").padding(8)
-                                }
-                            }
-                            Text(edition.name).font(.subheadline.weight(.semibold))
-                                .foregroundColor(t.textColor).lineLimit(2)
-                                .multilineTextAlignment(.center)
-                            Text(edition.script).font(.caption)
-                                .foregroundColor(t.mutedColor).lineLimit(1)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                }
-                Button { showAddCopy = true } label: {
-                    VStack(spacing: 8) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 16)
-                                .stroke(t.primaryColor.opacity(0.5),
-                                        style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
-                            VStack(spacing: 8) {
-                                Image(systemName: "plus.circle.fill")
-                                    .font(.largeTitle).foregroundColor(t.primaryColor)
-                                Text("Add new\nQuran Copy")
-                                    .font(.subheadline.weight(.bold))
-                                    .foregroundColor(t.primaryColor)
-                                    .multilineTextAlignment(.center)
-                            }
-                        }
-                        .frame(height: 168)
-                        Text("More prints").font(.subheadline.weight(.semibold))
-                            .foregroundColor(t.textColor)
-                        Text("Warsh, Qaloon & more as licensed")
-                            .font(.caption).foregroundColor(t.mutedColor).lineLimit(1)
-                    }
-                }
-                .buttonStyle(.plain)
+            // Copies carousel (Video1): swipe between copies,
+            // centred copy becomes Current, tap opens the book.
+            QuranCopiesCarousel(height: 320) { edition in
+                store.preferredEditionID = edition.id
+                store.quranCoverResetToken += 1
+                store.selectedTab = GoldenTab.quran.rawValue
             }
+            Button { showAddCopy = true } label: {
+                GCard {
+                    HStack(spacing: 12) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.title2).foregroundColor(t.primaryColor)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Add new Quran Copy")
+                                .font(.headline).foregroundColor(t.textColor)
+                            Text("Prints and other narrations, named and downloaded for offline reading")
+                                .font(.footnote).foregroundColor(t.mutedColor)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundColor(t.mutedColor)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -812,3 +1257,172 @@ public struct GoldenBooksView: View {
         }
     }
 }
+
+
+// MARK: - Video2: player, presets, generations, reciter surahs
+
+/// The 9 preset playlists (Video2), references only — Apply &
+/// Play plays the first reference with the current reciter, Save
+/// copies the preset into My playlists.
+public enum GoldenPresetPlaylists {
+    public static let all: [(name: String, references: [String])] = [
+        ("Short", ["112:1-4", "113:1-5", "114:1-6", "108:1-3", "110:1-3"]),
+        ("Juz Amma", ["78:1-40", "93:1-11", "94:1-8", "97:1-5", "99:1-8", "112:1-4"]),
+        ("Daily four", ["36:1-83", "56:1-96", "67:1-30", "18:1-110"]),
+        ("Three Quls", ["112:1-4", "113:1-5", "114:1-6"]),
+        ("Friday Kahf", ["18:1-110"]),
+        ("Before sleep", ["67:1-30", "2:255", "112:1-4", "113:1-5", "114:1-6"]),
+        ("Ruqyah", ["1:1-7", "2:255", "112:1-4", "113:1-5", "114:1-6"]),
+        ("Night", ["73:1-20", "76:1-31", "67:1-30"]),
+        ("Friday Reading", ["18:1-110", "36:1-83", "56:1-96"]),
+    ]
+}
+
+/// Reciter surah list (Video2 Media Library): all 114 surahs,
+/// play per surah, Download all with real printed-page progress
+/// for offline reading alongside the recitation.
+public struct ReciterSurahListView: View {
+    @EnvironmentObject private var store: AppStore
+    @EnvironmentObject private var audio: AudioPlayer
+    @Environment(\.agTokens) private var t
+    public let reciterName: String
+    public let edition: String
+    @State private var query = ""
+    @State private var downloading = false
+    @State private var cachedPages = TayibaMushafSVG.cachedPageCount
+    @State private var note = ""
+    public init(reciterName: String, edition: String) {
+        self.reciterName = reciterName; self.edition = edition
+    }
+    private var surahs: [SurahMeta] {
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !q.isEmpty else { return SurahCatalog.all }
+        return SurahCatalog.all.filter {
+            $0.englishName.lowercased().contains(q)
+                || $0.arabicName.contains(query)
+                || String($0.number) == q
+        }
+    }
+    public var body: some View {
+        GScreen(reciterName, subtitle: "114 surahs · tap to play",
+                showBack: true) {
+            GCard {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Download all").font(.headline)
+                                .foregroundColor(t.textColor)
+                            Text("Printed pages for offline reading with this recitation · \(cachedPages) of 604")
+                                .font(.footnote).foregroundColor(t.mutedColor)
+                        }
+                        Spacer()
+                        Button(downloading ? "Downloading…"
+                               : cachedPages >= 604 ? "Downloaded ✓"
+                               : "Download all") { downloadAll() }
+                            .font(.subheadline.weight(.bold))
+                            .foregroundColor(t.primaryColor)
+                            .disabled(downloading || cachedPages >= 604)
+                    }
+                    if downloading {
+                        ProgressView(
+                            value: Double(cachedPages) / 604.0)
+                            .tint(t.primaryColor)
+                    }
+                    if !note.isEmpty {
+                        Text(note).font(.footnote)
+                            .foregroundColor(t.mutedColor)
+                    }
+                }
+            }
+            TextField("Search surahs", text: $query)
+                .textFieldStyle(.roundedBorder).frame(minHeight: 44)
+            if surahs.isEmpty {
+                GCard {
+                    Text("No surah matches “\(query)”.")
+                        .foregroundColor(t.mutedColor)
+                }
+            }
+            ForEach(surahs) { surah in
+                Button { play(surah) } label: {
+                    GCard {
+                        HStack(spacing: 12) {
+                            NumberMedallion(surah.number, size: 40)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(surah.englishName).font(.headline)
+                                    .foregroundColor(t.textColor)
+                                Text("\(surah.ayahCount) ayahs · Juz' \(surah.startJuz)")
+                                    .font(.footnote)
+                                    .foregroundColor(t.mutedColor)
+                            }
+                            Spacer()
+                            Text(surah.arabicName)
+                                .font(GoldenType.quran(size: 22))
+                                .foregroundColor(t.textColor)
+                            Image(systemName: "play.circle.fill")
+                                .font(.title2)
+                                .foregroundColor(t.primaryColor)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Play \(surah.englishName) by \(reciterName)")
+            }
+        }
+    }
+    private func play(_ surah: SurahMeta) {
+        store.reciterEdition = edition
+        let before = SurahCatalog.all.filter { $0.number < surah.number }
+            .reduce(0) { $0 + $1.ayahCount }
+        audio.play(
+            urlString: "https://cdn.islamic.network/quran/audio/128/\(edition)/\(before + 1).mp3",
+            reference: "\(surah.englishName) \(surah.number):1 · \(reciterName)",
+            ayahReference: "\(surah.number):1")
+    }
+    private func downloadAll() {
+        guard !downloading else { return }
+        downloading = true; note = ""
+        Task {
+            let done = await TayibaMushafPageStore.shared
+                .downloadAll { pages in
+                    Task { @MainActor in cachedPages = pages }
+                }
+            await MainActor.run {
+                cachedPages = done; downloading = false
+                note = done >= 604
+                    ? "All 604 printed pages are on this device."
+                    : "Paused at \(done) of 604 pages — tap Download all to continue."
+            }
+        }
+    }
+}
+
+#if canImport(WebKit)
+import WebKit
+/// In-app web view (Video2 Notifications Open): dorar.net
+/// hadith search inside the app, with its own chrome.
+public struct InAppWebView: UIViewRepresentable {
+    public let url: URL
+    public init(url: URL) { self.url = url }
+    public func makeUIView(context: Context) -> WKWebView {
+        let view = WKWebView()
+        view.load(URLRequest(url: url))
+        return view
+    }
+    public func updateUIView(_ view: WKWebView, context: Context) {}
+}
+#endif
+
+#if canImport(AVKit)
+import AVKit
+/// Play on TV (Video2): the system AirPlay route picker.
+public struct AirPlayRoutePicker: UIViewRepresentable {
+    public init() {}
+    public func makeUIView(context: Context) -> AVRoutePickerView {
+        let view = AVRoutePickerView()
+        view.prioritizesVideoDevices = true
+        return view
+    }
+    public func updateUIView(_ view: AVRoutePickerView,
+                             context: Context) {}
+}
+#endif

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.athargolden.app.theme.LocalTokens
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.HttpURLConnection
@@ -128,6 +129,30 @@ object MushafSvgCache {
                 conn.disconnect()
             }
         }
+    }
+
+    /**
+     * Download the whole printed Mushaf for offline reading
+     * (Add Copy / Books), sequentially so the CDN sees a reader,
+     * not a scraper; reports pages cached. Cancellable: leaving
+     * the screen stops it, cached pages are kept for resume.
+     */
+    suspend fun downloadAll(
+        context: Context,
+        onProgress: (Int) -> Unit
+    ): Int {
+        var done = cachedCount(context)
+        onProgress(done)
+        for (page in 1..TOTAL_PAGES) {
+            if (isCached(context, page)) continue
+            kotlinx.coroutines.currentCoroutineContext()
+                .ensureActive()
+            if (runCatching { fetch(context, page) }.isSuccess) {
+                done += 1
+                onProgress(done)
+            }
+        }
+        return cachedCount(context)
     }
 
     /** Warm the cache for neighbouring pages; failures are silent. */

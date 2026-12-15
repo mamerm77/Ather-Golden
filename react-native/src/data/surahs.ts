@@ -1,3 +1,11 @@
+/** Display names as in the recording (Al-Baqarah, Al-Fatihah…). */
+const DISPLAY_OVERRIDES: Record<number, string> = {
+  1: 'Al-Fatihah', 2: 'Al-Baqarah', 3: 'Aal-e-Imran', 36: 'Ya-Sin',
+  67: 'Al-Mulk', 78: 'An-Naba', 112: 'Al-Ikhlas',
+};
+export const surahDisplayName = (n: number): string =>
+  DISPLAY_OVERRIDES[n] ?? SURAHS[n - 1]?.name ?? `Surah ${n}`;
+
 export type Surah={n:number;name:string;ayahs:number;page:number;juz:number};
 export const SURAHS:Surah[]=[
 {n:1,name:"Al-Faatiha",ayahs:7,page:1,juz:1},

@@ -70,14 +70,10 @@ public struct GoldenQuranHomeView: View {
     /// Appearance (font size, Mushaf edition, page colour) lives.
     private var hub: some View {
         GScreen("Quran", subtitle: edition.name, showBack: true) {
-            ZStack(alignment: .topTrailing) {
-                Button { openBook(page: 1, atCover: true) } label: {
-                    OrnateQuranCover()
-                        .frame(height: 430)
-                        .frame(maxWidth: .infinity)
-                }
-                .accessibilityLabel("Back to the full-screen Quran cover")
-                GBadge("Current").padding(14)
+            // Copies carousel: swipe between copies; the centred
+            // copy becomes Current, tap opens its cover.
+            QuranCopiesCarousel { _ in
+                openBook(page: 1, atCover: true)
             }
 
             if let meta = lastMeta {
@@ -169,58 +165,153 @@ public struct GoldenQuranHomeView: View {
     }
 }
 
-/// "Add new Quran Copy": choose a print; unlicensed riwayah prints
-/// stay honestly labelled and absent from production reading
-/// (audit/licensing rule retained — never substitute Hafs text).
+/// Copies carousel (Video1 cover): swipe through My Quran
+/// Copies with edge dots (n / total past seven); the centred
+/// copy becomes Current on settle and keeps its own page.
+/// Original cover artwork only (OrnateQuranCover).
+public struct QuranCopiesCarousel: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.agTokens) private var t
+    public var height: CGFloat = 430
+    public let onOpen: (MushafEdition) -> Void
+    public init(height: CGFloat = 430,
+                onOpen: @escaping (MushafEdition) -> Void) {
+        self.height = height; self.onOpen = onOpen
+    }
+    private var copies: [MushafEdition] {
+        ContentData.mushafEditions.filter(\.isLicensedForProduction)
+    }
+    @State private var selection = 0
+    public var body: some View {
+        VStack(spacing: 8) {
+            TabView(selection: $selection) {
+                ForEach(Array(copies.enumerated()), id: \.element.id) {
+                    index, edition in
+                    Button { onOpen(edition) } label: {
+                        ZStack(alignment: .topTrailing) {
+                            OrnateQuranCover(title: edition.riwayah)
+                                .frame(height: height)
+                                .frame(maxWidth: .infinity)
+                            if store.preferredEditionID == edition.id {
+                                GBadge("Current").padding(14)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .tag(index)
+                    .accessibilityLabel(
+                        "\(store.copyName(for: edition)), \(edition.script)"
+                        + (store.preferredEditionID == edition.id
+                           ? ", current copy" : "")
+                        + ". Tap to open, swipe for other copies")
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .frame(height: height)
+            .onAppear {
+                selection = copies.firstIndex {
+                    $0.id == store.preferredEditionID
+                } ?? 0
+            }
+            .onChange(of: selection) { index in
+                if copies.indices.contains(index) {
+                    store.preferredEditionID = copies[index].id
+                }
+            }
+            if copies.indices.contains(selection) {
+                Text(store.copyName(for: copies[selection]))
+                    .font(.headline).foregroundColor(t.textColor)
+                Text("\(copies[selection].riwayah) · \(copies[selection].script) · page \(store.editionPositions[copies[selection].id] ?? 1) of 604")
+                    .font(.footnote).foregroundColor(t.mutedColor)
+            }
+            if copies.count > 7 {
+                Text("\(selection + 1) / \(copies.count)")
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(t.mutedColor).monospacedDigit()
+            } else {
+                HStack(spacing: 6) {
+                    ForEach(copies.indices, id: \.self) { index in
+                        Circle()
+                            .fill(index == selection
+                                  ? t.primaryColor
+                                  : t.mutedColor.opacity(0.35))
+                            .frame(width: 7, height: 7)
+                    }
+                }
+                .accessibilityLabel(
+                    "Copy \(selection + 1) of \(copies.count)")
+            }
+        }
+    }
+}
+
+/// "Add new Quran Copy" (Video1): segmented Prints | Other
+/// narrations, a name for the copy, and download with real
+/// progress — the 604 printed Madinah pages caching for offline
+/// reading (TayibaMushafPageStore.downloadAll, pages cached /
+/// 604). Unlicensed narrations stay honestly labelled and cannot
+/// be downloaded or read — never Hafs-substituted.
 public struct AddQuranCopySheet: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.agTokens) private var t
     @Environment(\.dismiss) private var dismiss
     public init() {}
+
+    private enum Segment: String, CaseIterable {
+        case prints = "Prints"
+        case narrations = "Other narrations"
+    }
+    @State private var segment: Segment = .prints
+    @State private var copyName = ""
+    @State private var downloadingID: String?
+    @State private var cachedPages = TayibaMushafSVG.cachedPageCount
+    @State private var downloadNote = ""
+
+    private var editions: [MushafEdition] {
+        ContentData.mushafEditions.filter { edition in
+            segment == .prints
+                ? edition.riwayah.contains("Hafs")
+                : !edition.riwayah.contains("Hafs")
+        }
+    }
+    private var downloadProgress: Double {
+        Double(cachedPages) / Double(TayibaMushafSVG.totalPages)
+    }
+
     public var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("Choose a print to add to My Quran Copies. Your place is saved per copy.")
+                    Text("Choose a print or narration, name your copy, and download it for offline reading. Your place is saved per copy.")
                         .font(.subheadline).foregroundColor(t.mutedColor)
+                    Picker("Copy kind", selection: $segment) {
+                        ForEach(Segment.allCases, id: \.self) {
+                            Text($0.rawValue).tag($0)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    TextField("Name this copy (optional)", text: $copyName)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(minHeight: 48)
+                        .accessibilityLabel("Name this copy, optional")
                     GSectionTitle("Cover edition")
                     GCard { QuranCoverEditionPicker() }
                     Text("Cover choice is saved and applied everywhere.")
                         .font(.caption).foregroundColor(t.mutedColor)
-                    ForEach(ContentData.mushafEditions) { edition in
-                        Button {
-                            guard edition.isLicensedForProduction else { return }
-                            store.preferredEditionID = edition.id
-                            dismiss()
-                        } label: {
-                            GCard {
-                                HStack(spacing: 14) {
-                                    OrnateQuranCover(title: edition.riwayah, compact: true)
-                                        .frame(width: 58, height: 78)
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text(edition.name).font(.headline)
-                                            .foregroundColor(t.textColor)
-                                        Text("\(edition.script) · \(edition.kind)")
-                                            .font(.footnote).foregroundColor(t.mutedColor)
-                                        if store.preferredEditionID == edition.id {
-                                            GBadge("Current")
-                                        } else if !edition.isLicensedForProduction {
-                                            Text("Licensed edition in preparation")
-                                                .font(.caption.weight(.semibold))
-                                                .foregroundColor(t.goldTextColor)
-                                        }
-                                    }
-                                    Spacer()
-                                    if edition.isLicensedForProduction {
-                                        Image(systemName: "plus.circle")
-                                            .foregroundColor(t.primaryColor)
-                                    }
-                                }
-                            }
+                    if editions.isEmpty {
+                        GCard {
+                            Text(segment == .prints
+                                 ? "No prints available yet."
+                                 : "No other narrations available yet — licensed editions are in preparation.")
+                                .foregroundColor(t.mutedColor)
                         }
-                        .buttonStyle(.plain)
-                        .disabled(!edition.isLicensedForProduction)
-                        .opacity(edition.isLicensedForProduction ? 1 : 0.65)
+                    }
+                    ForEach(editions) { edition in
+                        editionCard(edition)
+                    }
+                    if !downloadNote.isEmpty {
+                        Text(downloadNote).font(.footnote)
+                            .foregroundColor(t.mutedColor)
                     }
                 }
                 .padding(16)
@@ -232,6 +323,110 @@ public struct AddQuranCopySheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func editionCard(_ edition: MushafEdition) -> some View {
+        let licensed = edition.isLicensedForProduction
+        let downloaded = store.downloadedCopyIDs.contains(edition.id)
+            || cachedPages >= TayibaMushafSVG.totalPages
+        return GCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 14) {
+                    OrnateQuranCover(title: edition.riwayah, compact: true)
+                        .frame(width: 58, height: 78)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(store.copyName(for: edition))
+                            .font(.headline).foregroundColor(t.textColor)
+                        Text("\(edition.riwayah) · \(edition.script) · \(edition.kind)")
+                            .font(.footnote).foregroundColor(t.mutedColor)
+                        if store.preferredEditionID == edition.id {
+                            GBadge("Current")
+                        } else if !licensed {
+                            Text("Licensed edition in preparation")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(t.goldTextColor)
+                        } else if downloaded {
+                            Text("Downloaded ✓ · offline ready")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(t.primaryColor)
+                        }
+                    }
+                    Spacer()
+                }
+                if downloadingID == edition.id {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ProgressView(value: downloadProgress)
+                            .tint(t.primaryColor)
+                        Text("Downloading printed pages… \(cachedPages) of \(TayibaMushafSVG.totalPages) · \(Int(downloadProgress * 100))%")
+                            .font(.caption).foregroundColor(t.mutedColor)
+                            .monospacedDigit()
+                    }
+                    .accessibilityLabel(
+                        "Downloading \(edition.name), \(Int(downloadProgress * 100)) percent")
+                }
+                if licensed {
+                    HStack(spacing: 10) {
+                        Button {
+                            store.setCopyName(copyName, for: edition.id)
+                            store.preferredEditionID = edition.id
+                            dismiss()
+                        } label: {
+                            Text(store.preferredEditionID == edition.id
+                                 ? "Current copy" : "Add this copy")
+                                .font(.subheadline.weight(.bold))
+                                .foregroundColor(t.onPrimaryColor)
+                                .padding(.horizontal, 16)
+                                .frame(minHeight: 44)
+                                .background(t.primaryColor)
+                                .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        Button {
+                            download(edition)
+                        } label: {
+                            Text(downloaded ? "Downloaded ✓"
+                                 : downloadingID == edition.id
+                                    ? "Downloading…"
+                                    : "Download")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(t.primaryColor)
+                                .padding(.horizontal, 16)
+                                .frame(minHeight: 44)
+                                .overlay(Capsule().stroke(
+                                    t.primaryColor.opacity(0.45),
+                                    lineWidth: 1))
+                                .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(downloadingID != nil || downloaded)
+                    }
+                }
+            }
+        }
+        .opacity(licensed ? 1 : 0.65)
+    }
+
+    private func download(_ edition: MushafEdition) {
+        guard downloadingID == nil else { return }
+        store.setCopyName(copyName, for: edition.id)
+        downloadingID = edition.id
+        downloadNote = ""
+        Task {
+            let done = await TayibaMushafPageStore.shared
+                .downloadAll { pages in
+                    Task { @MainActor in cachedPages = pages }
+                }
+            await MainActor.run {
+                cachedPages = done
+                downloadingID = nil
+                if done >= TayibaMushafSVG.totalPages {
+                    store.markCopyDownloaded(edition.id)
+                    downloadNote = "\(store.copyName(for: edition)) is downloaded — all 604 printed pages are on this device."
+                } else {
+                    downloadNote = "Download paused at \(done) of 604 pages (connection?). Tap Download to continue — cached pages are kept."
                 }
             }
         }
@@ -517,6 +712,17 @@ public struct GoldenMushafView: View {
     /// first frame instead of snapping there from default.
     @State private var chromeDefaultFrames: [String: CGRect] = [:]
     @State private var showIndex = false
+    @State private var showExplore = false
+    @State private var showViewMenu = false
+    @State private var indexInitialTab = "Surah"
+    /// Zoom slider (Video2): 100–210% with readout; tajweed
+    /// zoom shows its honest state at zoom.
+    @State private var zoomPercent: Double = 100
+    @AppStorage("ag.tajweedZoom") private var tajweedZoom = false
+    /// Bookmark toast (Video1): transient confirmation capsule
+    /// over the page foot, auto-dismissed; never blocks turns.
+    @State private var bookmarkToast: String?
+    @State private var bookmarkToastTask: Task<Void, Never>?
     @State private var showTranslation = false
     @State private var selectedAyah: QuranService.MushafPageAyah?
     /// A tap-zone action waiting to see whether the tap was really
@@ -578,6 +784,140 @@ public struct GoldenMushafView: View {
     }
 
     public static func clampPage(_ page: Int) -> Int { min(max(1, page), 604) }
+
+    /// Reader view menu (Video2): Bookmarks · Pages · Vertical
+    /// page scrolling · Vertical with translation, plus the
+    /// zoom slider with % readout and tajweed zoom toggle.
+    private var viewMenuSheet: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    GSectionTitle("View")
+                    GCard {
+                        VStack(spacing: 2) {
+                            Button {
+                                indexInitialTab = "Bookmarks"
+                                showViewMenu = false
+                                showIndex = true
+                            } label: {
+                                GRow(icon: "bookmark", title: "Bookmarks",
+                                     subtitle: "\(store.bookmarks.count) saved pages and ayahs")
+                            }
+                            .buttonStyle(.plain)
+                            Divider()
+                            Button {
+                                indexInitialTab = "Surah"
+                                showViewMenu = false
+                                showIndex = true
+                            } label: {
+                                GRow(icon: "square.grid.2x2", title: "Pages",
+                                     subtitle: "Surah and parts index, page \(page) of 604")
+                            }
+                            .buttonStyle(.plain)
+                            Divider()
+                            NavigationLink {
+                                ReaderView(surah: surahNumber)
+                            } label: {
+                                GRow(icon: "arrow.up.and.down",
+                                     title: "Vertical page scrolling",
+                                     subtitle: "Continuous vertical reading from \(meta?.englishName ?? "this surah")")
+                            }
+                            .buttonStyle(.plain)
+                            Divider()
+                            NavigationLink {
+                                ReaderView(surah: surahNumber)
+                            } label: {
+                                GRow(icon: "text.book.closed",
+                                     title: "Vertical with translation",
+                                     subtitle: "Vertical reading with \(store.translationEdition) under each ayah")
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    GSectionTitle("Zoom")
+                    GCard {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                Text("Page zoom").font(.headline)
+                                    .foregroundColor(t.textColor)
+                                Spacer()
+                                Text("\(Int(zoomPercent))%")
+                                    .font(.headline)
+                                    .foregroundColor(t.primaryColor)
+                                    .monospacedDigit()
+                            }
+                            Slider(value: $zoomPercent, in: 100...210,
+                                   step: 5)
+                                .tint(t.primaryColor)
+                                .accessibilityLabel(
+                                    "Zoom slider, \(Int(zoomPercent)) percent")
+                                .onChange(of: zoomPercent) { percent in
+                                    store.readerFontSize =
+                                        min(38, 26 * percent / 100)
+                                    zoomRequestToken += 1
+                                    scheduleAutoHide()
+                                }
+                            HStack {
+                                GChip("100%", selected: zoomPercent == 100) {
+                                    zoomPercent = 100
+                                }
+                                GChip("150%", selected: zoomPercent == 150) {
+                                    zoomPercent = 150
+                                }
+                                GChip("210%", selected: zoomPercent == 210) {
+                                    zoomPercent = 210
+                                }
+                            }
+                            Toggle("Tajweed zoom", isOn: $tajweedZoom)
+                                .foregroundColor(t.textColor)
+                            Text(tajweedZoom
+                                 ? (zoomPercent > 100
+                                    ? "Tajweed colours at \(Int(zoomPercent))% — reviewer-confirmed tajweed markup is licence-pending, so the printed page is shown uncoloured rather than guessed."
+                                    : "Zoom past 100% to inspect tajweed detail.")
+                                 : "Tajweed zoom off.")
+                                .font(.caption).foregroundColor(t.mutedColor)
+                        }
+                    }
+                }
+                .padding(16).padding(.bottom, 32)
+            }
+            .background(t.pageColor.ignoresSafeArea())
+            .navigationTitle("View")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { showViewMenu = false }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    /// Toggle a bookmark and confirm with the toast capsule.
+    private func toggleBookmarkWithToast(surah: Int, ayah: Int) {
+        let wasBookmarked = store.isBookmarked(surah: surah, ayah: ayah)
+        store.toggleBookmark(surah: surah, ayah: ayah,
+                             editionID: store.preferredEditionID)
+        let name = SurahCatalog.surah(surah)?.englishName ?? "Surah"
+        showBookmarkToast(wasBookmarked
+            ? "Bookmark removed · \(name) \(surah):\(ayah)"
+            : "Bookmark added · \(name) \(surah):\(ayah)")
+    }
+    private func showBookmarkToast(_ message: String) {
+        bookmarkToastTask?.cancel()
+        withAnimation(.easeInOut(duration: 0.2)) {
+            bookmarkToast = message
+        }
+        bookmarkToastTask = Task {
+            try? await Task.sleep(nanoseconds: 2_200_000_000)
+            guard !Task.isCancelled else { return }
+            await MainActor.run {
+                withAnimation(.easeInOut(duration: 0.25)) {
+                    bookmarkToast = nil
+                }
+            }
+        }
+    }
 
     /// Put the book down: back to the tabs when hosted as the
     /// Quran tab cover, pop when pushed. Never stranded.
@@ -659,6 +999,28 @@ public struct GoldenMushafView: View {
             } else {
                 bookChromeOverlay
             }
+            if let bookmarkToast {
+                VStack {
+                    Spacer()
+                    HStack(spacing: 8) {
+                        Image(systemName: "bookmark.fill")
+                        Text(bookmarkToast)
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                    }
+                    .foregroundColor(Color(hex: GoldenSpec.pillInk))
+                    .padding(.horizontal, 16).padding(.vertical, 10)
+                    .background(Color(hex: GoldenSpec.pillBeige)
+                        .opacity(0.95))
+                    .clipShape(Capsule())
+                    .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
+                    .padding(.bottom, 92)
+                }
+                .allowsHitTesting(false)
+                .transition(.move(edge: .bottom)
+                    .combined(with: .opacity))
+                .accessibilityLabel(bookmarkToast)
+            }
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
@@ -722,15 +1084,21 @@ public struct GoldenMushafView: View {
         }
         .task(id: page) { await loadAroundCurrentPage() }
         .sheet(isPresented: $showIndex) {
-            SurahGridSheet { picked in
-                page = Self.clampPage(picked.startPage)
+            SurahGridSheet(initialTab: indexInitialTab) { surah, pickedPage in
+                page = Self.clampPage(pickedPage)
                 leaf = .mushaf(page)
                 store.lastMushafPage = page
                 store.editionPositions[store.preferredEditionID] = page
-                store.lastSurah = picked.number
-                TayibaReadingLog.record(page: page, surah: picked.number)
+                store.lastSurah = surah
+                TayibaReadingLog.record(page: page, surah: surah)
                 showIndex = false
             }
+        }
+        .sheet(isPresented: $showExplore) {
+            ExploreModeOverlayView()
+        }
+        .sheet(isPresented: $showViewMenu) {
+            viewMenuSheet
         }
         .sheet(isPresented: $showTranslation) {
             PageTranslationSheet(page: current)
@@ -743,6 +1111,9 @@ public struct GoldenMushafView: View {
                         urlString: $0.audioURL,
                         ayahReference: $0.reference,
                         label: "\($0.surahEnglishName) \($0.reference)")
+                },
+                onBookmarkToggle: { surah, ayahNumber in
+                    toggleBookmarkWithToast(surah: surah, ayah: ayahNumber)
                 })
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
@@ -964,7 +1335,8 @@ public struct GoldenMushafView: View {
         onInteraction: { scheduleAutoHide() },
         zoomResetToken: zoomResetToken,
         requestedZoomScale: candidatePage == page
-            ? Self.fontZoomScales[fontZoomStep] : 1,
+            ? max(Self.fontZoomScales[fontZoomStep],
+                  CGFloat(zoomPercent) / 100) : 1,
         zoomRequestToken: zoomRequestToken) {
         MushafPageContentView(
             pageNumber: candidatePage,
@@ -1366,9 +1738,8 @@ public struct GoldenMushafView: View {
         HStack(spacing: 0) {
             Button {
                 scheduleAutoHide()  // interaction resets the timer
-                store.toggleBookmark(surah: bookmarkTarget.surah,
-                                     ayah: bookmarkTarget.ayah,
-                                     editionID: store.preferredEditionID)
+                toggleBookmarkWithToast(surah: bookmarkTarget.surah,
+                                        ayah: bookmarkTarget.ayah)
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: bookmarked
@@ -1498,6 +1869,16 @@ public struct GoldenMushafView: View {
                     .accessibilityLabel(
                         "Quran copies, Continue reading and settings")
                 }
+                Button { showExplore = true } label: {
+                    toolbarIcon(height: height, "safari")
+                }
+                .accessibilityLabel(
+                    "Explore Mode: index, bookmarks, search and tools")
+                Button { showViewMenu = true } label: {
+                    toolbarIcon(height: height, "rectangle.split.2x1")
+                }
+                .accessibilityLabel(
+                    "View menu: bookmarks, pages, vertical scrolling, zoom")
             }
             .foregroundColor(t.primaryColor)
             .padding(.horizontal, 6)
@@ -3149,6 +3530,9 @@ private struct AyahMenuSheet: View {
     /// This page's ayahs as a follow-along queue (play from the
     /// tapped ayah to the page end, highlight following).
     var pageQueue: [AudioPlayer.QueueItem] = []
+    /// Reports the bookmark toggle so the reader can toast it
+    /// once this sheet closes over the page.
+    var onBookmarkToggle: ((Int, Int) -> Void)? = nil
     @AppStorage("ag.followAlongRepeat") private var followRepeat = 1
     @State private var copied = false
 
@@ -3212,9 +3596,15 @@ private struct AyahMenuSheet: View {
                         }
                         menuButton(bookmarked ? "Bookmarked" : "Bookmark",
                                    icon: bookmarked ? "bookmark.fill" : "bookmark") {
-                            store.toggleBookmark(surah: ayah.surahNumber,
-                                                 ayah: ayah.numberInSurah,
-                                                 editionID: store.preferredEditionID)
+                            if let onBookmarkToggle {
+                                onBookmarkToggle(ayah.surahNumber,
+                                                 ayah.numberInSurah)
+                            } else {
+                                store.toggleBookmark(
+                                    surah: ayah.surahNumber,
+                                    ayah: ayah.numberInSurah,
+                                    editionID: store.preferredEditionID)
+                            }
                         }
                         menuButton(copied ? "Copied" : "Copy",
                                    icon: copied ? "checkmark" : "doc.on.doc") {
@@ -3318,48 +3708,30 @@ private struct PageTranslationSheet: View {
 
 // MARK: - Surah index (grid / list, all 114)
 
-/// The grid pill's index: all 114 surahs as a grid or a list,
-/// searchable by transliteration, Arabic name or number. Picking
-/// a surah turns the Mushaf to its opening page.
+/// The grid pill's index (Video1): Surah · Parts · Notes ·
+/// Bookmarks tabs with sort + empty states (QuranIndexTabsView).
+/// Picking a row turns the Mushaf to that page and closes.
 public struct SurahGridSheet: View {
     @Environment(\.agTokens) private var t
     @Environment(\.dismiss) private var dismiss
-    public let onPick: (SurahMeta) -> Void
-    public init(onPick: @escaping (SurahMeta) -> Void) { self.onPick = onPick }
-
-    private enum Mode: String, CaseIterable { case grid = "Grid", list = "List" }
-    @State private var mode: Mode = .grid
-    @State private var query = ""
-
-    private var results: [SurahMeta] {
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !q.isEmpty else { return SurahCatalog.all }
-        return SurahCatalog.all.filter {
-            $0.englishName.lowercased().contains(q)
-                || $0.arabicName.contains(query)
-                || String($0.number) == q
-        }
+    public let onPick: (Int, Int) -> Void
+    public let initialTab: String
+    public init(initialTab: String = "Surah",
+                onPick: @escaping (Int, Int) -> Void) {
+        self.initialTab = initialTab
+        self.onPick = onPick
     }
-
     public var body: some View {
         NavigationStack {
-            VStack(spacing: 12) {
-                Picker("Index layout", selection: $mode) {
-                    ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            ScrollView {
+                QuranIndexTabsView(initialTab: initialTab) { surah, page in
+                    onPick(surah, page)
                 }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 16)
-                TextField("Search surah, Arabic name or number", text: $query)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(minHeight: 44)
-                    .padding(.horizontal, 16)
-                ScrollView {
-                    if mode == .grid { grid } else { list }
-                }
+                .padding(16)
+                .padding(.bottom, 32)
             }
-            .padding(.top, 12)
             .background(t.pageColor.ignoresSafeArea())
-            .navigationTitle("Surahs · \(results.count) of 114")
+            .navigationTitle("Index")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -3367,65 +3739,5 @@ public struct SurahGridSheet: View {
                 }
             }
         }
-    }
-
-    private var grid: some View {
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()),
-                            GridItem(.flexible())], spacing: 12) {
-            ForEach(results) { surah in
-                Button { onPick(surah) } label: {
-                    VStack(spacing: 4) {
-                        Text(surah.arabicName)
-                            .font(GoldenType.quran(size: 21))
-                            .foregroundColor(t.textColor)
-                            .lineLimit(1).minimumScaleFactor(0.7)
-                        Text("\(surah.number) · \(surah.englishName)")
-                            .font(.caption).foregroundColor(t.mutedColor)
-                            .lineLimit(1)
-                        Text("Juz' \(surah.startJuz) · p.\(min(surah.startPage, 604))")
-                            .font(.caption2).foregroundColor(t.primaryColor)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14).padding(.horizontal, 6)
-                    .background(t.cardColor)
-                    .overlay(RoundedRectangle(cornerRadius: 16)
-                        .stroke(t.borderColor, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Surah \(surah.number), \(surah.englishName), page \(min(surah.startPage, 604))")
-            }
-        }
-        .padding(16)
-    }
-
-    private var list: some View {
-        LazyVStack(spacing: 10) {
-            ForEach(results) { surah in
-                Button { onPick(surah) } label: {
-                    HStack(spacing: 14) {
-                        NumberMedallion(surah.number, size: 42)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(surah.englishName)
-                                .font(.system(size: 16, weight: .semibold))
-                                .foregroundColor(t.textColor)
-                            Text("\(surah.ayahCount) ayahs · \(surah.revelation) · Juz' \(surah.startJuz) · Page \(min(surah.startPage, 604))")
-                                .font(.caption).foregroundColor(t.mutedColor)
-                        }
-                        Spacer()
-                        Text(surah.arabicName)
-                            .font(GoldenType.quran(size: 24))
-                            .foregroundColor(t.textColor)
-                    }
-                    .padding(14)
-                    .background(t.cardColor)
-                    .overlay(RoundedRectangle(cornerRadius: 16)
-                        .stroke(t.borderColor, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(16)
     }
 }
