@@ -1307,12 +1307,16 @@ export function MushafPage() {
       (SURAHS.filter((x) => x.page <= pos).pop()?.n ?? 1);
   const quarterChange = ayahs?.find((a, i) =>
     i > 0 && a.hizbQuarter !== ayahs[i - 1].hizbQuarter);
+  // Footer split (Mohammed 2026-12-15): the fixed pill carries
+  // the page number ONLY, in the extreme bottom corner; hizb
+  // info is a separate pill that follows auto-hide.
   const pagePillLabel = pos === TITLE_LEAF ? 'Title'
     : pos === BACK_INSIDE_LEAF ? 'End'
     : pos === BACK_COVER_LEAF ? 'Cover'
-    : quarterChange
-      ? `Quarter of Hizb ${Math.ceil(quarterChange.hizbQuarter / 4)}   ${pos}`
-      : String(pos);
+    : String(pos);
+  const hizbPillLabel = quarterChange
+    ? `Quarter of Hizb ${Math.ceil(quarterChange.hizbQuarter / 4)}`
+    : null;
   const pageBookmarkKey = `page:${pos}`;
   const pageBookmarked = isPrinted(pos) &&
     s.bookmarks.includes(pageBookmarkKey);
@@ -1656,7 +1660,7 @@ export function MushafPage() {
       <View pointerEvents="none"
         style={{ position: 'absolute', bottom: 28, zIndex: 40,
           ...((isPrinted(pos) ? pos % 2 === 1 : pos !== BACK_COVER_LEAF)
-            ? { right: 16 } : { left: 16 }) }}>
+            ? { right: 8 } : { left: 8 }) }}>
         <View style={[pillStyle, { minHeight: 34, paddingHorizontal: 9,
           gap: 5, backgroundColor: pillBg }]}>
           <Diamond size={6} filled={false} />
@@ -1667,6 +1671,22 @@ export function MushafPage() {
           <Diamond size={6} filled={false} />
         </View>
       </View>
+
+      {/* Hizb info: separate from the fixed page number, centred
+          in the footer row, ordinary auto-hiding chrome. */}
+      {hizbPillLabel && (
+        <Animated.View pointerEvents="none"
+          accessibilityElementsHidden={!barsVisible}
+          importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
+          style={{ position: 'absolute', bottom: 28, left: 0, right: 0,
+            zIndex: 40, alignItems: 'center', opacity: barsAnim,
+            transform: [{ translateY: barsBottomSlide }] }}>
+          <View style={[pillStyle, { minHeight: 34, paddingHorizontal: 11,
+            backgroundColor: pillBg }]}>
+            <Text style={[pillText, { fontSize: 12.5 }]}>{hizbPillLabel}</Text>
+          </View>
+        </Animated.View>
+      )}
 
       {/* Exit: tabs are hidden in the reader, so a labelled Home/Tabs
           pill sits opposite the foot page pill — as an auto-hiding

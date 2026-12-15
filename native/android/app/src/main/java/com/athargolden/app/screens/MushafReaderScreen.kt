@@ -1070,8 +1070,9 @@ fun GoldenMushafScreen(
         // ---- Foot page pill (preview layout): diamond · bordered
         // page number · diamond, 36dp beige, on the outer corner
         // of the spread — bottom-right on odd pages, bottom-left
-        // on even. Quarter-of-hizb stays in the accessibility
-        // label and the go-to sheet, not on the page.
+        // on even, extreme corner (8dp side inset). Page
+        // number ONLY; hizb is a separate auto-hiding pill
+        // on the opposite corner (below).
         // ALWAYS VISIBLE (Mohammed clarification): deliberately
         // NOT keyed off barsVisible, unlike every other header/
         // footer overlay, so auto-hide never takes the page
@@ -1090,7 +1091,7 @@ fun GoldenMushafScreen(
         ) {
             Row(
                 Modifier.navigationBarsPadding()
-                    .padding(horizontal = 28.dp, vertical = 28.dp)
+                    .padding(horizontal = 8.dp, vertical = 28.dp)
                     .height(36.dp)
                     .shadow(3.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(pillBg)
@@ -1099,10 +1100,7 @@ fun GoldenMushafScreen(
                         resetBarsTimer(); showGoToPage = true
                     }
                     .semantics {
-                        contentDescription = "Page $page of 604" +
-                            (data?.let {
-                                ", quarter ${it.quarterInHizb} of hizb ${it.hizb}"
-                            } ?: "") + ". Go to page"
+contentDescription = "Page $page of 604. Go to page"
                     }
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1120,6 +1118,42 @@ fun GoldenMushafScreen(
                     )
                 }
                 Text("◇", color = Color(0xFFC29A3B), fontSize = 10.sp)
+            }
+        }
+
+        // ---- Hizb pill: separate from the fixed page number,
+        // opposite bottom corner, ordinary auto-hiding chrome.
+        AnimatedVisibility(
+            visible = onScripture && barsVisible && data != null,
+            enter = fadeIn() + slideInVertically { it },
+            exit = fadeOut() + slideOutVertically { it },
+            modifier = Modifier.align(
+                if (evenPage) Alignment.BottomEnd
+                else Alignment.BottomStart
+            )
+        ) {
+            Box(
+                Modifier.navigationBarsPadding()
+                    .padding(horizontal = 8.dp, vertical = 28.dp)
+                    .height(36.dp)
+                    .shadow(3.dp, RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(50)).background(pillBg)
+                    .border(1.dp, pillBorder, RoundedCornerShape(50))
+                    .semantics {
+                        contentDescription = data?.let {
+                            "Quarter ${it.quarterInHizb} of hizb ${it.hizb}"
+                        } ?: ""
+                    }
+                    .padding(horizontal = 11.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    data?.let {
+                        "Quarter ${it.quarterInHizb} of Hizb ${it.hizb}"
+                    } ?: "",
+                    color = PillInk, fontWeight = FontWeight.Bold,
+                    fontSize = 12.5.sp, maxLines = 1
+                )
             }
         }
 

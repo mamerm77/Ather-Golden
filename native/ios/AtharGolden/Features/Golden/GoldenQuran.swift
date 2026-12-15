@@ -1292,11 +1292,18 @@ public struct GoldenMushafView: View {
     /// auto-hide is off in Settings).
     private var footRow: some View {
         ZStack {
+            // Extreme bottom corners (overlay inset 12, pulled
+            // 4pt further out): fixed page number on the outer
+            // corner, separate hizb pill opposite it. Only the
+            // page number is fixed; hizb follows auto-hide.
             HStack {
                 if page % 2 == 0 { pageNumberPill }
+                else if chrome { hizbPill.transition(.opacity) }
                 Spacer()
                 if page % 2 == 1 { pageNumberPill }
+                else if chrome { hizbPill.transition(.opacity) }
             }
+            .padding(.horizontal, -4)
             if chrome {
                 exitPill
                     .transition(.opacity)
@@ -1331,7 +1338,7 @@ public struct GoldenMushafView: View {
     }
 
     /// Diamond · bordered page number · diamond, 36pt beige.
-    /// Quarter-of-hizb is spoken, not printed over the page.
+    /// Page number only; hizb is its own auto-hiding pill.
     /// Always visible: never gated on `chrome`, and
     /// pointer-transparent so its corner still turns the
     /// page / takes ayah taps while it stays on screen.
@@ -1356,7 +1363,23 @@ public struct GoldenMushafView: View {
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "Page \(page) of 604, quarter of hizb \(hizbQuarter)")
+            "Page \(page) of 604")
+    }
+
+    /// Hizb info, separate from the fixed page number:
+    /// ordinary chrome, auto-hides with the other bars.
+    private var hizbPill: some View {
+        Text("Quarter \((hizbQuarter - 1) % 4 + 1) of Hizb \((hizbQuarter - 1) / 4 + 1)")
+            .font(.system(size: 12.5, weight: .bold))
+            .foregroundColor(Color(hex: GoldenSpec.pillInk))
+            .padding(.horizontal, 11)
+            .frame(height: 34)
+            .background(pillGround)
+            .clipShape(Capsule())
+            .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
+            .allowsHitTesting(false)
+            .accessibilityLabel(
+                "Quarter \((hizbQuarter - 1) % 4 + 1) of hizb \((hizbQuarter - 1) / 4 + 1)")
     }
 
     private var footDiamond: some View {
