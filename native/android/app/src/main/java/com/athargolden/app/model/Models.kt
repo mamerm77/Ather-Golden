@@ -127,7 +127,15 @@ data class Ayah(
     val arabic: String,
     val translation: String = "",
     val transliteration: String = "",
-    val audioUrl: String = ""
+    val audioUrl: String = "",
+    /** Mushaf page context (AlQuran Cloud page API); 0 = not page-sourced. */
+    val surahNumber: Int = 0,
+    val surahEnglish: String = "",
+    val surahArabic: String = "",
+    val juz: Int = 0,
+    val hizbQuarter: Int = 0,
+    val page: Int = 0,
+    val sajda: Boolean = false
 ) {
     val words: List<String> get() = arabic.split(" ").filter { it.isNotBlank() }
 }

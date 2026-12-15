@@ -335,8 +335,7 @@ public struct GoldenKhatmahView: View {
                 }
             }
             NavigationLink {
-                GoldenMushafView(
-                    surah: SurahCatalog.all.last { $0.startPage <= page }?.number ?? 1)
+                GoldenMushafView(page: page)
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "book.pages")

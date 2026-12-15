@@ -250,9 +250,21 @@ fun QuranCoverArt(modifier: Modifier = Modifier, compact: Boolean = false) {
             .border(1.5.dp, t.gold, RoundedCornerShape(if (compact) 14.dp else 22.dp))
     ) {
         StarLattice(Modifier.fillMaxSize(), t.gold, alpha = 0.35f)
+        // Spine shadow down the bound edge (right, RTL binding).
+        Box(
+            Modifier.align(Alignment.CenterEnd)
+                .width(if (compact) 10.dp else 22.dp).height(1200.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color.Transparent, Color(0xFF08142E).copy(alpha = 0.55f))
+                    )
+                )
+        )
         Box(
             Modifier.fillMaxSize().padding(if (compact) 8.dp else 14.dp)
                 .border(1.dp, t.gold.copy(alpha = 0.8f), RoundedCornerShape(12.dp))
+                .padding(4.dp)
+                .border(0.75.dp, t.gold.copy(alpha = 0.5f), RoundedCornerShape(9.dp))
         )
         Column(
             Modifier.fillMaxSize().padding(if (compact) 10.dp else 22.dp),
@@ -293,26 +305,47 @@ fun BookCoverArt(title: String, hue: Color, modifier: Modifier = Modifier) {
     }
 }
 
-/** Ornate surah header band: cream/gold rules + diamond ends (original). */
+/**
+ * Ornate surah header band (original geometry): deep-cream field,
+ * double gold rule, diamond finials and corner studs, centred Arabic
+ * surah name over a small-caps English line — the band that heads a
+ * surah wherever it begins on the page.
+ */
 @Composable
-fun SurahHeaderBand(arabicName: String, englishName: String) {
+fun SurahHeaderBand(arabicName: String, englishName: String, detail: String = "") {
     val t = LocalTokens.current
     Box(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFFF6EBCB))
-            .border(1.5.dp, t.gold, RoundedCornerShape(14.dp))
-            .padding(horizontal = 14.dp, vertical = 10.dp)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(Color(0xFFF3E3B3), Color(0xFFF9F0D2), Color(0xFFF3E3B3))
+                )
+            )
+            .border(1.5.dp, t.gold, RoundedCornerShape(10.dp))
+            .padding(4.dp)
+            .border(0.75.dp, t.gold.copy(alpha = 0.75f), RoundedCornerShape(7.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("◆", color = t.goldText, fontSize = 13.sp)
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(arabicName, color = t.mushafText, fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold)
-                if (englishName.isNotBlank())
-                    Text(englishName, color = t.goldText, fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("◆", color = t.goldText, fontSize = 11.sp)
+                Text("◆", color = t.goldText.copy(alpha = 0.55f), fontSize = 8.sp)
             }
-            Text("◆", color = t.goldText, fontSize = 13.sp)
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(arabicName, color = t.mushafText, fontSize = 26.sp,
+                    lineHeight = 36.sp, fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center)
+                val sub = listOf(englishName, detail).filter { it.isNotBlank() }
+                    .joinToString(" · ")
+                if (sub.isNotBlank())
+                    Text(sub.uppercase(), color = t.goldText, fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp,
+                        textAlign = TextAlign.Center)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("◆", color = t.goldText, fontSize = 11.sp)
+                Text("◆", color = t.goldText.copy(alpha = 0.55f), fontSize = 8.sp)
+            }
         }
     }
 }

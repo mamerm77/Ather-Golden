@@ -132,10 +132,12 @@ fun GoldenQuranScreen(store: AppStore, nav: Navigator) {
             modifier = Modifier.fillMaxWidth()
         )
         BrownPill(
-            "Continue reading · ${surah?.englishName ?: "Al-Faatiha"} ${store.lastSurah}:${store.lastAyah}",
+            "Continue reading · ${surah?.englishName ?: "Al-Faatiha"} ${store.lastSurah}:${store.lastAyah} · Page $page",
             Modifier.fillMaxWidth()
-        ) { nav.openReader(store.lastSurah, store.selectedEditionId, store.lastAyah) }
-        OutlinePill("Start Al-Fatihah") { nav.openReader(1, store.selectedEditionId, 1) }
+        ) { nav.openPage(page, store.selectedEditionId) }
+        OutlinePill("Start reading · Al-Fatihah") {
+            nav.openReader(1, store.selectedEditionId, 1)
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             Text("Contents", color = t.primary, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clickable(role = Role.Button) { nav.go("surahIndex") }.padding(8.dp))
@@ -162,125 +164,8 @@ fun GoldenQuranScreen(store: AppStore, nav: Navigator) {
     }
 }
 
-/**
- * Mushaf page: cream scripture page, swipe between pages, top pills
- * (bookmark · Juz' · grid · surah name), ornate surah header band,
- * bottom page/hizb pill. Live Uthmani text; honest loading/error.
- */
-@Composable
-fun GoldenMushafScreen(
-    store: AppStore, nav: Navigator, startPage: Int, editionId: String
-) {
-    val t = LocalTokens.current
-    val pager = rememberPagerState(initialPage = (startPage - 1).coerceIn(0, 603)) { 604 }
-    val scope = rememberCoroutineScope()
-    var chrome by remember { mutableStateOf(true) }
-    val cache = remember { mutableStateMapOf<Int, QuranService.MushafPageData>() }
-    var error by remember { mutableStateOf<String?>(null) }
-    var reload by remember { mutableIntStateOf(0) }
-    val page = pager.currentPage + 1
-    val data = cache[page]
-
-    LaunchedEffect(page, reload) {
-        if (cache[page] == null) {
-            error = null
-            runCatching { QuranService.fetchPage(page) }
-                .onSuccess { cache[page] = it; store.setMushafPosition(editionId, page) }
-                .onFailure { error = it.message ?: "Network error" }
-        } else store.setMushafPosition(editionId, page)
-    }
-
-    Box(Modifier.fillMaxSize().background(t.page)) {
-        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { index ->
-            val p = index + 1
-            val d = cache[p]
-            Box(
-                Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 64.dp)
-                    .clip(RoundedCornerShape(18.dp)).background(t.mushafPage)
-                    .border(1.5.dp, t.gold, RoundedCornerShape(18.dp))
-                    .clickable(role = Role.Button) { chrome = !chrome }
-                    .padding(horizontal = 20.dp, vertical = 16.dp)
-            ) {
-                Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    when {
-                        d != null -> {
-                            val startsSurah = d.ayahs.firstOrNull()?.numberInSurah == 1
-                            if (startsSurah || p == 1)
-                                SurahHeaderBand(d.surahArabic, d.surahEnglish)
-                            if (d.surahNumber != 9 && d.ayahs.firstOrNull()?.numberInSurah == 1)
-                                Text("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
-                                    color = t.mushafText, fontSize = 24.sp,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth())
-                            Text(
-                                d.ayahs.joinToString(" ") { "${it.arabic} ۝${it.numberInSurah}" },
-                                color = t.mushafText, fontSize = store.arabicFontSize.sp,
-                                lineHeight = (store.arabicFontSize * 2.1f).sp,
-                                textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                        p == page && error != null -> Column(
-                            Modifier.fillMaxWidth().padding(top = 60.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text("Could not load page $p", color = t.mushafText,
-                                fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                            Text("Check connection — scripture is never fabricated offline.",
-                                color = t.muted, textAlign = TextAlign.Center)
-                            BrownPill("Retry") { reload++ }
-                        }
-                        else -> Text("Loading page $p…", color = t.muted,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(top = 60.dp))
-                    }
-                }
-            }
-        }
-
-        if (chrome) {
-            Row(
-                Modifier.fillMaxWidth().align(Alignment.TopCenter)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val first = data?.ayahs?.firstOrNull()
-                val marked = data != null && first != null &&
-                    store.isBookmarked(data.surahNumber, first.numberInSurah)
-                ChromePill(if (marked) "🔖" else "☆", "Bookmark this page") {
-                    if (data != null && first != null)
-                        store.toggleBookmark(Bookmark(data.surahNumber, first.numberInSurah, editionId))
-                }
-                ChromePill("Juz' ${data?.juz ?: "–"}", "Juz") { nav.go("surahIndex") }
-                ChromePill("▦", "Contents grid") { nav.go("surahIndex") }
-                ChromePill(data?.surahEnglish ?: "Quran", "Surah") { nav.go("studyReader") }
-            }
-            Row(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ChromePill("‹ Prev", "Previous page") {
-                    scope.launch { pager.animateScrollToPage((page - 2).coerceAtLeast(0)) }
-                }
-                ChromePill(
-                    "Page $page · Hizb ${((data?.hizbQuarter ?: 1) + 3) / 4}",
-                    "Page and hizb"
-                ) { nav.openSearch(page.toString()) }
-                ChromePill("Next ›", "Next page") {
-                    scope.launch { pager.animateScrollToPage(page.coerceAtMost(603)) }
-                }
-            }
-            Box(Modifier.align(Alignment.TopStart).padding(top = 56.dp, start = 12.dp)) {
-                ChromePill("‹", "Back") { nav.back() }
-            }
-        }
-    }
-}
+/* Mushaf reader: see MushafReaderScreen.kt (GoldenMushafScreen) —
+   full-bleed cream page, RTL pager, tap toolbar, ayah menu sheet. */
 
 // ---------------------------------------------------------------- Search
 

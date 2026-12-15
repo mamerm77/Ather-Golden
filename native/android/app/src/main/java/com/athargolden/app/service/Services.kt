@@ -153,7 +153,63 @@ object QuranService {
         val page: Int, val ayahs: List<Ayah>, val surahNumber: Int,
         val surahEnglish: String, val surahArabic: String,
         val juz: Int, val hizbQuarter: Int
-    )
+    ) {
+        /** Hizb 1..60 and quarter-within-hizb 1..4 from hizbQuarter 1..240. */
+        val hizb: Int get() = (hizbQuarter.coerceIn(1, 240) - 1) / 4 + 1
+        val quarterInHizb: Int get() = (hizbQuarter.coerceIn(1, 240) - 1) % 4 + 1
+
+        /** On-device cache form (AppStore); scripture text verbatim. */
+        fun toJson(): String {
+            val arr = org.json.JSONArray()
+            ayahs.forEach { a ->
+                arr.put(JSONObject()
+                    .put("g", a.globalNumber).put("n", a.numberInSurah)
+                    .put("t", a.arabic).put("s", a.surahNumber)
+                    .put("se", a.surahEnglish).put("sa", a.surahArabic)
+                    .put("j", a.juz).put("h", a.hizbQuarter)
+                    .put("p", a.page).put("sj", a.sajda))
+            }
+            return JSONObject().put("page", page).put("ayahs", arr).toString()
+        }
+
+        companion object {
+            fun fromJson(raw: String): MushafPageData? = runCatching {
+                val o = JSONObject(raw)
+                val arr = o.getJSONArray("ayahs")
+                val ayahs = List(arr.length()) { i ->
+                    val a = arr.getJSONObject(i)
+                    Ayah(
+                        a.optInt("g"), a.optInt("n"), a.optString("t"),
+                        surahNumber = a.optInt("s"), surahEnglish = a.optString("se"),
+                        surahArabic = a.optString("sa"), juz = a.optInt("j"),
+                        hizbQuarter = a.optInt("h"), page = a.optInt("p"),
+                        sajda = a.optBoolean("sj")
+                    )
+                }
+                val first = ayahs.firstOrNull() ?: return null
+                MushafPageData(
+                    o.optInt("page", first.page), ayahs, first.surahNumber,
+                    first.surahEnglish, first.surahArabic,
+                    first.juz.coerceAtLeast(1), first.hizbQuarter.coerceAtLeast(1)
+                )
+            }.getOrNull()
+        }
+    }
+
+    /**
+     * The Uthmani edition prefixes ayah 1 of most surahs with the
+     * Basmala; the Mushaf prints it as its own centred line under the
+     * surah header band, so split it off for display. Surah 1 keeps it
+     * (it IS ayah 1); surah 9 has none. Only the exact 4-word prefix
+     * is removed, and only when more text follows.
+     */
+    fun stripBasmalaPrefix(text: String, surah: Int, numberInSurah: Int): String {
+        if (numberInSurah != 1 || surah == 1 || surah == 9) return text
+        val words = text.trim().split(Regex("\\s+"))
+        return if (words.size > 4 && words[0].contains("بِسْمِ")) {
+            words.drop(4).joinToString(" ")
+        } else text
+    }
 
     /** One Madani Mushaf page (1..604) of live Uthmani text. */
     suspend fun fetchPage(page: Int): MushafPageData {
@@ -162,19 +218,53 @@ object QuranService {
         val data = ApiClient.getJson(url).getJSONObject("data")
         val arr = data.optJSONArray("ayahs")
         val ayahs = mutableListOf<Ayah>()
-        var surahNo = 1; var surahEn = ""; var surahAr = ""; var juz = 1; var hizbQ = 1
         if (arr != null) for (i in 0 until arr.length()) {
             val a = arr.getJSONObject(i)
-            ayahs.add(Ayah(a.optInt("number"), a.optInt("numberInSurah"), a.optString("text")))
-            if (i == 0) {
-                val surah = a.optJSONObject("surah")
-                surahNo = surah?.optInt("number") ?: 1
-                surahEn = surah?.optString("englishName") ?: ""
-                surahAr = surah?.optString("name") ?: ""
-                juz = a.optInt("juz", 1); hizbQ = a.optInt("hizbQuarter", 1)
-            }
+            val surah = a.optJSONObject("surah")
+            val surahNo = surah?.optInt("number") ?: 1
+            val inSurah = a.optInt("numberInSurah")
+            // sajda is `false` or an object {id, recommended, obligatory}.
+            val sajdaRaw = a.opt("sajda")
+            ayahs.add(
+                Ayah(
+                    globalNumber = a.optInt("number"),
+                    numberInSurah = inSurah,
+                    arabic = stripBasmalaPrefix(a.optString("text"), surahNo, inSurah),
+                    surahNumber = surahNo,
+                    surahEnglish = surah?.optString("englishName") ?: "",
+                    surahArabic = surah?.optString("name") ?: "",
+                    juz = a.optInt("juz", 1),
+                    hizbQuarter = a.optInt("hizbQuarter", 1),
+                    page = a.optInt("page", p),
+                    sajda = sajdaRaw is JSONObject
+                )
+            )
         }
-        return MushafPageData(p, ayahs, surahNo, surahEn, surahAr, juz, hizbQ)
+        val first = ayahs.firstOrNull()
+        return MushafPageData(
+            p, ayahs,
+            first?.surahNumber ?: 1, first?.surahEnglish ?: "",
+            first?.surahArabic ?: "",
+            first?.juz?.coerceAtLeast(1) ?: 1,
+            first?.hizbQuarter?.coerceAtLeast(1) ?: 1
+        )
+    }
+
+    /** Madani page containing a reference, e.g. "2:255" -> 42. */
+    suspend fun fetchAyahPage(reference: String): Int {
+        val url = "https://api.alquran.cloud/v1/ayah/$reference/quran-uthmani"
+        val data = ApiClient.getJson(url).getJSONObject("data")
+        return data.optInt("page", 1).coerceIn(1, 604)
+    }
+
+    /**
+     * Reciter audio URL for one ayah, taken from the API response
+     * itself — never a guessed CDN pattern.
+     */
+    suspend fun fetchAyahAudio(reference: String, reciterEdition: String): String {
+        val url = "https://api.alquran.cloud/v1/ayah/$reference/$reciterEdition"
+        val data = ApiClient.getJson(url).getJSONObject("data")
+        return data.optString("audio")
     }
 
     /** Single ayah by reference, e.g. "2:255". */

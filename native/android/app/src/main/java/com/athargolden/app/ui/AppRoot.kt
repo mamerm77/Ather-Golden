@@ -72,6 +72,7 @@ import com.athargolden.app.screens.GoldenQuranScreen
 import com.athargolden.app.screens.GoldenReadingScreen
 import com.athargolden.app.screens.GoldenSearchScreen
 import com.athargolden.app.screens.GoldenSettingsScreen
+import com.athargolden.app.screens.GoldenSurahIndexScreen
 import com.athargolden.app.screens.GoldenStatisticsScreen
 import com.athargolden.app.screens.GoldenToolsScreen
 import com.athargolden.app.screens.GuideScreen
@@ -197,9 +198,12 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
                     null -> TabRoot(store, nav)
                     is Navigator.Route.Reader -> GoldenMushafScreen(
                         store, nav,
-                        startPage = SurahCatalog.all
-                            .firstOrNull { it.number == route.surah }?.startPage ?: 1,
-                        editionId = route.editionId
+                        startPage = (SurahCatalog.all
+                            .firstOrNull { it.number == route.surah }
+                            ?.startPage ?: 1).coerceIn(1, 604),
+                        editionId = route.editionId,
+                        startSurah = route.surah,
+                        startAyah = route.ayah
                     )
                     is Navigator.Route.Mushaf -> GoldenMushafScreen(
                         store, nav,
@@ -338,7 +342,7 @@ private fun DestinationScreen(store: AppStore, nav: Navigator, key: String) {
         "events" -> EventsScreen(store)
         "zakat" -> ZakatScreen()
         "giving" -> GivingScreen(store, nav)
-        "surahIndex" -> SurahIndexScreen(store, nav)
+        "surahIndex" -> GoldenSurahIndexScreen(store, nav)
         "mushafLibrary" -> MushafLibraryScreen(store, nav)
         "bookmarks" -> BookmarksScreen(store, nav)
         "hifz" -> HifzScreen(store, nav)

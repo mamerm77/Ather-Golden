@@ -207,6 +207,18 @@ class AppStore(context: Context) {
         val p = page.coerceIn(1, 604); mushafPositions[editionId] = p
         put { putInt("mushaf_$editionId", p) }
     }
+
+    /**
+     * Persisted Mushaf page cache (AlQuran Cloud page JSON, verbatim
+     * text): instant reopen and offline reading of visited/preloaded
+     * pages. Keyed by Madani page; refreshed from the network on open.
+     */
+    fun cachedMushafPageJson(page: Int): String? =
+        prefs.getString("mushafPage_${page.coerceIn(1, 604)}", null)
+
+    fun cacheMushafPageJson(page: Int, json: String) {
+        put { putString("mushafPage_${page.coerceIn(1, 604)}", json) }
+    }
     fun addCustomAthkar(text: String) {
         if (text.isBlank()) return; customAthkar.add(text.trim())
         put { putStringSet("customAthkar", customAthkar.toSet()) }

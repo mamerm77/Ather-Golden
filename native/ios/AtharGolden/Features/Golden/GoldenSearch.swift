@@ -170,8 +170,7 @@ public struct GoldenSearchView: View {
                         .frame(width: 70)
                     if let page = Int(pageEntry), (1...604).contains(page) {
                         NavigationLink {
-                            GoldenMushafView(
-                                surah: SurahCatalog.all.last { $0.startPage <= page }?.number ?? 1)
+                            GoldenMushafView(page: page)
                         } label: {
                             Text("Open").font(.subheadline.weight(.bold))
                                 .foregroundColor(t.onPrimaryColor)

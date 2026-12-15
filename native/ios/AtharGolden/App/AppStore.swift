@@ -23,6 +23,14 @@ public final class AppStore: ObservableObject {
     @Published public var wordMarks: [String: WordMark] { didSet { Persistence.save(wordMarks, key: "wordMarks") } }
     @Published public var playlists: [Playlist] { didSet { Persistence.save(playlists, key: "playlists") } }
     @Published public var lastSurah: Int { didSet { save(lastSurah, "lastSurah") } }
+    /// Last Mushaf page read (1...604, Madani division). Persisted on
+    /// every page turn so "Continue reading" reopens the exact page,
+    /// not just the surah. Clamped by the reader before use.
+    @Published public var lastMushafPage: Int { didSet { save(lastMushafPage, "lastMushafPage") } }
+    /// True while the full-bleed Mushaf reader is on screen. The
+    /// shell hides its floating tab bar then — the recorded reader
+    /// has no tab bar, only the page and its pills. Not persisted.
+    @Published public var mushafReaderActive: Bool = false
     @Published public var reciterEdition: String { didSet { save(reciterEdition, "reciter") } }
     @Published public var translationEdition: String { didSet { save(translationEdition, "translation") } }
     @Published public var readerFontSize: Double { didSet { save(readerFontSize, "readerFont") } }
@@ -86,6 +94,7 @@ public final class AppStore: ObservableObject {
         wordMarks = Persistence.load([String: WordMark].self, key: "wordMarks") ?? [:]
         playlists = Persistence.load([Playlist].self, key: "playlists") ?? [Playlist(name: "Morning listening", references: ["36:1-12", "67:1-30"])]
         lastSurah = Persistence.load(Int.self, key: "lastSurah") ?? 1
+        lastMushafPage = min(max(1, Persistence.load(Int.self, key: "lastMushafPage") ?? 1), 604)
         reciterEdition = Persistence.load(String.self, key: "reciter") ?? "ar.alafasy"
         translationEdition = Persistence.load(String.self, key: "translation") ?? "en.sahih"
         readerFontSize = Persistence.load(Double.self, key: "readerFont") ?? 30

@@ -53,8 +53,15 @@ public struct GoldenShellView: View {
             tabStack(.alerts) { GoldenAlertsView() }
             tabStack(.tools) { GoldenToolsView() }
             tabStack(.quran) { GoldenQuranHomeView() }
-            floatingTabBar
+            // The Mushaf reader is full-bleed with no tab bar, as
+            // recorded: it raises `mushafReaderActive` while shown
+            // and the floating bar steps aside (still five tabs).
+            if !(store.mushafReaderActive && selected == .quran) {
+                floatingTabBar
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
+        .animation(.easeInOut(duration: 0.22), value: store.mushafReaderActive)
         .background(t.pageColor.ignoresSafeArea())
     }
 

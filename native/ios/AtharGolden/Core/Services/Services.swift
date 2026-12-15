@@ -103,6 +103,163 @@ public enum QuranService {
                  audioURL: "https://cdn.islamic.network/quran/audio/128/\(reciterEdition)/\(a.number).mp3")
         }
     }
+    // MARK: Mushaf page (Madani 604-page division)
+
+    /// One ayah as it sits on a Mushaf page, with the division
+    /// metadata the reader chrome needs (juz', hizb quarter, surah).
+    /// Text is the live Uthmani layer only — this app never builds
+    /// or guesses page-image URLs; licensed page images, when they
+    /// land, replace the text layer through the edition manifest.
+    public struct MushafPageAyah: Identifiable, Equatable, Sendable {
+        public var id: Int { globalNumber }
+        public let globalNumber: Int
+        public let numberInSurah: Int
+        public let surahNumber: Int
+        public let surahEnglishName: String
+        public let surahArabicName: String
+        public let revelationType: String
+        public let ayahCountInSurah: Int
+        public let arabic: String
+        public var translation: String
+        public let audioURL: String
+        public let juz: Int
+        public let hizbQuarter: Int
+        public let page: Int
+        /// "2:255" — the reference shown in the ayah menu sheet.
+        public var reference: String { "\(surahNumber):\(numberInSurah)" }
+        /// True when this ayah opens its surah on this page, so the
+        /// reader draws the ornate header band (and Basmala) above it.
+        public var opensSurah: Bool { numberInSurah == 1 }
+    }
+
+    /// One full Mushaf page (1...604) in reading order.
+    public struct MushafPage: Equatable, Sendable {
+        public let number: Int
+        public let ayahs: [MushafPageAyah]
+        /// Chrome metadata comes from the first ayah on the page,
+        /// exactly as printed (juz' / quarter can change mid-page;
+        /// the pills name where the page begins).
+        public var firstAyah: MushafPageAyah? { ayahs.first }
+        public var juz: Int { firstAyah?.juz ?? 1 }
+        public var hizbQuarter: Int { firstAyah?.hizbQuarter ?? 1 }
+        public var surahNumber: Int { firstAyah?.surahNumber ?? 1 }
+    }
+
+    private struct PageResponse: Decodable {
+        struct DataBox: Decodable {
+            struct AyahBox: Decodable {
+                struct SurahBox: Decodable {
+                    let number: Int
+                    let name: String
+                    let englishName: String
+                    let numberOfAyahs: Int
+                    let revelationType: String
+                }
+                let number: Int
+                let text: String
+                let surah: SurahBox
+                let numberInSurah: Int
+                let juz: Int
+                let page: Int
+                let hizbQuarter: Int
+            }
+            let ayahs: [AyahBox]
+        }
+        let data: DataBox
+    }
+
+    /// In-memory page cache. A page is fetched once per session and
+    /// kept, so swiping back is instant and preloading the adjacent
+    /// pages makes the next turn feel like paper, not a spinner.
+    /// In-flight fetches are shared, so a preload and a page turn
+    /// racing for the same page make one request, not two.
+    private actor PageCache {
+        static let shared = PageCache()
+        private var pages: [String: MushafPage] = [:]
+        private var inFlight: [String: Task<MushafPage, Error>] = [:]
+
+        func page(key: String,
+                  fetch: @escaping @Sendable () async throws -> MushafPage)
+            async throws -> MushafPage {
+            if let cached = pages[key] { return cached }
+            if let task = inFlight[key] { return try await task.value }
+            let task = Task.detached { try await fetch() }
+            inFlight[key] = task
+            do {
+                let fetched = try await task.value
+                pages[key] = fetched
+                inFlight[key] = nil
+                return fetched
+            } catch {
+                inFlight[key] = nil
+                throw error
+            }
+        }
+    }
+
+    /// GET /v1/page/{page}/quran-uthmani merged with the same page
+    /// in the chosen translation edition (translation is best-effort:
+    /// the Arabic page still renders if that edition fails).
+    public static func page(_ number: Int, translationEdition: String = "en.sahih",
+                            reciterEdition: String = "ar.alafasy") async throws -> MushafPage {
+        let clamped = min(max(1, number), 604)
+        let key = "\(clamped)|\(translationEdition)|\(reciterEdition)"
+        return try await PageCache.shared.page(key: key) {
+            try await fetchMergedPage(clamped, translationEdition: translationEdition,
+                                      reciterEdition: reciterEdition)
+        }
+    }
+
+    private static func fetchMergedPage(_ clamped: Int, translationEdition: String,
+                                        reciterEdition: String) async throws -> MushafPage {
+        async let arabicPage = fetchPageEdition(clamped, "quran-uthmani")
+        async let translationPage = try? fetchPageEdition(clamped, translationEdition)
+        let (arabic, translated) = try await (arabicPage, translationPage)
+        let translations = Dictionary(
+            (translated ?? []).map { ($0.number, $0.text) },
+            uniquingKeysWith: { first, _ in first })
+        let result = MushafPage(number: clamped, ayahs: arabic.map { a in
+            MushafPageAyah(
+                globalNumber: a.number,
+                numberInSurah: a.numberInSurah,
+                surahNumber: a.surah.number,
+                surahEnglishName: a.surah.englishName,
+                surahArabicName: a.surah.name,
+                revelationType: a.surah.revelationType,
+                ayahCountInSurah: a.surah.numberOfAyahs,
+                arabic: a.text,
+                translation: translations[a.number] ?? "",
+                audioURL: "https://cdn.islamic.network/quran/audio/128/\(reciterEdition)/\(a.number).mp3",
+                juz: a.juz, hizbQuarter: a.hizbQuarter, page: a.page)
+        })
+        return result
+    }
+
+    /// Warm the cache for the pages either side of `number` so a
+    /// swipe never waits on the network. Fire-and-forget by design:
+    /// a failed preload is retried for real when the page is shown.
+    public static func preloadAdjacentPages(around number: Int,
+                                            translationEdition: String = "en.sahih",
+                                            reciterEdition: String = "ar.alafasy") {
+        for candidate in [number - 1, number + 1, number - 2, number + 2]
+        where (1...604).contains(candidate) {
+            Task.detached(priority: .utility) {
+                _ = try? await page(candidate, translationEdition: translationEdition,
+                                    reciterEdition: reciterEdition)
+            }
+        }
+    }
+
+    private static func fetchPageEdition(_ page: Int, _ edition: String)
+        async throws -> [PageResponse.DataBox.AyahBox] {
+        let url = URL(string: "https://api.alquran.cloud/v1/page/\(page)/\(edition)")!
+        let (data, response) = try await URLSession.shared.data(from: url)
+        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            throw URLError(.badServerResponse)
+        }
+        return try JSONDecoder().decode(PageResponse.self, from: data).data.ayahs
+    }
+
     private static func fetchEdition(_ surah: Int, _ edition: String) async throws -> [SurahResponse.DataBox.AyahBox] {
         let url = URL(string: "https://api.alquran.cloud/v1/surah/\(surah)/\(edition)")!
         let (data, _) = try await URLSession.shared.data(from: url)

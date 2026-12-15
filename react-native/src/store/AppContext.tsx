@@ -12,7 +12,7 @@ export const TABS = ['Books', 'Audio', 'Alerts', 'Tools', 'Quran'] as const;
 export type Tab = (typeof TABS)[number];
 
 export const CANONICAL_TAB: Record<string, Tab> = {
-  Quran: 'Quran', Cover: 'Quran', Search: 'Quran', Reader: 'Quran',
+  Quran: 'Quran', Cover: 'Quran', Search: 'Quran', SurahIndex: 'Quran', Reader: 'Quran',
   Mushaf: 'Quran', Deck: 'Quran', Catalogue: 'Books',
   Books: 'Books', BookCategory: 'Books', Foundations: 'Books',
   Audio: 'Audio', Alerts: 'Alerts', Hadith: 'Alerts',

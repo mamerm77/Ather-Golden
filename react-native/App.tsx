@@ -4,7 +4,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { AppProvider, useApp, TABS, Tab } from './src/store/AppContext';
 import { PreviewBanner, BROWN } from './src/components/ui';
-import { MushafPage, Cover, Search } from './src/screens/GoldenQuran';
+import { MushafPage, Cover, SurahIndex, PAGE_CREAM } from './src/screens/MushafReader';
+import { Search } from './src/screens/GoldenQuran';
 import { Books, BookCategory, AudioScreen, Alerts } from './src/screens/GoldenLibrary';
 import { Tools, Stats } from './src/screens/GoldenTools';
 import {
@@ -39,6 +40,7 @@ function Shell() {
       // Golden flow roots
       case 'Quran': return <MushafPage />;
       case 'Cover': return <Cover />;
+      case 'SurahIndex': return <SurahIndex />;
       case 'Search': return <Search params={route.params} />;
       case 'Books': return <Books />;
       case 'BookCategory': return <BookCategory params={route.params} />;
@@ -88,11 +90,16 @@ function Shell() {
       default: return <MushafPage />;
     }
   };
+  // Reader + cover are full-bleed with NO app header/tab bar, exactly as
+  // in the recording; exit is via tap-toolbar (Tools/Cover) or cover back.
+  const immersive = route.name === 'Quran' || route.name === 'Cover';
   return (
-    <View style={{ flex: 1, backgroundColor: '#F2F2F4', alignItems: 'center' }}>
+    <View style={{ flex: 1, alignItems: 'center',
+      backgroundColor: route.name === 'Quran' ? PAGE_CREAM : '#F2F2F4' }}>
       <StatusBar style="dark" />
       <View style={{ flex: 1, width: '100%', maxWidth: 560 }}>{screen()}</View>
       {/* Floating pill tab bar + preview label, over the page foot. */}
+      {!immersive && (
       <View style={{ position: 'absolute', bottom: 14, width: '100%', maxWidth: 560,
         paddingHorizontal: 16, alignItems: 'center' }} pointerEvents="box-none">
         <PreviewBanner />
@@ -118,6 +125,7 @@ function Shell() {
           })}
         </View>
       </View>
+      )}
     </View>
   );
 }
