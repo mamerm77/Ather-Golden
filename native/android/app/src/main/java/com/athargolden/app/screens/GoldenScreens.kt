@@ -109,7 +109,13 @@ private fun shareText(context: android.content.Context, text: String) {
 
 // ---------------------------------------------------------------- Quran tab
 
-/** Quran root: original navy/gold cover, Current badge, continue/start. */
+/**
+ * Quran root — the app's opening route (QA 2026-12-15): the centred
+ * original navy/gold cover with Current badge, Continue reading and
+ * Start from Al-Fatihah. AppRoot keeps this route non-immersive, so
+ * the floating pill tabs (Books · Audio · Alerts · Tools · Quran)
+ * stay visible; the reader opens only from here.
+ */
 @Composable
 fun GoldenQuranScreen(store: AppStore, nav: Navigator) {
     val t = LocalTokens.current
@@ -118,13 +124,16 @@ fun GoldenQuranScreen(store: AppStore, nav: Navigator) {
     val edition = ContentData.mushafEditions.firstOrNull { it.id == store.selectedEditionId }
     ScreenColumn {
         GoldenTitle("Quran")
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopEnd) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             QuranCoverArt(
                 Modifier.fillMaxWidth(0.82f).aspectRatio(0.72f)
                     .clickable(role = Role.Button) { nav.openPage(page, store.selectedEditionId) }
                     .semantics { contentDescription = "Open current Quran copy" }
             )
-            Box(Modifier.padding(top = 14.dp, end = 22.dp)) { BadgePill("Current") }
+            Box(
+                Modifier.align(Alignment.TopEnd)
+                    .padding(top = 14.dp, end = 22.dp)
+            ) { BadgePill("Current") }
         }
         Text(
             "${edition?.name ?: "Hafs — Madani Mushaf"} · Page $page of 604",
@@ -135,7 +144,7 @@ fun GoldenQuranScreen(store: AppStore, nav: Navigator) {
             "Continue reading · ${surah?.englishName ?: "Al-Faatiha"} ${store.lastSurah}:${store.lastAyah} · Page $page",
             Modifier.fillMaxWidth()
         ) { nav.openPage(page, store.selectedEditionId) }
-        OutlinePill("Start reading · Al-Fatihah") {
+        OutlinePill("Start from Al-Fatihah", modifier = Modifier.fillMaxWidth()) {
             nav.openReader(1, store.selectedEditionId, 1)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {

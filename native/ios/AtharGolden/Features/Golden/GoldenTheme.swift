@@ -388,9 +388,12 @@ public struct OrnateQuranCover: View {
     }
 }
 
-/// Ornate surah header band for the Mushaf page: gold-edged cream
-/// band with pointed ends, shaped Arabic surah name centred, facts
-/// beneath. Original geometry; the name is live shaped text.
+/// Ornate surah header band for the Mushaf page (QA 2026-12-15:
+/// no longer a flat pale rectangle): deep gold gradient ground,
+/// double gold rule, star medallions at both ends, shaped Arabic
+/// surah name centred in the KFGQPC face, facts beneath. The
+/// facts line never repeats the Juz' — that already sits in the
+/// reader's top pill. Original geometry; live shaped text.
 public struct SurahHeaderBand: View {
     @Environment(\.agTokens) private var t
     public let arabicName: String
@@ -399,26 +402,58 @@ public struct SurahHeaderBand: View {
         self.arabicName = arabicName; self.facts = facts
     }
     public var body: some View {
-        VStack(spacing: 3) {
-            HStack(spacing: 10) {
-                EightPointStar().fill(t.goldColor).frame(width: 14, height: 14)
+        HStack(spacing: 12) {
+            endMedallion
+            VStack(spacing: 2) {
                 Text("سورة \(arabicName)")
-                    .font(.system(size: 26, weight: .semibold))
+                    // KFGQPC Uthmanic Hafs, same face as the page
+                    // text (bundled; system Arabic fallback only).
+                    .font(.custom("kfgqpc_hafs_uthmanic_script", size: 28))
                     .foregroundColor(t.goldTextColor)
-                EightPointStar().fill(t.goldColor).frame(width: 14, height: 14)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                HStack(spacing: 8) {
+                    Rectangle().fill(t.goldColor.opacity(0.70))
+                        .frame(width: 26, height: 1)
+                    Text(facts)
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(t.primaryColor)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Rectangle().fill(t.goldColor.opacity(0.70))
+                        .frame(width: 26, height: 1)
+                }
             }
-            Text(facts).font(.caption).foregroundColor(t.mutedColor)
+            .frame(maxWidth: .infinity)
+            endMedallion
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 12).padding(.horizontal, 18)
+        .padding(.vertical, 12).padding(.horizontal, 16)
         .background(
-            LinearGradient(colors: [t.goldColor.opacity(0.16), t.goldColor.opacity(0.05),
-                                    t.goldColor.opacity(0.16)],
+            LinearGradient(colors: [t.goldColor.opacity(0.34),
+                                    t.goldColor.opacity(0.12),
+                                    t.goldColor.opacity(0.34)],
                            startPoint: .leading, endPoint: .trailing))
-        .overlay(Capsule().stroke(t.goldColor, lineWidth: 1.2))
-        .overlay(Capsule().stroke(t.goldColor.opacity(0.45), lineWidth: 1).padding(4))
-        .clipShape(Capsule())
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16)
+            .stroke(t.goldColor, lineWidth: 1.6))
+        .overlay(RoundedRectangle(cornerRadius: 12)
+            .stroke(t.goldColor.opacity(0.55), lineWidth: 1).padding(4))
         .accessibilityElement(children: .combine)
+    }
+
+    /// Star in a double gold ring, closing each end of the band.
+    private var endMedallion: some View {
+        ZStack {
+            Circle().fill(t.mushafPageColor.opacity(0.65))
+            Circle().stroke(t.goldColor, lineWidth: 1.4)
+            Circle().stroke(t.goldColor.opacity(0.55), lineWidth: 1)
+                .padding(3.5)
+            EightPointStar().fill(t.goldTextColor)
+                .frame(width: 15, height: 15)
+        }
+        .frame(width: 38, height: 38)
+        .accessibilityHidden(true)
     }
 }
 

@@ -90,9 +90,10 @@ function Shell() {
       default: return <MushafPage />;
     }
   };
-  // Reader + cover are full-bleed with NO app header/tab bar, exactly as
-  // in the recording; exit is via tap-toolbar (Tools/Cover) or cover back.
-  const immersive = route.name === 'Quran' || route.name === 'Cover';
+  // Only the reader is full-bleed with NO app header/tab bar; exit is via
+  // its tap-toolbar (Tools/Cover). The cover is the opening screen and
+  // keeps the floating pill tabs visible over it.
+  const immersive = route.name === 'Quran';
   return (
     <View style={{ flex: 1, alignItems: 'center',
       backgroundColor: route.name === 'Quran' ? PAGE_CREAM : '#F2F2F4' }}>

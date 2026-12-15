@@ -76,31 +76,126 @@ const pillStyle = {
 } as const;
 const pillText = { color: PILL_TEXT, fontSize: 17, fontWeight: '700' } as const;
 
-/** Ornate surah header band — original geometric ornament, gold/brown. */
+/** Small rotated-square ornament diamond. */
+function Diamond({ size = 7, filled = true }: { size?: number; filled?: boolean }) {
+  return (
+    <View style={{ width: size, height: size,
+      borderWidth: filled ? 0 : 1.2, borderColor: GOLD,
+      backgroundColor: filled ? GOLD : 'transparent',
+      transform: [{ rotate: '45deg' }] }} />
+  );
+}
+
+/**
+ * Ornate surah header band — original geometric ornament, gold/brown:
+ * double gilt frame, eight-point rosettes (two rotated squares), side
+ * medallions with the ayah count and surah number. No Juz' here — that
+ * already lives in the top pill.
+ */
 function SurahBand({ n }: { n: number }) {
   const s = SURAHS[n - 1];
-  const rosette = (side: 'left' | 'right') => (
-    <View style={{ width: 34, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: 13, height: 13, borderWidth: 1.4, borderColor: GOLD,
+  const rosette = (
+    <View style={{ width: 30, height: 30, alignItems: 'center',
+      justifyContent: 'center' }}>
+      <View style={{ position: 'absolute', width: 17, height: 17,
+        borderWidth: 1.4, borderColor: GOLD }} />
+      <View style={{ position: 'absolute', width: 17, height: 17,
+        borderWidth: 1.4, borderColor: GOLD,
         transform: [{ rotate: '45deg' }] }} />
-      <View style={{ position: 'absolute', width: 5, height: 5, borderRadius: 3,
+      <View style={{ width: 6, height: 6, borderRadius: 3,
         backgroundColor: GOLD }} />
-      <Text style={{ position: 'absolute', [side]: -2, color: GOLD, fontSize: 13 }}>❧</Text>
+    </View>
+  );
+  const medallion = (value: string, label: string) => (
+    <View style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 1.4,
+      borderColor: GOLD, backgroundColor: '#FFF9EA', alignItems: 'center',
+      justifyContent: 'center' }}>
+      <Text style={{ color: PILL_TEXT, fontSize: 14.5, lineHeight: 17,
+        fontWeight: '800', textAlign: 'center' }}>{value}</Text>
+      <Text style={{ color: '#9A7B2D', fontSize: 8.5, lineHeight: 10,
+        fontWeight: '700', textAlign: 'center' }}>{label}</Text>
     </View>
   );
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10,
-      marginBottom: 4, borderWidth: 1.4, borderColor: GOLD, borderRadius: 6,
-      backgroundColor: '#FBF0D2', paddingVertical: 5, paddingHorizontal: 8 }}>
-      {rosette('left')}
-      <Text style={{ color: PILL_TEXT, fontSize: 11.5, fontWeight: '700',
-        minWidth: 52, textAlign: 'center' }}>{s.ayahs} ayahs</Text>
-      <Text style={{ flex: 1, textAlign: 'center', color: INK,
-        fontFamily: 'UthmanicHafs', fontSize: 24, lineHeight: 38,
-        writingDirection: 'rtl' }}>سُورَةُ {SURAH_AR[n - 1]}</Text>
-      <Text style={{ color: PILL_TEXT, fontSize: 11.5, fontWeight: '700',
-        minWidth: 52, textAlign: 'center' }}>Juz’ {s.juz}</Text>
-      {rosette('right')}
+    <View style={{ marginTop: 10, marginBottom: 6, borderWidth: 2,
+      borderColor: GOLD, borderRadius: 12, backgroundColor: '#F3E2AC',
+      padding: 3.5 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center',
+        borderWidth: 1, borderColor: '#D9BC72', borderRadius: 9,
+        backgroundColor: '#FBF0D2', paddingVertical: 7, paddingHorizontal: 7 }}>
+        {medallion(String(s.ayahs), 'ayahs')}
+        {rosette}
+        <View style={{ flex: 1, alignItems: 'center' }}>
+          <Text style={{ textAlign: 'center', color: INK,
+            fontFamily: 'UthmanicHafs', fontSize: 27, lineHeight: 40,
+            writingDirection: 'rtl' }}>سُورَةُ {SURAH_AR[n - 1]}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7,
+            marginTop: -3 }}>
+            <Diamond size={5} /><Diamond size={6.5} filled={false} />
+            <Diamond size={5} />
+          </View>
+        </View>
+        {rosette}
+        {medallion(arabicIndic(n), 'surah')}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Circled ayah-end marker with a legible Arabic-Indic numeral. On web it
+ * is a true fixed-size circle (inline-flex, equal width/height, numeral
+ * centred) — never a padded, elongated cartouche; the circle grows only
+ * enough for 2–3 digit numbers. Native falls back to the U+06DD
+ * end-of-ayah sign in the Mushaf face.
+ */
+function AyahMarker({ n, fontSize }: { n: number; fontSize: number }) {
+  const digits = String(n).length;
+  const d = Math.round(fontSize * (0.94 + 0.2 * (digits - 1)));
+  if (Platform.OS !== 'web') {
+    return (
+      <Text style={{ color: '#8A6414', fontFamily: 'UthmanicHafs',
+        fontSize: fontSize * 0.8 }}>۝{arabicIndic(n)}</Text>
+    );
+  }
+  return (
+    <Text style={{
+      color: '#7A5510', fontFamily: 'UthmanicHafs', fontWeight: '700',
+      fontSize: Math.round(fontSize * 0.56),
+      lineHeight: Math.round(fontSize * 0.56 * 1.35),
+      textAlign: 'center',
+      // Web-only circle geometry (react-native-web passes these to CSS).
+      display: 'inline-flex', width: d, height: d, borderRadius: d / 2,
+      alignItems: 'center', justifyContent: 'center',
+      verticalAlign: 'middle', paddingHorizontal: 0, paddingVertical: 0,
+      borderWidth: 1.6, borderColor: '#B98A2E', backgroundColor: '#FFF3D6',
+    } as any}>
+      {arabicIndic(n)}
+    </Text>
+  );
+}
+
+/**
+ * Basmala on its own centred line, flanked by ornament diamonds. For
+ * Al-Fatihah the caller passes ayah 1 itself (with its marker) so the
+ * Basmala is never duplicated or flowed inline into ayah 2.
+ */
+function BasmalaLine({ text, marker, fontSize, lineHeight, onPress }: {
+  text: string; marker?: number; fontSize: number; lineHeight: number;
+  onPress?: () => void;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center',
+      justifyContent: 'center', gap: 14, marginVertical: 4 }}>
+      <Diamond size={7} filled={false} />
+      <Text onPress={onPress}
+        accessibilityLabel={marker ? `Ayah 1:1` : 'Basmala'}
+        style={{ textAlign: 'center', color: INK, fontFamily: 'UthmanicHafs',
+          fontSize, lineHeight, writingDirection: 'rtl' }}>
+        {text}
+        {marker != null && <>{' '}<AyahMarker n={marker} fontSize={fontSize} /></>}
+      </Text>
+      <Diamond size={7} filled={false} />
     </View>
   );
 }
@@ -126,10 +221,12 @@ export function MushafPage() {
   // auto-fit so 15 lines fill the page height exactly.
   const prefScale = (Number(s.prefs.fontSize) || 30) / 30;
   const byWidth = 34 * (Math.min(width, 430) / 390);
-  const byHeight = Math.max(height - 190, 420) / 15 / 1.92;
+  // 2.02× line spacing: Uthmanic diacritics need the air; the height
+  // auto-fit uses the same factor so 15 lines still fill the page.
+  const byHeight = Math.max(height - 190, 420) / 15 / 2.02;
   const fontSize = Math.round(Math.min(36, Math.max(24,
     Math.min(byWidth, byHeight) * prefScale)));
-  const lineHeight = Math.round(fontSize * 1.92);
+  const lineHeight = Math.round(fontSize * 2.02);
 
   const setPage = useCallback((p: number) => {
     const next = Math.min(604, Math.max(1, p));
@@ -246,6 +343,28 @@ export function MushafPage() {
     </TouchableOpacity>
   );
 
+  // Al-Fatihah opening page gets the framed, vertically centred Madinah
+  // opening treatment instead of flowing text stranded at the top.
+  const isOpening = page === 1 && groups.length === 1 && groups[0].surah === 1;
+
+  /** One tappable ayah + circled marker, for flowing or centred text. */
+  const ayahRun = (a: PageAyah, size: number) => {
+    const ref = `${a.surah.number}:${a.numberInSurah}`;
+    return (
+      <Text key={a.number}
+        onPressIn={control}
+        onPress={() => setSheet({ ayah: a })}
+        accessibilityLabel={`Ayah ${ref}`}
+        style={{
+          backgroundColor: playing === a.number ? '#F3E2AC'
+            : s.marks[ref] ? '#F7EBC8' : 'transparent',
+        }}>
+        {a.text}{' '}
+        <AyahMarker n={a.numberInSurah} fontSize={size} />
+      </Text>
+    );
+  };
+
   return (
     <View style={{ flex: 1, backgroundColor: PAGE_CREAM }}
       onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
@@ -291,7 +410,7 @@ export function MushafPage() {
       <Animated.View style={{ flex: 1, opacity: fade }}>
         <ScrollView showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 10,
-            paddingBottom: 84, minHeight: '100%' }}>
+            paddingBottom: 84, minHeight: '100%', flexGrow: 1 }}>
           {ayahs === null && !failed && (
             <Text style={{ textAlign: 'center', color: '#9A8655', marginTop: 60,
               fontSize: 15 }}>Loading page {page}…</Text>
@@ -315,47 +434,82 @@ export function MushafPage() {
               </TouchableOpacity>
             </View>
           )}
-          {groups.map((g) => {
+          {isOpening ? (
+            /* Framed opening page: double gilt frame filling the page,
+               surah band + Basmala (ayah 1, own centred line) + ayahs
+               2–7 centred as one block, vertically centred in the frame. */
+            <View style={{ flex: 1, borderWidth: 2, borderColor: GOLD,
+              borderRadius: 20, padding: 5, backgroundColor: '#FDF3D8' }}>
+              <View style={{ flex: 1, borderWidth: 1, borderColor: '#D9BC72',
+                borderRadius: 16, paddingHorizontal: 16, paddingVertical: 18,
+                justifyContent: 'center', backgroundColor: PAGE_CREAM }}>
+                {(['top', 'bottom'] as const).map((v) => (
+                  <React.Fragment key={v}>
+                    <View style={{ position: 'absolute', [v]: 10, left: 10 }}>
+                      <Diamond size={9} filled={false} />
+                    </View>
+                    <View style={{ position: 'absolute', [v]: 10, right: 10 }}>
+                      <Diamond size={9} filled={false} />
+                    </View>
+                  </React.Fragment>
+                ))}
+                <SurahBand n={1} />
+                <View style={{ marginTop: 16 }}>
+                  <BasmalaLine text={groups[0].items[0].text} marker={1}
+                    fontSize={fontSize + 4}
+                    lineHeight={Math.round((fontSize + 4) * 2.02)}
+                    onPress={() => setSheet({ ayah: groups[0].items[0] })} />
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center',
+                  gap: 10, marginVertical: 12, paddingHorizontal: 26 }}>
+                  <View style={{ flex: 1, height: 1, backgroundColor: '#D9BC72' }} />
+                  <Diamond size={7} />
+                  <View style={{ flex: 1, height: 1, backgroundColor: '#D9BC72' }} />
+                </View>
+                {groups[0].items.slice(1).map((a) => (
+                  <Text key={a.number} style={{ color: INK,
+                    fontFamily: 'UthmanicHafs', fontSize: fontSize + 1,
+                    lineHeight: Math.round((fontSize + 1) * 2.02),
+                    textAlign: 'center', writingDirection: 'rtl' }}>
+                    {ayahRun(a, fontSize + 1)}
+                  </Text>
+                ))}
+              </View>
+            </View>
+          ) : groups.map((g) => {
             const startsSurah = g.items[0].numberInSurah === 1;
+            // Al-Fatihah ayah 1 IS the Basmala: lift it onto its own
+            // centred line (with marker ١) and flow ayahs 2+ after it —
+            // never duplicated, never inline. Other surahs (except 9)
+            // get the standalone centred Basmala line.
+            const basmalaAyah = startsSurah && g.surah === 1
+              ? g.items[0] : null;
+            const bodyItems = basmalaAyah ? g.items.slice(1) : g.items;
             return (
               <View key={`${g.surah}-${g.items[0].number}`}>
                 {startsSurah && <SurahBand n={g.surah} />}
-                {startsSurah && g.surah !== 1 && g.surah !== 9 && (
-                  <Text style={{ textAlign: 'center', color: INK,
-                    fontFamily: 'UthmanicHafs', fontSize: fontSize + 2,
-                    lineHeight: lineHeight, writingDirection: 'rtl' }}>
-                    بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
-                  </Text>
+                {basmalaAyah ? (
+                  <BasmalaLine text={basmalaAyah.text} marker={1}
+                    fontSize={fontSize + 2} lineHeight={lineHeight}
+                    onPress={() => setSheet({ ayah: basmalaAyah })} />
+                ) : startsSurah && g.surah !== 9 && (
+                  <BasmalaLine text="بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"
+                    fontSize={fontSize + 2} lineHeight={lineHeight} />
                 )}
                 <Text style={{ color: INK, fontFamily: 'UthmanicHafs',
                   fontSize, lineHeight, textAlign: 'justify',
-                  writingDirection: 'rtl' }}>
-                  {g.items.map((a) => {
-                    const ref = `${a.surah.number}:${a.numberInSurah}`;
-                    const marked = !!s.marks[ref];
-                    const isPlaying = playing === a.number;
-                    return (
-                      <Text key={a.number}
-                        onPressIn={control}
-                        onPress={() => setSheet({ ayah: a })}
-                        accessibilityLabel={`Ayah ${ref}`}
-                        style={{
-                          backgroundColor: isPlaying ? '#F3E2AC'
-                            : marked ? '#F7EBC8' : 'transparent',
-                        }}>
-                        {a.text}{' '}
-                        <Text style={{ color: '#A97B1F',
-                          fontSize: fontSize * 0.62,
-                          ...(Platform.OS === 'web' ? {
-                            borderWidth: 1.4, borderColor: '#C29A3B',
-                            borderRadius: 999, paddingHorizontal: 5,
-                            paddingVertical: 1, backgroundColor: '#FFF3D6',
-                          } as any : {}) }}>
-                          {arabicIndic(a.numberInSurah)}
-                        </Text>{' '}
-                      </Text>
-                    );
-                  })}
+                  writingDirection: 'rtl',
+                  // Web: justify by word spacing only (never stretch
+                  // Arabic letterforms) and centre the last line.
+                  ...(Platform.OS === 'web' ? {
+                    textAlignLast: 'center', textJustify: 'inter-word',
+                  } as any : {}) }}>
+                  {bodyItems.map((a, i) => (
+                    <React.Fragment key={a.number}>
+                      {ayahRun(a, fontSize)}
+                      {i < bodyItems.length - 1 ? ' ' : ''}
+                    </React.Fragment>
+                  ))}
                 </Text>
               </View>
             );
@@ -582,15 +736,18 @@ function CoverArtwork({ width }: { width: number }) {
 /**
  * Quran cover (recording f008): navy/gold cover, Current badge, Arabic
  * title, Continue reading (brown) + Start from Al-Fatihah (beige),
- * Add new Quran Copy. No tab bar on this route either.
+ * Add new Quran Copy. This is the app's opening screen (Quran tab root)
+ * and keeps the floating pill tab bar visible.
  */
 export function Cover() {
   const { s, update, go, back, canGoBack } = useApp();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const edition = MUSHAFS.find((m) => m.id === s.editionId) ?? MUSHAFS[0];
   const page = s.mushafPositions?.[edition.id] || 1;
   const [added, setAdded] = useState('');
-  const coverW = Math.min(300, width - 96);
+  // Size the cover so Continue reading / Start from Al-Fatihah / Add a
+  // copy stay above the floating pill tab bar on phone heights.
+  const coverW = Math.max(176, Math.min(300, width - 96, (height - 525) / 1.38));
   const addCopy = () => {
     const next = MUSHAFS.find((m) => !s.copies.includes(m.id));
     if (!next) { setAdded('All preview copies are already in your library.'); return; }
@@ -608,14 +765,15 @@ export function Cover() {
   return (
     <View style={{ flex: 1, backgroundColor: '#F7ECD2' }}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 22,
-        paddingTop: 54, paddingBottom: 44, alignItems: 'center' }}>
+        paddingTop: 54, paddingBottom: 150, alignItems: 'center' }}>
         <View style={{ flexDirection: 'row', width: '100%',
           justifyContent: 'space-between', alignItems: 'center' }}>
-          <TouchableOpacity accessibilityLabel="Back"
-            onPress={() => (canGoBack ? back() : go('Books'))}
-            style={[pillStyle, { backgroundColor: '#FFFDF4' }]}>
-            <Text style={{ color: PILL_TEXT, fontSize: 17, fontWeight: '800' }}>‹</Text>
-          </TouchableOpacity>
+          {canGoBack ? (
+            <TouchableOpacity accessibilityLabel="Back" onPress={back}
+              style={[pillStyle, { backgroundColor: '#FFFDF4' }]}>
+              <Text style={{ color: PILL_TEXT, fontSize: 17, fontWeight: '800' }}>‹</Text>
+            </TouchableOpacity>
+          ) : <View style={{ width: 58 }} />}
           <View style={[pillStyle, { backgroundColor: '#FFFDF4' }]}>
             <Text style={pillText}>◎  English</Text>
           </View>

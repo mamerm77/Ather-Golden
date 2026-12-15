@@ -70,7 +70,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -469,76 +473,125 @@ private fun MushafPageContent(
         var areaHeightPx by remember(page) { mutableIntStateOf(0) }
         Box(Modifier.fillMaxSize().onSizeChanged { areaHeightPx = it.height }) {
             when {
-                data != null -> Column(
-                    // Opening page: centred inside an original double
-                    // gold frame, as the printed Mushaf opens.
-                    if (page == 1) {
-                        Modifier.fillMaxSize()
-                            .border(1.5.dp, t.gold, RoundedCornerShape(6.dp))
-                            .padding(5.dp)
-                            .border(
-                                0.75.dp, t.gold.copy(alpha = 0.7f),
-                                RoundedCornerShape(4.dp)
-                            )
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                    } else {
-                        Modifier.fillMaxWidth().onSizeChanged { size ->
-                            if (areaHeightPx > 0 && size.height > areaHeightPx &&
-                                fitScale > 0.7f
+                data != null -> {
+                    val opening = page == 1
+                    Column(
+                        // Opening page (QA 2026-12-15): Al-Fatihah
+                        // centred vertically inside an original
+                        // triple gold frame with diamond dividers, as
+                        // the printed Mushaf opens — never 4 lines
+                        // stranded at the top of a blank page.
+                        if (opening) {
+                            Modifier.fillMaxSize()
+                                .border(2.dp, t.gold, RoundedCornerShape(8.dp))
+                                .padding(4.dp)
+                                .border(
+                                    0.75.dp, t.goldText.copy(alpha = 0.6f),
+                                    RoundedCornerShape(6.dp)
+                                )
+                                .padding(4.dp)
+                                .border(
+                                    1.dp, t.gold.copy(alpha = 0.85f),
+                                    RoundedCornerShape(4.dp)
+                                )
+                                .padding(horizontal = 18.dp, vertical = 16.dp)
+                        } else {
+                            Modifier.fillMaxWidth().onSizeChanged { size ->
+                                if (areaHeightPx > 0 && size.height > areaHeightPx &&
+                                    fitScale > 0.7f
+                                ) {
+                                    fitScale = (fitScale - 0.05f).coerceAtLeast(0.7f)
+                                }
+                            }
+                        },
+                        verticalArrangement = if (opening) {
+                            Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+                        } else {
+                            Arrangement.spacedBy(10.dp)
+                        },
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        val fontSize = if (opening) {
+                            baseFont * 1.06f
+                        } else {
+                            baseFont * fitScale
+                        }
+                        // Group consecutive ayahs by surah (a page can
+                        // hold the end of one surah and the start of
+                        // the next).
+                        val groups = mutableListOf<MutableList<Ayah>>()
+                        data.ayahs.forEach { ayah ->
+                            val last = groups.lastOrNull()
+                            if (last == null ||
+                                last.first().surahNumber != ayah.surahNumber
                             ) {
-                                fitScale = (fitScale - 0.05f).coerceAtLeast(0.7f)
+                                groups.add(mutableListOf(ayah))
+                            } else {
+                                last.add(ayah)
                             }
                         }
-                    },
-                    verticalArrangement = if (page == 1) {
-                        Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
-                    } else {
-                        Arrangement.spacedBy(10.dp)
-                    }
-                ) {
-                    val fontSize = baseFont * fitScale
-                    // Group consecutive ayahs by surah (a page can hold
-                    // the end of one surah and the start of the next).
-                    val groups = mutableListOf<MutableList<Ayah>>()
-                    data.ayahs.forEach { ayah ->
-                        val last = groups.lastOrNull()
-                        if (last == null ||
-                            last.first().surahNumber != ayah.surahNumber
-                        ) {
-                            groups.add(mutableListOf(ayah))
-                        } else {
-                            last.add(ayah)
-                        }
-                    }
-                    groups.forEach { group ->
-                        val head = group.first()
-                        if (head.numberInSurah == 1) {
-                            val meta = SurahCatalog.surah(head.surahNumber)
-                            SurahHeaderBand(
-                                arabicName = head.surahArabic,
-                                englishName = head.surahEnglish,
-                                detail = meta?.let {
-                                    "${it.ayahCount} ayahs"
-                                } ?: ""
-                            )
-                            if (head.surahNumber != 1 && head.surahNumber != 9) {
-                                Text(
-                                    BASMALA, color = t.mushafText,
-                                    fontSize = (fontSize * 0.92f).sp,
-                                    lineHeight = (fontSize * 1.7f).sp,
-                                    fontFamily = UthmanicHafsFamily,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth()
+                        if (opening) OrnamentDivider()
+                        groups.forEach { group ->
+                            val head = group.first()
+                            var body: List<Ayah> = group
+                            if (head.numberInSurah == 1) {
+                                val meta = SurahCatalog.surah(head.surahNumber)
+                                SurahHeaderBand(
+                                    arabicName = head.surahArabic,
+                                    englishName = head.surahEnglish,
+                                    detail = meta?.let {
+                                        "${it.ayahCount} ayahs"
+                                    } ?: ""
+                                )
+                                // Basmala always on its own centred
+                                // line under the band (QA 2026-12-15).
+                                // Al-Fatihah: it IS ayah 1, so its own
+                                // text is lifted out of the ayah run
+                                // with its marker — never duplicated,
+                                // never flowed inline into ayah 2.
+                                // Other surahs: the prefix was already
+                                // stripped from ayah 1 in Services.kt.
+                                // At-Tawbah (9) has no Basmala.
+                                when {
+                                    head.surahNumber == 1 -> {
+                                        BasmalaLine(
+                                            text = head.arabic.ifBlank { BASMALA },
+                                            fontSize = fontSize,
+                                            marker = head.numberInSurah,
+                                            highlighted =
+                                                highlightRef == "1:1",
+                                            onTap = { onAyahTap(head) }
+                                        )
+                                        body = group.drop(1)
+                                    }
+                                    head.surahNumber != 9 -> BasmalaLine(
+                                        text = BASMALA,
+                                        fontSize = fontSize,
+                                        marker = null,
+                                        highlighted = false,
+                                        onTap = null
+                                    )
+                                }
+                            }
+                            if (body.isNotEmpty()) {
+                                AyahTextBlock(
+                                    ayahs = body,
+                                    fontSize = fontSize,
+                                    highlightRef = highlightRef,
+                                    // Opening page lines are centred
+                                    // (last line too); body pages keep
+                                    // the justified 15-line block.
+                                    alignment = if (opening) {
+                                        TextAlign.Center
+                                    } else {
+                                        TextAlign.Justify
+                                    },
+                                    onAyahTap = onAyahTap,
+                                    onEmptyTap = onToggleChrome
                                 )
                             }
                         }
-                        AyahTextBlock(
-                            ayahs = group,
-                            fontSize = fontSize,
-                            highlightRef = highlightRef,
-                            onAyahTap = onAyahTap,
-                            onEmptyTap = onToggleChrome
-                        )
+                        if (opening) OrnamentDivider()
                     }
                 }
                 error != null -> Column(
@@ -568,16 +621,37 @@ private fun MushafPageContent(
     }
 }
 
-/** Justified RTL ayah run with circled markers; tap/long-press an ayah. */
+/**
+ * RTL ayah run with true circled ayah markers (QA 2026-12-15: inline
+ * medallions with a gold ring, pale gold fill and legible dark
+ * Arabic-Indic numerals — not elongated pale cartouches). Body pages
+ * are justified; the Al-Fatihah opening page is centred. The marker
+ * sits inside the ayah's tap annotation. Tap/long-press an ayah.
+ */
 @Composable
 private fun AyahTextBlock(
     ayahs: List<Ayah>,
     fontSize: Float,
     highlightRef: String,
+    alignment: TextAlign = TextAlign.Justify,
     onAyahTap: (Ayah) -> Unit,
     onEmptyTap: () -> Unit
 ) {
     val t = LocalTokens.current
+    val markers = remember(ayahs, fontSize) {
+        ayahs.associate { ayah ->
+            val digits = arabicIndic(ayah.numberInSurah).length
+            "${ayah.surahNumber}:${ayah.numberInSurah}" to InlineTextContent(
+                Placeholder(
+                    // Round for 1–2 digits; widens only for 3-digit
+                    // ayah numbers so the numeral stays legible.
+                    width = (fontSize * (0.94f + 0.34f * (digits - 1))).sp,
+                    height = (fontSize * 0.94f).sp,
+                    placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter
+                )
+            ) { AyahMarker(ayah.numberInSurah, fontSize) }
+        }
+    }
     val annotated = remember(ayahs, highlightRef, fontSize) {
         buildAnnotatedString {
             ayahs.forEach { ayah ->
@@ -590,15 +664,17 @@ private fun AyahTextBlock(
                 } else {
                     append(ayah.arabic)
                 }
+                append(" ")
+                appendInlineContent(ref, "۝${arabicIndic(ayah.numberInSurah)}")
+                append(" ")
                 pop()
-                withStyle(
-                    SpanStyle(
-                        color = t.goldText,
-                        fontSize = (fontSize * 0.78f).sp
-                    )
-                ) {
-                    append(" ۝${arabicIndic(ayah.numberInSurah)} ")
-                    if (ayah.sajda) append("۩ ")
+                if (ayah.sajda) {
+                    withStyle(
+                        SpanStyle(
+                            color = t.goldText,
+                            fontSize = (fontSize * 0.82f).sp
+                        )
+                    ) { append("۩ ") }
                 }
             }
         }
@@ -611,9 +687,10 @@ private fun AyahTextBlock(
             fontFamily = UthmanicHafsFamily,
             fontSize = fontSize.sp,
             lineHeight = (fontSize * 1.92f).sp,
-            textAlign = TextAlign.Justify,
+            textAlign = alignment,
             textDirection = TextDirection.Rtl
         ),
+        inlineContent = markers,
         onTextLayout = { layout = it },
         modifier = Modifier.fillMaxWidth().pointerInput(annotated) {
             fun ayahAt(offset: Offset): Ayah? {
@@ -635,6 +712,99 @@ private fun AyahTextBlock(
             )
         }
     )
+}
+
+/**
+ * Circled ayah-end marker: gold ring, pale gold fill, dark legible
+ * Arabic-Indic numeral in the KFGQPC face. Fills its inline
+ * placeholder in the ayah run; sized explicitly on the Basmala line.
+ */
+@Composable
+private fun AyahMarker(
+    numberInSurah: Int,
+    fontSize: Float,
+    modifier: Modifier = Modifier.fillMaxSize()
+) {
+    val t = LocalTokens.current
+    val digits = arabicIndic(numberInSurah).length
+    Box(
+        modifier.clip(CircleShape)
+            .background(t.gold.copy(alpha = 0.20f))
+            .border(1.4.dp, t.goldText, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            arabicIndic(numberInSurah),
+            color = t.mushafText, fontWeight = FontWeight.Bold,
+            fontFamily = UthmanicHafsFamily,
+            fontSize = (fontSize * if (digits >= 3) 0.44f else 0.54f).sp,
+            lineHeight = (fontSize * 0.94f).sp,
+            textAlign = TextAlign.Center, maxLines = 1
+        )
+    }
+}
+
+/**
+ * The Basmala on its own centred line under the surah band, in the
+ * KFGQPC face. For Al-Fatihah [marker] is 1 and the line is tappable
+ * as ayah 1 (the marker sits at the RTL end of the line, on the
+ * left); for other surahs there is no marker, as printed.
+ */
+@Composable
+private fun BasmalaLine(
+    text: String,
+    fontSize: Float,
+    marker: Int?,
+    highlighted: Boolean,
+    onTap: (() -> Unit)?
+) {
+    val t = LocalTokens.current
+    var rowModifier = Modifier.fillMaxWidth()
+    if (onTap != null) {
+        rowModifier = rowModifier
+            .clickable(role = Role.Button) { onTap() }
+            .semantics { contentDescription = "Ayah ${marker ?: 1}" }
+    }
+    Row(
+        rowModifier.padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (marker != null) {
+            AyahMarker(
+                marker, fontSize,
+                Modifier.size((fontSize * 0.94f).dp)
+            )
+            Spacer(Modifier.width(10.dp))
+        }
+        Text(
+            text, color = t.mushafText,
+            fontSize = (fontSize * 0.98f).sp,
+            lineHeight = (fontSize * 1.7f).sp,
+            fontFamily = UthmanicHafsFamily,
+            textAlign = TextAlign.Center,
+            modifier = if (highlighted) {
+                Modifier.background(t.gold.copy(alpha = 0.28f))
+            } else {
+                Modifier
+            }
+        )
+    }
+}
+
+/** Diamond-and-rule divider closing the Al-Fatihah opening frame. */
+@Composable
+private fun OrnamentDivider() {
+    val t = LocalTokens.current
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(Modifier.weight(1f).height(1.dp).background(t.gold.copy(alpha = 0.7f)))
+        Text("◆ ◆ ◆", color = t.goldText, fontSize = 9.sp)
+        Box(Modifier.weight(1f).height(1.dp).background(t.gold.copy(alpha = 0.7f)))
+    }
 }
 
 // ------------------------------------------------------------------ glyphs

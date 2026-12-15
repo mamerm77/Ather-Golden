@@ -28,7 +28,11 @@ export const CANONICAL_TAB: Record<string, Tab> = {
   Index: 'Tools', Feature: 'Tools',
 };
 export const TAB_ROOTS: Record<Tab, string> = {
-  Books: 'Books', Audio: 'Audio', Alerts: 'Alerts', Tools: 'Tools', Quran: 'Quran',
+  Books: 'Books', Audio: 'Audio', Alerts: 'Alerts', Tools: 'Tools',
+  // Quran tab root is the cover (Continue reading / Start from
+  // Al-Fatihah / Add a copy); the reader ('Quran') is pushed on top,
+  // so Back from the reader returns to the cover.
+  Quran: 'Cover',
 };
 
 export type Route = { name: string; params?: any };
@@ -80,7 +84,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [stacks, setStacks] = useState<Record<Tab, Route[]>>({
     Books: [{ name: 'Books' }], Audio: [{ name: 'Audio' }],
     Alerts: [{ name: 'Alerts' }], Tools: [{ name: 'Tools' }],
-    Quran: [{ name: 'Quran' }],
+    Quran: [{ name: 'Cover' }],
   });
   const [tab, setTabState] = useState<Tab>('Quran');
 

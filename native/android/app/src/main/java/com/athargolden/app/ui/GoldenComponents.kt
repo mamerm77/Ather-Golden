@@ -133,21 +133,29 @@ fun BrownPill(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) 
             .background(t.primary).clickable(role = Role.Button) { onClick() }
             .padding(horizontal = 22.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center
-    ) { Text(text, color = t.onPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+    ) {
+        Text(text, color = t.onPrimary, fontWeight = FontWeight.Bold,
+            fontSize = 16.sp, textAlign = TextAlign.Center)
+    }
 }
 
 @Composable
-fun OutlinePill(text: String, selected: Boolean = false, onClick: () -> Unit) {
+fun OutlinePill(
+    text: String, selected: Boolean = false,
+    modifier: Modifier = Modifier, onClick: () -> Unit
+) {
     val t = LocalTokens.current
     Box(
-        Modifier.clip(RoundedCornerShape(50))
+        modifier.clip(RoundedCornerShape(50))
             .background(if (selected) t.primary else t.card)
             .border(1.dp, if (selected) t.primary else t.border, RoundedCornerShape(50))
             .clickable(role = Role.Button) { onClick() }
-            .padding(horizontal = 16.dp, vertical = 9.dp)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(text, color = if (selected) t.onPrimary else t.text,
-            fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+            textAlign = TextAlign.Center)
     }
 }
 
@@ -306,34 +314,57 @@ fun BookCoverArt(title: String, hue: Color, modifier: Modifier = Modifier) {
 }
 
 /**
- * Ornate surah header band (original geometry): deep-cream field,
- * double gold rule, diamond finials and corner studs, centred Arabic
- * surah name over a small-caps English line — the band that heads a
- * surah wherever it begins on the page.
+ * Ornate surah header band (original geometry, QA 2026-12-15: not a
+ * flat pale rectangle): layered gold gradient with a faint star
+ * lattice, triple gold rule, circular star-medallion finials at both
+ * ends, corner studs, and a diamond rule under the centred Arabic
+ * surah name over a small-caps English line. Detail carries ayah
+ * count only — Juz' already lives in the reader's top pill.
  */
 @Composable
 fun SurahHeaderBand(arabicName: String, englishName: String, detail: String = "") {
     val t = LocalTokens.current
     Box(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
             .background(
                 Brush.horizontalGradient(
-                    listOf(Color(0xFFF3E3B3), Color(0xFFF9F0D2), Color(0xFFF3E3B3))
+                    listOf(
+                        Color(0xFFE9CF8F), Color(0xFFF9F0D2),
+                        Color(0xFFF3E3B3), Color(0xFFF9F0D2),
+                        Color(0xFFE9CF8F)
+                    )
                 )
             )
-            .border(1.5.dp, t.gold, RoundedCornerShape(10.dp))
-            .padding(4.dp)
-            .border(0.75.dp, t.gold.copy(alpha = 0.75f), RoundedCornerShape(7.dp))
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .border(2.dp, t.gold, RoundedCornerShape(12.dp))
+            .padding(3.dp)
+            .border(0.75.dp, t.goldText.copy(alpha = 0.65f), RoundedCornerShape(9.dp))
+            .padding(3.dp)
+            .border(1.dp, t.gold.copy(alpha = 0.85f), RoundedCornerShape(7.dp))
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("◆", color = t.goldText, fontSize = 11.sp)
-                Text("◆", color = t.goldText.copy(alpha = 0.55f), fontSize = 8.sp)
-            }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(arabicName, color = t.mushafText, fontSize = 26.sp,
-                    lineHeight = 36.sp, fontWeight = FontWeight.Bold,
+        StarLattice(Modifier.matchParentSize(), t.goldText, alpha = 0.16f)
+        // Corner studs inside the triple rule.
+        listOf(
+            Alignment.TopStart, Alignment.TopEnd,
+            Alignment.BottomStart, Alignment.BottomEnd
+        ).forEach { corner ->
+            Text(
+                "◆", color = t.goldText, fontSize = 8.sp,
+                modifier = Modifier.align(corner).padding(horizontal = 7.dp, vertical = 4.dp)
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BandMedallion()
+            Column(
+                Modifier.weight(1f).padding(horizontal = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(arabicName, color = t.mushafText, fontSize = 27.sp,
+                    lineHeight = 37.sp, fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center)
+                Text("◆  ◆  ◆", color = t.goldText, fontSize = 7.sp,
                     textAlign = TextAlign.Center)
                 val sub = listOf(englishName, detail).filter { it.isNotBlank() }
                     .joinToString(" · ")
@@ -342,11 +373,22 @@ fun SurahHeaderBand(arabicName: String, englishName: String, detail: String = ""
                         fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp,
                         textAlign = TextAlign.Center)
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("◆", color = t.goldText, fontSize = 11.sp)
-                Text("◆", color = t.goldText.copy(alpha = 0.55f), fontSize = 8.sp)
-            }
+            BandMedallion()
         }
+    }
+}
+
+/** Circular star medallion finial closing each end of the surah band. */
+@Composable
+private fun BandMedallion() {
+    val t = LocalTokens.current
+    Canvas(Modifier.size(34.dp)) {
+        val c = center
+        val r = size.minDimension / 2f
+        drawCircle(t.gold.copy(alpha = 0.22f), r, c)
+        drawCircle(t.goldText, r, c, style = Stroke(1.8f))
+        drawCircle(t.gold, r * 0.78f, c, style = Stroke(1f))
+        drawStar(c, r * 0.58f, t.goldText)
     }
 }
 

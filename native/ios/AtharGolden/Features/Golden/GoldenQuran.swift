@@ -118,6 +118,13 @@ public struct GoldenQuranHomeView: View {
             }
         }
         .sheet(isPresented: $showAddCopy) { AddQuranCopySheet() }
+        // Opening route (Mushaf QA 2026-12-15): the app opens on
+        // this Quran cover — never straight into the reader — with
+        // the floating pill tabs visible and "Continue reading"
+        // above. The reader raises `mushafReaderActive` to hide the
+        // pill tabs on the cream page; the cover always clears it,
+        // so returning here can never strand the tabs hidden.
+        .onAppear { store.mushafReaderActive = false }
     }
 }
 
@@ -551,21 +558,36 @@ private struct MushafPageContentView: View {
             // derived from the height actually available, capped
             // at the recorded ~27pt, so the block never scrolls
             // and never clips on a shorter phone.
-            let headerAllowance: CGFloat = segments.contains(where: \.opensSurah) ? 118 : 0
+            // Ornate band + Basmala line above a surah opening.
+            let headerAllowance: CGFloat = segments.contains(where: \.opensSurah) ? 148 : 0
             let textHeight = geo.size.height - 54 - 60 - headerAllowance
             let fontSize = min(36, max(24, textHeight / 15 / 1.92))
+            // Al-Fatihah (page 1) is the Mushaf's opening page, not a
+            // 15-line body page: seven short ayahs set larger inside
+            // an ornate frame, centred on the page (QA 2026-12-15 —
+            // it previously sat in the top 40% over blank cream).
+            let isOpeningPage = pageNumber == 1
+                && segments.first?.surahNumber == 1
+                && (segments.first?.opensSurah ?? false)
+            let openingFontSize = min(32, max(22, (geo.size.height - 300) / 13))
 
             VStack(spacing: 10) {
                 if let data {
-                    ForEach(segments) { segment in
-                        if segment.opensSurah { surahOpening(segment) }
-                        JustifiedAyahTextView(
-                            ayahs: segment.ayahs,
-                            fontSize: pageNumber == 1 ? fontSize + 2 : fontSize,
-                            centered: pageNumber == 1,
-                            textColor: t.mushafTextColor,
-                            onTapAyah: onTapAyah,
-                            onTapEmpty: onTapEmpty)
+                    if isOpeningPage, let segment = segments.first {
+                        openingPage(segment, fontSize: openingFontSize)
+                    } else {
+                        ForEach(segments) { segment in
+                            if segment.opensSurah {
+                                surahOpening(segment, fontSize: fontSize)
+                            }
+                            JustifiedAyahTextView(
+                                ayahs: flowingAyahs(segment),
+                                fontSize: fontSize,
+                                centered: false,
+                                textColor: t.mushafTextColor,
+                                onTapAyah: onTapAyah,
+                                onTapEmpty: onTapEmpty)
+                        }
                     }
                     if data.ayahs.isEmpty { emptyState }
                 } else if failed {
@@ -573,9 +595,9 @@ private struct MushafPageContentView: View {
                 } else {
                     loadingState
                 }
-                Spacer(minLength: 0)
+                if !isOpeningPage { Spacer(minLength: 0) }
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, isOpeningPage ? 14 : 18)
             .padding(.top, 54)
             .padding(.bottom, 60)
             .frame(width: geo.size.width, height: geo.size.height,
@@ -591,12 +613,97 @@ private struct MushafPageContentView: View {
         }
     }
 
-    /// Ornate header band + Basmala. Al-Fatihah's Basmala is its
-    /// first ayah and stays in the text with its marker; At-Tawba
-    /// opens without one. Every other surah gets the unnumbered
-    /// Basmala line under its band, exactly as printed.
+    /// Ayahs that flow in the justified block. Al-Fatihah's first
+    /// ayah is the Basmala and is set on its own centred line by
+    /// `surahOpening`, so it is dropped here — shown once, never
+    /// duplicated, and never flowing inline into ayah 2 (QA
+    /// 2026-12-15). Every other surah flows whole; its unnumbered
+    /// Basmala prefix is stripped in `displayText`.
+    private func flowingAyahs(_ segment: Segment) -> [QuranService.MushafPageAyah] {
+        if segment.opensSurah && segment.surahNumber == 1 {
+            return Array(segment.ayahs.dropFirst())
+        }
+        return segment.ayahs
+    }
+
+    /// The Madinah opening page: Al-Fatihah centred vertically
+    /// inside a double gold frame with corner stars — band,
+    /// Basmala on its own line, ornament rule, then ayahs 2–7
+    /// centred at opening-page size. Original geometry only.
+    private func openingPage(_ segment: Segment, fontSize: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            VStack(spacing: 14) {
+                surahOpening(segment, fontSize: fontSize)
+                ornamentRule
+                JustifiedAyahTextView(
+                    ayahs: flowingAyahs(segment),
+                    fontSize: fontSize,
+                    centered: true,
+                    textColor: t.mushafTextColor,
+                    onTapAyah: onTapAyah,
+                    onTapEmpty: onTapEmpty)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 22)
+            .frame(maxWidth: .infinity)
+            .background(
+                LinearGradient(
+                    colors: [t.goldColor.opacity(0.10),
+                             t.mushafPageColor,
+                             t.goldColor.opacity(0.10)],
+                    startPoint: .top, endPoint: .bottom))
+            .overlay(RoundedRectangle(cornerRadius: 18)
+                .stroke(t.goldColor, lineWidth: 1.6))
+            .overlay(RoundedRectangle(cornerRadius: 14)
+                .stroke(t.goldColor.opacity(0.50), lineWidth: 1)
+                .padding(5))
+            .overlay(openingCornerStars)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var openingCornerStars: some View {
+        VStack {
+            HStack {
+                EightPointStar().fill(t.goldColor).frame(width: 15, height: 15)
+                Spacer()
+                EightPointStar().fill(t.goldColor).frame(width: 15, height: 15)
+            }
+            Spacer()
+            HStack {
+                EightPointStar().fill(t.goldColor).frame(width: 15, height: 15)
+                Spacer()
+                EightPointStar().fill(t.goldColor).frame(width: 15, height: 15)
+            }
+        }
+        .padding(11)
+        .allowsHitTesting(false)
+    }
+
+    /// Gold rule — star — gold rule, between Basmala and text.
+    private var ornamentRule: some View {
+        HStack(spacing: 10) {
+            Rectangle().fill(t.goldColor.opacity(0.65)).frame(height: 1)
+            EightPointStar().fill(t.goldColor).frame(width: 13, height: 13)
+            Rectangle().fill(t.goldColor.opacity(0.65)).frame(height: 1)
+        }
+        .padding(.horizontal, 26)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    /// Ornate header band + Basmala on its own centred line.
+    /// The band's facts never repeat the Juz' — that already sits
+    /// in the top pill (QA 2026-12-15). Al-Fatihah's Basmala is
+    /// its ayah 1: set alone, centred, with its circled marker
+    /// and tap target, and excluded from the flowing text by
+    /// `flowingAyahs` so it is never duplicated. At-Tawba opens
+    /// without one. Every other surah gets the unnumbered Basmala
+    /// line under its band, exactly as printed.
     @ViewBuilder
-    private func surahOpening(_ segment: Segment) -> some View {
+    private func surahOpening(_ segment: Segment, fontSize: CGFloat) -> some View {
         let meta = SurahCatalog.surah(segment.surahNumber)
         let first = segment.ayahs.first
         SurahHeaderBand(
@@ -605,10 +712,21 @@ private struct MushafPageContentView: View {
                 + "\(first?.ayahCountInSurah ?? meta?.ayahCount ?? 0) ayahs · "
                 + "Surah \(segment.surahNumber)")
             .onTapGesture { onTapEmpty() }
-        if segment.surahNumber != 1 && segment.surahNumber != 9 {
+        if segment.surahNumber == 1, let first {
+            JustifiedAyahTextView(
+                ayahs: [first],
+                fontSize: fontSize + 2,
+                centered: true,
+                textColor: t.mushafTextColor,
+                onTapAyah: onTapAyah,
+                onTapEmpty: onTapEmpty)
+        } else if segment.surahNumber != 9 {
             Text("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ")
-                .font(.system(size: 24))
-                .foregroundColor(t.goldTextColor)
+                // KFGQPC Uthmanic Hafs, same face as the page text
+                // (bundled; system Arabic is the fallback only).
+                .font(.custom("kfgqpc_hafs_uthmanic_script", size: fontSize))
+                .foregroundColor(t.mushafTextColor)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .environment(\.layoutDirection, .rightToLeft)
                 .accessibilityLabel("Bismillah ar-Rahman ar-Rahim")
@@ -779,9 +897,12 @@ private struct JustifiedAyahTextView: UIViewRepresentable {
                 string: displayText(ayah) + " ", attributes: attributes))
             let marker = NSTextAttachment()
             marker.image = AyahMarkerImage.image(number: ayah.numberInSurah)
-            marker.bounds = CGRect(x: 0, y: -fontSize * 0.22,
-                                   width: fontSize * 1.02,
-                                   height: fontSize * 1.02)
+            // A true circle, slightly larger than the x-height so
+            // the numeral inside stays legible at reading size —
+            // never a wide pale cartouche (QA 2026-12-15).
+            marker.bounds = CGRect(x: 0, y: -fontSize * 0.26,
+                                   width: fontSize * 1.12,
+                                   height: fontSize * 1.12)
             let markerString = NSMutableAttributedString(attachment: marker)
             markerString.addAttributes(
                 attributes, range: NSRange(location: 0, length: markerString.length))
@@ -821,20 +942,24 @@ private enum AyahMarkerImage {
         let image = renderer.image { context in
             let rect = CGRect(x: 3, y: 3, width: side - 6, height: side - 6)
             context.cgContext.setFillColor(
-                UIColor(red: 0.984, green: 0.953, blue: 0.863, alpha: 1).cgColor)
+                UIColor(red: 0.996, green: 0.976, blue: 0.910, alpha: 1).cgColor)
             context.cgContext.fillEllipse(in: rect)
+            // Deep gold double ring, heavy enough to read as a
+            // circled marker at page size (QA 2026-12-15).
             context.cgContext.setStrokeColor(
-                UIColor(red: 0.788, green: 0.635, blue: 0.153, alpha: 1).cgColor)
-            context.cgContext.setLineWidth(3)
+                UIColor(red: 0.663, green: 0.475, blue: 0.043, alpha: 1).cgColor)
+            context.cgContext.setLineWidth(4)
             context.cgContext.strokeEllipse(in: rect)
-            context.cgContext.setLineWidth(1.2)
-            context.cgContext.strokeEllipse(in: rect.insetBy(dx: 5, dy: 5))
+            context.cgContext.setLineWidth(1.6)
+            context.cgContext.strokeEllipse(in: rect.insetBy(dx: 6, dy: 6))
             let digits = arabicIndic(number)
-            let fontSize: CGFloat = digits.count >= 3 ? 24 : (digits.count == 2 ? 30 : 34)
+            let fontSize: CGFloat = digits.count >= 3 ? 27 : (digits.count == 2 ? 34 : 38)
             let attributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont.systemFont(ofSize: fontSize, weight: .semibold),
+                // Bold Arabic-Indic numerals in dark bronze ink —
+                // never small pale gold on cream.
+                .font: UIFont.systemFont(ofSize: fontSize, weight: .bold),
                 .foregroundColor: UIColor(
-                    red: 0.541, green: 0.353, blue: 0.071, alpha: 1),
+                    red: 0.416, green: 0.259, blue: 0.039, alpha: 1),
             ]
             let textSize = digits.size(withAttributes: attributes)
             digits.draw(
