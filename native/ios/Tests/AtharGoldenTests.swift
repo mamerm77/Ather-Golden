@@ -108,53 +108,57 @@ final class AtharGoldenTests: XCTestCase {
         XCTAssertFalse(FeatureCatalog.search("", app: "ATHAR").isEmpty)
     }
 
-    /// Reserved header/footer cream bands (2026-12-15,
-    /// tightened the same day: left/right margins were right,
-    /// upper/bottom too much): 64/88 at the 844pt reference
-    /// height, bands include the safe-area inset and grow
-    /// past 14pt of it, pages 3-604 sit between them with the
-    /// unchanged 14pt side margins and balanced stretch
-    /// (~12% at most either way), and the compact default
-    /// bar rows fit inside the bands on tall and short
-    /// screens alike. Pages 1-2 never read this geometry
-    /// (full leaf, exact aspect), so they are unchanged.
+    /// Slim reserved header/footer cream bands (2026-12-15,
+    /// cut drastically the same day: upper/bottom margins
+    /// still too much after 96/152 -> 64/88): 44/56 at the
+    /// 844pt reference height, bands include the safe-area
+    /// inset and grow past 14pt of it, pages 3-604 sit near
+    /// full height between them with the unchanged 14pt side
+    /// margins, and the compact default bar rows fit inside
+    /// the bands on tall and short screens alike — header
+    /// alone on top (khatmah/clock compresses to share it
+    /// when that optional row is on), toolbar with the
+    /// follow-along pill merged beside it above the foot
+    /// row below. Pages 1-2 never read this geometry (full
+    /// leaf, exact aspect, unzoomed), so they are unchanged.
     func testMushafReaderGeometryBands() {
         // Reference height with exactly 14pt insets: the
-        // bands are the headline 64/88, no growth.
+        // bands are the headline 44/56, no growth.
         let reference = MushafReaderGeometry(
             safeSize: CGSize(width: 390, height: 844 - 14 - 14),
             safeInsets: EdgeInsets(top: 14, leading: 0,
                                    bottom: 14, trailing: 0))
-        XCTAssertEqual(reference.topBand, 64, accuracy: 0.01)
-        XCTAssertEqual(reference.bottomBand, 88, accuracy: 0.01)
-        XCTAssertEqual(reference.usableTop, 50, accuracy: 0.01)
-        XCTAssertEqual(reference.usableBottom, 74, accuracy: 0.01)
+        XCTAssertEqual(reference.topBand, 44, accuracy: 0.01)
+        XCTAssertEqual(reference.bottomBand, 56, accuracy: 0.01)
+        XCTAssertEqual(reference.usableTop, 30, accuracy: 0.01)
+        XCTAssertEqual(reference.usableBottom, 42, accuracy: 0.01)
 
         // iPhone 14 Plus: 428x926, safe 59/34 — growth past
-        // the 14pt inset adds 45 top / 20 bottom.
+        // the 14pt inset adds 45 top / 20 bottom; the page
+        // box runs near full height between the slim bands.
         let plus = MushafReaderGeometry(
             safeSize: CGSize(width: 428, height: 926 - 59 - 34),
             safeInsets: EdgeInsets(top: 59, leading: 0,
                                    bottom: 34, trailing: 0))
-        XCTAssertEqual(plus.topBand, 109, accuracy: 0.01)
-        XCTAssertEqual(plus.bottomBand, 108, accuracy: 0.01)
-        XCTAssertEqual(plus.usableTop, 50, accuracy: 0.01)
-        XCTAssertEqual(plus.usableBottom, 74, accuracy: 0.01)
-        XCTAssertEqual(plus.pageBox.minY, 109, accuracy: 0.01)
+        XCTAssertEqual(plus.topBand, 89, accuracy: 0.01)
+        XCTAssertEqual(plus.bottomBand, 76, accuracy: 0.01)
+        XCTAssertEqual(plus.usableTop, 30, accuracy: 0.01)
+        XCTAssertEqual(plus.usableBottom, 42, accuracy: 0.01)
+        XCTAssertEqual(plus.pageBox.minY, 89, accuracy: 0.01)
         XCTAssertEqual(plus.pageBox.width, 400, accuracy: 0.01)
-        XCTAssertEqual(plus.pageBox.height, 709, accuracy: 0.01)
+        XCTAssertEqual(plus.pageBox.height, 761, accuracy: 0.01)
         XCTAssertEqual(plus.pageBox.minX, 14, accuracy: 0.01)
-        XCTAssertEqual(plus.pageBox.maxY, 926 - 108, accuracy: 0.01)
+        XCTAssertEqual(plus.pageBox.maxY, 926 - 76, accuracy: 0.01)
 
         // iPhone 14: 390x844, safe 59/34.
         let fourteen = MushafReaderGeometry(
             safeSize: CGSize(width: 390, height: 844 - 59 - 34),
             safeInsets: EdgeInsets(top: 59, leading: 0,
                                    bottom: 34, trailing: 0))
-        XCTAssertEqual(fourteen.topBand, 109, accuracy: 0.01)
-        XCTAssertEqual(fourteen.bottomBand, 108, accuracy: 0.01)
+        XCTAssertEqual(fourteen.topBand, 89, accuracy: 0.01)
+        XCTAssertEqual(fourteen.bottomBand, 76, accuracy: 0.01)
         XCTAssertEqual(fourteen.pageBox.width, 362, accuracy: 0.01)
-        XCTAssertEqual(fourteen.pageBox.height, 627, accuracy: 0.01)
+        XCTAssertEqual(fourteen.pageBox.height, 679, accuracy: 0.01)
         XCTAssertEqual(fourteen.pageBox.minX, 14, accuracy: 0.01)
 
         // iPhone SE: 375x667, safe 20/0 — bands scale down
@@ -164,35 +168,52 @@ final class AtharGoldenTests: XCTestCase {
             safeSize: CGSize(width: 375, height: 667 - 20),
             safeInsets: EdgeInsets(top: 20, leading: 0,
                                    bottom: 0, trailing: 0))
-        XCTAssertEqual(se.topBand, 667 * 64 / 844 + 6,
+        XCTAssertEqual(se.topBand, 667 * 44 / 844 + 6,
                        accuracy: 0.01)
-        XCTAssertEqual(se.bottomBand, 667 * 88 / 844,
+        XCTAssertEqual(se.bottomBand, 667 * 56 / 844,
                        accuracy: 0.01)
         XCTAssertEqual(se.pageBox.width, 347, accuracy: 0.01)
+        XCTAssertEqual(se.pageBox.height, 581.97, accuracy: 0.01)
         XCTAssertEqual(se.pageBox.minX, 14, accuracy: 0.01)
 
-        // Compact natural rows on a tall phone: header 28 +
-        // gap 2 + khatmah row 16 fills the 50 usable top
-        // (2pt pad + 2pt clear); follow 20 + toolbar 24 +
-        // footer 22 with 2pt gaps fills the 74 usable bottom.
-        let plusTop = plus.topChrome(hasKhatmahRow: true)
+        // Compact default rows on a tall phone: header 28
+        // alone fills the 30 usable top (1pt pad + 1pt
+        // clear); with the optional khatmah/clock row the
+        // pair compresses into the same band (21+1+12 scaled
+        // to the 28 budget). Below, toolbar 21 + gap 1 +
+        // foot 18 fills the 42 usable bottom, and the
+        // follow-along pill merges beside the toolbar at the
+        // same 21 height instead of stacking a third row.
+        let plusTop = plus.topChrome(hasKhatmahRow: false)
         XCTAssertEqual(plusTop.header, 28, accuracy: 0.01)
-        XCTAssertEqual(plusTop.gap, 2, accuracy: 0.01)
-        XCTAssertEqual(plusTop.row, 16, accuracy: 0.01)
-        let plusBottom = plus.bottomChrome(hasFollowAlong: true)
-        XCTAssertEqual(plusBottom.follow, 20, accuracy: 0.01)
-        XCTAssertEqual(plusBottom.toolbar, 24, accuracy: 0.01)
-        XCTAssertEqual(plusBottom.foot, 22, accuracy: 0.01)
-        XCTAssertEqual(plusBottom.gap, 2, accuracy: 0.01)
+        XCTAssertEqual(plusTop.gap, 0, accuracy: 0.01)
+        XCTAssertEqual(plusTop.row, 0, accuracy: 0.01)
+        let plusTopRow = plus.topChrome(hasKhatmahRow: true)
+        XCTAssertEqual(plusTopRow.header, 21 * 28 / 34,
+                       accuracy: 0.01)
+        XCTAssertEqual(plusTopRow.gap, 28 / 34, accuracy: 0.01)
+        XCTAssertEqual(plusTopRow.row, 12 * 28 / 34,
+                       accuracy: 0.01)
+        let plusBottom = plus.bottomChrome(hasFollowAlong: false)
+        XCTAssertEqual(plusBottom.follow, 0, accuracy: 0.01)
+        XCTAssertEqual(plusBottom.toolbar, 21, accuracy: 0.01)
+        XCTAssertEqual(plusBottom.foot, 18, accuracy: 0.01)
+        XCTAssertEqual(plusBottom.gap, 1, accuracy: 0.01)
+        let plusFollow = plus.bottomChrome(hasFollowAlong: true)
+        XCTAssertEqual(plusFollow.follow, plusFollow.toolbar,
+                       accuracy: 0.01)
+        XCTAssertEqual(plusFollow.foot, 18, accuracy: 0.01)
 
         for geometry in [plus, fourteen, se] {
-            // Balanced stretch: the box ratio stays within
-            // ~12% of the printed ink aspect (0.622) in
-            // either direction, side margin never under 14.
+            // Side margin never under 14 (exactly 14 while
+            // the width cap is the side margins, as on all
+            // three screens) and horizontal stretch never
+            // past the 12% width cap; the taller box's
+            // vertical stretch is Mohammed's Option C
+            // full-height choice.
             let ratio = geometry.pageBox.width
                 / geometry.pageBox.height
-            XCTAssertLessThanOrEqual(
-                max(ratio / 0.622, 0.622 / ratio), 1.12 + 0.001)
+            XCTAssertLessThanOrEqual(ratio / 0.622, 1.12 + 0.001)
             XCTAssertGreaterThanOrEqual(geometry.pageBox.minX, 14)
             // The page box sits strictly between the bands.
             XCTAssertEqual(geometry.pageBox.minY,
@@ -202,22 +223,21 @@ final class AtharGoldenTests: XCTestCase {
                                - geometry.bottomBand,
                            accuracy: 0.01)
             // Default rows fit their bands (never overlap the
-            // contents): header + compact khatmah/clock row
-            // above the box, follow-along + toolbar + footer
-            // below it, with or without the optional rows.
+            // contents), with or without the optional rows:
+            // header (+ compressed khatmah/clock) above the
+            // box; merged follow/toolbar row + footer below
+            // it. 1pt edge pad + 1pt clear of the box.
             for hasRow in [true, false] {
                 let top = geometry.topChrome(
                     hasKhatmahRow: hasRow)
                 XCTAssertLessThanOrEqual(
-                    2 + top.header + top.gap + top.row + 2,
+                    1 + top.header + top.gap + top.row + 1,
                     geometry.usableTop + 0.01)
                 let bottom = geometry.bottomChrome(
                     hasFollowAlong: hasRow)
                 XCTAssertLessThanOrEqual(
-                    bottom.follow
-                        + (hasRow ? bottom.gap : 0)
-                        + bottom.toolbar + bottom.gap
-                        + bottom.foot + 2 + 2,
+                    1 + max(bottom.follow, bottom.toolbar)
+                        + bottom.gap + bottom.foot + 1,
                     geometry.usableBottom + 0.01)
             }
         }

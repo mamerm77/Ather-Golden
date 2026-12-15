@@ -160,12 +160,13 @@ public struct AthkarStarButton: View {
 
 // MARK: - Reader overlays (khatmah bar + visible clock)
 
-/// Compact khatmah progress row in the reader's reserved
-/// top cream band, under the header pills: one 16pt row
-/// (icon, percent, wird pages, progress rule) so header +
-/// row fit the tightened band without overlapping the page
-/// contents; `height` compresses on short screens and the
-/// fonts/padding below scale with it so nothing spills.
+/// Compact khatmah progress row sharing the reader's slim
+/// reserved top cream band (44pt at reference) with the
+/// header pills: header + row compress together into the
+/// band (row ~9.9pt on a tall phone) without overlapping
+/// the page contents; `height` compresses further on short
+/// screens and the fonts/padding below scale with it so
+/// nothing spills.
 /// Absent with no active khatmah. The pill takes touches in the reader
 /// (long-press-drag moves the
 /// khatmah/clock row, tap toggles the bars — DraggableChrome
@@ -195,15 +196,15 @@ public struct GoldenReaderKhatmahBar: View {
         if active {
             HStack(spacing: 5) {
                 Image(systemName: "book.pages")
-                    .font(.system(size: min(11, max(7.5, height * 0.58)),
+                    .font(.system(size: min(11, max(7, height * 0.58)),
                                   weight: .semibold))
                 Text("Khatmah \(Int((progress * 100).rounded()))%")
-                    .font(.system(size: min(12, max(8, height * 0.64)),
+                    .font(.system(size: min(12, max(7.5, height * 0.64)),
                                   weight: .bold))
                     .monospacedDigit()
                     .lineLimit(1)
                 Text("Wird \(clampedPage)–\(min(604, clampedPage + perDay - 1))")
-                    .font(.system(size: min(11, max(7.5, height * 0.58)),
+                    .font(.system(size: min(11, max(7, height * 0.58)),
                                   weight: .semibold))
                     .monospacedDigit()
                     .lineLimit(1)
@@ -228,8 +229,8 @@ public struct GoldenReaderKhatmahBar: View {
     }
 }
 
-/// Small clock pill in the reader's top band (same compact
-/// row height as the khatmah bar), only when Reading
+/// Small clock pill in the reader's slim top band (same
+/// compressed row height as the khatmah bar), only when Reading
 /// settings → Visible clock is on. Updates every minute;
 /// like the khatmah bar it takes touches in the reader
 /// (long-press-drag moves the row, tap toggles the bars).
@@ -242,10 +243,10 @@ public struct GoldenReaderClockPill: View {
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 HStack(spacing: 4) {
                     Image(systemName: "clock")
-                        .font(.system(size: min(11, max(7.5, height * 0.58)),
+                        .font(.system(size: min(11, max(7, height * 0.58)),
                                       weight: .semibold))
                     Text(context.date, format: .dateTime.hour().minute())
-                        .font(.system(size: min(12, max(8, height * 0.64)),
+                        .font(.system(size: min(12, max(7.5, height * 0.64)),
                                       weight: .bold))
                         .monospacedDigit()
                         .lineLimit(1)

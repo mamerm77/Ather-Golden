@@ -101,18 +101,19 @@ test('snapOffsetPx: centre, edges and band default rows within threshold', () =>
   s = snapOffsetPx(
     { x: 390 - 12 - 80 - 12 - 9, y: 300 }, anchor, PILL, SCREEN);
   assert.equal(abs(s).x, 390 - 12 - 80);
-  // Near top band rows (header wrapper 4, khatmah wrapper 40).
-  s = snapOffsetPx({ x: 60, y: 4 - 12 + 9 }, anchor, PILL, SCREEN);
+  // Near top band rows (header wrapper 4, khatmah chip wrapper
+  // 8 — both the single merged header row in the 44 band).
+  s = snapOffsetPx({ x: 60, y: 4 - 12 + 1 }, anchor, PILL, SCREEN);
   assert.equal(abs(s).y, 4);
-  s = snapOffsetPx({ x: 60, y: 40 - 12 - 14 }, anchor, PILL, SCREEN);
-  assert.equal(abs(s).y, 40);
-  // Near bottom band rows (footer inset 4, toolbar inset 36).
+  s = snapOffsetPx({ x: 60, y: 8 - 12 + 1 }, anchor, PILL, SCREEN);
+  assert.equal(abs(s).y, 8);
+  // Near bottom band rows (footer inset 2, toolbar inset 30).
   s = snapOffsetPx(
-    { x: 60, y: 844 - 4 - 38 - 12 + 11 }, anchor, PILL, SCREEN);
-  assert.equal(abs(s).y, 844 - 4 - 38);
+    { x: 60, y: 844 - 2 - 38 - 12 + 11 }, anchor, PILL, SCREEN);
+  assert.equal(abs(s).y, 844 - 2 - 38);
   s = snapOffsetPx(
-    { x: 60, y: 844 - 36 - 38 - 12 - 13 }, anchor, PILL, SCREEN);
-  assert.equal(abs(s).y, 844 - 36 - 38);
+    { x: 60, y: 844 - 30 - 38 - 12 - 13 }, anchor, PILL, SCREEN);
+  assert.equal(abs(s).y, 844 - 30 - 38);
   // Beyond threshold on both axes: no snap.
   s = snapOffsetPx({ x: 60, y: 300 }, anchor, PILL, SCREEN);
   assert.deepEqual(s, { x: 60, y: 300 });
@@ -125,8 +126,8 @@ test('finalizeOffsetPx clamps after snapping', () => {
   const f = finalizeOffsetPx({ x: -30, y: 9999 }, anchor, bar, SCREEN);
   assert.ok(anchor.x + f.x >= SAFE_MARGIN);
   assert.ok(anchor.x + f.x + bar.w <= SCREEN.w - SAFE_MARGIN);
-  // Clamped to the bottom margin, then snapped up to the footer
-  // band row (inset 4), still fully on screen.
+  // Clamped to the bottom margin, snapped toward the footer
+  // band row (inset 2), then clamped back fully on screen.
   assert.equal(anchor.y + f.y + bar.h, SCREEN.h - 4);
 });
 
@@ -192,51 +193,58 @@ test('long-press timing constants and cancel slop', () => {
   assert.ok(!isLongPressCancelled(0, 0));
 });
 
-test('readerChromeGeometry at 844: exact compact band rows', () => {
+test('readerChromeGeometry at 844: exact merged band rows', () => {
   const g = readerChromeGeometry(844);
-  assert.equal(g.topBand, 64);
-  assert.equal(g.bottomBand, 88);
-  // Header pill top 6 h34; khatmah/clock row top 42 h20, ends
-  // 62 of the 64 band (wrapper 40 h24 ends exactly at 64).
-  assert.deepEqual([g.headerTop, g.headerWrapperH], [4, 38]);
-  assert.deepEqual([g.headerPillTop, g.headerPillH], [6, 34]);
-  assert.deepEqual([g.khatmahTop, g.khatmahWrapperH], [40, 24]);
-  assert.deepEqual([g.khatmahPillTop, g.khatmahPillH], [42, 20]);
-  assert.equal(g.khatmahTop + g.khatmahWrapperH, g.topBand);
-  assert.equal(g.khatmahPillTop -
-    (g.headerPillTop + g.headerPillH), 2); // visible 2pt gap
-  // Zoom pill shares the khatmah row at the right, same height;
-  // no spacer row anywhere.
+  assert.equal(g.topBand, 44);
+  assert.equal(g.bottomBand, 56);
+  // ONE top row centred on y=22: header pill top 6 h32 (ends
+  // 38, 6pt clear of the ink at 44); khatmah/clock chip top
+  // 10 h24 sharing the row; zoom pill top 13 h18 in the
+  // row's free middle, right inset 164 clear of the
+  // play/grid/surah cluster, width ~64.
+  assert.deepEqual([g.headerTop, g.headerWrapperH], [4, 36]);
+  assert.deepEqual([g.headerPillTop, g.headerPillH], [6, 32]);
+  assert.deepEqual([g.khatmahTop, g.khatmahWrapperH], [8, 28]);
+  assert.deepEqual([g.khatmahPillTop, g.khatmahPillH], [10, 24]);
   assert.equal(g.zoomPlacement, 'top');
-  assert.deepEqual([g.zoomTop, g.zoomH, g.zoomRight], [42, 20, 14]);
-  assert.equal(g.toolbarSpacerH, 0);
-  assert.equal(g.toolbarSpacerGap, 0);
-  // Footer pill bottom 6 h30; toolbar group above it: two 22pt
-  // glyph+short-label rows, wrapper bottom 36 h50, ends 86 of
-  // the 88 band, clear of the page box.
-  assert.deepEqual([g.footerBottom, g.footerWrapperH], [4, 34]);
-  assert.deepEqual([g.footerPillBottom, g.footerPillH], [6, 30]);
-  assert.equal(g.toolbarBottom, 36);
-  assert.equal(g.toolbarWrapperH, 50);
-  assert.equal(g.toolbarRowH, 22);
-  assert.equal(g.toolbarGap, 2);
-  assert.equal(g.toolbarTwoLine, true);
-  assert.equal(g.toolbarBottom + g.toolbarWrapperH, 86);
+  assert.deepEqual([g.zoomTop, g.zoomH, g.zoomRight, g.zoomW],
+    [13, 18, 164, 64]);
+  const rowCentre = g.headerPillTop + g.headerPillH / 2;
+  assert.equal(rowCentre, 22);
+  assert.equal(g.khatmahPillTop + g.khatmahPillH / 2, rowCentre);
+  assert.equal(g.zoomTop + g.zoomH / 2, rowCentre);
+  assert.ok(g.headerTop + g.headerWrapperH <= g.topBand);
+  assert.ok(g.khatmahTop + g.khatmahWrapperH <= g.topBand);
+  assert.ok(g.zoomTop + g.zoomH <= g.topBand);
+  // Khatmah chip at 390 wide: left 94 (clear of the Juz'
+  // pill), max width ends 6pt clear of the zoom pill.
+  const chipMaxW = 390 - (g.zoomRight + g.zoomW) - 94 - 6;
+  assert.equal(chipMaxW, 62);
+  assert.ok(94 + chipMaxW + 6 + g.zoomW + g.zoomRight <= 390);
+  // Bottom band, two slim rows: footer pill bottom 4 h24
+  // (page number alone in the extreme bottom corner);
+  // merged main+follow toolbar bar bottom 32 h20 (wrapper
+  // bottom 30 h24, ends 54 of the 56 band), 4pt visible gap
+  // above the footer pill, bar 4pt clear of the ink.
+  assert.deepEqual([g.footerBottom, g.footerWrapperH], [2, 28]);
+  assert.deepEqual([g.footerPillBottom, g.footerPillH], [4, 24]);
+  assert.equal(g.toolbarBottom, 30);
+  assert.equal(g.toolbarWrapperH, 24);
+  assert.equal(g.toolbarRowH, 20);
+  assert.equal(g.toolbarBottom + g.toolbarWrapperH, 54);
   assert.ok(g.toolbarBottom + g.toolbarWrapperH <= g.bottomBand);
-  // Visible gap between footer pill top (36 from bottom) and
-  // the toolbar's bottom row (38 from bottom).
   assert.equal((g.toolbarBottom + 2) -
-    (g.footerPillBottom + g.footerPillH), 2);
-  // Snap rows are the compact band defaults.
+    (g.footerPillBottom + g.footerPillH), 4);
+  // Snap rows are the merged band defaults.
   assert.deepEqual(g.snapTopRows, SNAP_TOP_ROWS);
   assert.deepEqual(g.snapBottomRowInsets, SNAP_BOTTOM_ROW_INSETS);
-  assert.deepEqual(SNAP_TOP_ROWS, [4, 40]);
-  assert.deepEqual(SNAP_BOTTOM_ROW_INSETS, [4, 36]);
+  assert.deepEqual(SNAP_TOP_ROWS, [4, 8]);
+  assert.deepEqual(SNAP_BOTTOM_ROW_INSETS, [2, 30]);
 });
 
-test('remembered positions still apply from compact anchors', () => {
+test('remembered positions still apply from merged-row anchors', () => {
   const g = readerChromeGeometry(844);
-  // Header canonical anchor is the compact row; a remembered
+  // Header canonical anchor is the merged top row; a remembered
   // offset from it wins, reset (null) returns to the default.
   const anchor = { left: 12, top: g.headerTop };
   const el = { w: 366, h: g.headerWrapperH };
@@ -247,7 +255,7 @@ test('remembered positions still apply from compact anchors', () => {
   const stored = parseChromePos(serializeChromePos({ x: 0, y: 0.25 }));
   o = placedOffsetPx({ stored, anchor, el, screen: SCREEN });
   near(tl.y + o.y, 4 + 0.25 * 844, 0.01);
-  // Dragging the footer pill from its compact corner persists
+  // Dragging the footer pill from its corner persists
   // and re-places at the dropped spot, parity ignored.
   const footAnchor = { right: 6, bottom: g.footerBottom };
   const footEl = { w: 84, h: g.footerWrapperH };
@@ -273,37 +281,32 @@ test('bars fit inside the bands at every height; bands agree', () => {
     // Geometry bands mirror pageFit readerBands exactly.
     assert.deepEqual(
       { top: g.topBand, bottom: g.bottomBand }, readerBands(h));
-    // Top band: header above khatmah row, wrappers inside the
-    // band (only transparent drag borders may overlap, by at
-    // most 2pt), visible pills keep a >= 2pt gap.
+    // Top band is ONE merged row: header, khatmah chip and
+    // zoom pill share the row centre, wrappers inside the
+    // band, pills clear of the page box below.
     assert.ok(g.headerTop >= 0, `h=${h}`);
-    assert.ok(g.headerTop + g.headerWrapperH - g.khatmahTop <= 2,
-      `h=${h}`);
-    assert.ok(g.khatmahPillTop -
-      (g.headerPillTop + g.headerPillH) >= 2 - 1e-9, `h=${h}`);
-    assert.ok(g.khatmahTop + g.khatmahWrapperH <= g.topBand + 1e-9,
-      `h=${h}`);
-    assert.ok(g.khatmahPillTop + g.khatmahPillH <= g.topBand, `h=${h}`);
-    // Zoom pill shares the khatmah row exactly, inside the band.
+    near(g.khatmahPillTop + g.khatmahPillH / 2,
+      g.headerPillTop + g.headerPillH / 2, 1e-9);
+    near(g.zoomTop + g.zoomH / 2,
+      g.headerPillTop + g.headerPillH / 2, 1e-9);
+    assert.ok(g.headerTop + g.headerWrapperH <= g.topBand, `h=${h}`);
+    assert.ok(g.khatmahTop + g.khatmahWrapperH <= g.topBand, `h=${h}`);
     assert.equal(g.zoomPlacement, 'top', `h=${h}`);
-    assert.equal(g.zoomTop, g.khatmahPillTop, `h=${h}`);
-    assert.equal(g.zoomH, g.khatmahPillH, `h=${h}`);
     assert.ok(g.zoomTop + g.zoomH <= g.topBand, `h=${h}`);
-    assert.equal(g.zoomRight, 14, `h=${h}`);
-    // Bottom band: footer below toolbar group, wrappers inside
-    // the band, visible gap >= 2pt, no spacer row, and the two
-    // rows + gap + wrapper border exactly fill the wrapper.
+    assert.equal(g.zoomRight, 164, `h=${h}`);
+    near(g.zoomW, 2 * Math.max(12, g.zoomH - 4) + 36, 1e-9);
+    // Bottom band: footer row below the one merged toolbar
+    // row, wrappers inside the band, visible gap 4pt, and
+    // the row + wrapper border exactly fill the wrapper.
     assert.ok(g.footerBottom >= 0, `h=${h}`);
-    assert.ok(g.footerBottom + g.footerWrapperH -
-      g.toolbarBottom <= 2, `h=${h}`);
-    assert.ok((g.toolbarBottom + 2) -
-      (g.footerPillBottom + g.footerPillH) >= 2 - 1e-9, `h=${h}`);
+    assert.ok(g.footerBottom + g.footerWrapperH <=
+      g.toolbarBottom + 1e-9, `h=${h}`);
+    near((g.toolbarBottom + 2) -
+      (g.footerPillBottom + g.footerPillH), 4, 1e-9);
     assert.ok(g.toolbarBottom + g.toolbarWrapperH <= g.bottomBand,
       `h=${h}`);
-    assert.equal(g.toolbarSpacerH, 0, `h=${h}`);
-    near(4 + 2 * g.toolbarRowH + g.toolbarGap, g.toolbarWrapperH);
-    assert.equal(g.toolbarTwoLine, g.toolbarRowH >= 20, `h=${h}`);
-    // Snap rows track the scaled compact defaults.
+    near(4 + g.toolbarRowH, g.toolbarWrapperH);
+    // Snap rows track the scaled merged defaults.
     assert.deepEqual(g.snapTopRows, [g.headerTop, g.khatmahTop]);
     assert.deepEqual(g.snapBottomRowInsets,
       [g.footerBottom, g.toolbarBottom]);
@@ -311,21 +314,23 @@ test('bars fit inside the bands at every height; bands agree', () => {
     // nothing at its default overlaps the Quran contents.
     const { box } = pageFitDecision(
       { containerW: 390, containerH: h, page: 8 });
-    assert.ok(g.khatmahTop + g.khatmahWrapperH <= box.marginY + 1e-9,
-      `h=${h}`);
+    assert.ok(g.headerTop + g.headerWrapperH <= box.marginY, `h=${h}`);
+    assert.ok(g.khatmahTop + g.khatmahWrapperH <= box.marginY, `h=${h}`);
     assert.ok(g.zoomTop + g.zoomH <= box.marginY, `h=${h}`);
     assert.ok(g.toolbarBottom + g.toolbarWrapperH <= box.bottomBand,
       `h=${h}`);
+    assert.ok(g.footerBottom + g.footerWrapperH <= box.bottomBand,
+      `h=${h}`);
     assert.ok(box.height > 0, `h=${h}`);
   }
-  // Short/landscape screens: floored bands, compact glyph-only
-  // toolbar rows, zoom still sharing the khatmah row.
+  // Short/landscape screens: floored bands, scaled-down rows.
   const land = readerChromeGeometry(390);
-  assert.deepEqual([land.topBand, land.bottomBand], [50, 70]);
-  assert.equal(land.toolbarTwoLine, false);
-  assert.equal(land.toolbarSpacerH, 0);
+  assert.deepEqual([land.topBand, land.bottomBand], [36, 46]);
   assert.equal(land.zoomPlacement, 'top');
-  near(land.toolbarRowH, 17.09, 0.01);
+  near(land.headerPillH, 25.45, 0.01);
+  near(land.toolbarRowH, 15.71, 0.01);
+  near(land.zoomH, 14.73, 0.01);
+  assert.equal(land.zoomW, 60); // button size floored at 12
   // Unmeasured height falls back to the reference layout.
   assert.deepEqual(readerChromeGeometry(0), readerChromeGeometry(844));
 });

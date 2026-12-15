@@ -25,7 +25,7 @@
  * then clamps so the whole element stays on screen with a 4pt margin.
  *
  * Default rows live inside the reserved cream bands above/below
- * the page box (pageFit.ts readerBands: top 64 / bottom 88 at
+ * the page box (pageFit.ts readerBands: top 44 / bottom 56 at
  * 844pt, scaled down on shorter screens), so at their defaults no
  * bar ever overlaps the Quran contents. readerChromeGeometry()
  * below is the single source for those row positions/heights;
@@ -83,17 +83,18 @@ export const SNAP_THRESHOLD = 16;
  *  visible pill at the reader's usual 14pt inset. */
 export const SNAP_EDGE_INSET = 12;
 /** Top default rows (wrapper y) at the 844pt reference height:
- *  header row, khatmah/clock row — both inside the 64pt top
- *  band. Visible pills sit 2pt lower (6 / 42) inside the
- *  wrapper border. Shorter screens scale these rows with the
- *  band; see readerChromeGeometry().snapTopRows. */
-export const SNAP_TOP_ROWS = [4, 40];
+ *  the single merged header row — header wrapper at 4, the
+ *  khatmah/clock chip sharing the same row at 8 (its pill is
+ *  shorter and centred in the row) — both inside the 44pt top
+ *  band. Shorter screens scale these rows with the band; see
+ *  readerChromeGeometry().snapTopRows. */
+export const SNAP_TOP_ROWS = [4, 8];
 /** Bottom default rows as insets from the bottom edge to the
  *  wrapper's bottom at the reference height: footer row,
- *  toolbar group — both inside the 88pt bottom band (footer
- *  pill at bottom 6, toolbar rows from bottom 38). Scaled per
- *  screen by readerChromeGeometry(). */
-export const SNAP_BOTTOM_ROW_INSETS = [4, 36];
+ *  merged toolbar row — both inside the 56pt bottom band
+ *  (footer pill at bottom 4, toolbar bar from bottom 32).
+ *  Scaled per screen by readerChromeGeometry(). */
+export const SNAP_BOTTOM_ROW_INSETS = [2, 30];
 
 /** Long-press that picks a bar up, and the movement that cancels it
  *  (a quicker / moving touch stays a tap, page turn or ayah press). */
@@ -102,32 +103,40 @@ export const LONG_PRESS_CANCEL_PT = 10;
 
 /**
  * Default chrome geometry inside the reserved bands, for one
- * screen height. Compact reference layout at 844pt (bands
- * 64 / 88; Mohammed: upper/bottom margins too much, left/right
- * OK):
+ * screen height. Drastically compact reference layout at
+ * 844pt (bands 44 / 56; Mohammed: upper/bottom margins still
+ * too much at 64/88, left/right OK) — bar rows are merged so
+ * the page box is near full height between the bands:
  *
- *   top band     header pill  top 6, h 34    (wrapper 4, h 38)
- *                khatmah row  top 42, h 20   (wrapper 40, h 24,
- *                                             ends 64 = band)
- *                zoom pill    shares the khatmah row, right
- *                             side, h 20 (khatmah truncates to
- *                             leave it clear) — no spacer row
- *   page box     64 .. H-88 — no chrome in here by default
- *   bottom band  toolbar grp  bottom 36, h 50 (wrapper; follow +
- *                              toolbar rows 22 each, glyph +
- *                              short label, gap 2, no spacer/
- *                              caption row; ends 86 of 88)
- *                footer pill  bottom 6, h 30  (wrapper 4, h 34)
+ *   top band 44   ONE row, everything centred on y=22:
+ *                 header pills top 6, h 32 (wrapper 4, h 36;
+ *                   Juz'/bookmark left, play/grid/surah right,
+ *                   surah pill capped so the middle is free)
+ *                 khatmah/clock chip top 10, h 24 (wrapper 8,
+ *                   h 28), in the header row's free middle,
+ *                   left of the zoom pill — no second row
+ *                 zoom pill top 13, h 18, right inset 164
+ *                   (clear of the play/grid/surah cluster),
+ *                   also in the free middle
+ *                 header pill ends 38, 6pt clear of the ink
+ *   page box      44 .. H-56 — no chrome in here by default
+ *   bottom band 56  two slim rows:
+ *                 toolbar bar bottom 32, h 20 (wrapper 30,
+ *                   h 24): main + follow controls merged into
+ *                   ONE glyph-only row (labels stay as
+ *                   accessibility labels); ends 52 of 56,
+ *                   4pt clear of the ink
+ *                 footer pills bottom 4, h 24 (wrapper 2,
+ *                   h 28): page number alone in the extreme
+ *                   bottom corner (odd right / even left,
+ *                   always visible), exit opposite, hizb
+ *                   centred — hizb/exit/toolbar auto-hide
  *
- * Visible pills/rows keep a 2pt gap; only the wrappers'
- * transparent 2pt drag borders overlap (by 2pt at reference
- * scale), which is what lets the bands shrink this far.
  * Shorter screens scale every row with its band (floors
- * 50 / 70 keep pills legible); when a toolbar row would drop
- * below 20pt the buttons go glyph-only (labels stay as
- * accessibility labels). At every height the defaults fit
- * inside the bands: header/khatmah/zoom end above the page
- * box, footer/toolbar start below it.
+ * 36 / 46 keep pills legible). At every height the defaults
+ * fit inside the bands: header/khatmah/zoom end above the
+ * page box, footer/toolbar start below it, so nothing at its
+ * default overlaps the Quran contents.
  */
 export interface ReaderChromeGeometry {
   topBand: number;
@@ -137,7 +146,7 @@ export interface ReaderChromeGeometry {
   headerPillTop: number;
   headerPillH: number;
   headerFont: number;
-  khatmahTop: number;       // wrapper y
+  khatmahTop: number;       // wrapper y (shares the header row)
   khatmahWrapperH: number;
   khatmahPillTop: number;
   khatmahPillH: number;
@@ -149,23 +158,20 @@ export interface ReaderChromeGeometry {
   footerFont: number;
   toolbarBottom: number;    // wrapper inset from bottom
   toolbarWrapperH: number;
+  /** The one merged main+follow toolbar row (glyph-only). */
   toolbarRowH: number;
-  /** Always 0: the compact group has no spacer/caption row —
-   *  the zoom pill shares the khatmah row instead. Kept so
-   *  callers/tests can assert there is no reserved row. */
-  toolbarSpacerH: number;
-  toolbarGap: number;       // between follow and toolbar rows
-  toolbarSpacerGap: number; // always 0, with toolbarSpacerH
-  /** Glyph+short-label buttons when true, glyph-only when a
-   *  row would be under 20pt on a short screen. */
-  toolbarTwoLine: boolean;
-  /** The zoom pill always shares the top band's khatmah row. */
+  /** The zoom pill shares the top band's single header row. */
   zoomPlacement: 'bottom' | 'top';
   zoomTop: number;          // pill top, from screen top
   zoomBottom: number;       // pill bottom, from screen bottom
   zoomH: number;
-  /** Right inset of the zoom pill in the khatmah row. */
+  /** Right inset of the zoom pill in the header row: clear of
+   *  the play/grid/surah cluster at the row's right end. */
   zoomRight: number;
+  /** Approx. rendered zoom-pill width (two round buttons +
+   *  percent + padding), so the khatmah chip sharing the row
+   *  can size itself to end clear of the zoom pill. */
+  zoomW: number;
   snapTopRows: number[];
   snapBottomRowInsets: number[];
 }
@@ -179,11 +185,11 @@ export function readerChromeGeometry(
   // bare .ts file; chromeLayout.test.mjs asserts the two agree
   // at every height).
   const bands = {
-    top: Math.min(64, Math.max(50, h * 64 / 844)),
-    bottom: Math.min(88, Math.max(70, h * 88 / 844)),
+    top: Math.min(44, Math.max(36, h * 44 / 844)),
+    bottom: Math.min(56, Math.max(46, h * 56 / 844)),
   };
-  const sT = bands.top / 64;
-  const sB = bands.bottom / 88;
+  const sT = bands.top / 44;
+  const sB = bands.bottom / 56;
   const clamp = (v: number, lo: number, hi: number) =>
     Math.min(hi, Math.max(lo, v));
 
@@ -191,49 +197,52 @@ export function readerChromeGeometry(
   // border, so pill height = wrapper height - 4 and the pill
   // sits 2pt inside. Scaling the wrapper positions/heights
   // with the band keeps every wrapper inside its band at any
-  // height, while visible pills keep their 2pt gap.
+  // height. Top band is ONE row: header, khatmah chip and
+  // zoom pill are all centred on the same row centre.
   const headerTop = 4 * sT;
-  const headerWrapperH = 38 * sT;
+  const headerWrapperH = 36 * sT;
   const headerPillTop = headerTop + 2;
   const headerPillH = headerWrapperH - 4;
-  const khatmahTop = 40 * sT;
-  const khatmahWrapperH = 24 * sT;
+  const khatmahTop = 8 * sT;
+  const khatmahWrapperH = 28 * sT;
   const khatmahPillTop = khatmahTop + 2;
   const khatmahPillH = khatmahWrapperH - 4;
 
-  const footerBottom = 4 * sB;
-  const footerWrapperH = 34 * sB;
+  const footerBottom = 2 * sB;
+  const footerWrapperH = 28 * sB;
   const footerPillBottom = footerBottom + 2;
   const footerPillH = footerWrapperH - 4;
 
-  // Two compact rows and nothing else: no spacer/caption row.
-  const toolbarBottom = 36 * sB;
-  const toolbarWrapperH = 50 * sB;
-  const toolbarGap = 2 * sB;
-  const toolbarRowH = (toolbarWrapperH - 4 - toolbarGap) / 2;
-  const toolbarSpacerH = 0;
-  const toolbarSpacerGap = 0;
-  const toolbarTwoLine = toolbarRowH >= 20;
+  // Main + follow controls merged into one glyph-only row
+  // above the footer row; no second toolbar row, no spacer.
+  const toolbarBottom = 30 * sB;
+  const toolbarWrapperH = 24 * sB;
+  const toolbarRowH = toolbarWrapperH - 4;
 
-  // Zoom pill shares the khatmah row (right side), same height,
-  // so it needs no row of its own in either band.
-  const zoomH = khatmahPillH;
-  const zoomTop = khatmahPillTop;
+  // Zoom pill shares the single header row (free middle,
+  // right of the khatmah chip), centred on the row, so it
+  // needs no row of its own in either band.
+  const zoomH = 18 * sT;
+  const zoomTop = 13 * sT;
+  // Rendered width: two buttons of max(12, zoomH - 4), the
+  // 30pt percent label and 6pt horizontal padding
+  // (MadinahSvgPage).
+  const zoomW = 2 * Math.max(12, zoomH - 4) + 36;
 
   return {
     topBand: bands.top, bottomBand: bands.bottom,
     headerTop, headerWrapperH, headerPillTop, headerPillH,
-    headerFont: clamp(12.5 * sT, 10.5, 12.5),
+    headerFont: clamp(12 * sT, 10, 12),
     khatmahTop, khatmahWrapperH, khatmahPillTop, khatmahPillH,
-    khatmahFont: clamp(10.5 * sT, 9, 10.5),
+    khatmahFont: clamp(10 * sT, 8.5, 10),
     footerBottom, footerWrapperH, footerPillBottom, footerPillH,
-    footerFont: clamp(12.5 * sB, 10.5, 12.5),
-    toolbarBottom, toolbarWrapperH, toolbarRowH, toolbarSpacerH,
-    toolbarGap, toolbarSpacerGap, toolbarTwoLine,
+    footerFont: clamp(12 * sB, 10, 12),
+    toolbarBottom, toolbarWrapperH, toolbarRowH,
     zoomPlacement: 'top',
     zoomTop,
     zoomBottom: h - zoomTop - zoomH, zoomH,
-    zoomRight: 14,
+    zoomRight: 164,
+    zoomW,
     snapTopRows: [headerTop, khatmahTop],
     snapBottomRowInsets: [footerBottom, toolbarBottom],
   };

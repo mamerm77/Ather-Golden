@@ -286,41 +286,41 @@ private enum BookLeaf: Equatable {
 private enum BookTapZone { case left, centre, right }
 
 /// Shared reader geometry (Mohammed, 2026-12-15): the header
-/// and footer live in reserved cream bands so shown bars
-/// never overlap Quran contents, and the side margins keep
-/// the words from stretching.
+/// and footer live in slim reserved cream bands hugging the
+/// screen edges so shown bars never overlap Quran contents,
+/// and the side margins keep the words from stretching.
 ///
 /// Bands are measured from the screen edges and INCLUDE the
-/// safe-area inset: top 64pt, bottom 88pt at the reference
-/// height (Mohammed, 2026-12-15: left/right margins were
-/// right, upper/bottom too much — tightened from 96/152 to
-/// mirror the preview), each growing by `safeInset - 14`
-/// when that inset exceeds 14, so the header clears the
-/// notch / Dynamic Island (and the footer the home
-/// indicator) while the chrome space inside the safe area
-/// stays constant. On short screens the bands scale down
-/// first (reference height 844), before that growth:
-///   top    = min(64, max(40, H * 64 / 844))
-///   bottom = min(88, max(48, H * 88 / 844))
+/// safe-area inset: top 44pt, bottom 56pt at the reference
+/// height (Mohammed, 2026-12-15: upper/bottom margins still
+/// too much after 96/152 -> 64/88, so cut drastically to
+/// 44/56; left/right margins were right and stay 14), each
+/// growing by `safeInset - 14` when that inset exceeds 14,
+/// so the header clears the notch / Dynamic Island (and the
+/// footer the home indicator) while the chrome space inside
+/// the safe area stays constant. On short screens the bands
+/// scale down first (reference height 844), before that
+/// growth:
+///   top    = min(44, max(28, H * 44 / 844))
+///   bottom = min(56, max(32, H * 56 / 844))
 /// Pages 3–604 sit in the box between the bands, side margin
 /// 14pt, width capped so the printed ink (aspect 341/548 ≈
 /// 0.622) stretches at most 12% horizontally:
 ///   boxH = H - topBand - bottomBand
 ///   boxW = min(W - 28, boxH * 0.622 * 1.12), centred.
+/// The page therefore runs near full height between the slim
+/// bands; on tall phones the 14pt side margins cap the width
+/// first, so the fill's stretch is vertical (~18% on a
+/// 14 Plus — Mohammed's Option C full-height choice).
 /// Pages 1–2 are exempt: exact aspect in their existing
-/// large cream margins, unchanged.
+/// large cream margins, unzoomed, unchanged.
 ///
 /// Arithmetic: iPhone 14 Plus (428×926, safe 59/34) — bands
-/// 109/108, usable inside safe area 50/74, box 400×709 at
-/// the unchanged 14pt side margins, ~10.3% vertical
-/// stretch. iPhone 14 (390×844, safe 59/34) — bands
-/// 109/108, box 362×627, ~7.7% vertical stretch. iPhone SE
-/// (375×667, safe 20/0) — scaled bands 50.6/69.5 growing to
-/// 56.6/69.5, usable 36.6/69.5, box 347×540.9 at 14pt side
-/// margins, ~3.1% horizontal stretch. The taller box flips
-/// the old horizontal stretch to a similar-magnitude
-/// vertical one on tall phones — balanced, never beyond
-/// ~12% either way on these screens, side margins intact.
+/// 89/76, usable inside safe area 30/42, box 400×761 at the
+/// unchanged 14pt side margins. iPhone 14 (390×844, safe
+/// 59/34) — bands 89/76, box 362×679. iPhone SE (375×667,
+/// safe 20/0) — scaled bands 34.8/44.3 growing to 40.8/44.3,
+/// usable 20.8/44.3, box 347×582 at 14pt side margins.
 struct MushafReaderGeometry {
     /// Full leaf size (safe-area size plus insets).
     let fullSize: CGSize
@@ -340,8 +340,8 @@ struct MushafReaderGeometry {
         let height = safeSize.height + safeInsets.top
             + safeInsets.bottom
         fullSize = CGSize(width: width, height: height)
-        let scaledTop = min(64, max(40, height * 64 / 844))
-        let scaledBottom = min(88, max(48, height * 88 / 844))
+        let scaledTop = min(44, max(28, height * 44 / 844))
+        let scaledBottom = min(56, max(32, height * 56 / 844))
         topBand = scaledTop + max(0, safeInsets.top - 14)
         bottomBand = scaledBottom + max(0, safeInsets.bottom - 14)
         let boxHeight = max(0, height - topBand - bottomBand)
@@ -352,7 +352,7 @@ struct MushafReaderGeometry {
     }
 
     /// Chrome space inside the safe area, top / bottom: the
-    /// part of each band the bars may occupy (50 / 74 on a
+    /// part of each band the bars may occupy (30 / 42 on a
     /// tall phone; less on short screens, where the bar rows
     /// below compress proportionally to stay in the band).
     var usableTop: CGFloat { max(0, topBand - safeInsets.top) }
@@ -360,44 +360,51 @@ struct MushafReaderGeometry {
         max(0, bottomBand - safeInsets.bottom)
     }
 
-    /// Compact header row (28) plus, when shown, the compact
-    /// khatmah/clock row (16) under it with a 2pt gap, 2pt
-    /// below the safe-area top and at least 2pt clear of the
-    /// page box. Natural total 28+2+16+2+2 = 50 = usableTop
-    /// on a tall phone; on short screens every row scales by
-    /// the same factor so the group still ends above the ink.
-    /// Row contents (fonts, padding) scale with these heights
-    /// in the pill views, so nothing spills its row.
+    /// Header row hugging the top edge: 28 alone, 1pt below
+    /// the safe-area top and 1pt clear of the page box
+    /// (28+1+1 = 30 = usableTop on a tall phone). When the
+    /// optional khatmah/clock row shows (off by default) the
+    /// two rows share the same slim band instead of growing
+    /// it: header 21 + 1pt gap + row 12, scaled by one factor
+    /// to the budget (17.3 / 9.9 on a tall phone), so shown
+    /// bars still never overlap the contents. On short
+    /// screens every row scales by the same factor. Row
+    /// contents (fonts, padding) scale with these heights in
+    /// the pill views, so nothing spills its row.
     func topChrome(hasKhatmahRow: Bool)
         -> (header: CGFloat, gap: CGFloat, row: CGFloat) {
-        let natural: CGFloat = hasKhatmahRow ? 28 + 2 + 16 : 28
-        let budget = max(0, usableTop - 2 - 2)
+        let headerBase: CGFloat = hasKhatmahRow ? 21 : 28
+        let rowBase: CGFloat = hasKhatmahRow ? 12 : 0
+        let gapBase: CGFloat = hasKhatmahRow ? 1 : 0
+        let natural = headerBase + gapBase + rowBase
+        let budget = max(0, usableTop - 1 - 1)
         let scale = natural > 0 ? min(1, budget / natural) : 1
-        return (header: 28 * scale,
-                gap: hasKhatmahRow ? 2 * scale : 0,
-                row: hasKhatmahRow ? 16 * scale : 0)
+        return (header: headerBase * scale,
+                gap: gapBase * scale,
+                row: rowBase * scale)
     }
 
-    /// Compact footer row (22, page number / hizb / exit) at
-    /// the extreme bottom corner of the band, toolbar (24)
-    /// above it and follow-along (20) above that, 2pt gaps,
-    /// 2pt above the safe-area bottom and at least 2pt clear
-    /// of the page box. Natural total with follow-along
-    /// 20+2+24+2+22+2+2 = 74 = usableBottom on a tall phone;
-    /// short screens scale every row by one factor (the
-    /// footer itself never moves: it is anchored to the
-    /// bottom padding, the rows above it compress).
+    /// Bottom rows hugging the bottom edge: toolbar (21)
+    /// above the footer row (18, page number / hizb / exit
+    /// at the extreme bottom corner), 1pt gap, 1pt above the
+    /// safe-area bottom and 1pt clear of the page box
+    /// (21+1+18+1+1 = 42 = usableBottom on a tall phone).
+    /// Follow-along no longer stacks as its own row: when
+    /// recitation plays its pill merges beside the toolbar
+    /// pill in the same 21pt row, so the band never grows
+    /// and the foot row never moves. Short screens scale
+    /// every row by one factor (the footer itself stays
+    /// anchored to the bottom padding).
     func bottomChrome(hasFollowAlong: Bool)
         -> (follow: CGFloat, toolbar: CGFloat,
             foot: CGFloat, gap: CGFloat) {
-        let natural: CGFloat = hasFollowAlong
-            ? 20 + 2 + 24 + 2 + 22 : 24 + 2 + 22
-        let budget = max(0, usableBottom - 2 - 2)
+        let natural: CGFloat = 21 + 1 + 18
+        let budget = max(0, usableBottom - 1 - 1)
         let scale = natural > 0 ? min(1, budget / natural) : 1
-        return (follow: hasFollowAlong ? 20 * scale : 0,
-                toolbar: 24 * scale,
-                foot: 22 * scale,
-                gap: 2 * scale)
+        return (follow: hasFollowAlong ? 21 * scale : 0,
+                toolbar: 21 * scale,
+                foot: 18 * scale,
+                gap: 1 * scale)
     }
 }
 
@@ -417,8 +424,8 @@ struct MushafReaderGeometry {
 /// pages (left = next, right = previous, centre = show/hide
 /// the header/footer bars in their reserved cream bands —
 /// MushafReaderGeometry — so they never overlap the Quran
-/// contents; pages 3-604 sit in the box between the bands
-/// with 14pt side margins and at most 12% word stretch,
+/// contents; pages 3-604 sit near full height in the box
+/// between the slim 44/56 bands with 14pt side margins,
 /// pages 1-2 exact aspect in large margins). The
 /// page-number pill is the one exception: it is ALWAYS
 /// visible and never auto-hides. Everything else — top
@@ -777,10 +784,10 @@ public struct GoldenMushafView: View {
                 // reserved header/footer cream bands (see
                 // MushafReaderGeometry): the printed page, its
                 // loading skeleton, the text fallback and the
-                // retry pill all fit between the bands, width
-                // capped at 12% horizontal stretch, centred
-                // with at least the 14pt side margin. Pages
-                // 1-2 are unchanged: full leaf, exact aspect in
+                // retry pill all fit between the slim bands,
+                // near full height, centred with the 14pt side
+                // margin. Pages 1-2 are unchanged: full leaf,
+                // exact aspect in
                 // large cream margins (the SVG fit does that).
                 if candidatePage >= 3 {
                     tayibaPage(candidatePage)
@@ -1131,11 +1138,13 @@ public struct GoldenMushafView: View {
         .padding(.top, 2)
     }
 
-    /// Header/footer info bars in the reserved cream bands
-    /// (MushafReaderGeometry): header + compact khatmah/clock
-    /// row in the top band, follow-along + toolbar above the
-    /// footer row in the bottom band, 14pt side margins, so
-    /// shown bars never overlap the page contents (pages
+    /// Header/footer info bars in the slim reserved cream
+    /// bands (MushafReaderGeometry): header (sharing the top
+    /// band with the compact khatmah/clock row when that
+    /// optional row is on) at the top edge, toolbar — with
+    /// the follow-along pill merged beside it while playing
+    /// — above the footer row at the bottom edge, 14pt side
+    /// margins, so shown bars never overlap the page contents (pages
     /// 3-604 sit in the box between the bands) and Dynamic
     /// Island / home indicator never collide. When auto-hide
     /// is on (the default) the
@@ -1229,21 +1238,28 @@ public struct GoldenMushafView: View {
                 // bottom band above the footer; `footRow` is
                 // NOT — it always renders so the page-number
                 // pill never hides, anchored at the extreme
-                // bottom corner of the band (2pt above the
+                // bottom corner of the band (1pt above the
                 // safe-area bottom) whether the toolbar is up
                 // or down. Only the exit pill inside `footRow`
                 // follows `chrome`.
                 VStack(spacing: 0) {
                     if chrome {
-                        VStack(spacing: 0) {
+                        // One merged row: the follow-along pill
+                        // sits beside the toolbar pill at the
+                        // same height instead of stacking above
+                        // it, so playing recitation never grows
+                        // the bottom band or covers the page.
+                        HStack(spacing: 8) {
+                            Spacer(minLength: 0)
                             if hasFollowAlong {
-                                followAlongBar(height: bottom.follow)
-                                    .padding(.bottom, bottom.gap)
+                                followAlongPill(
+                                    height: bottom.follow)
                             }
-                            toolbar(container: geo.size,
-                                    height: bottom.toolbar)
-                                .padding(.bottom, bottom.gap)
+                            toolbarPill(container: geo.size,
+                                        height: bottom.toolbar)
+                            Spacer(minLength: 0)
                         }
+                        .padding(.bottom, bottom.gap)
                         .transition(.move(edge: .bottom)
                             .combined(with: .opacity))
                         .simultaneousGesture(TapGesture().onEnded {
@@ -1269,8 +1285,8 @@ public struct GoldenMushafView: View {
             }
             // This overlay's frame is the safe area; the
             // paddings place the default rows inside the
-            // reserved bands (2pt below the safe-area top,
-            // footer 2pt above its bottom, 14pt sides — the
+            // reserved bands (1pt below the safe-area top,
+            // footer 1pt above its bottom, 14pt sides — the
             // page box's own side margin). The page underneath
             // ignores the safe area completely. The named
             // space is the safe-area frame itself:
@@ -1279,8 +1295,8 @@ public struct GoldenMushafView: View {
             // drags inside it; remembered places are fractions
             // of it, unchanged.
             .padding(.horizontal, MushafReaderGeometry.sideMargin)
-            .padding(.top, 2)
-            .padding(.bottom, 2)
+            .padding(.top, 1)
+            .padding(.bottom, 1)
             .frame(width: geo.size.width, height: geo.size.height)
             .coordinateSpace(name: DraggableChrome.coordinateSpaceName)
         }
@@ -1327,11 +1343,12 @@ public struct GoldenMushafView: View {
     /// circle overlapping the contents-grid circle overlapping
     /// the surah-name pill. Beige pills, bold pill ink; the
     /// row height is the top band's header height (28 on a
-    /// tall phone, compressed on short screens); fonts and
-    /// padding scale with it so the pills never spill the row.
+    /// tall phone; less when the khatmah/clock row shares the
+    /// band or on short screens); fonts and padding scale
+    /// with it so the pills never spill the row.
     private func topPills(height: CGFloat) -> some View {
-        let font = min(13, max(8.5, height * 0.46))
-        let pad = min(11, max(6, height * 0.36))
+        let font = min(13, max(7.5, height * 0.46))
+        let pad = min(11, max(5, height * 0.36))
         HStack(spacing: 0) {
             Button {
                 scheduleAutoHide()  // interaction resets the timer
@@ -1417,16 +1434,15 @@ public struct GoldenMushafView: View {
         }
     }
 
-    /// Tap-toggled white toolbar pill, centred in the bottom
-    /// band just above the extreme-bottom foot row. The pill
-    /// itself (not the centring row) is the
+    /// Tap-toggled white toolbar pill in the bottom band
+    /// just above the extreme-bottom foot row, centred there
+    /// alone or beside the merged follow-along pill while
+    /// playing. The pill itself (not the row) is the
     /// long-press-draggable element, so it can be moved
     /// sideways as well as up/down.
-    private func toolbar(container: CGSize,
-                         height: CGFloat) -> some View {
-        HStack {
-            Spacer()
-            draggableChrome("toolbar", container: container) {
+    private func toolbarPill(container: CGSize,
+                             height: CGFloat) -> some View {
+        draggableChrome("toolbar", container: container) {
             HStack(spacing: 2) {
                 Button { closeBook() } label: {
                     toolbarIcon(height: height, "chevron.left")
@@ -1476,77 +1492,75 @@ public struct GoldenMushafView: View {
             .clipShape(Capsule())
             .shadow(color: .black.opacity(0.16), radius: 18, y: 6)
             .contentShape(Capsule())
-            }
-            Spacer()
         }
     }
 
     /// Follow-along controls (iMuslim360 pattern): previous /
     /// next ayah, repeat-each, highlight on/off and stop, with
     /// the recited ayah named. Shown only while recitation is
-    /// loaded, so the page stays clean otherwise.
-    private func followAlongBar(height: CGFloat) -> some View {
-        HStack {
-            Spacer()
-            HStack(spacing: 2) {
-                Text(audio.currentAyahReference ?? audio.currentReference)
-                    .font(.system(size: min(11, max(7.5, height * 0.5)),
-                                  weight: .bold))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .padding(.horizontal, 4)
-                Button { audio.previous() } label: {
-                    toolbarIcon(height: height, "backward.end.fill")
-                }
-                .disabled(!audio.hasPrevious)
-                .accessibilityLabel("Previous ayah")
-                Button { playOrPausePage() } label: {
-                    toolbarIcon(height: height, audio.isPlaying ? "pause.fill" : "play.fill")
-                }
-                .accessibilityLabel(audio.isPlaying
-                    ? "Pause recitation" : "Resume recitation")
-                Button { audio.next() } label: {
-                    toolbarIcon(height: height, "forward.end.fill")
-                }
-                .disabled(!audio.hasNext)
-                .accessibilityLabel("Next ayah")
-                Button {
-                    followRepeat = followRepeat >= 3 ? 1 : followRepeat + 1
-                    audio.repeatEach = followRepeat
-                    scheduleAutoHide()
-                } label: {
-                    HStack(spacing: 1) {
-                        toolbarIcon(height: height, "repeat")
-                        Text("×\(followRepeat)")
-                            .font(.system(size: min(10, max(7.5, height * 0.46)), weight: .bold))
-                    }
-                }
-                .accessibilityLabel(
-                    "Repeat each ayah \(followRepeat) times. Tap to change.")
-                Button {
-                    followHighlight.toggle()
-                    scheduleAutoHide()
-                } label: {
-                    toolbarIcon(height: height, followHighlight
-                                ? "highlighter" : "highlighter")
-                        .opacity(followHighlight ? 1 : 0.4)
-                }
-                .accessibilityLabel(followHighlight
-                    ? "Follow-along highlight on. Tap to turn off."
-                    : "Follow-along highlight off. Tap to turn on.")
-                Button { audio.stop() } label: {
-                    toolbarIcon(height: height, "stop.fill")
-                }
-                .accessibilityLabel("Stop recitation")
+    /// loaded, merged beside the toolbar pill in the same
+    /// bottom row (never a stacked row of its own), so the
+    /// page stays clean and uncovered otherwise.
+    private func followAlongPill(height: CGFloat) -> some View {
+        HStack(spacing: 2) {
+            Text(audio.currentAyahReference ?? audio.currentReference)
+                .font(.system(size: min(11, max(7.5, height * 0.5)),
+                              weight: .bold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, 4)
+            Button { audio.previous() } label: {
+                toolbarIcon(height: height, "backward.end.fill")
             }
-            .foregroundColor(t.primaryColor)
-            .padding(.horizontal, 6)
-            .frame(height: height)
-            .background(t.cardColor.opacity(0.92))
-            .clipShape(Capsule())
-            .shadow(color: .black.opacity(0.16), radius: 18, y: 6)
-            Spacer()
+            .disabled(!audio.hasPrevious)
+            .accessibilityLabel("Previous ayah")
+            Button { playOrPausePage() } label: {
+                toolbarIcon(height: height, audio.isPlaying ? "pause.fill" : "play.fill")
+            }
+            .accessibilityLabel(audio.isPlaying
+                ? "Pause recitation" : "Resume recitation")
+            Button { audio.next() } label: {
+                toolbarIcon(height: height, "forward.end.fill")
+            }
+            .disabled(!audio.hasNext)
+            .accessibilityLabel("Next ayah")
+            Button {
+                followRepeat = followRepeat >= 3 ? 1 : followRepeat + 1
+                audio.repeatEach = followRepeat
+                scheduleAutoHide()
+            } label: {
+                HStack(spacing: 1) {
+                    toolbarIcon(height: height, "repeat")
+                    Text("×\(followRepeat)")
+                        .font(.system(size: min(10, max(7.5, height * 0.46)), weight: .bold))
+                }
+            }
+            .accessibilityLabel(
+                "Repeat each ayah \(followRepeat) times. Tap to change.")
+            Button {
+                followHighlight.toggle()
+                scheduleAutoHide()
+            } label: {
+                toolbarIcon(height: height, followHighlight
+                            ? "highlighter" : "highlighter")
+                    .opacity(followHighlight ? 1 : 0.4)
+            }
+            .accessibilityLabel(followHighlight
+                ? "Follow-along highlight on. Tap to turn off."
+                : "Follow-along highlight off. Tap to turn on.")
+            Button { audio.stop() } label: {
+                toolbarIcon(height: height, "stop.fill")
+            }
+            .accessibilityLabel("Stop recitation")
         }
+        .foregroundColor(t.primaryColor)
+        .padding(.horizontal, 6)
+        .frame(height: height)
+        .background(t.cardColor.opacity(0.92))
+        .clipShape(Capsule())
+        .shadow(color: .black.opacity(0.16), radius: 18, y: 6)
+        .contentShape(Capsule())
     }
 
     /// One tap enlarges page + text; third tap returns to full
@@ -1575,7 +1589,7 @@ public struct GoldenMushafView: View {
                          height: CGFloat) -> some View {
         ZStack {
             // Extreme bottom corners of the bottom band (the
-            // overlay's 14pt side margin, 2pt above the
+            // overlay's 14pt side margin, 1pt above the
             // safe-area bottom): page number on the outer
             // corner, separate hizb pill opposite it. Only the
             // page number is always shown; hizb follows
@@ -1615,10 +1629,10 @@ public struct GoldenMushafView: View {
         Button { closeBook() } label: {
             HStack(spacing: 3) {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: min(11, max(8, height * 0.48)),
+                    .font(.system(size: min(11, max(7.5, height * 0.48)),
                                   weight: .bold))
                 Text(onClose == nil ? "Back" : "Tabs")
-                    .font(.system(size: min(12, max(8.5, height * 0.52)),
+                    .font(.system(size: min(12, max(8, height * 0.52)),
                                   weight: .bold))
                     .lineLimit(1)
             }
@@ -1637,7 +1651,7 @@ public struct GoldenMushafView: View {
     }
 
     /// Diamond · bordered page number · diamond, beige pill
-    /// filling the footer row height (22 on a tall phone).
+    /// filling the footer row height (18 on a tall phone).
     /// Page number only; hizb is its own auto-hiding pill.
     /// Always visible: never gated on `chrome`. It takes
     /// touches now (long-press-drag to move it, tap toggles
@@ -1648,7 +1662,7 @@ public struct GoldenMushafView: View {
         HStack(spacing: 6) {
             footDiamond
             Text("\(page)")
-                .font(.system(size: min(12, max(8.5, height * 0.54)),
+                .font(.system(size: min(12, max(8, height * 0.54)),
                               weight: .bold))
                 .monospacedDigit()
                 .lineLimit(1)
@@ -1675,7 +1689,7 @@ public struct GoldenMushafView: View {
     /// long-press-draggable like them (tap toggles the bars).
     private func hizbPill(height: CGFloat) -> some View {
         Text("Quarter \((hizbQuarter - 1) % 4 + 1) of Hizb \((hizbQuarter - 1) / 4 + 1)")
-            .font(.system(size: min(11, max(8, height * 0.48)),
+            .font(.system(size: min(11, max(7.5, height * 0.48)),
                           weight: .bold))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -1699,13 +1713,13 @@ public struct GoldenMushafView: View {
             .accessibilityHidden(true)
     }
 
-    /// Icon in a toolbar/follow row of the given height
-    /// (18pt target in the natural 24pt toolbar row, 14pt in
-    /// the 20pt follow row, shrinking with the row on short
-    /// screens so it never spills the band).
+    /// Icon in the merged toolbar/follow row of the given
+    /// height (15pt target in the natural 21pt row, shrinking
+    /// with the row on short screens so it never spills the
+    /// band).
     private func toolbarIcon(height: CGFloat,
                              _ name: String) -> some View {
-        let target = min(20, max(11, height - 6))
+        let target = min(18, max(10, height - 6))
         return Image(systemName: name)
             .font(.system(size: min(13, target * 0.66),
                           weight: .semibold))

@@ -14,45 +14,48 @@ import {
 const near = (a, b, eps = 0.01) =>
   assert.ok(Math.abs(a - b) <= eps, `${a} !~= ${b}`);
 
-test('390x844: box 362x692 between 64/88 bands, 14pt sides', () => {
+test('390x844: box 362x744 between 44/56 bands, 14pt sides', () => {
   const fit = pageFitDecision({ containerW: 390, containerH: 844, page: 8 });
   assert.equal(fit.mode, 'fill');
   assert.equal(fit.preserveAspectRatio, 'none');
   assert.equal(PAGE_SIDE_MARGIN, 14);
   assert.deepEqual(fit.box, {
-    width: 362, height: 692, marginX: 14, marginY: 64,
-    topBand: 64, bottomBand: 88,
+    width: 362, height: 744, marginX: 14, marginY: 44,
+    topBand: 44, bottomBand: 56,
   });
-  // Height is exactly 844 - 64 - 88: substantially bigger than
-  // the old 596 between 96/152 bands, side margin unchanged.
-  assert.equal(fit.box.height, 844 - 64 - 88);
-  assert.ok(fit.box.height > 596);
+  // Height is exactly 844 - 44 - 56: bigger than the 692
+  // between 64/88 bands (and 596 between 96/152), near full
+  // height, side margin unchanged.
+  assert.equal(fit.box.height, 844 - 44 - 56);
+  assert.ok(fit.box.height > 692);
   // Bands + box exactly tile the screen: chrome in the bands
   // can never overlap the page box.
   assert.equal(fit.box.marginY + fit.box.height + fit.box.bottomBand, 844);
-  // ~19% vertical stretch on this narrow tall phone (the width
+  // ~28% vertical stretch on this narrow tall phone (the width
   // cap below balances anisotropy wherever the screen is wide
   // enough for it to bind): scaleY/scaleX vs ink ~341x548.
-  const stretch = (692 / 548) / (362 / 341);
-  assert.ok(stretch > 1.18 && stretch < 1.20, `stretch=${stretch}`);
+  const stretch = (744 / 548) / (362 / 341);
+  assert.ok(stretch > 1.27 && stretch < 1.29, `stretch=${stretch}`);
 });
 
 test('bands: full at >=844, scaled below, floored on short screens', () => {
-  assert.deepEqual(readerBands(844), { top: 64, bottom: 88 });
-  assert.deepEqual(readerBands(926), { top: 64, bottom: 88 });
-  assert.deepEqual(readerBands(1180), { top: 64, bottom: 88 });
-  // Proportional scaling (bottom floor binds at 667).
-  near(readerBands(667).top, 667 * 64 / 844);
-  assert.equal(readerBands(667).bottom, 70);
-  near(readerBands(820).top, 62.18);
-  near(readerBands(820).bottom, 85.50);
-  // Floors: landscape / very short screens still reserve bands
-  // the compact bars fit in, and leave a positive page box.
-  assert.deepEqual(readerBands(390), { top: 50, bottom: 70 });
-  assert.deepEqual(readerBands(320), { top: 50, bottom: 70 });
+  assert.deepEqual(readerBands(844), { top: 44, bottom: 56 });
+  assert.deepEqual(readerBands(926), { top: 44, bottom: 56 });
+  assert.deepEqual(readerBands(1180), { top: 44, bottom: 56 });
+  // Proportional scaling above the floors.
+  near(readerBands(820).top, 42.75);
+  near(readerBands(820).bottom, 54.41);
+  near(readerBands(760).top, 39.62);
+  near(readerBands(760).bottom, 50.43);
+  // Floors bind at 667 and below: landscape / short screens
+  // still reserve bands the compact bars fit in, and leave a
+  // positive page box.
+  assert.deepEqual(readerBands(667), { top: 36, bottom: 46 });
+  assert.deepEqual(readerBands(390), { top: 36, bottom: 46 });
+  assert.deepEqual(readerBands(320), { top: 36, bottom: 46 });
   assert.deepEqual(readerBands(0), { top: 0, bottom: 0 });
-  assert.equal(TOP_BAND, 64);
-  assert.equal(BOTTOM_BAND, 88);
+  assert.equal(TOP_BAND, 44);
+  assert.equal(BOTTOM_BAND, 56);
 });
 
 test('width cap: anisotropy <= ~12%, extra width becomes margin', () => {
@@ -70,18 +73,18 @@ test('width cap: anisotropy <= ~12%, extra width becomes margin', () => {
   }
   // Exact tablet / landscape numbers.
   const tablet = pageFitDecision({ containerW: 1180, containerH: 820 });
-  near(tablet.box.height, 672.32);
-  near(tablet.box.width, 468.37);
-  near(tablet.box.marginX, 355.82);
+  near(tablet.box.height, 722.84);
+  near(tablet.box.width, 503.56);
+  near(tablet.box.marginX, 338.22);
   const land = pageFitDecision({ containerW: 844, containerH: 390 });
-  assert.equal(land.box.height, 270); // 390 - 50 - 70
-  near(land.box.width, 188.09);
-  near(land.box.marginX, 327.95);
+  assert.equal(land.box.height, 308); // 390 - 36 - 46
+  near(land.box.width, 214.57);
+  near(land.box.marginX, 314.72);
 });
 
 test('tall phones: side margin stays 14, height between bands', () => {
   for (const [containerW, containerH, height] of [
-    [390, 844, 692], [428, 926, 774], [393, 852, 700],
+    [390, 844, 744], [428, 926, 826], [393, 852, 752],
   ]) {
     const { box } = pageFitDecision({ containerW, containerH, page: 604 });
     assert.equal(box.marginX, 14);
@@ -116,13 +119,13 @@ test('pages 1-2 exempt: exact aspect, centred, large margins unchanged', () => {
     assert.equal(fit.box.width, 390 - 78);
     near(fit.box.height, 844 - 202.56);
     assert.ok(fit.box.marginX > PAGE_SIDE_MARGIN);
-    assert.ok(fit.box.marginY > 64);
+    assert.ok(fit.box.marginY > 44);
     // Bands still reported for the chrome defaults (now the
-    // compact 64/88; the opening box above is unchanged). The
+    // slim 44/56; the opening box above is unchanged). The
     // exact-aspect ink letterboxes inside the opening box, so
     // at this size the ink itself clears both bands (~171pt).
-    assert.equal(fit.box.topBand, 64);
-    assert.equal(fit.box.bottomBand, 88);
+    assert.equal(fit.box.topBand, 44);
+    assert.equal(fit.box.bottomBand, 56);
     const inkH = Math.min(fit.box.height,
       fit.box.width / PRINTED_INK_ASPECT);
     const inkMarginY = fit.box.marginY + (fit.box.height - inkH) / 2;
@@ -135,8 +138,8 @@ test('pages 1-2 exempt: exact aspect, centred, large margins unchanged', () => {
     assert.equal(fit.mode, 'fill');
     assert.equal(fit.preserveAspectRatio, 'none');
     assert.deepEqual(fit.box, {
-      width: 362, height: 692, marginX: 14, marginY: 64,
-      topBand: 64, bottomBand: 88,
+      width: 362, height: 744, marginX: 14, marginY: 44,
+      topBand: 44, bottomBand: 56,
     });
   }
 });
