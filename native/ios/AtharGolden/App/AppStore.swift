@@ -1,0 +1,123 @@
+import Foundation
+import SwiftUI
+
+/// Central on-device state. Everything persists locally by default;
+/// no account, no tracking, no ads, no streak shame, no leaderboards,
+/// no premium-locking sacred content (refused list, FEATURES.md).
+public final class AppStore: ObservableObject {
+    // Prayer
+    @Published public var city: String { didSet { save(city, "city") } }
+    @Published public var country: String { didSet { save(country, "country") } }
+    @Published public var methodID: Int { didSet { save(methodID, "method") } }
+    @Published public var prayerDay: PrayerDay? { didSet { if let prayerDay { Persistence.save(prayerDay, key: "prayerDay") } } }
+    @Published public var prayerError: String?
+
+    // Istighfar lifetime journey + counters
+    @Published public var istighfarLifetime: Int { didSet { save(istighfarLifetime, "istighfar") } }
+    @Published public var counterCounts: [String: Int] { didSet { Persistence.save(counterCounts, key: "counters") } }
+
+    // Quran
+    @Published public var bookmarks: [Bookmark] { didSet { Persistence.save(bookmarks, key: "bookmarks") } }
+    @Published public var notes: [AyahNote] { didSet { Persistence.save(notes, key: "notes") } }
+    @Published public var editionPositions: [String: Int] { didSet { Persistence.save(editionPositions, key: "editionPositions") } }
+    @Published public var wordMarks: [String: WordMark] { didSet { Persistence.save(wordMarks, key: "wordMarks") } }
+    @Published public var playlists: [Playlist] { didSet { Persistence.save(playlists, key: "playlists") } }
+    @Published public var lastSurah: Int { didSet { save(lastSurah, "lastSurah") } }
+    @Published public var reciterEdition: String { didSet { save(reciterEdition, "reciter") } }
+    @Published public var translationEdition: String { didSet { save(translationEdition, "translation") } }
+    @Published public var readerFontSize: Double { didSet { save(readerFontSize, "readerFont") } }
+    @Published public var toolbarTools: [String] { didSet { Persistence.save(toolbarTools, key: "toolbar") } }
+
+    // Wird / khatmah / tracker
+    @Published public var wirdPagesPerDay: Int { didSet { save(wirdPagesPerDay, "wirdPages") } }
+    @Published public var wirdDoneToday: Bool { didSet { save(wirdDoneToday, "wirdDone") } }
+    @Published public var prayerTracker: [String: [String: Bool]] { didSet { Persistence.save(prayerTracker, key: "tracker") } }
+    @Published public var qadaCounts: [String: Int] { didSet { Persistence.save(qadaCounts, key: "qada") } }
+    @Published public var fastingDays: [String] { didSet { Persistence.save(fastingDays, key: "fasting") } }
+
+    // Personal
+    @Published public var journal: [JournalEntry] { didSet { Persistence.saveFile(journal, name: "journal.json") } }
+    @Published public var legacyLetters: [LegacyLetter] { didSet { Persistence.saveFile(legacyLetters, name: "legacy.json") } }
+    @Published public var ledger: [LedgerEntry] { didSet { Persistence.save(ledger, key: "ledger") } }
+    @Published public var customAthkar: [DhikrItem] { didSet { Persistence.save(customAthkar, key: "customAthkar") } }
+    @Published public var personalDuas: [DuaItem] { didSet { Persistence.save(personalDuas, key: "personalDuas") } }
+    @Published public var lovedOnes: [String] { didSet { Persistence.save(lovedOnes, key: "lovedOnes") } }
+    @Published public var duaWall: [String] { didSet { Persistence.save(duaWall, key: "duaWall") } }
+    @Published public var companionName: String { didSet { save(companionName, "companion") } }
+
+    // Settings
+    @Published public var language: String { didSet { save(language, "language") } }
+    @Published public var notificationsOn: Bool { didSet { save(notificationsOn, "notifications") } }
+    @Published public var ramadanMode: Bool { didSet { save(ramadanMode, "ramadan") } }
+    @Published public var simpleMode: Bool { didSet { save(simpleMode, "simpleMode") } }
+    @Published public var hideCountsOnShare: Bool { didSet { save(hideCountsOnShare, "hideCounts") } }
+    @Published public var onboarded: Bool { didSet { save(onboarded, "onboarded") } }
+
+    private func save<T: Codable>(_ v: T, _ key: String) { Persistence.save(v, key: key) }
+
+    public init() {
+        city = Persistence.load(String.self, key: "city") ?? "Dubai"
+        country = Persistence.load(String.self, key: "country") ?? "UAE"
+        methodID = Persistence.load(Int.self, key: "method") ?? 8
+        prayerDay = Persistence.load(PrayerDay.self, key: "prayerDay")
+        istighfarLifetime = Persistence.load(Int.self, key: "istighfar") ?? 0
+        counterCounts = Persistence.load([String: Int].self, key: "counters") ?? [:]
+        bookmarks = Persistence.load([Bookmark].self, key: "bookmarks") ?? []
+        notes = Persistence.load([AyahNote].self, key: "notes") ?? []
+        editionPositions = Persistence.load([String: Int].self, key: "editionPositions") ?? [:]
+        wordMarks = Persistence.load([String: WordMark].self, key: "wordMarks") ?? [:]
+        playlists = Persistence.load([Playlist].self, key: "playlists") ?? [Playlist(name: "Morning listening", references: ["36:1-12", "67:1-30"])]
+        lastSurah = Persistence.load(Int.self, key: "lastSurah") ?? 1
+        reciterEdition = Persistence.load(String.self, key: "reciter") ?? "ar.alafasy"
+        translationEdition = Persistence.load(String.self, key: "translation") ?? "en.sahih"
+        readerFontSize = Persistence.load(Double.self, key: "readerFont") ?? 30
+        toolbarTools = Persistence.load([String].self, key: "toolbar") ?? ["play", "bookmark", "note", "share", "mark"]
+        wirdPagesPerDay = Persistence.load(Int.self, key: "wirdPages") ?? 4
+        wirdDoneToday = Persistence.load(Bool.self, key: "wirdDone") ?? false
+        prayerTracker = Persistence.load([String: [String: Bool]].self, key: "tracker") ?? [:]
+        qadaCounts = Persistence.load([String: Int].self, key: "qada") ?? [:]
+        fastingDays = Persistence.load([String].self, key: "fasting") ?? []
+        journal = Persistence.loadFile([JournalEntry].self, name: "journal.json") ?? []
+        legacyLetters = Persistence.loadFile([LegacyLetter].self, name: "legacy.json") ?? []
+        ledger = Persistence.load([LedgerEntry].self, key: "ledger") ?? []
+        customAthkar = Persistence.load([DhikrItem].self, key: "customAthkar") ?? []
+        personalDuas = Persistence.load([DuaItem].self, key: "personalDuas") ?? []
+        lovedOnes = Persistence.load([String].self, key: "lovedOnes") ?? []
+        duaWall = Persistence.load([String].self, key: "duaWall") ?? []
+        companionName = Persistence.load(String.self, key: "companion") ?? "Noor"
+        language = Persistence.load(String.self, key: "language") ?? "English"
+        notificationsOn = Persistence.load(Bool.self, key: "notifications") ?? false
+        ramadanMode = Persistence.load(Bool.self, key: "ramadan") ?? false
+        simpleMode = Persistence.load(Bool.self, key: "simpleMode") ?? false
+        hideCountsOnShare = Persistence.load(Bool.self, key: "hideCounts") ?? true
+        onboarded = Persistence.load(Bool.self, key: "onboarded") ?? false
+    }
+
+    public func refreshPrayer() async {
+        do {
+            let day = try await AladhanService.timings(city: city, country: country, method: methodID)
+            await MainActor.run {
+                prayerDay = day; prayerError = nil
+                if notificationsOn { NotificationService.schedulePrayerAlerts(day: day) }
+            }
+        } catch {
+            await MainActor.run { prayerError = "Could not load prayer times (offline?). Showing last saved times if available." }
+        }
+    }
+
+    public func incrementCounter(_ key: String) {
+        counterCounts[key, default: 0] += 1
+        if key.contains("istighfar") { istighfarLifetime += 1 }
+    }
+    public func toggleBookmark(surah: Int, ayah: Int, editionID: String = "flowing") {
+        if let i = bookmarks.firstIndex(where: { $0.surah == surah && $0.ayah == ayah }) {
+            bookmarks.remove(at: i)
+        } else { bookmarks.append(Bookmark(surah: surah, ayah: ayah, editionID: editionID)) }
+    }
+    public func isBookmarked(surah: Int, ayah: Int) -> Bool {
+        bookmarks.contains { $0.surah == surah && $0.ayah == ayah }
+    }
+    public var todayKey: String {
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; return f.string(from: Date())
+    }
+}

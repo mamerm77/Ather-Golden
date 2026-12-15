@@ -1,0 +1,277 @@
+package com.athargolden.app.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.athargolden.app.model.Bookmark
+import com.athargolden.app.model.JournalEntry
+import com.athargolden.app.model.LedgerEntry
+import com.athargolden.app.model.LegacyLetter
+import com.athargolden.app.model.Playlist
+import com.athargolden.app.model.WordMark
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Single on-device store (privacy-first: no account required, no tracking).
+ * SharedPreferences-backed for synchronous Compose state; DataStore
+ * dependency is declared for the planned async migration of large lists.
+ * Mirrors iOS `App/AppStore.swift` fields.
+ */
+class AppStore(context: Context) {
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences("athar_golden", Context.MODE_PRIVATE)
+
+    // Appearance / design packs
+    var themePackId by mutableStateOf(prefs.getString("themePackId", "golden") ?: "golden")
+        private set
+    var darkMode by mutableStateOf(prefs.getBoolean("darkMode", false)); private set
+    var simpleMode by mutableStateOf(prefs.getBoolean("simpleMode", false)); private set
+    var onboarded by mutableStateOf(prefs.getBoolean("onboarded", false)); private set
+    var language by mutableStateOf(prefs.getString("language", "English") ?: "English"); private set
+
+    // Prayer settings (Dubai defaults, matching prototype testing)
+    var latitude by mutableStateOf(prefs.getFloat("lat", 25.2048f).toDouble()); private set
+    var longitude by mutableStateOf(prefs.getFloat("lng", 55.2708f).toDouble()); private set
+    var cityName by mutableStateOf(prefs.getString("city", "Dubai") ?: "Dubai"); private set
+    var methodId by mutableIntStateOf(prefs.getInt("methodId", 8)); private set
+    var asrHanafi by mutableStateOf(prefs.getBoolean("asrHanafi", false)); private set
+    var hijriAdjust by mutableIntStateOf(prefs.getInt("hijriAdjust", 0)); private set
+
+    // Reader settings
+    var reciterEdition by mutableStateOf(prefs.getString("reciter", "ar.alafasy") ?: "ar.alafasy"); private set
+    var translationEdition by mutableStateOf(prefs.getString("translation", "en.sahih") ?: "en.sahih"); private set
+    var tafsirName by mutableStateOf(prefs.getString("tafsir", "Tafsir Ibn Kathir (abridged)") ?: ""); private set
+    var arabicFontSize by mutableStateOf(prefs.getFloat("arabicFont", 28f)); private set
+    var showTransliteration by mutableStateOf(prefs.getBoolean("translit", false)); private set
+    var hideVerses by mutableStateOf(prefs.getBoolean("hideVerses", false)); private set
+    var lastSurah by mutableIntStateOf(prefs.getInt("lastSurah", 1)); private set
+    var lastAyah by mutableIntStateOf(prefs.getInt("lastAyah", 1)); private set
+
+    // Worship counters / trackers (mercy-framed: no streak shame, no leaderboards)
+    var istighfarLifetime by mutableIntStateOf(prefs.getInt("istighfar", 0)); private set
+    var tasbihCount by mutableIntStateOf(prefs.getInt("tasbih", 0)); private set
+    var khatmahDays by mutableIntStateOf(prefs.getInt("khatmahDays", 30)); private set
+    var khatmahPage by mutableIntStateOf(prefs.getInt("khatmahPage", 1)); private set
+    var ramadanFastDays = mutableStateListOf<Int>().apply {
+        addAll(prefs.getStringSet("ramadanFast", emptySet())!!.mapNotNull { it.toIntOrNull() })
+    }
+    var prayedToday = mutableStateListOf<String>().apply {
+        addAll(prefs.getStringSet("prayedToday", emptySet())!!)
+    }
+    var qadaCounts = mutableStateMapOf<String, Int>().apply {
+        listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha").forEach {
+            put(it, prefs.getInt("qada_$it", 0))
+        }
+    }
+    var fastingDays by mutableIntStateOf(prefs.getInt("fastingDays", 0)); private set
+
+    // Collections
+    val bookmarks = mutableStateListOf<Bookmark>().apply {
+        addAll(prefs.getStringSet("bookmarks", emptySet())!!.mapNotNull { Bookmark.decode(it) })
+    }
+    val wordMarks = mutableStateMapOf<String, WordMark>().apply {
+        prefs.getStringSet("wordMarks", emptySet())!!.forEach { entry ->
+            val p = entry.split("=")
+            if (p.size == 2) runCatching { put(p[0], WordMark.valueOf(p[1])) }
+        }
+    }
+    val mushafPositions = mutableStateMapOf<String, Int>().apply {
+        ContentData.mushafEditions.forEach { put(it.id, prefs.getInt("mushaf_${it.id}", 1)) }
+    }
+    val customAthkar = mutableStateListOf<String>().apply {
+        addAll(prefs.getStringSet("customAthkar", emptySet())!!)
+    }
+    val personalDuas = mutableStateListOf<String>().apply {
+        addAll(prefs.getStringSet("personalDuas", emptySet())!!)
+    }
+    val lovedOnes = mutableStateListOf<String>().apply {
+        addAll(prefs.getStringSet("lovedOnes", emptySet())!!)
+    }
+    val journal = mutableStateListOf<JournalEntry>().apply { addAll(loadJournal()) }
+    val legacyLetters = mutableStateListOf<LegacyLetter>().apply { addAll(loadLegacy()) }
+    val ledger = mutableStateListOf<LedgerEntry>().apply { addAll(loadLedger()) }
+    val playlists = mutableStateListOf<Playlist>().apply { addAll(loadPlaylists()) }
+    val featureNotes = mutableStateMapOf<String, String>().apply {
+        prefs.getStringSet("featureNotes", emptySet())!!.forEach { entry ->
+            val i = entry.indexOf('=')
+            if (i > 0) put(entry.substring(0, i), entry.substring(i + 1))
+        }
+    }
+    var companionName by mutableStateOf(prefs.getString("companion", "Noor") ?: "Noor"); private set
+    var fajrAlarmEnabled by mutableStateOf(prefs.getBoolean("fajrAlarm", false)); private set
+
+    // ---- mutators (each persists immediately) ----
+    fun setThemePack(id: String) { themePackId = id; put { putString("themePackId", id) } }
+    fun setDarkMode(v: Boolean) { darkMode = v; put { putBoolean("darkMode", v) } }
+    fun setSimpleMode(v: Boolean) { simpleMode = v; put { putBoolean("simpleMode", v) } }
+    fun setOnboarded(v: Boolean) { onboarded = v; put { putBoolean("onboarded", v) } }
+    fun setLanguage(v: String) { language = v; put { putString("language", v) } }
+    fun setLocation(lat: Double, lng: Double, city: String) {
+        latitude = lat; longitude = lng; cityName = city
+        put { putFloat("lat", lat.toFloat()); putFloat("lng", lng.toFloat()); putString("city", city) }
+    }
+    fun setMethod(id: Int) { methodId = id; put { putInt("methodId", id) } }
+    fun setAsrHanafi(v: Boolean) { asrHanafi = v; put { putBoolean("asrHanafi", v) } }
+    fun setHijriAdjust(v: Int) { hijriAdjust = v.coerceIn(-2, 2); put { putInt("hijriAdjust", hijriAdjust) } }
+    fun setReciter(v: String) { reciterEdition = v; put { putString("reciter", v) } }
+    fun setTranslation(v: String) { translationEdition = v; put { putString("translation", v) } }
+    fun setTafsir(v: String) { tafsirName = v; put { putString("tafsir", v) } }
+    fun setArabicFontSize(v: Float) { arabicFontSize = v.coerceIn(18f, 44f); put { putFloat("arabicFont", arabicFontSize) } }
+    fun setShowTransliteration(v: Boolean) { showTransliteration = v; put { putBoolean("translit", v) } }
+    fun setHideVerses(v: Boolean) { hideVerses = v; put { putBoolean("hideVerses", v) } }
+    fun setLastRead(surah: Int, ayah: Int) {
+        lastSurah = surah; lastAyah = ayah
+        put { putInt("lastSurah", surah); putInt("lastAyah", ayah) }
+    }
+    fun addIstighfar(n: Int = 1) { istighfarLifetime += n; put { putInt("istighfar", istighfarLifetime) } }
+    fun setTasbih(n: Int) { tasbihCount = n; put { putInt("tasbih", n) } }
+    fun setKhatmah(days: Int, page: Int) {
+        khatmahDays = days.coerceIn(1, 365); khatmahPage = page.coerceIn(1, 604)
+        put { putInt("khatmahDays", khatmahDays); putInt("khatmahPage", khatmahPage) }
+    }
+    fun toggleRamadanFast(day: Int) {
+        if (ramadanFastDays.contains(day)) ramadanFastDays.remove(day) else ramadanFastDays.add(day)
+        put { putStringSet("ramadanFast", ramadanFastDays.map { it.toString() }.toSet()) }
+    }
+    fun togglePrayed(name: String) {
+        if (prayedToday.contains(name)) prayedToday.remove(name) else prayedToday.add(name)
+        put { putStringSet("prayedToday", prayedToday.toSet()) }
+    }
+    fun addQada(name: String, delta: Int) {
+        val v = ((qadaCounts[name] ?: 0) + delta).coerceAtLeast(0)
+        qadaCounts[name] = v; put { putInt("qada_$name", v) }
+    }
+    fun addFastingDay(delta: Int) {
+        fastingDays = (fastingDays + delta).coerceAtLeast(0); put { putInt("fastingDays", fastingDays) }
+    }
+    fun toggleBookmark(b: Bookmark) {
+        val existing = bookmarks.firstOrNull { it.surah == b.surah && it.ayah == b.ayah }
+        if (existing != null) bookmarks.remove(existing) else bookmarks.add(b)
+        put { putStringSet("bookmarks", bookmarks.map { it.encode() }.toSet()) }
+    }
+    fun isBookmarked(surah: Int, ayah: Int) = bookmarks.any { it.surah == surah && it.ayah == ayah }
+    fun cycleWordMark(key: String) {
+        val next = when (wordMarks[key] ?: WordMark.NONE) {
+            WordMark.NONE -> WordMark.MASTERED
+            WordMark.MASTERED -> WordMark.NEEDS_WORK
+            WordMark.NEEDS_WORK -> WordMark.NONE
+        }
+        if (next == WordMark.NONE) wordMarks.remove(key) else wordMarks[key] = next
+        put { putStringSet("wordMarks", wordMarks.entries.map { "${it.key}=${it.value.name}" }.toSet()) }
+    }
+    fun setMushafPosition(editionId: String, page: Int) {
+        val p = page.coerceIn(1, 604); mushafPositions[editionId] = p
+        put { putInt("mushaf_$editionId", p) }
+    }
+    fun addCustomAthkar(text: String) {
+        if (text.isBlank()) return; customAthkar.add(text.trim())
+        put { putStringSet("customAthkar", customAthkar.toSet()) }
+    }
+    fun addPersonalDua(text: String) {
+        if (text.isBlank()) return; personalDuas.add(text.trim())
+        put { putStringSet("personalDuas", personalDuas.toSet()) }
+    }
+    fun addLovedOne(name: String) {
+        if (name.isBlank()) return; lovedOnes.add(name.trim())
+        put { putStringSet("lovedOnes", lovedOnes.toSet()) }
+    }
+    fun addJournal(title: String, body: String) {
+        journal.add(0, JournalEntry(System.currentTimeMillis(), title, body)); saveJournal()
+    }
+    fun addLegacy(letter: LegacyLetter) { legacyLetters.add(0, letter); saveLegacy() }
+    fun addLedger(entry: LedgerEntry) { ledger.add(0, entry); saveLedger() }
+    fun addPlaylist(name: String, reference: String) {
+        val existing = playlists.firstOrNull { it.name == name }
+        if (existing == null) playlists.add(Playlist(name, listOf(reference)))
+        else {
+            val i = playlists.indexOf(existing)
+            playlists[i] = existing.copy(references = existing.references + reference)
+        }
+        savePlaylists()
+    }
+    fun setFeatureNote(featureId: String, note: String) {
+        if (note.isBlank()) featureNotes.remove(featureId) else featureNotes[featureId] = note
+        put { putStringSet("featureNotes", featureNotes.entries.map { "${it.key}=${it.value}" }.toSet()) }
+    }
+    fun setCompanion(name: String) { companionName = name; put { putString("companion", name) } }
+    fun setFajrAlarm(v: Boolean) { fajrAlarmEnabled = v; put { putBoolean("fajrAlarm", v) } }
+
+    // ---- JSON list persistence ----
+    private fun loadJournal(): List<JournalEntry> = runCatching {
+        val arr = JSONArray(prefs.getString("journal", "[]"))
+        List(arr.length()) { i ->
+            val o = arr.getJSONObject(i)
+            JournalEntry(o.optLong("d"), o.optString("t"), o.optString("b"))
+        }
+    }.getOrDefault(emptyList())
+
+    private fun saveJournal() {
+        val arr = JSONArray()
+        journal.forEach { arr.put(JSONObject().put("d", it.dateMillis).put("t", it.title).put("b", it.body)) }
+        put { putString("journal", arr.toString()) }
+    }
+
+    private fun loadLegacy(): List<LegacyLetter> = runCatching {
+        val arr = JSONArray(prefs.getString("legacy", "[]"))
+        List(arr.length()) { i ->
+            val o = arr.getJSONObject(i)
+            LegacyLetter(o.optString("r"), o.optString("t"), o.optString("b"), o.optBoolean("s", true))
+        }
+    }.getOrDefault(emptyList())
+
+    private fun saveLegacy() {
+        val arr = JSONArray()
+        legacyLetters.forEach {
+            arr.put(JSONObject().put("r", it.recipient).put("t", it.title).put("b", it.body).put("s", it.sealed))
+        }
+        put { putString("legacy", arr.toString()) }
+    }
+
+    private fun loadLedger(): List<LedgerEntry> = runCatching {
+        val arr = JSONArray(prefs.getString("ledger", "[]"))
+        List(arr.length()) { i ->
+            val o = arr.getJSONObject(i)
+            LedgerEntry(o.optLong("d"), o.optString("c"), o.optDouble("a"),
+                o.optString("cur", "AED"), o.optString("n"))
+        }
+    }.getOrDefault(emptyList())
+
+    private fun saveLedger() {
+        val arr = JSONArray()
+        ledger.forEach {
+            arr.put(JSONObject().put("d", it.dateMillis).put("c", it.cause).put("a", it.amount)
+                .put("cur", it.currency).put("n", it.note))
+        }
+        put { putString("ledger", arr.toString()) }
+    }
+
+    private fun loadPlaylists(): List<Playlist> = runCatching {
+        val arr = JSONArray(prefs.getString("playlists", "[]"))
+        List(arr.length()) { i ->
+            val o = arr.getJSONObject(i)
+            val refs = o.optJSONArray("refs") ?: JSONArray()
+            Playlist(o.optString("name"), List(refs.length()) { refs.optString(it) },
+                o.optInt("repeat", 1), o.optDouble("speed", 1.0))
+        }
+    }.getOrDefault(emptyList())
+
+    private fun savePlaylists() {
+        val arr = JSONArray()
+        playlists.forEach { p ->
+            val refs = JSONArray(); p.references.forEach { refs.put(it) }
+            arr.put(JSONObject().put("name", p.name).put("refs", refs)
+                .put("repeat", p.repeatCount).put("speed", p.speed))
+        }
+        put { putString("playlists", arr.toString()) }
+    }
+
+    private inline fun put(block: SharedPreferences.Editor.() -> Unit) {
+        prefs.edit().apply(block).apply()
+    }
+}

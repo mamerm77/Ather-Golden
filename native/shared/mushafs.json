@@ -1,0 +1,100 @@
+[
+  {
+    "id": "hafs",
+    "name": "Mushaf Hafs",
+    "riwayah": "Hafs 'an 'Asim",
+    "pages": 604,
+    "status": "page images licensed placeholder; text live"
+  },
+  {
+    "id": "warsh",
+    "name": "Mushaf Warsh",
+    "riwayah": "Warsh 'an Nafi'",
+    "pages": 604,
+    "status": "licensed text/images placeholder - never substitute Hafs"
+  },
+  {
+    "id": "fahd",
+    "name": "King Fahd Mushaf",
+    "riwayah": "Hafs, Madinah print",
+    "pages": 604,
+    "status": "licensed page images placeholder"
+  },
+  {
+    "id": "flowing",
+    "name": "Flowing reader",
+    "riwayah": "Hafs",
+    "pages": 604,
+    "status": "live text"
+  },
+  {
+    "id": "tajweed",
+    "name": "Tajweed-coloured reader",
+    "riwayah": "Hafs",
+    "pages": 604,
+    "status": "live edition"
+  },
+  {
+    "id": "qaloon",
+    "name": "Mushaf Qaloon",
+    "riwayah": "Qaloon 'an Nafi'",
+    "pages": 604,
+    "status": "licensed placeholder; audio where available"
+  },
+  {
+    "id": "indopak",
+    "name": "Indo-Pak Mushaf",
+    "riwayah": "Hafs, Indo-Pak script",
+    "pages": 604,
+    "status": "licensed placeholder"
+  },
+  {
+    "id": "hafs-large",
+    "name": "Hafs Large Print",
+    "riwayah": "Hafs",
+    "pages": 604,
+    "status": "placeholder"
+  },
+  {
+    "id": "hafs-15line",
+    "name": "Hafs 15-line",
+    "riwayah": "Hafs",
+    "pages": 604,
+    "status": "placeholder"
+  },
+  {
+    "id": "warsh-maghrebi",
+    "name": "Warsh Maghrebi",
+    "riwayah": "Warsh",
+    "pages": 604,
+    "status": "placeholder"
+  },
+  {
+    "id": "shubah",
+    "name": "Shu'bah",
+    "riwayah": "Shu'bah 'an 'Asim",
+    "pages": 604,
+    "status": "placeholder"
+  },
+  {
+    "id": "doori",
+    "name": "Ad-Doori",
+    "riwayah": "Doori 'an Abi Amr",
+    "pages": 604,
+    "status": "placeholder"
+  },
+  {
+    "id": "soosi",
+    "name": "As-Soosi",
+    "riwayah": "Soosi",
+    "pages": 604,
+    "status": "placeholder"
+  },
+  {
+    "id": "bazzi",
+    "name": "Al-Bazzi",
+    "riwayah": "Bazzi 'an Ibn Kathir",
+    "pages": 604,
+    "status": "placeholder"
+  }
+]

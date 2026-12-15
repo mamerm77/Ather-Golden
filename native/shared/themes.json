@@ -1,0 +1,155 @@
+[
+  {
+    "name": "Golden (main)",
+    "default": true,
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "note": "Full hex tokens in ios Core/Theme"
+  },
+  {
+    "name": "Emerald Majeed",
+    "default": false,
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "note": "Full hex tokens in ios Core/Theme"
+  },
+  {
+    "name": "ATHAR Emerald",
+    "default": false,
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "note": "Full hex tokens in ios Core/Theme"
+  },
+  {
+    "name": "Athkar Blue",
+    "default": false,
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "note": "Full hex tokens in ios Core/Theme"
+  },
+  {
+    "name": "Deen Black",
+    "default": false,
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "note": "Full hex tokens in ios Core/Theme"
+  },
+  {
+    "name": "NihAyet Night",
+    "default": false,
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "note": "Full hex tokens in ios Core/Theme"
+  },
+  {
+    "name": "Huzur Calm",
+    "default": false,
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "note": "Full hex tokens in ios Core/Theme"
+  },
+  {
+    "name": "Tarteel Flow",
+    "default": false,
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "note": "Full hex tokens in ios Core/Theme"
+  },
+  {
+    "name": "Khatmah Noir",
+    "default": false,
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "note": "Full hex tokens in ios Core/Theme"
+  },
+  {
+    "name": "iMuslim Teal",
+    "default": false,
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "note": "Full hex tokens in ios Core/Theme"
+  },
+  {
+    "name": "AyahDeck Medallion",
+    "default": false,
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "note": "Full hex tokens in ios Core/Theme"
+  },
+  {
+    "name": "Ihsan Navy",
+    "default": false,
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "note": "Full hex tokens in ios Core/Theme"
+  },
+  {
+    "name": "Islambook Colour",
+    "default": false,
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "note": "Full hex tokens in ios Core/Theme"
+  },
+  {
+    "name": "Muslim Green",
+    "default": false,
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "note": "Full hex tokens in ios Core/Theme"
+  },
+  {
+    "name": "Dua Gold",
+    "default": false,
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "note": "Full hex tokens in ios Core/Theme"
+  },
+  {
+    "name": "Muna Green",
+    "default": false,
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "note": "Full hex tokens in ios Core/Theme"
+  },
+  {
+    "name": "Night/Tahajjud",
+    "default": false,
+    "modes": [
+      "light",
+      "dark"
+    ],
+    "note": "Full hex tokens in ios Core/Theme"
+  }
+]

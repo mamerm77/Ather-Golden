@@ -1,0 +1,53 @@
+# XcodeGen spec — on macOS: `brew install xcodegen && xcodegen generate`
+# then open AtharGolden.xcodeproj, set your signing team, run on iPhone.
+name: AtharGolden
+options:
+  bundleIdPrefix: com.athargolden
+  deploymentTarget:
+    iOS: "16.0"
+    watchOS: "9.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  AtharGolden:
+    type: application
+    platform: iOS
+    sources: [AtharGolden]
+    dependencies:
+      - target: AtharGoldenWidgets
+        embed: true
+      - target: AtharGoldenWatch
+        embed: true
+    info:
+      path: AtharGolden/Info.plist
+      properties:
+        CFBundleDisplayName: ATHAR Golden
+        UILaunchStoryboardName: ""
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSLocationWhenInUseUsageDescription: "Prayer times, Qibla direction and nearby mosques use your location on-device."
+        NSMicrophoneUsageDescription: "Voice search and hifz listening run only when you tap record."
+        NSSpeechRecognitionUsageDescription: "Voice search transcribes your spoken query."
+        NSCameraUsageDescription: "Majlis QR gathering and AR Qibla use the camera only when opened."
+        UIBackgroundModes: [audio]
+  AtharGoldenWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [Widgets]
+    info:
+      path: Widgets/Info.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  AtharGoldenWatch:
+    type: application
+    platform: watchOS
+    sources: [Watch]
+    info:
+      path: Watch/Info.plist
+      properties:
+        CFBundleDisplayName: ATHAR Golden
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.athargolden.AtharGolden
