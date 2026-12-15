@@ -31,17 +31,24 @@ import { khatmahBar } from '../data/batchLogic';
  * the photorealistic navy-leather / gilt-medallion photograph
  * (assets/cover.jpg); chrome is original code-drawn artwork. Reader is full-bleed cream
  * with NO app
- * header and NO tab bar (App.tsx hides both on this route): beige pills
- * across the top, justified Uthmani text filling the page, small beige
- * page pill at the foot. It behaves as a physical book: the cover
+ * header and NO tab bar (App.tsx hides both on this route). The page
+ * fills the whole screen — full height and width, minimal margins,
+ * every page (choice C; components/pageFit.ts); the beige info
+ * pills (top, foot, Tabs, khatmah/clock) are translucent overlays
+ * that reserve no layout, are hidden by default, and auto-hide
+ * after a delay (Reading settings: 2/4/6/10s) — only a centre
+ * tap/click or a swipe in from the top/bottom edge shows them;
+ * page turns and drags never pop them up.
+ * It behaves as a physical book: the cover
  * swings open on its right spine to the title leaf, then Al-Fatihah;
  * leaves turn by finger-drag (left-to-right = next, RTL), edge tap,
  * with bend/shadow, edge stacks, ribbon and end leaves. No vertical
- * scroll in the reader. Centre tap toggles the toolbar; tap or
- * long-press an ayah for its menu.
+ * scroll in the reader. Centre tap toggles the bars + toolbar
+ * together; tap or long-press an ayah for its menu.
  */
 export const PAGE_CREAM = '#FFF9EA';
-const PILL_BG = '#F0E1C0';
+// Translucent beige overlay: the page runs underneath the bars.
+const PILL_BG = 'rgba(240,225,192,0.88)';
 const PILL_TEXT = '#6E5518';
 const GOLD = '#C29A3B';
 const INK = '#1A1508';
@@ -69,7 +76,7 @@ function BookmarkIcon({ filled, size = 15 }: { filled?: boolean; size?: number }
       }} />
       <View style={{
         position: 'absolute', bottom: -w * 0.42, left: w * 0.14,
-        width: w * 0.72, height: w * 0.72, backgroundColor: PILL_BG,
+        width: w * 0.72, height: w * 0.72, backgroundColor: '#F0E1C0',
         borderTopWidth: 1.7, borderLeftWidth: 1.7, borderColor: PILL_TEXT,
         transform: [{ rotate: '45deg' }],
       }} />
@@ -91,6 +98,8 @@ function GridIcon() {
 const pillStyle = {
   flexDirection: 'row', alignItems: 'center', backgroundColor: PILL_BG,
   borderRadius: 999, minHeight: 58, paddingHorizontal: 18,
+  shadowColor: '#4A3408', shadowOpacity: 0.22, shadowRadius: 10,
+  shadowOffset: { width: 0, height: 3 }, elevation: 5,
 } as const;
 const pillText = { color: PILL_TEXT, fontSize: 17, fontWeight: '700' } as const;
 
@@ -340,14 +349,13 @@ function BookmarkRibbon({ bookmarked, notchColor, onPress, onPressIn }: {
 }
 
 /** Inside cover / title leaf shown before Al-Fatihah (and on opening). */
-function TitleLeafFace({ editionName, riwayah, chromeInset }: {
-  editionName: string; riwayah: string; chromeInset?: boolean;
+function TitleLeafFace({ editionName, riwayah }: {
+  editionName: string; riwayah: string;
 }) {
   const { width, height } = useWindowDimensions();
   return (
     <View style={{ flex: 1, backgroundColor: '#0C1626', overflow: 'hidden',
-      padding: 18, paddingTop: chromeInset ? 118 : 18,
-      paddingBottom: chromeInset ? 104 : 18 }}>
+      padding: 18 }}>
       {/* Inside cover: the cover photograph zoom-cropped, blurred and
           darkened into navy endpaper under the cream title card. */}
       <PhotorealCover fill width={width} height={height}
@@ -415,7 +423,7 @@ function BackInsideFace({ editionName, riwayah, interactive, control,
   const { width, height } = useWindowDimensions();
   return (
     <View style={{ flex: 1, backgroundColor: '#0C1626', overflow: 'hidden',
-      padding: 18, paddingTop: 118, paddingBottom: 104 }}>
+      padding: 18 }}>
       <PhotorealCover fill width={width} height={height}
         variant="endpaper" />
       <View style={{ position: 'absolute', top: 10, left: 10, right: 10,
@@ -462,7 +470,7 @@ function BackCoverFace({ interactive, control, onCloseBook }: {
       style={{ flex: 1, backgroundColor: '#0A1322', overflow: 'hidden' }}>
       <PhotorealCover fill width={width} height={height} variant="back" />
       <View pointerEvents="none" style={{ position: 'absolute', left: 0,
-        right: 0, bottom: 92, alignItems: 'center', paddingHorizontal: 24 }}>
+        right: 0, bottom: 24, alignItems: 'center', paddingHorizontal: 24 }}>
         <View style={{ borderRadius: 999, borderWidth: 1,
           borderColor: 'rgba(232,199,102,0.55)',
           backgroundColor: 'rgba(8,14,30,0.66)',
@@ -487,6 +495,8 @@ type PageFaceProps = {
   playingRef: string | null;
   onAyahRef: (surah: number, ayah: number) => void;
   onGestureLock: (locked: boolean) => void;
+  barsVisible: boolean;
+  onInteract: () => void;
   fontSize: number;
   lineHeight: number;
   playing: number | null;
@@ -520,8 +530,7 @@ function PageFace(p: PageFaceProps) {
   const useSvg = isPrinted(pos) && p.editionId === 'hafs' &&
     Platform.OS === 'web' && !svgFailed;
   if (pos === TITLE_LEAF)
-    return <TitleLeafFace editionName={p.editionName} riwayah={p.riwayah}
-      chromeInset />;
+    return <TitleLeafFace editionName={p.editionName} riwayah={p.riwayah} />;
   if (pos === BACK_INSIDE_LEAF)
     return <BackInsideFace editionName={p.editionName} riwayah={p.riwayah}
       interactive={interactive} control={p.control}
@@ -558,25 +567,29 @@ function PageFace(p: PageFaceProps) {
     );
   };
 
-  // Printed contents fit the page itself with minimal margins: the
-  // artwork fills the whole leaf between the info bars (2pt side
-  // margins, 2pt below the top pills, 2pt above the foot pill) and
-  // cropToInk removes the SVG's own whitespace — no letterbox blank.
-  // Fallback text keeps its own padding, clear of both bars.
+  // The info bars are translucent overlays that reserve no layout:
+  // the printed artwork fills the whole leaf edge-to-edge (choice
+  // C; cropToInk removes the SVG's own whitespace). Fallback text
+  // keeps only a small safe padding so its first/last lines sit
+  // clear of the status area and home indicator.
   void winW; void winH;
   return (
     <View style={{ flex: 1, backgroundColor: PAGE_CREAM, overflow: 'hidden',
-      paddingHorizontal: useSvg ? 2 : 15,
-      paddingTop: useSvg ? 102 : 124,
-      paddingBottom: useSvg ? 86 : 108 }}>
-      {/* Hairline gilt frame inset, as on the printed page. */}
-      <View pointerEvents="none" style={{ position: 'absolute', top: 6,
-        left: 6, right: 6, bottom: 6, borderWidth: 1,
-        borderColor: '#EAD9AC', borderRadius: 20 }} />
+      paddingHorizontal: useSvg ? 0 : 10,
+      paddingTop: useSvg ? 0 : 14,
+      paddingBottom: useSvg ? 0 : 14 }}>
+      {/* Hairline gilt frame inset — text fallback only; never drawn
+          over the printed ink, which runs edge-to-edge. */}
+      {!useSvg && (
+        <View pointerEvents="none" style={{ position: 'absolute', top: 6,
+          left: 6, right: 6, bottom: 6, borderWidth: 1,
+          borderColor: '#EAD9AC', borderRadius: 20 }} />
+      )}
       {useSvg ? (
         <View style={{ flex: 1, alignSelf: 'stretch' }}>
         <MadinahSvgPage page={pos} interactive={interactive}
           selectedRef={p.selectedRef} playingRef={p.playingRef}
+          barsVisible={p.barsVisible} onInteract={p.onInteract}
           onAyah={p.onAyahRef} onControl={p.control}
           onGestureLock={p.onGestureLock}
           onError={() => setSvgFailed(true)} />
@@ -726,6 +739,102 @@ export function MushafPage() {
   const [failedPages, setFailedPages] = useState<Record<number, boolean>>({});
   const requestedRef = useRef<Set<number>>(new Set());
   const [chrome, setChrome] = useState(false);
+  // --- Auto-hiding overlay bars ------------------------------------
+  // Bars (top pills, foot pill, Tabs, khatmah/clock, zoom pill) and
+  // the toolbar overlay the full-screen page and reserve no layout.
+  // Hidden by default on entry; only a centre tap/click or a swipe
+  // in from the top/bottom edge shows them (centre tap toggles bars
+  // + toolbar together), then they fade+slide out after the
+  // Reading-settings delay. Page turns, drags, pinch/pan and other
+  // touches never pop them up — while visible, interacting with
+  // them only resets the countdown. An open ayah sheet (itself
+  // tap-opened) pauses the timer with the bars up. With auto-hide
+  // off the bars are always visible and centre tap only toggles
+  // the toolbar.
+  const autoHideBars = s.prefs.autoHideBars !== false;
+  const autoHideDelaySec = [2, 4, 6, 10].includes(
+    Number(s.prefs.autoHideDelaySec))
+    ? Number(s.prefs.autoHideDelaySec) : 4;
+  const [barsVisible, setBarsVisible] = useState(!autoHideBars);
+  const barsVisibleRef = useRef(!autoHideBars);
+  const chromeRef = useRef(false);
+  const sheetOpenRef = useRef(false);
+  const barsAnim = useRef(
+    new Animated.Value(autoHideBars ? 0 : 1)).current;
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoHideRef = useRef(autoHideBars);
+  autoHideRef.current = autoHideBars;
+  const hideDelayRef = useRef(autoHideDelaySec);
+  hideDelayRef.current = autoHideDelaySec;
+  const clearHideTimer = useCallback(() => {
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    hideTimer.current = null;
+  }, []);
+  const scheduleHide = useCallback(() => {
+    clearHideTimer();
+    if (!autoHideRef.current || sheetOpenRef.current) return;
+    hideTimer.current = setTimeout(() => {
+      hideTimer.current = null;
+      if (sheetOpenRef.current || !autoHideRef.current) return;
+      barsVisibleRef.current = false;
+      chromeRef.current = false;
+      setBarsVisible(false);
+      setChrome(false);
+    }, hideDelayRef.current * 1000);
+  }, [clearHideTimer]);
+  /** Show the bars (optionally with the toolbar) and restart the
+   *  auto-hide countdown. Cheap when already visible: no re-render,
+   *  just a fresh timer — safe to call on every interaction. */
+  const showBars = useCallback((withToolbar = false) => {
+    if (!barsVisibleRef.current) {
+      barsVisibleRef.current = true;
+      setBarsVisible(true);
+    }
+    if (withToolbar && !chromeRef.current) {
+      chromeRef.current = true;
+      setChrome(true);
+    }
+    scheduleHide();
+  }, [scheduleHide]);
+  const hideBars = useCallback(() => {
+    clearHideTimer();
+    barsVisibleRef.current = false;
+    chromeRef.current = false;
+    setBarsVisible(false);
+    setChrome(false);
+  }, [clearHideTimer]);
+  /** Interaction while the bars are up resets the countdown; it
+   *  never shows hidden bars (only centre tap / edge swipe do). */
+  const resetBarsTimer = useCallback(() => {
+    if (barsVisibleRef.current) scheduleHide();
+  }, [scheduleHide]);
+  // Fade + slide (top bars up, bottom bars down via interpolations).
+  useEffect(() => {
+    Animated.timing(barsAnim, {
+      toValue: barsVisible ? 1 : 0, duration: 260,
+      easing: Easing.out(Easing.cubic), useNativeDriver: false,
+    }).start();
+  }, [barsVisible, barsAnim]);
+  // Entry: bars stay hidden (auto-hide on) — nothing pops up.
+  // Preference changes: turning auto-hide off shows them for good;
+  // turning it on / changing the delay only restarts the countdown
+  // if they happen to be visible.
+  useEffect(() => {
+    if (!autoHideBars) { showBars(); clearHideTimer(); }
+    else resetBarsTimer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoHideBars, autoHideDelaySec]);
+  useEffect(() => clearHideTimer, [clearHideTimer]);
+  const barsTopSlide = barsAnim.interpolate({
+    inputRange: [0, 1], outputRange: [-72, 0],
+  });
+  const barsBottomSlide = barsAnim.interpolate({
+    inputRange: [0, 1], outputRange: [72, 0],
+  });
+  // Translucent beige, softened further by the Appearance
+  // transparency preference (never below a legible floor).
+  const pillBg = `rgba(240,225,192,${(0.88 * Math.max(0.6,
+    Math.min(1, (Number(s.prefs.transparency) || 100) / 100))).toFixed(2)})`;
   // Visible clock (Reading settings, video 2.10): ticks while shown.
   const [now, setNow] = useState(() => new Date());
   const visibleClock = !!s.prefs.visibleClock;
@@ -737,6 +846,16 @@ export function MushafPage() {
   }, [visibleClock]);
   const [sheet, setSheet] = useState<AyahRef>(null);
   const [playing, setPlaying] = useState<number | null>(null);
+  useEffect(() => {
+    sheetOpenRef.current = !!sheet;
+    if (sheet) { showBars(); clearHideTimer(); } // paused while open
+    else scheduleHide();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sheet]);
+  // Page turns never pop the bars up. Recitation starting only
+  // resets the countdown if the bars are already visible.
+  useEffect(() => { if (playing != null) resetBarsTimer(); },
+    [playing, resetBarsTimer]);
   const soundRef = useRef<Audio.Sound | null>(null);
   const controlPressAt = useRef(0);
   const suppressUntil = useRef(0); // ayah/edge presses after drag/long-press
@@ -756,27 +875,29 @@ export function MushafPage() {
   const animatingRef = useRef(false);
   const dragRef = useRef<{
     x: number; y: number; t: number; lastX: number; lastT: number;
-    vx: number; moved: boolean;
+    vx: number; moved: boolean; edgeSwipe: boolean;
   } | null>(null);
   const autoOpenTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Page-8 reference (Al-Baqarah 49–57): KFGQPC Uthmanic Hafs large
-  // with thin strokes, 15 lines filling the full page height between
-  // the beige top pills and the foot page ornament. So the line pitch
-  // is derived from the page, not the font: pitch = text height / 15,
-  // and the face is sized to that pitch (pitch / 1.42 — the printed
+  // with thin strokes, 15 lines filling the full page height. The
+  // bars overlay the page and reserve nothing, so the line pitch is
+  // derived from the whole screen minus the fallback text's small
+  // safe padding (14 top + 14 bottom + label): pitch = height / 15, and
+  // the face is sized to that pitch (pitch / 1.42 — the printed
   // ratio of line pitch to em size), capped by width so a line still
-  // holds a Madinah line of text. At 390x844: pitch 42, font 30.
+  // holds a Madinah line of text. At 390x844: pitch 52, font 34.
   // The Appearance font-size option scales the face from there.
   const prefScale = (Number(s.prefs.fontSize) || 30) / 30;
-  const textAreaH = Math.max(height - 248, 450); // pills + foot pill
+  // Minus safe padding and the fallback label line above the text.
+  const textAreaH = Math.max(height - 28 - 24, 450);
   const fillPitch = Math.floor(textAreaH / 15);
   const fontSize = Math.round(Math.min(38, Math.max(20,
-    Math.min(width * 0.082, fillPitch / 1.42) * prefScale)));
+    Math.min(width * 0.086, fillPitch / 1.42) * prefScale)));
   const lineHeight = Math.max(fillPitch, Math.round(fontSize * 1.42));
-  const bookW = Math.min(width, 560) - 32;
+  const bookW = Math.min(width, 560);
   const artWidth = Math.max(190, Math.min(300, bookW - 72,
-    (height - 260) / 1.38));
+    height / 1.38));
 
   const ayahs = isPrinted(pos) ? pages[pos] ?? null : null;
   const failed = isPrinted(pos) && !!failedPages[pos];
@@ -926,14 +1047,20 @@ export function MushafPage() {
   }, []);
 
   // --- Finger drag: horizontal only, leaf bends with the finger -----
-  const control = () => { controlPressAt.current = Date.now(); };
+  const control = () => {
+    controlPressAt.current = Date.now();
+    resetBarsTimer(); // visible bars: reset; hidden bars: stay hidden
+  };
   const onTouchStart = (e: any) => {
+    // Touch/drag never pops the bars up; only a centre tap/click
+    // (on release, below) or an edge swipe shows them.
     if (autoOpenTimer.current) clearTimeout(autoOpenTimer.current);
     // A second touch inside the window is a double-tap zoom, not chrome.
     if (chromeTapTimer.current) { clearTimeout(chromeTapTimer.current); chromeTapTimer.current = null; }
     const { pageX, pageY } = e.nativeEvent;
     dragRef.current = { x: pageX, y: pageY, t: Date.now(),
-      lastX: pageX, lastT: Date.now(), vx: 0, moved: false };
+      lastX: pageX, lastT: Date.now(), vx: 0, moved: false,
+      edgeSwipe: false };
   };
   const onTouchMove = (e: any) => {
     const d = dragRef.current;
@@ -945,6 +1072,16 @@ export function MushafPage() {
     d.lastX = pageX; d.lastT = now;
     const dx = pageX - d.x;
     const dy = pageY - d.y;
+    // Swipe in from the top/bottom edge shows the bars + toolbar.
+    // Vertical-dominant only, never while pinch-zoomed (gesture lock
+    // returned above), so page turn and zoom pan are untouched.
+    if (!d.edgeSwipe && Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx) &&
+        ((d.y <= 28 && dy > 0) || (d.y >= height - 28 && dy < 0))) {
+      d.edgeSwipe = true;
+      showBars(true);
+      return;
+    }
+    if (d.edgeSwipe) return;
     // Horizontal only: a vertical drag does nothing (no reader scroll).
     if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
     d.moved = true;
@@ -973,6 +1110,7 @@ export function MushafPage() {
     }
     const dx = e.nativeEvent.pageX - d.x;
     const dy = e.nativeEvent.pageY - d.y;
+    if (d.edgeSwipe) return; // bars already shown by the swipe
     if (d.moved && flipRef.current && !animatingRef.current) {
       suppressUntil.current = Date.now() + 450;
       const { dir, target } = flipRef.current;
@@ -987,14 +1125,21 @@ export function MushafPage() {
       }
       return;
     }
-    // Centre tap toggles chrome. Edge taps are their own zones (below);
+    // Centre tap toggles the bars + toolbar together: hidden -> show
+    // both; bars up without toolbar -> add the toolbar; both up ->
+    // hide both. With auto-hide off the bars stay and only the
+    // toolbar toggles. Edge taps are their own zones (below);
     // pills/ayahs stamp controlPressAt on press-in so they never toggle.
     if (Math.abs(dx) < 9 && Math.abs(dy) < 9 &&
         Date.now() - d.t < 400 &&
         Date.now() - controlPressAt.current > 350) {
       chromeTapTimer.current = setTimeout(() => {
         chromeTapTimer.current = null;
-        if (!gestureLockRef.current) setChrome((c) => !c);
+        if (gestureLockRef.current) return;
+        if (!barsVisibleRef.current) showBars(true);
+        else if (!chromeRef.current) showBars(true);
+        else if (autoHideRef.current) hideBars();
+        else { chromeRef.current = false; setChrome(false); }
       }, 300);
     }
   };
@@ -1073,6 +1218,8 @@ export function MushafPage() {
       return a ? `${a.surah.number}:${a.numberInSurah}` : null;
     })(),
     onAyahRef: openSheetRef,
+    barsVisible,
+    onInteract: resetBarsTimer,
     onGestureLock: (locked: boolean) => { gestureLockRef.current = locked; },
     control, onAyah: openSheet, onLongAyah: longPressSheet,
     onRetry: () => fetchPage(facePos, true),
@@ -1112,8 +1259,8 @@ export function MushafPage() {
 
   // Page-block thickness from reading progress through the 604 pages.
   const readFrac = pos === TITLE_LEAF ? 0 : pos > 604 ? 1 : pos / 604;
-  const rightStack = 3 + 15 * readFrac;        // turned leaves (spine side)
-  const leftStack = 3 + 15 * (1 - readFrac);   // unread fore-edge block
+  const rightStack = 2 + 8 * readFrac;         // turned leaves (spine side)
+  const leftStack = 2 + 8 * (1 - readFrac);    // unread fore-edge block
 
   const toolBtn = (glyph: string, label: string, onPress: () => void,
     active = false) => (
@@ -1135,17 +1282,19 @@ export function MushafPage() {
     const available = (dir === 'next' ? nextLeaf(pos) : prevLeaf(pos)) != null;
     return (
       <TouchableOpacity
-        accessibilityLabel={dir === 'next' ? 'Next page' : 'Previous page'}
+        accessibilityLabel={(dir === 'next' ? 'Next page' : 'Previous page') +
+          (barsVisible ? ''
+            : ' — tap the centre or swipe from an edge to show page bars')}
         accessibilityState={{ disabled: !available }}
         onPressIn={control} activeOpacity={1}
         onPress={() => {
           if (Date.now() < suppressUntil.current) return;
           turn(dir);
         }}
-        style={{ position: 'absolute', top: 112, bottom: 112, [side]: 0,
+        style={{ position: 'absolute', top: 56, bottom: 56, [side]: 0,
           width: 46, zIndex: 30, alignItems: 'center',
           justifyContent: 'center' }}>
-        {chrome && available && (
+        {barsVisible && available && (
           <View pointerEvents="none" style={{ width: 30, height: 46,
             borderRadius: 15, backgroundColor: 'rgba(240,225,192,0.92)',
             alignItems: 'center', justifyContent: 'center' }}>
@@ -1166,8 +1315,8 @@ export function MushafPage() {
       onTouchStart={onTouchStart} onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd} onTouchCancel={onTouchCancel}>
       {/* The book block: page leaf inset between its edge stacks. */}
-      <View style={{ position: 'absolute', top: 4, bottom: 4, left: 3,
-        right: 3, shadowColor: '#4A3408', shadowOpacity: 0.4,
+      <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0,
+        right: 0, shadowColor: '#4A3408', shadowOpacity: 0.4,
         shadowRadius: 16, shadowOffset: { width: 0, height: 6 },
         elevation: 10, backgroundColor: PAGE_CREAM }}>
         {/* Revealed leaf underneath while turning. */}
@@ -1238,14 +1387,20 @@ export function MushafPage() {
       {edgeZone('left')}
       {edgeZone('right')}
 
-      {/* Top pills: bookmark+Juz' · grid · surah name (kept layout). */}
-      <View style={{ position: 'absolute', top: 48, left: 14, right: 14,
-        flexDirection: 'row', alignItems: 'center', gap: 8, zIndex: 40 }}>
+      {/* Top pills: bookmark+Juz' · grid · surah name (kept layout).
+          Translucent overlay, auto-hides; no layout reserved. */}
+      <Animated.View pointerEvents={barsVisible ? 'auto' : 'none'}
+        accessibilityElementsHidden={!barsVisible}
+        importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
+        style={{ position: 'absolute', top: 48, left: 14, right: 14,
+          flexDirection: 'row', alignItems: 'center', gap: 8, zIndex: 40,
+          opacity: barsAnim,
+          transform: [{ translateY: barsTopSlide }] }}>
         <TouchableOpacity accessibilityLabel={`Juz ${juz}. Bookmark this page`}
           onPressIn={control}
           onPress={() => { if (isPrinted(pos)) toggleBookmark(pageBookmarkKey); }}
           style={[pillStyle, { minHeight: 52, paddingHorizontal: 14,
-            flexShrink: 0 }]}>
+            flexShrink: 0, backgroundColor: pillBg }]}>
           <BookmarkIcon filled={pageBookmarked} size={16} />
           <Text numberOfLines={1}
             style={[pillText, { marginLeft: 7, fontSize: 15.5 }]}>Juz’ {juz}</Text>
@@ -1257,7 +1412,8 @@ export function MushafPage() {
             else { const a = ayahs?.[0]; if (a) playAyah(a.number, true); } }}
           style={[pillStyle, { width: 52, height: 52, minHeight: 52,
             borderRadius: 26, paddingHorizontal: 0, justifyContent: 'center',
-            flexShrink: 0, opacity: isPrinted(pos) ? 1 : 0.45 }]}>
+            flexShrink: 0, backgroundColor: pillBg,
+            opacity: isPrinted(pos) ? 1 : 0.45 }]}>
           <Text style={{ color: PILL_TEXT, fontSize: 19, fontWeight: '800' }}>
             {playing ? '❚❚' : '▶'}</Text>
         </TouchableOpacity>
@@ -1265,19 +1421,19 @@ export function MushafPage() {
           onPressIn={control} onPress={() => go('SurahIndex')}
           style={[pillStyle, { width: 52, height: 52, minHeight: 52,
             borderRadius: 26, paddingHorizontal: 0, justifyContent: 'center',
-            flexShrink: 0 }]}>
+            flexShrink: 0, backgroundColor: pillBg }]}>
           <GridIcon />
         </TouchableOpacity>
         <TouchableOpacity accessibilityLabel={`${surahDisplayName(surahN)} — open surah index`}
           onPressIn={control} onPress={() => go('SurahIndex')}
           style={[pillStyle, { minHeight: 52, paddingHorizontal: 14,
-            flexShrink: 1, minWidth: 0 }]}>
+            flexShrink: 1, minWidth: 0, backgroundColor: pillBg }]}>
           <Text style={{ color: PILL_TEXT, fontSize: 13, marginRight: 6 }}>‹</Text>
           <Text numberOfLines={1} ellipsizeMode="tail"
             style={[pillText, { fontSize: 15.5, flexShrink: 1 }]}>
             {surahDisplayName(surahN)}</Text>
         </TouchableOpacity>
-      </View>
+      </Animated.View>
 
       {/* Khatmah bar (video 2.8) + visible clock (2.10): slim overlay
           below the top information pills, pointer-transparent so page
@@ -1287,15 +1443,18 @@ export function MushafPage() {
       {(() => {
         const bar = isPrinted(pos) ? khatmahBar(s.khatmah) : null;
         if (!bar && !visibleClock) return null;
-        const opacity = Math.max(0.45,
-          Math.min(1, (Number(s.prefs.transparency) || 100) / 100));
         return (
-          <View pointerEvents="none" style={{ position: 'absolute',
-            top: 108, left: 0, right: 0, zIndex: 39,
-            alignItems: 'center', paddingHorizontal: 24 }}>
+          <Animated.View pointerEvents="none"
+            accessibilityElementsHidden={!barsVisible}
+            importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
+            style={{ position: 'absolute',
+              top: 108, left: 0, right: 0, zIndex: 39,
+              alignItems: 'center', paddingHorizontal: 24,
+              opacity: barsAnim,
+              transform: [{ translateY: barsTopSlide }] }}>
             {bar && (
               <View accessibilityLabel={`Khatmah ${Math.round(bar.pct)} percent, wird ${bar.wirdNumber}, pages ${bar.wirdFrom} to ${bar.wirdTo}`}
-                style={{ opacity, backgroundColor: PILL_BG,
+                style={{ backgroundColor: pillBg,
                   borderRadius: 999, paddingHorizontal: 16,
                   paddingVertical: 7, maxWidth: '100%',
                   shadowColor: '#4A3408', shadowOpacity: 0.18,
@@ -1315,26 +1474,34 @@ export function MushafPage() {
               </View>
             )}
             {visibleClock && (
-              <View style={{ opacity, backgroundColor: PILL_BG,
+              <View style={{ backgroundColor: pillBg,
                 borderRadius: 999, paddingHorizontal: 14,
-                paddingVertical: 5, marginTop: bar ? 8 : 0 }}>
+                paddingVertical: 5, marginTop: bar ? 8 : 0,
+                shadowColor: '#4A3408', shadowOpacity: 0.18,
+                shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
+                elevation: 4 }}>
                 <Text numberOfLines={1} style={{ color: PILL_TEXT,
                   fontSize: 14, fontWeight: '800' }}>
                   {now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
                 </Text>
               </View>
             )}
-          </View>
+          </Animated.View>
         );
       })()}
 
-      {/* Foot page pill — odd pages right, even pages left (book spread). */}
-      <View pointerEvents="none" style={{ position: 'absolute', bottom: 40,
-        zIndex: 40,
-        ...((isPrinted(pos) ? pos % 2 === 1 : pos !== BACK_COVER_LEAF)
-          ? { right: 16 } : { left: 16 }) }}>
+      {/* Foot page pill — odd pages right, even pages left (book
+          spread). Translucent overlay, auto-hides with the bars. */}
+      <Animated.View pointerEvents="none"
+        accessibilityElementsHidden={!barsVisible}
+        importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
+        style={{ position: 'absolute', bottom: 40, zIndex: 40,
+          opacity: barsAnim,
+          transform: [{ translateY: barsBottomSlide }],
+          ...((isPrinted(pos) ? pos % 2 === 1 : pos !== BACK_COVER_LEAF)
+            ? { right: 16 } : { left: 16 }) }}>
         <View style={[pillStyle, { minHeight: 44, paddingHorizontal: 12,
-          gap: 7 }]}>
+          gap: 7, backgroundColor: pillBg }]}>
           <Diamond size={6} filled={false} />
           <View style={{ borderWidth: 1.4, borderColor: GOLD, borderRadius: 10,
             paddingHorizontal: 12, paddingVertical: 3 }}>
@@ -1342,25 +1509,39 @@ export function MushafPage() {
           </View>
           <Diamond size={6} filled={false} />
         </View>
-      </View>
+      </Animated.View>
 
-      {/* Persistent exit: tabs are hidden in the reader, so a labelled
-          Home/Tabs pill always sits opposite the foot page pill. */}
-      <TouchableOpacity accessibilityLabel="Exit reader — back to tabs and Home"
-        onPressIn={control} onPress={() => go('Tools')}
-        style={[pillStyle, { position: 'absolute', bottom: 40, zIndex: 40,
-          minHeight: 44, paddingHorizontal: 14, gap: 6,
+      {/* Exit: tabs are hidden in the reader, so a labelled Home/Tabs
+          pill sits opposite the foot page pill — as an auto-hiding
+          overlay like the other bars (centre tap / edge swipe
+          brings it back). */}
+      <Animated.View pointerEvents={barsVisible ? 'auto' : 'none'}
+        accessibilityElementsHidden={!barsVisible}
+        importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
+        style={{ position: 'absolute', bottom: 40, zIndex: 40,
+          opacity: barsAnim,
+          transform: [{ translateY: barsBottomSlide }],
           ...((isPrinted(pos) ? pos % 2 === 1 : pos !== BACK_COVER_LEAF)
-            ? { left: 16 } : { right: 16 }) }]}>
-        <Text style={{ color: PILL_TEXT, fontSize: 17, fontWeight: '800' }}>⌂</Text>
-        <Text style={[pillText, { fontSize: 14 }]}>Tabs</Text>
-      </TouchableOpacity>
+            ? { left: 16 } : { right: 16 }) }}>
+        <TouchableOpacity accessibilityLabel="Exit reader — back to tabs and Home"
+          onPressIn={control} onPress={() => go('Tools')}
+          style={[pillStyle, { minHeight: 44, paddingHorizontal: 14, gap: 6,
+            backgroundColor: pillBg }]}>
+          <Text style={{ color: PILL_TEXT, fontSize: 17, fontWeight: '800' }}>⌂</Text>
+          <Text style={[pillText, { fontSize: 14 }]}>Tabs</Text>
+        </TouchableOpacity>
+      </Animated.View>
 
-      {/* Tap-toggled toolbar. */}
+      {/* Toolbar: shown/hidden together with the bars. */}
       {chrome && (
-        <View style={{ position: 'absolute', left: 14, right: 14,
-          bottom: 96, zIndex: 45 }}>
-          <View style={{ flexDirection: 'row', backgroundColor: '#FFFFFF',
+        <Animated.View pointerEvents={barsVisible ? 'auto' : 'none'}
+          accessibilityElementsHidden={!barsVisible}
+          importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
+          style={{ position: 'absolute', left: 14, right: 14,
+            bottom: 96, zIndex: 45, opacity: barsAnim,
+            transform: [{ translateY: barsBottomSlide }] }}>
+          <View style={{ flexDirection: 'row',
+            backgroundColor: 'rgba(255,255,255,0.92)',
             borderRadius: 999, padding: 5, shadowColor: '#000',
             shadowOpacity: 0.16, shadowRadius: 18,
             shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
@@ -1383,7 +1564,7 @@ export function MushafPage() {
             color: '#6E5518', fontSize: 11, marginTop: 7, fontWeight: '600' }}>
             Web preview · tap an ayah · pinch to zoom · drag for next page
           </Text>
-        </View>
+        </Animated.View>
       )}
 
       {sheet && (

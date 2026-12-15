@@ -173,7 +173,9 @@ class MadinahLeafCallbacks(
     val onDragStart: () -> Unit,
     val onDrag: (totalDxPx: Float) -> Unit,
     val onDragEnd: (velocityPxPerSec: Float) -> Unit,
-    val onDragCancel: () -> Unit
+    val onDragCancel: () -> Unit,
+    /** Inward swipe from the top/bottom edge: show the bars. */
+    val onEdgeSwipeShow: () -> Unit = {}
 )
 
 /**
@@ -289,6 +291,7 @@ private class MadinahWebView(
     private var lastTapX = 0f
     private var lastTapY = 0f
     private var tracker: VelocityTracker? = null
+    private var edgeSwipeShown = false
 
     override fun onScaleChanged(oldScale: Float, newScale: Float) {
         super.onScaleChanged(oldScale, newScale)
@@ -329,6 +332,7 @@ private class MadinahWebView(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = event.x; downY = event.y
+                edgeSwipeShown = false
                 draggingFlip = false
                 gestureMoved = false
                 gesturePinched = false
@@ -379,6 +383,23 @@ private class MadinahWebView(
                     // A held click from a just-finished tap must
                     // not fire mid-pan/mid-flip.
                     clickGate.cancelPending()
+                }
+                // Inward swipe from the top/bottom edge shows the
+                // bars. Observe-only: the event still falls through
+                // to the WebView below, so zoomed pan, pinch and
+                // ayah taps are untouched (a vertical-dominant
+                // gesture never starts a flip anyway).
+                if (!edgeSwipeShown) {
+                    val density = resources.displayMetrics.density
+                    val edgePx = 28f * density
+                    val swipePx = 32f * density
+                    val fromTop = downY <= edgePx && dy >= swipePx
+                    val fromBottom =
+                        downY >= height - edgePx && dy <= -swipePx
+                    if ((fromTop || fromBottom) && abs(dy) > abs(dx)) {
+                        edgeSwipeShown = true
+                        callbacks().onEdgeSwipeShow()
+                    }
                 }
                 if (draggingFlip) {
                     callbacks().onDrag(dx)
@@ -483,8 +504,8 @@ private fun pageHtml(svg: String, page: Int, bgHex: String, highlightRef: String
 <style>
   html,body{margin:0;padding:0;width:100%;height:100%;background:$bgHex;overflow:hidden;
     -webkit-tap-highlight-color:transparent;}
-  #page{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;}
-  #page svg{width:100%;height:100%;display:block;}
+  #page{position:absolute;inset:0;}
+  #page svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;}
   path.ayahPolygon{fill:#C9A227;fill-opacity:0;stroke:none;pointer-events:all;cursor:pointer;}
   path.ayahPolygon.selected{fill-opacity:0.30;}
   path.ayahPolygon.playing{fill-opacity:0.18;}
@@ -494,7 +515,12 @@ private fun pageHtml(svg: String, page: Int, bgHex: String, highlightRef: String
 (function(){
   var svg=document.querySelector('#page svg');
   if(!svg) return;
-  svg.setAttribute('preserveAspectRatio',$page<=2?'xMidYMid meet':'none');
+  // Mohammed choice C (2026-12-15), superseding capped/meet
+  // fit: the page FILLS the full screen on every page (1-604),
+  // preserveAspectRatio 'none' always, minimal margins via the
+  // ink crop below. No stage box, no bands, no aspect maths —
+  // rotation/resize refills automatically via the 100% CSS box.
+  svg.setAttribute('preserveAspectRatio','none');
   var polys=svg.querySelectorAll('path.ayahPolygon');
   function key(p){return p.getAttribute('surah')+':'+p.getAttribute('ayah');}
   window.setHighlight=function(ref){
@@ -532,7 +558,7 @@ private fun pageHtml(svg: String, page: Int, bgHex: String, highlightRef: String
         if(b.width>=db[2]*0.98&&b.height>=db[3]*0.98)return;eat(b);}catch(err){}
     });}
     if(isFinite(x1)&&x2>x1&&y2>y1){
-      var pad=$page<=2?6:2;
+      var pad=$page<=2?4:1;
       var cx1=Math.max(db[0],x1-pad),cy1=Math.max(db[1],y1-pad);
       var cx2=Math.min(db[0]+db[2],x2+pad),cy2=Math.min(db[1]+db[3],y2+pad);
       if(cx2-cx1>=db[2]*0.5&&cy2-cy1>=db[3]*0.3)

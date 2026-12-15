@@ -208,6 +208,9 @@ public struct TayibaMushafPageView<Fallback: View>: View {
     /// True while the printed page is pinching or zoomed past 1×:
     /// the parent must not curl the leaf or fire tap-zone turns.
     public let onZoomLockChange: (Bool) -> Void
+    /// Pinch/pan/double-tap on the printed page (throttled):
+    /// reader interaction, e.g. resetting an auto-hide timer.
+    public let onInteraction: () -> Void
     /// Bump to reset this leaf to zoom 1 (e.g. on a leaf change).
     public let zoomResetToken: Int
     @ViewBuilder public let fallback: () -> Fallback
@@ -220,6 +223,7 @@ public struct TayibaMushafPageView<Fallback: View>: View {
                 selectedReference: String?,
                 onTapAyah: @escaping (Int, Int) -> Void,
                 onZoomLockChange: @escaping (Bool) -> Void = { _ in },
+                onInteraction: @escaping () -> Void = {},
                 zoomResetToken: Int = 0,
                 @ViewBuilder fallback: @escaping () -> Fallback) {
         self.pageNumber = pageNumber
@@ -227,6 +231,7 @@ public struct TayibaMushafPageView<Fallback: View>: View {
         self.selectedReference = selectedReference
         self.onTapAyah = onTapAyah
         self.onZoomLockChange = onZoomLockChange
+        self.onInteraction = onInteraction
         self.zoomResetToken = zoomResetToken
         self.fallback = fallback
     }
@@ -241,6 +246,7 @@ public struct TayibaMushafPageView<Fallback: View>: View {
                     selectedReference: selectedReference,
                     onTapAyah: onTapAyah,
                     onZoomLockChange: onZoomLockChange,
+                    onInteraction: onInteraction,
                     zoomResetToken: zoomResetToken)
                 #else
                 fallback()
@@ -322,8 +328,14 @@ private final class TayibaZoomScrollView: UIScrollView {
 
 /// WKWebView rendering one sanitized printed page, hosted in a
 /// zooming `UIScrollView`. The SVG is inlined (never loaded as a
-/// remote document), fit to the leaf with
-/// `preserveAspectRatio="xMidYMid meet"`. The web view's own
+/// remote document) and fit to the leaf by filling it (see
+/// the bridge script): cropped to its ink for minimal margins,
+/// then stretched to the full leaf width and height with
+/// `preserveAspectRatio="none"` on every page, opening spread
+/// included — Mohammed's choice: the printed page always
+/// fills the screen edge to edge (letters stretch on a tall
+/// phone, accepted), never letterboxed. Recomputed on every
+/// resize/rotation. The web view's own
 /// scrolling/zoom stays disabled and the viewport stays
 /// `user-scalable=no`: zoom is the outer scroll view's native
 /// 1–5× pinch (focal, `bouncesZoom`, pan inertia), plus a
@@ -340,20 +352,25 @@ private final class TayibaZoomScrollView: UIScrollView {
 /// pinch, so zooming never also opens an ayah menu; a plain tap
 /// still opens it at any zoom), and Swift can highlight the
 /// selected/playing ayah by toggling a class on its polygons.
-/// Pages 1–2 (the ornate opening spread) are cropped to the ink:
-/// their declared viewBox is mostly empty, so — as in Tayiba —
-/// the viewBox is reset to the union of the ayah polygons.
+/// Every page is cropped to its ink (viewBox reset to the union
+/// of ayah polygons plus bands/ornaments; pages 1–2, whose
+/// declared viewBox is mostly empty, crop to the polygons
+/// alone, as in Tayiba), which is what makes the dynamic
+/// fill/meet fit above measure the printed page, not its
+/// declared margins.
 private struct TayibaSVGWebView: UIViewRepresentable {
     let page: Int
     let svg: String
     let selectedReference: String?
     let onTapAyah: (Int, Int) -> Void
     let onZoomLockChange: (Bool) -> Void
+    let onInteraction: () -> Void
     let zoomResetToken: Int
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onTapAyah: onTapAyah,
                     onZoomLockChange: onZoomLockChange,
+                    onInteraction: onInteraction,
                     zoomResetToken: zoomResetToken)
     }
 
@@ -425,6 +442,7 @@ private struct TayibaSVGWebView: UIViewRepresentable {
                       context: Context) {
         context.coordinator.onTapAyah = onTapAyah
         context.coordinator.onZoomLockChange = onZoomLockChange
+        context.coordinator.onInteraction = onInteraction
         if context.coordinator.lastZoomResetToken != zoomResetToken {
             context.coordinator.lastZoomResetToken = zoomResetToken
             // The book moved to another leaf: this page goes back
@@ -459,6 +477,7 @@ private struct TayibaSVGWebView: UIViewRepresentable {
                              UIGestureRecognizerDelegate {
         var onTapAyah: (Int, Int) -> Void
         var onZoomLockChange: (Bool) -> Void
+        var onInteraction: () -> Void
         var lastZoomResetToken: Int
         weak var webView: WKWebView?
         weak var scrollView: TayibaZoomScrollView?
@@ -480,10 +499,28 @@ private struct TayibaSVGWebView: UIViewRepresentable {
 
         init(onTapAyah: @escaping (Int, Int) -> Void,
              onZoomLockChange: @escaping (Bool) -> Void,
+             onInteraction: @escaping () -> Void,
              zoomResetToken: Int) {
             self.onTapAyah = onTapAyah
             self.onZoomLockChange = onZoomLockChange
+            self.onInteraction = onInteraction
             self.lastZoomResetToken = zoomResetToken
+        }
+
+        /// Report pinch/pan/double-tap as reader interaction,
+        /// throttled and dispatched async: scroll callbacks can
+        /// fire inside a SwiftUI update (programmatic zoom
+        /// reset), where mutating reader state is unsafe, and
+        /// a pan must not restart a timer every frame.
+        private var lastInteractionNotify: Date?
+        private func notifyInteraction() {
+            let now = Date()
+            if let last = lastInteractionNotify,
+               now.timeIntervalSince(last) < 0.5 { return }
+            lastInteractionNotify = now
+            DispatchQueue.main.async { [weak self] in
+                self?.onInteraction()
+            }
         }
 
         // MARK: Page loading / highlight (unchanged bridge)
@@ -596,8 +633,14 @@ private struct TayibaSVGWebView: UIViewRepresentable {
 
         func handleSizeChange() {
             // Rotation / resize: the scroll view already flattened
-            // and re-sized the content; just drop the lock.
+            // and re-sized the content; drop the lock and refit
+            // the printed page to the new leaf shape (the JS
+            // resize listener also fires — this covers a size
+            // change WebKit coalesces or reports late).
             resetZoom(notifyAsync: true)
+            webView?.evaluateJavaScript(
+                "window.__tayibaFit && window.__tayibaFit();",
+                completionHandler: nil)
         }
 
         /// After an animated zoom (double-tap, or the bounce back
@@ -660,6 +703,13 @@ private struct TayibaSVGWebView: UIViewRepresentable {
                 setZoomLocked(true)
             }
             refreshPanEnabled()
+            notifyInteraction()
+        }
+
+        func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            // Panning a zoomed page is interaction; scrolling
+            // at zoom 1 is only the programmatic resets above.
+            if scrollView.zoomScale > 1.01 { notifyInteraction() }
         }
 
         func scrollViewDidEndZooming(_ scrollView: UIScrollView,
@@ -685,6 +735,7 @@ private struct TayibaSVGWebView: UIViewRepresentable {
         @objc func handleDoubleTap(_ recognizer: UITapGestureRecognizer) {
             guard recognizer.state == .ended,
                   let scrollView, let webView else { return }
+            notifyInteraction()
             cancelPendingAyah()
             suppressAyahUntil = Date().addingTimeInterval(0.45)
             if scrollView.zoomScale > 1.01 {
@@ -731,7 +782,7 @@ private struct TayibaSVGWebView: UIViewRepresentable {
             <style>
               html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent;
                 -webkit-user-select:none;-webkit-touch-callout:none;}
-              svg{width:100%;height:100%;display:block;}
+              svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;}
               path.ayahPolygon{fill:#C9A227;fill-opacity:0;pointer-events:all;cursor:pointer;
                 -webkit-tap-highlight-color:transparent;}
               path.ayahPolygon.tayiba-selected{fill-opacity:0.32;}
@@ -742,14 +793,13 @@ private struct TayibaSVGWebView: UIViewRepresentable {
             (function(){
               var svg=document.querySelector('svg');
               if(!svg)return;
-              svg.setAttribute('preserveAspectRatio',\(page)<=2?'xMidYMid meet':'none');
               svg.setAttribute('role','img');
               svg.setAttribute('aria-label','Mushaf al-Madinah, page \(page)');
               // Fit contents to the page, minimal margins: crop the
               // declared box to the ink (polygons + bands/ornaments,
-              // background plates ignored, clamped to declared box);
-              // normal pages then fill the leaf exactly ('none'),
-              // opening spread keeps 'meet' centred.
+              // background plates ignored, clamped to declared box),
+              // then dynamically fit the cropped ink to the leaf
+              // (fit() below).
               {
                 var x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
                 var db=(svg.getAttribute('viewBox')||'0 0 345 550').trim().split(/\s+/).map(Number);
@@ -772,6 +822,29 @@ private struct TayibaSVGWebView: UIViewRepresentable {
                     svg.setAttribute('viewBox',cx1+' '+cy1+' '+(cx2-cx1)+' '+(cy2-cy1));
                 }
               }
+              // Fill fit, any size/orientation (Mohammed's
+              // choice): the ink-cropped printed page fills the
+              // leaf's full width and height on every page,
+              // opening spread included — 'none', minimal
+              // margins all sides, no letterbox bands; letters
+              // stretch on a tall phone, accepted. Re-run on
+              // resize/rotation and when Swift reports a leaf
+              // size change so the pixel box always matches.
+              window.__tayibaFit=function(){
+                var w=window.innerWidth,h=window.innerHeight;
+                if(!(w>0)||!(h>0))return;
+                svg.setAttribute('preserveAspectRatio','none');
+                svg.style.left='0px';svg.style.top='0px';
+                svg.style.width=w+'px';svg.style.height=h+'px';
+              };
+              window.__tayibaFit();
+              window.addEventListener('resize',window.__tayibaFit);
+              window.addEventListener('orientationchange',function(){
+                setTimeout(window.__tayibaFit,60);
+                setTimeout(window.__tayibaFit,320);
+              });
+              if(window.requestAnimationFrame)
+                requestAnimationFrame(window.__tayibaFit);
               window.__tayibaHighlight=function(key){
                 svg.querySelectorAll('path.ayahPolygon').forEach(function(p){
                   var k=p.getAttribute('surah')+':'+p.getAttribute('ayah');

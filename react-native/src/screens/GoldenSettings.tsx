@@ -226,9 +226,30 @@ export function Appearance() {
 
 /** Reading toggles. */
 export function ReadingSettings() {
-  const { go } = useApp();
+  const { s, setPref } = useApp();
+  const autoHideBars = s.prefs.autoHideBars !== false;
+  const autoHideDelaySec = Number(s.prefs.autoHideDelaySec) || 4;
   return (
     <Screen title="Reading" context="How the Mushaf page and reader behave">
+      <ToggleRow glyph="▤" label="Auto-hide page bars" pref="autoHideBars"
+        detail="Page fills the screen and bars stay hidden while reading — tap the centre or swipe from the top/bottom edge to show them" />
+      <Card style={{ opacity: autoHideBars ? 1 : 0.45 }}>
+        <Text style={{ fontWeight: '800', fontSize: 16, color: '#111' }}>
+          Hide bars after</Text>
+        <View pointerEvents={autoHideBars ? 'auto' : 'none'}
+          accessibilityState={{ disabled: !autoHideBars }}>
+          <Row style={{ marginTop: 6 }}>
+            {[2, 4, 6, 10].map((d) => (
+              <Chip key={d} label={`${d}s`}
+                selected={autoHideDelaySec === d}
+                onPress={() => { if (autoHideBars) setPref('autoHideDelaySec', d); }} />
+            ))}
+          </Row>
+        </View>
+        <Muted>{autoHideBars
+          ? 'Page turns never pop the bars up; a centre tap or edge swipe shows them, then they fade again.'
+          : 'Turn on Auto-hide page bars to choose a delay.'}</Muted>
+      </Card>
       <ToggleRow glyph="Aa" label="Show translation" pref="showTranslation"
         detail="Meaning under each ayah" />
       <ToggleRow glyph="✎" label="Transliteration" pref="showTransliteration"

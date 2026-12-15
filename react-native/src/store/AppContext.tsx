@@ -93,6 +93,9 @@ const init: State = {
     fontSize: 30, tajweed: true, topicMarkers: false, transparency: 100,
     mushafTint: '#FDF6E0', showTranslation: true, showTransliteration: false,
     wordByWord: false, autoScroll: false, keepScreenOn: true,
+    // Reader page bars overlay the full-screen page, hidden by
+    // default; centre tap or edge swipe shows them, then they fade.
+    autoHideBars: true, autoHideDelaySec: 4,
     ...notificationDefaultPrefs(),
     visibleClock: false, language: 'English',
     hijriAdjust: 0, accountSync: false,

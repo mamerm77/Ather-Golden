@@ -387,6 +387,10 @@ public struct GoldenReadingView: View {
     @AppStorage("ag.golden.showTransliteration") private var showTransliteration = false
     @AppStorage("ag.golden.keepScreenAwake") private var keepAwake = false
     @AppStorage("ag.golden.visibleClock") private var visibleClock = false
+    /// Reader header/footer bars: auto-hide over the full-screen
+    /// page (same keys/defaults as GoldenMushafView).
+    @AppStorage("ag.autoHideBars") private var autoHideBars = true
+    @AppStorage("ag.autoHideDelaySec") private var autoHideDelaySec = 4
     public init() {}
     public var body: some View {
         GScreen("Reading", subtitle: "How the Mushaf behaves", showBack: true) {
@@ -428,6 +432,30 @@ public struct GoldenReadingView: View {
                              subtitle: "Small clock pill over the Mushaf page",
                              chevron: false)
                     }.tint(t.primaryColor)
+                    Divider()
+                    Toggle(isOn: $autoHideBars) {
+                        GRow(icon: "rectangle.topthird.inset.filled",
+                             title: "Auto-hide page bars",
+                             subtitle: "Hidden until centre tap or edge swipe, then fade away",
+                             chevron: false)
+                    }.tint(t.primaryColor)
+                    Divider()
+                    HStack {
+                        GRow(icon: "timer", title: "Hide bars after",
+                             subtitle: autoHideBars
+                                ? "Seconds without touching the page"
+                                : "Turn on auto-hide to use this",
+                             chevron: false)
+                        Spacer()
+                        Picker("Hide bars after", selection: $autoHideDelaySec) {
+                            ForEach([2, 4, 6, 10], id: \.self) { seconds in
+                                Text("\(seconds)s").tag(seconds)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .disabled(!autoHideBars)
+                    }
+                    .opacity(autoHideBars ? 1 : 0.55)
                     Divider()
                     Toggle(isOn: $store.simpleMode) {
                         GRow(icon: "textformat.size", title: "Simple mode",

@@ -113,7 +113,8 @@ async function loadMushafPageUncached(
   svg.setAttribute('width', '100%');
   svg.setAttribute('height', '100%');
   svg.setAttribute('style', 'display:block;width:100%;height:100%');
-  svg.setAttribute('preserveAspectRatio', page <= 2 ? 'xMidYMid meet' : 'none');
+  // Choice C: the page fills the full screen on every page.
+  svg.setAttribute('preserveAspectRatio', 'none');
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', `Mushaf al-Madinah, page ${page}`);
 
@@ -138,23 +139,25 @@ async function loadMushafPageUncached(
 }
 
 /**
- * Fit the printed contents to the page itself with minimal margins:
- * crop the declared viewBox to the ink bounds (union of ayah polygons
+ * Crop the declared viewBox to the ink bounds (union of ayah polygons
  * and visible artwork, clamped to the declared box so off-page
- * decoration cannot widen it), pad by 2 units, and — for normal pages
- * — let the artwork fill its container exactly
- * (preserveAspectRatio="none") so there is no letterbox blank between
- * the info bars. The stretch on a tall phone is a few percent
- * vertically; no line is cropped and ayah polygons scale with the
- * artwork. Pages 1-2 keep "meet" (ornate opening spread, near-square
- * ink would distort badly if stretched tall) centred in the frame.
- * Safe to call after the SVG is in the document.
+ * decoration cannot widen it), padded by 2 units, so the artwork's
+ * own whitespace never becomes page margin. The cropped ink then
+ * fills the full screen (preserveAspectRatio="none", choice C) on
+ * every page, pages 1-2 included — no letterbox, minimal margins.
+ * No line is cropped and ayah polygons scale with the artwork.
+ * Returns the cropped ink box.
+ * Safe to call after the SVG is in the document, and again after a
+ * resize: the declared box is remembered on the element, so a
+ * re-crop never clamps against an already-cropped viewBox.
  */
-export function cropToInk(page: number, host: any): void {
-  if (!host) return;
+export function cropToInk(page: number, host: any): MushafBox | null {
+  if (!host) return null;
   const svg = host.querySelector?.('svg');
-  if (!svg) return;
-  const declared = (svg.getAttribute('viewBox') ?? '')
+  if (!svg) return null;
+  if (!svg.dataset.declaredViewBox)
+    svg.dataset.declaredViewBox = svg.getAttribute('viewBox') ?? '';
+  const declared = (svg.dataset.declaredViewBox ?? '')
     .trim().split(/\s+/).map(Number);
   const box = declared.length === 4 && declared.every(Number.isFinite)
     ? { x: declared[0], y: declared[1], w: declared[2], h: declared[3] }
@@ -181,15 +184,15 @@ export function cropToInk(page: number, host: any): void {
         } catch { /* not laid out yet */ }
       });
   }
-  if (!Number.isFinite(x1) || x2 <= x1 || y2 <= y1) return;
-  const pad = page <= 2 ? 6 : 2;
+  if (!Number.isFinite(x1) || x2 <= x1 || y2 <= y1) return null;
+  const pad = 2;
   const cx1 = Math.max(box.x, x1 - pad), cy1 = Math.max(box.y, y1 - pad);
   const cx2 = Math.min(box.x + box.w, x2 + pad);
   const cy2 = Math.min(box.y + box.h, y2 + pad);
-  if (cx2 - cx1 < box.w * 0.5 || cy2 - cy1 < box.h * 0.3) return;
+  if (cx2 - cx1 < box.w * 0.5 || cy2 - cy1 < box.h * 0.3) return null;
   svg.setAttribute('viewBox', `${cx1} ${cy1} ${cx2 - cx1} ${cy2 - cy1}`);
-  svg.setAttribute('preserveAspectRatio',
-    page <= 2 ? 'xMidYMid meet' : 'none');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  return { x: cx1, y: cy1, w: cx2 - cx1, h: cy2 - cy1 };
 }
 
 /** Back-compat alias (opening spread crop is part of cropToInk). */

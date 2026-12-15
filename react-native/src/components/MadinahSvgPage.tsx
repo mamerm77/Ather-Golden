@@ -3,6 +3,7 @@ import { Platform, Text, TouchableOpacity, View } from 'react-native';
 import {
   cropToInk, loadMushafPage, prefetchAdjacentSvg,
 } from '../services/mushafSvg';
+import { pageFitDecision } from './pageFit';
 import {
   MAX_ZOOM, MIN_ZOOM, SNAP_ZOOM, ViewTransform, Vec,
   clampOffset, clampZoom, decayFactor, easeOutCubic, focalZoom,
@@ -62,19 +63,35 @@ export type MadinahSvgPageProps = {
   onControl: () => void;
   onGestureLock: (locked: boolean) => void;
   onError: () => void;
+  /** Reader info bars shown: the zoom pill hides with them. */
+  barsVisible?: boolean;
+  /** Zoom/pan interaction: reader resets its auto-hide timer. */
+  onInteract?: () => void;
 };
 
 type Anim = { id: number; kind: string; target: ViewTransform };
 
 export function MadinahSvgPage(p: MadinahSvgPageProps) {
   const [markup, setMarkup] = useState<string | null>(null);
+  // Choice C fitting (pageFit.ts): the page fills the full
+  // container; container size from layout, recomputed on
+  // resize/orientation.
+  const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
+  const fit = pageFitDecision({
+    containerW: containerSize.w, containerH: containerSize.h,
+  });
   // Only the % label is React state; the transform itself is a ref.
   const [labelZoom, setLabelZoom] = useState(1);
 
   const hostRef = useRef<any>(null);
   const containerRef = useRef<any>(null);
   const viewRef = useRef<ViewTransform>({ ...IDENTITY });
+  // Zoom viewport = the full container (the page fills it).
   const sizeRef = useRef({ w: 0, h: 0 });
+  useEffect(() => {
+    if (fit.box.width > 0)
+      sizeRef.current = { w: fit.box.width, h: fit.box.height };
+  }, [fit.box.width, fit.box.height]);
   const propsRef = useRef(p);
   propsRef.current = p;
   const markupRef = useRef<string | null>(null);
@@ -318,11 +335,10 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
   }, []);
 
   // --- Coordinates ------------------------------------------------------
-  /** Client point -> viewport (untransformed container) coordinates. */
+  /** Client point -> container (untransformed page) coordinates. */
   const localPoint = (clientX: number, clientY: number): Vec => {
     const rect = containerRef.current?.getBoundingClientRect?.();
     if (!rect) return { x: clientX, y: clientY };
-    if (rect.width > 0) sizeRef.current = { w: rect.width, h: rect.height };
     return { x: clientX - rect.left, y: clientY - rect.top };
   };
 
@@ -445,12 +461,14 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
       }
       if (viewRef.current.zoom > 1.01) {
         setLock(true);
+        p.onInteract?.();
         capture(e, e.pointerId);
       }
     } else {
       // Second finger: pinch. Lock immediately so the reader cancels
       // any page turn already bending under the first finger.
       g.hadPinch = true;
+      p.onInteract?.();
       g.doubleCandidate = false;
       cancelPendingTap();
       lastTapUp.current = null;
@@ -608,9 +626,18 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
   const stage = React.createElement('div', {
     ref: hostRef,
     role: 'img',
-    'aria-label': `Mushaf al-Madinah printed page ${p.page} — tap an ayah`,
+    'aria-label': `Mushaf al-Madinah printed page ${p.page} — tap an ayah` +
+      (p.barsVisible === false
+        ? '; tap the centre or swipe from an edge to show page bars' : ''),
     style: {
-      position: 'absolute', inset: 0, touchAction: 'none',
+      // Full container, always (choice C). Zoom transform paints on
+      // this same element.
+      position: 'absolute',
+      ...(containerSize.w > 0
+        ? { left: fit.box.marginX, top: fit.box.marginY,
+            width: fit.box.width, height: fit.box.height }
+        : { inset: 0 }),
+      touchAction: 'none',
       userSelect: 'none', WebkitUserSelect: 'none',
       transformOrigin: '0 0',
       transform: 'translate3d(0px, 0px, 0) scale(1)',
@@ -638,9 +665,13 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
     <View ref={containerRef as any}
       style={{ flex: 1, overflow: 'hidden' }}
       onLayout={(e) => {
-        sizeRef.current = { w: e.nativeEvent.layout.width,
-          h: e.nativeEvent.layout.height };
-        // Rotation/resize while zoomed: keep the page covering.
+        const { width: w, height: h } = e.nativeEvent.layout;
+        setContainerSize((prev) =>
+          Math.abs(prev.w - w) < 0.5 && Math.abs(prev.h - h) < 0.5
+            ? prev : { w, h });
+        // Rotation/resize while zoomed keeps the page covering.
+        const next = pageFitDecision({ containerW: w, containerH: h });
+        sizeRef.current = { w: next.box.width, h: next.box.height };
         if (viewRef.current.zoom > 1.01 && !animRef.current) {
           const cur = viewRef.current;
           viewRef.current = { zoom: cur.zoom,
@@ -663,10 +694,12 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
           </View>
         </View>
       )}
-      {p.interactive && !!markup && (
+      {p.interactive && !!markup && p.barsVisible !== false && (
         <View style={{ position: 'absolute', bottom: 6, alignSelf: 'center',
           flexDirection: 'row', alignItems: 'center',
-          backgroundColor: 'rgba(240,225,192,0.94)', borderRadius: 999,
+          backgroundColor: 'rgba(240,225,192,0.88)', borderRadius: 999,
+          shadowColor: '#4A3408', shadowOpacity: 0.18, shadowRadius: 8,
+          shadowOffset: { width: 0, height: 2 }, elevation: 4,
           paddingHorizontal: 4, paddingVertical: 2, zIndex: 5 }}>
           {zoomBtn('−', 'Zoom out', () => zoomBy(-0.35))}
           <TouchableOpacity accessibilityLabel="Fit page to screen"

@@ -298,7 +298,10 @@ private enum BookTapZone { case left, centre, right }
 /// back cover, each side a view controller wrapping its SwiftUI
 /// page. Tapping the cover curls it open to the title page, and
 /// tapping the title page curls to Al-Fatihah. Tap zones turn
-/// pages (left = next, right = previous, centre = chrome);
+/// pages (left = next, right = previous, centre = show/hide
+/// the header/footer bars, hidden by default on entry and
+/// auto-hiding over the full-screen page — Settings →
+/// Reading, `ag.autoHideBars`);
 /// an ayah's menu is on long-press so single taps stay page
 /// turns. The cream page itself is unchanged from the recording:
 /// top pills (bookmark + "Juz' N", grid, surah name), justified
@@ -321,6 +324,11 @@ public struct GoldenMushafView: View {
     @Environment(\.dismiss) private var dismiss
     /// Settings → Appearance page colour, applied to the page.
     @AppStorage(MushafAppearance.pageColourKey) private var pageColour = "Cream"
+    /// Settings → Reading: header/footer bars auto-hide over the
+    /// full-screen page (default on, 4s). Off = always visible.
+    @AppStorage("ag.autoHideBars") private var autoHideBars = true
+    @AppStorage("ag.autoHideDelaySec") private var autoHideDelaySec = 4
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     public let startSurah: Int
     /// When hosted as the Quran tab's full-screen cover there is
     /// nothing to dismiss to: closing returns to the tabs instead.
@@ -337,7 +345,16 @@ public struct GoldenMushafView: View {
     @State private var pages: [Int: QuranService.MushafPage] = [:]
     @State private var loadingPages: Set<Int> = []
     @State private var failedPages: Set<Int> = []
-    @State private var chrome = true
+    /// Header/footer info bars (+ toolbar) currently shown.
+    /// Hidden by default on reader entry (Mohammed's choice):
+    /// the printed page fills the screen alone until a centre
+    /// tap or edge swipe summons the semi-transparent overlay
+    /// bars, which then auto-hide after the chosen delay.
+    /// Always shown when auto-hide is off (see onAppear).
+    @State private var chrome = false
+    /// Pending auto-hide countdown; cancelled/rescheduled on
+    /// every interaction, paused while a sheet is open.
+    @State private var autoHideTask: Task<Void, Never>?
     @State private var showIndex = false
     @State private var showTranslation = false
     @State private var selectedAyah: QuranService.MushafPageAyah?
@@ -438,6 +455,7 @@ public struct GoldenMushafView: View {
                 },
                 zoomLocked: zoomLocked,
                 onTapZone: handleTapZone,
+                onEdgeSwipe: showChromeFromEdge,
                 onLeafWillShow: leafWillShow,
                 onLeafDidShow: leafDidShow)
             .ignoresSafeArea()
@@ -456,14 +474,52 @@ public struct GoldenMushafView: View {
         .onAppear {
             store.mushafReaderActive = true
             if leaf.mushafPage != nil { persistPosition() }
+            // Entry state: bars hidden when auto-hide is on
+            // (summoned by centre tap / edge swipe, then they
+            // auto-hide after the delay); always visible when
+            // it is off.
+            cancelAutoHide()
+            chrome = !autoHideBars
         }
-        .onDisappear { store.mushafReaderActive = false }
+        .onDisappear {
+            store.mushafReaderActive = false
+            cancelAutoHide()
+        }
+        .onChange(of: autoHideBars) { enabled in
+            // Off = always visible, immediately; on = start the
+            // countdown from now.
+            if enabled { scheduleAutoHide() }
+            else { cancelAutoHide(); setChrome(true) }
+        }
+        .onChange(of: autoHideDelaySec) { _ in scheduleAutoHide() }
+        // Sheets pause the countdown (ayah menu above all: the
+        // bars must not vanish behind it); closing restarts it.
+        .onChange(of: selectedAyah?.reference) { _ in
+            if selectedAyah != nil { cancelAutoHide() }
+            else { scheduleAutoHide() }
+        }
+        .onChange(of: showIndex) { open in
+            if open { cancelAutoHide() } else { scheduleAutoHide() }
+        }
+        .onChange(of: showTranslation) { open in
+            if open { cancelAutoHide() } else { scheduleAutoHide() }
+        }
+        // Pinch/pan/double-tap zoom is interaction: it resets
+        // the countdown (bars stay as they are — a zoomed page
+        // is never force-shown its bars, nor force-hidden).
+        .onChange(of: zoomLocked) { _ in scheduleAutoHide() }
         .onChange(of: leaf) { _ in
             // A new side is open: every leaf back to zoom 1 and
             // the curl unlocked (a zoomed page cannot be turned
             // by gesture, but the index/accessibility can jump).
             zoomLocked = false
             zoomResetToken += 1
+            // A page turn is interaction: it resets the auto-hide
+            // countdown if the bars are up, and leaves them down
+            // if they are down (reading stays immersive). Cover/
+            // title/end/back have no bars to time.
+            if leaf.mushafPage != nil { scheduleAutoHide() }
+            else { cancelAutoHide() }
             #if canImport(UIKit)
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             #endif
@@ -490,7 +546,7 @@ public struct GoldenMushafView: View {
         }
         .accessibilityAction(named: "Next page") { turnLeaf(1) }
         .accessibilityAction(named: "Previous page") { turnLeaf(-1) }
-        .accessibilityAction(named: Text(verbatim: chrome ? "Hide toolbar" : "Show toolbar")) {
+        .accessibilityAction(named: Text(verbatim: chrome ? "Hide reader bars" : "Show reader bars")) {
             toggleChrome()
         }
         .accessibilityAction(named: "Ayah actions") {
@@ -538,6 +594,7 @@ public struct GoldenMushafView: View {
                                page: candidatePage)
                 },
                 onZoomLockChange: { zoomLocked = $0 },
+                onInteraction: { scheduleAutoHide() },
                 zoomResetToken: zoomResetToken) {
                 MushafPageContentView(
                     pageNumber: candidatePage,
@@ -549,9 +606,12 @@ public struct GoldenMushafView: View {
                     onLongPressAyah: { selectedAyah = $0 },
                     onRetry: { retry(candidatePage) })
                 }
-                .padding(.horizontal, 4)
-                .padding(.top, 104)
-                .padding(.bottom, 78)
+                // No layout reservation for the header/footer:
+                // they float over the page as overlays, so the
+                // printed page (or text fallback) fills the leaf
+                // edge to edge with only a hairline margin.
+                .padding(.horizontal, 2)
+                .padding(.vertical, 2)
             }
             .overlay(BookPageEdges(
                 progress: Double(candidatePage) / 604,
@@ -713,9 +773,10 @@ public struct GoldenMushafView: View {
                 case .left: turnLeaf(1)
                 case .right: turnLeaf(-1)
                 case .centre:
-                    if let current, !current.ayahs.isEmpty {
-                        toggleChrome()
-                    }
+                    // Centre tap shows/toggles the bars (an ayah
+                    // tap has already cancelled this task and
+                    // opens its sheet instead).
+                    toggleChrome()
                 }
             }
         case .endPage:
@@ -736,6 +797,9 @@ public struct GoldenMushafView: View {
     private func selectAyah(surah: Int, ayah: Int, page: Int) {
         pendingTapZoneTask?.cancel()
         pendingTapZoneTask = nil
+        // The ayah sheet pauses auto-hide from the tap itself,
+        // including while its text layer is still fetching.
+        cancelAutoHide()
         if let found = pages[page]?.ayahs.first(where: {
             $0.surahNumber == surah && $0.numberInSurah == ayah
         }) {
@@ -747,6 +811,9 @@ public struct GoldenMushafView: View {
             selectedAyah = pages[page]?.ayahs.first(where: {
                 $0.surahNumber == surah && $0.numberInSurah == ayah
             })
+            // No sheet opened (text layer unavailable): resume
+            // the countdown the tap paused.
+            if selectedAyah == nil { scheduleAutoHide() }
         }
     }
 
@@ -774,6 +841,11 @@ public struct GoldenMushafView: View {
         if let opened = candidate.mushafPage {
             page = opened
             persistPosition()
+            // Interaction (including a cancelled curl landing
+            // back here, where `leaf` never changed).
+            scheduleAutoHide()
+        } else {
+            cancelAutoHide()
         }
     }
 
@@ -825,40 +897,97 @@ public struct GoldenMushafView: View {
         .padding(.top, 8)
     }
 
-    /// Preview info bars, always on a scripture leaf: top pills
-    /// and the foot page pill never hide; a centre tap toggles
-    /// only the white toolbar pill above the foot pill. Top row
-    /// sits 42pt from the screen top, foot pill 24pt from the
-    /// bottom (safe-area aware, so Dynamic Island / home
-    /// indicator never collide with the furniture).
+    /// Header/footer info bars as semi-transparent overlays
+    /// floating OVER the full-screen page: they reserve no
+    /// layout space (the leaf underneath is always edge to
+    /// edge), sit only a few points inside the safe area so
+    /// Dynamic Island / home indicator never collide, and —
+    /// when auto-hide is on — start hidden on reader entry,
+    /// appear on a centre tap or edge swipe, and fade/slide
+    /// away after the chosen delay. A centre tap toggles them
+    /// and a swipe in from the top/bottom edge brings them
+    /// back; a page turn never pops them up. When hidden they are
+    /// out of the hierarchy entirely, so page-curl, zoom and
+    /// ayah taps own the whole screen.
     private var chromeOverlay: some View {
         GeometryReader { geo in
             VStack(spacing: 0) {
-                topPills
-                // Khatmah progress + optional clock sit between
-                // the top pills and the foot row, never covering
-                // either info bar, and are pointer-transparent so
-                // page turns, zoom and ayah taps pass through.
-                HStack(alignment: .top, spacing: 10) {
-                    GoldenReaderKhatmahBar(page: page)
-                    Spacer(minLength: 0)
-                    GoldenReaderClockPill()
+                if chrome {
+                    VStack(spacing: 0) {
+                        topPills
+                        // Khatmah progress + optional clock under
+                        // the top pills, pointer-transparent so
+                        // page turns, zoom and ayah taps pass
+                        // through; they hide with the header.
+                        HStack(alignment: .top, spacing: 10) {
+                            GoldenReaderKhatmahBar(page: page)
+                            Spacer(minLength: 0)
+                            GoldenReaderClockPill()
+                        }
+                        .padding(.top, 8)
+                        .opacity(0.92)
+                    }
+                    .transition(.move(edge: .top)
+                        .combined(with: .opacity))
+                    // Touches on the bars are interaction: taps
+                    // restart the countdown (buttons still fire
+                    // — simultaneous, never cancelling) and a
+                    // downward drag summons/resets like the
+                    // hidden-state top-edge swipe. Attached to
+                    // the bar group only, never the full-screen
+                    // overlay, so empty areas stay transparent
+                    // to centre taps, curl and ayah taps.
+                    .simultaneousGesture(TapGesture().onEnded {
+                        scheduleAutoHide()
+                    })
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 20)
+                            .onEnded { value in
+                                if value.translation.height > 20,
+                                   abs(value.translation.height)
+                                    > abs(value.translation.width) {
+                                    showChromeFromEdge()
+                                }
+                            })
                 }
-                .padding(.top, 10)
                 Spacer()
                 if chrome {
-                    toolbar
-                        .padding(.bottom, 12)
-                        .transition(.move(edge: .bottom)
-                            .combined(with: .opacity))
+                    VStack(spacing: 0) {
+                        toolbar
+                            .padding(.bottom, 10)
+                        footRow
+                    }
+                    .transition(.move(edge: .bottom)
+                        .combined(with: .opacity))
+                    .simultaneousGesture(TapGesture().onEnded {
+                        scheduleAutoHide()
+                    })
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 20)
+                            .onEnded { value in
+                                if value.translation.height < -20,
+                                   abs(value.translation.height)
+                                    > abs(value.translation.width) {
+                                    showChromeFromEdge()
+                                }
+                            })
                 }
-                footRow
             }
-            .padding(.horizontal, 16)
-            .padding(.top, max(8, 42 - geo.safeAreaInsets.top))
-            .padding(.bottom, max(0, 24 - geo.safeAreaInsets.bottom))
+            // Safe area only, plus a few points: this overlay's
+            // frame is already inside the safe area, so these
+            // paddings are the bars' whole margin. The page
+            // underneath ignores the safe area completely.
+            .padding(.horizontal, 12)
+            .padding(.top, 6)
+            .padding(.bottom, 8)
             .frame(width: geo.size.width, height: geo.size.height)
         }
+    }
+
+    /// Beige pill ground, translucent so the printed page
+    /// shows faintly through the floating bars.
+    private var pillGround: Color {
+        Color(hex: GoldenSpec.pillBeige).opacity(0.88)
     }
 
     /// Left pill = bookmark + "Juz' N"; right cluster = play
@@ -867,6 +996,7 @@ public struct GoldenMushafView: View {
     private var topPills: some View {
         HStack(spacing: 0) {
             Button {
+                scheduleAutoHide()  // interaction resets the timer
                 store.toggleBookmark(surah: bookmarkTarget.surah,
                                      ayah: bookmarkTarget.ayah,
                                      editionID: store.preferredEditionID)
@@ -882,7 +1012,7 @@ public struct GoldenMushafView: View {
                 .foregroundColor(Color(hex: GoldenSpec.pillInk))
                 .padding(.horizontal, 18)
                 .frame(height: 58)
-                .background(Color(hex: GoldenSpec.pillBeige))
+                .background(pillGround)
                 .clipShape(Capsule())
                 .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
                 .contentShape(Capsule())
@@ -900,7 +1030,7 @@ public struct GoldenMushafView: View {
                         .font(.system(size: 17, weight: .bold))
                         .foregroundColor(Color(hex: GoldenSpec.pillInk))
                         .frame(width: 58, height: 58)
-                        .background(Color(hex: GoldenSpec.pillBeige))
+                        .background(pillGround)
                         .clipShape(Circle())
                         .shadow(color: .black.opacity(0.10),
                                 radius: 8, y: 2)
@@ -916,7 +1046,7 @@ public struct GoldenMushafView: View {
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundColor(Color(hex: GoldenSpec.pillInk))
                         .frame(width: 58, height: 58)
-                        .background(Color(hex: GoldenSpec.pillBeige))
+                        .background(pillGround)
                         .clipShape(Circle())
                         .shadow(color: .black.opacity(0.10),
                                 radius: 8, y: 2)
@@ -937,7 +1067,7 @@ public struct GoldenMushafView: View {
                     .foregroundColor(Color(hex: GoldenSpec.pillInk))
                     .padding(.horizontal, 18)
                     .frame(height: 58)
-                    .background(Color(hex: GoldenSpec.pillBeige))
+                    .background(pillGround)
                     .clipShape(Capsule())
                     .shadow(color: .black.opacity(0.10),
                             radius: 8, y: 2)
@@ -990,7 +1120,7 @@ public struct GoldenMushafView: View {
             .foregroundColor(t.primaryColor)
             .padding(.horizontal, 6)
             .frame(height: 54)
-            .background(t.cardColor)
+            .background(t.cardColor.opacity(0.92))
             .clipShape(Capsule())
             .shadow(color: .black.opacity(0.16), radius: 18, y: 6)
             Spacer()
@@ -999,8 +1129,9 @@ public struct GoldenMushafView: View {
 
     /// Foot page pill on the outer corner of the spread:
     /// bottom-right on odd pages, bottom-left on even. The
-    /// labelled exit pill sits centred and never hides with the
-    /// tap toolbar, so leaving the reader is always clear.
+    /// labelled exit pill sits centred; the whole foot row
+    /// auto-hides with the header and returns on a centre tap
+    /// or edge swipe (always visible when auto-hide is off).
     private var footRow: some View {
         ZStack {
             HStack {
@@ -1023,7 +1154,7 @@ public struct GoldenMushafView: View {
             .foregroundColor(Color(hex: GoldenSpec.pillInk))
             .padding(.horizontal, 16)
             .frame(height: 40)
-            .background(Color(hex: GoldenSpec.pillBeige))
+            .background(pillGround)
             .clipShape(Capsule())
             .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
             .contentShape(Capsule())
@@ -1050,7 +1181,7 @@ public struct GoldenMushafView: View {
         }
         .padding(.horizontal, 14)
         .frame(height: 48)
-        .background(Color(hex: GoldenSpec.pillBeige))
+        .background(pillGround)
         .clipShape(Capsule())
         .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
         .accessibilityElement(children: .ignore)
@@ -1075,8 +1206,75 @@ public struct GoldenMushafView: View {
 
     // MARK: Actions & loading
 
+    // MARK: Auto-hide header/footer bars
+
+    /// True while a sheet is over the reader: the countdown is
+    /// paused, never firing behind the ayah menu / index /
+    /// translation sheet.
+    private var autoHidePaused: Bool {
+        selectedAyah != nil || showIndex || showTranslation
+    }
+
+    private func setChrome(_ visible: Bool) {
+        let animation: Animation? = reduceMotion
+            ? nil : .easeInOut(duration: 0.28)
+        withAnimation(animation) { chrome = visible }
+    }
+
+    /// Centre tap: show the bars (and start the countdown) or
+    /// hide them now. With auto-hide off the bars are always
+    /// visible, so the tap only ever confirms them.
     private func toggleChrome() {
-        withAnimation(.easeInOut(duration: 0.2)) { chrome.toggle() }
+        if !autoHideBars {
+            cancelAutoHide()
+            setChrome(true)
+        } else if chrome {
+            cancelAutoHide()
+            setChrome(false)
+        } else {
+            setChrome(true)
+            scheduleAutoHide()
+        }
+    }
+
+    /// Swipe in from the top/bottom edge: bring the bars back
+    /// (works while zoomed too, where centre taps belong to
+    /// the page) and restart the countdown.
+    private func showChromeFromEdge() {
+        guard leaf.mushafPage != nil else { return }
+        setChrome(true)
+        scheduleAutoHide()
+    }
+
+    private func cancelAutoHide() {
+        autoHideTask?.cancel()
+        autoHideTask = nil
+    }
+
+    /// (Re)start the countdown. Called on every interaction —
+    /// page turn, bar buttons, zoom lock change, sheet close,
+    /// settings change — so the bars only hide after a full
+    /// quiet delay. No-ops when auto-hide is off, the bars are
+    /// already hidden, a sheet pauses it, the open side is not
+    /// a Mushaf page, or VoiceOver is running (controls must
+    /// not vanish under assistive focus).
+    private func scheduleAutoHide() {
+        cancelAutoHide()
+        guard autoHideBars, chrome, !autoHidePaused,
+              leaf.mushafPage != nil else { return }
+        #if canImport(UIKit)
+        guard !UIAccessibility.isVoiceOverRunning else { return }
+        #endif
+        let delay = UInt64(min(max(autoHideDelaySec, 1), 60))
+        autoHideTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: delay * 1_000_000_000)
+            guard !Task.isCancelled, autoHideBars, chrome,
+                  !autoHidePaused, leaf.mushafPage != nil else { return }
+            #if canImport(UIKit)
+            guard !UIAccessibility.isVoiceOverRunning else { return }
+            #endif
+            setChrome(false)
+        }
     }
 
     private func persistPosition() {
@@ -1094,6 +1292,7 @@ public struct GoldenMushafView: View {
     }
 
     private func playOrPausePage() {
+        scheduleAutoHide()  // interaction resets the timer
         if audio.isPlaying { audio.toggle(); return }
         if let first = current?.firstAyah, !first.audioURL.isEmpty {
             audio.play(urlString: first.audioURL,
@@ -1276,12 +1475,20 @@ private final class BookLeafHostingController: UIHostingController<AnyView> {
 ///   only turns at zoom 1, and panning a zoomed page can never
 ///   curl it. Disabling the pan mid-gesture also cancels a curl
 ///   the first pinch finger had started.
+/// - **Edge swipes**: a swipe down starting at the top edge or
+///   up starting at the bottom edge reports `onEdgeSwipe` (the
+///   reader shows its auto-hidden header/footer bars). They
+///   are vertical, simultaneous and non-cancelling, so they
+///   never fight the horizontal curl, the zoom pan, or ayah
+///   taps, and they stay live while zoomed — the one way to
+///   summon the bars when centre taps belong to the page.
 private struct BookPageCurlView: UIViewControllerRepresentable {
     @Binding var leaf: BookLeaf
     let makeLeaf: (BookLeaf) -> AnyView
     let leafBackground: (BookLeaf) -> UIColor
     let zoomLocked: Bool
     let onTapZone: (BookTapZone, CGFloat) -> Void
+    let onEdgeSwipe: () -> Void
     let onLeafWillShow: (BookLeaf) -> Void
     let onLeafDidShow: (BookLeaf) -> Void
 
@@ -1312,6 +1519,23 @@ private struct BookPageCurlView: UIViewControllerRepresentable {
         tap.delegate = context.coordinator
         pageViewController.view.addGestureRecognizer(tap)
         context.coordinator.tapZoneRecognizer = tap
+        // Edge swipes that summon the auto-hidden bars. The
+        // delegate only lets them receive touches that start
+        // in the top/bottom edge band (see shouldReceive).
+        let edgeSwipes: [(UISwipeGestureRecognizer.Direction, Bool)] =
+            [(.down, true), (.up, false)]
+        for (direction, isTop) in edgeSwipes {
+            let swipe = UISwipeGestureRecognizer(
+                target: context.coordinator,
+                action: #selector(Coordinator.handleEdgeSwipe(_:)))
+            swipe.direction = direction
+            swipe.cancelsTouchesInView = false
+            swipe.delaysTouchesEnded = false
+            swipe.delegate = context.coordinator
+            pageViewController.view.addGestureRecognizer(swipe)
+            if isTop { context.coordinator.topEdgeSwipeRecognizer = swipe }
+            else { context.coordinator.bottomEdgeSwipeRecognizer = swipe }
+        }
         context.coordinator.applyZoomLock()
         return pageViewController
     }
@@ -1333,6 +1557,8 @@ private struct BookPageCurlView: UIViewControllerRepresentable {
         private var pendingIndex: Int?
         private var tapTouchBeganAt: Date?
         weak var tapZoneRecognizer: UITapGestureRecognizer?
+        weak var topEdgeSwipeRecognizer: UISwipeGestureRecognizer?
+        weak var bottomEdgeSwipeRecognizer: UISwipeGestureRecognizer?
 
         init(parent: BookPageCurlView) {
             self.parent = parent
@@ -1489,6 +1715,12 @@ private struct BookPageCurlView: UIViewControllerRepresentable {
                     && !parent.zoomLocked
             }
             tapZoneRecognizer?.isEnabled = !parent.zoomLocked
+            // Edge swipes stay enabled at any zoom: summoning
+            // the bars must work on a zoomed page too.
+        }
+
+        @objc func handleEdgeSwipe(_ recognizer: UISwipeGestureRecognizer) {
+            parent.onEdgeSwipe()
         }
 
         @objc func handleTap(_ recognizer: UITapGestureRecognizer) {
@@ -1512,6 +1744,20 @@ private struct BookPageCurlView: UIViewControllerRepresentable {
             _ gestureRecognizer: UIGestureRecognizer,
             shouldReceive touch: UITouch
         ) -> Bool {
+            // Edge swipes only receive touches starting in
+            // their edge band, so an ordinary vertical pan or
+            // scroll mid-page never summons the bars. They are
+            // exempt from the zoom lock (see applyZoomLock).
+            if gestureRecognizer === topEdgeSwipeRecognizer
+                || gestureRecognizer === bottomEdgeSwipeRecognizer {
+                guard let view = gestureRecognizer.view,
+                      view.bounds.height > 0 else { return false }
+                let y = touch.location(in: view).y
+                let band: CGFloat = 56
+                return gestureRecognizer === topEdgeSwipeRecognizer
+                    ? y <= band
+                    : y >= view.bounds.height - band
+            }
             // The tap-zone recognizer is disabled while zoomed;
             // this covers a touch already in flight when the
             // zoom lock landed.
@@ -1530,8 +1776,9 @@ private struct BookPageCurlView: UIViewControllerRepresentable {
 
 // MARK: - One cream Mushaf page
 
-/// A single page of the Mushaf: ~18pt margins, then the text
-/// block sized so fifteen lines fill the page (large Arabic,
+/// A single page of the Mushaf: minimal ~8pt margins (the
+/// header/footer bars float over it, reserving nothing), then
+/// the text block sized so fifteen lines fill the page (large Arabic,
 /// ~27pt on a tall phone, scaled down only as far as the screen
 /// demands). Where a surah opens on the page, its ornate header
 /// band and the Basmala sit above its first ayah, as printed.
@@ -1577,13 +1824,14 @@ private struct MushafPageContentView: View {
 
     var body: some View {
         GeometryReader { geo in
-            // Fifteen lines between the pill rows: the font is
-            // derived from the height actually available, capped
-            // at the recorded ~27pt, so the block never scrolls
+            // Fifteen lines filling the whole leaf: the bars
+            // overlay the page and reserve no height, so the
+            // font is derived from (nearly) the full height
+            // actually available and the block never scrolls
             // and never clips on a shorter phone.
             // Ornate band + Basmala line above a surah opening.
             let headerAllowance: CGFloat = segments.contains(where: \.opensSurah) ? 148 : 0
-            let textHeight = geo.size.height - 54 - 60 - headerAllowance
+            let textHeight = geo.size.height - 8 - headerAllowance
             // Fifteen lines fill the page (page-8 reference: very
             // large, thin-stroked KFGQPC, elongated justified
             // joins). Fitted size = line pitch / 1.80em; the
@@ -1600,7 +1848,7 @@ private struct MushafPageContentView: View {
                 && segments.first?.surahNumber == 1
                 && (segments.first?.opensSurah ?? false)
             let openingFontSize = min(34, max(20,
-                (geo.size.height - 300) / 13 * userScale))
+                (geo.size.height - 220) / 13 * userScale))
 
             VStack(spacing: 10) {
                 if let data {
@@ -1627,9 +1875,9 @@ private struct MushafPageContentView: View {
                 }
                 if !isOpeningPage { Spacer(minLength: 0) }
             }
-            .padding(.horizontal, isOpeningPage ? 14 : 18)
-            .padding(.top, 8)
-            .padding(.bottom, 8)
+            .padding(.horizontal, isOpeningPage ? 10 : 8)
+            .padding(.top, 4)
+            .padding(.bottom, 4)
             .frame(width: geo.size.width, height: geo.size.height,
                    alignment: .top)
             // No tap gesture here: single taps are the book's tap

@@ -986,7 +986,7 @@ fun GoldenSettingsScreen(store: AppStore, nav: Navigator) {
         GoldenRow("۞", "Mushaf Appearance", "Page colour, font, tajweed, transparency") {
             nav.go("appearance")
         }
-        GoldenRow("▦", "Reading", "Keep screen on, tap to advance, translation") {
+        GoldenRow("▦", "Reading", "Keep screen on, auto-hide bars, tap to advance") {
             nav.go("readingSettings")
         }
         GoldenRow("▦", "My Quran Copies", "Prints, riwayat, downloads") {
@@ -1157,6 +1157,7 @@ fun GoldenAppearanceScreen(store: AppStore, nav: Navigator) {
 /** Reading toggles. */
 @Composable
 fun GoldenReadingScreen(store: AppStore, nav: Navigator) {
+    val t = LocalTokens.current
     ScreenColumn {
         GoldenTitle("Reading")
         ToggleRow("Keep screen on", "While reading the Mushaf",
@@ -1168,6 +1169,23 @@ fun GoldenReadingScreen(store: AppStore, nav: Navigator) {
         ToggleRow("Visible clock", "Show the time quietly over the Mushaf page",
             store.flag("readerVisibleClock")) {
             store.setFlag("readerVisibleClock", it)
+        }
+        // Page bars: header/footer overlay the full-screen page
+        // and fade away while reading (default on, 4 seconds).
+        ToggleRow("Auto-hide page bars",
+            "Header and footer fade away over the full-screen page; " +
+                "tap the centre or swipe from the top/bottom edge " +
+                "to bring them back",
+            store.flag("autoHideBars", true)) {
+            store.setFlag("autoHideBars", it)
+        }
+        if (store.flag("autoHideBars", true)) {
+            Text("Hide bars after", color = t.text,
+                fontWeight = FontWeight.SemiBold)
+            ChipRow(
+                listOf("2s", "4s", "6s", "10s"),
+                store.choice("autoHideDelaySec", "4") + "s"
+            ) { store.setChoice("autoHideDelaySec", it.removeSuffix("s")) }
         }
         ToggleRow("Show translation", "Under each ayah in study reader",
             store.flag("showTranslation", true)) { store.setFlag("showTranslation", it) }

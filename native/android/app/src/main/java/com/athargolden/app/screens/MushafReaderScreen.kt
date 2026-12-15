@@ -73,6 +73,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
@@ -290,7 +291,34 @@ fun GoldenMushafScreen(
             else -> toggleChrome()
         }
     }
-    var chrome by remember { mutableStateOf(true) }
+    // Header/footer bars (Mohammed choice C, 2026-12-15):
+    // semi-transparent overlays over a full-screen page — they
+    // reserve no layout and are HIDDEN BY DEFAULT on entry.
+    // Centre tap/click (or top/bottom edge swipe) shows them,
+    // they auto-hide after the Reading-settings delay (default
+    // on, 4s), page turns stay hidden and do not reset the
+    // countdown, interacting with the visible bars resets it,
+    // sheets pause it, and with auto-hide off the bars are
+    // always visible, including on entry.
+    val autoHideBars = store.flag("autoHideBars", true)
+    val autoHideDelaySec = store.choice("autoHideDelaySec", "4")
+        .toIntOrNull()?.takeIf { it in listOf(2, 4, 6, 10) } ?: 4
+    val barsVisibleState = remember { mutableStateOf(!autoHideBars) }
+    var barsVisible by barsVisibleState
+    val barsTickState = remember { mutableIntStateOf(0) }
+    var barsTick by barsTickState
+    fun showBars() {
+        barsVisibleState.value = true
+        barsTickState.intValue++
+    }
+    fun toggleBars() {
+        if (barsVisibleState.value) {
+            barsVisibleState.value = false
+        } else {
+            showBars()
+        }
+    }
+    fun resetBarsTimer() { barsTickState.intValue++ }
     // Visible clock (Reading settings): device time, refreshed on
     // each minute boundary, only while the toggle is on.
     val visibleClock = store.flag("readerVisibleClock")
@@ -315,6 +343,28 @@ fun GoldenMushafScreen(
     var selectedAyah by remember { mutableStateOf<Ayah?>(null) }
     var showJuz by remember { mutableStateOf(false) }
     var showGoToPage by remember { mutableStateOf(false) }
+    // Auto-hide countdown: starts when the bars appear, restarts
+    // only on visible-bar interaction (barsTick) — page turns
+    // neither show the bars nor reset it — pauses while the
+    // ayah/Juz'/go-to sheet is open (dismissing restarts a full
+    // delay), and forces the bars on when the setting is off.
+    LaunchedEffect(
+        autoHideBars, autoHideDelaySec, barsVisible, barsTick,
+        selectedAyah, showJuz, showGoToPage
+    ) {
+        if (!autoHideBars) {
+            barsVisibleState.value = true
+            return@LaunchedEffect
+        }
+        if (!barsVisible) {
+            return@LaunchedEffect
+        }
+        if (selectedAyah != null || showJuz || showGoToPage) {
+            return@LaunchedEffect
+        }
+        delay(autoHideDelaySec * 1000L)
+        barsVisibleState.value = false
+    }
     var highlightRef by remember {
         mutableStateOf(if (startSurah > 0) "$startSurah:$startAyah" else "")
     }
@@ -480,6 +530,50 @@ fun GoldenMushafScreen(
     Box(
         Modifier.fillMaxSize().background(DeskColor)
             .onSizeChanged { readerWidthPx = it.width }
+            // Observe-only touch watcher (Initial pass, consumes
+            // nothing): an inward swipe starting at the top/bottom
+            // edge brings the bars back. Ordinary page touch and
+            // page turns neither show the bars nor reset their
+            // countdown. Flip, pinch/pan zoom and ayah taps see
+            // the same events as before; the SVG leaf reports the
+            // edge swipe via its WebView bridge in case interop
+            // swallows these.
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    var downPos: Offset? = null
+                    var edgeShown = false
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val change = event.changes.firstOrNull() ?: continue
+                        when {
+                            change.pressed && !change.previousPressed -> {
+                                downPos = change.position
+                                edgeShown = false
+                            }
+                            change.pressed -> {
+                                val start = downPos
+                                if (start != null && !edgeShown) {
+                                    val dx = change.position.x - start.x
+                                    val dy = change.position.y - start.y
+                                    val edgePx = 28.dp.toPx()
+                                    val swipePx = 32.dp.toPx()
+                                    val fromTop = start.y <= edgePx && dy >= swipePx
+                                    val fromBottom =
+                                        start.y >= size.height - edgePx &&
+                                            dy <= -swipePx
+                                    if ((fromTop || fromBottom) &&
+                                        abs(dy) > abs(dx)
+                                    ) {
+                                        edgeShown = true
+                                        showBars()
+                                    }
+                                }
+                            }
+                            else -> downPos = null
+                        }
+                    }
+                }
+            }
             // The physical turn: horizontal drag only — a vertical
             // drag does nothing, there is no scroll in a bound book.
             // Drag right = next leaf, drag left = previous. The sheet
@@ -539,10 +633,16 @@ fun GoldenMushafScreen(
                 highlightRef = highlightRef,
                 editionId = editionId,
                 onPageTap = { fraction ->
-                    handlePageTap(fraction) { chrome = !chrome }
+                    handlePageTap(fraction) { toggleBars() }
                 },
-                onAyahTap = { ayah ->
-                    if (turnDir == 0) {
+                onAyahTap = { ayah, longPress ->
+                    if (!barsVisibleState.value && !longPress) {
+                        // Centre tap with bars hidden reveals them
+                        // (the centre is mostly ayah text, so this
+                        // is the reliable show gesture); with bars
+                        // visible the same tap opens the ayah sheet.
+                        showBars()
+                    } else if (turnDir == 0) {
                         highlightRef =
                             "${ayah.surahNumber}:${ayah.numberInSurah}"
                         selectedAyah = ayah
@@ -557,7 +657,9 @@ fun GoldenMushafScreen(
                 onSvgUnavailable = { p -> svgFailed[p] = true },
                 onSvgAyahTap = { p, surah, ayahNo, fraction ->
                     if (fraction < 0.16f || fraction > 0.84f) {
-                        handlePageTap(fraction) { chrome = !chrome }
+                        handlePageTap(fraction) { toggleBars() }
+                    } else if (!barsVisibleState.value) {
+                        showBars()
                     } else if (turnDir == 0) {
                         highlightRef = "$surah:$ayahNo"
                         val known = cache[p]?.ayahs?.firstOrNull {
@@ -577,12 +679,13 @@ fun GoldenMushafScreen(
                 leafCallbacks = MadinahLeafCallbacks(
                     onAyahTap = { _, _, _ -> },
                     onPageTap = { fraction ->
-                        handlePageTap(fraction) { chrome = !chrome }
+                        handlePageTap(fraction) { toggleBars() }
                     },
                     onDragStart = { flipDragStart() },
                     onDrag = { dx -> flipDrag(dx) },
                     onDragEnd = { vx -> flipDragEnd(vx) },
-                    onDragCancel = { flipDragCancel() }
+                    onDragCancel = { flipDragCancel() },
+                    onEdgeSwipeShow = { showBars() }
                 ),
                 onRestart = { jumpToLeaf(0) },
                 onContents = { nav.go("surahIndex") },
@@ -648,29 +751,46 @@ fun GoldenMushafScreen(
             RibbonMarker()
         }
 
-        // ---- Edge turn tabs (chrome only): left fore-edge tab turns
-        // to the next leaf, right spine tab turns back. The tap zones
-        // beneath them work whether chrome is showing or not.
-        if (chrome && leaf in LEAF_TITLE until LEAF_BACK) {
-            EdgeTurnTab(
-                symbol = "›", label = "Next page",
-                modifier = Modifier.align(Alignment.CenterStart)
-            ) { turnPage(1) }
+        // Semi-transparent overlay bars: the page runs full-screen
+        // underneath; Appearance transparency still applies, capped
+        // so even "Solid" lets the page show through slightly.
+        val barAlpha = when (store.choice("chromeTransparency", "Solid")) {
+            "Soft" -> 0.80f
+            "Glass" -> 0.60f
+            else -> 0.92f
         }
-        if (chrome && leaf in (LEAF_COVER + 1)..LEAF_END) {
-            EdgeTurnTab(
-                symbol = "‹", label = "Previous page",
-                modifier = Modifier.align(Alignment.CenterEnd)
-            ) { turnPage(-1) }
+        val pillBg = PillBeige.copy(alpha = barAlpha)
+        val pillBorder = PillBeigeBorder.copy(alpha = barAlpha)
+
+        // ---- Edge turn tabs (bars only): left fore-edge tab turns
+        // to the next leaf, right spine tab turns back. The tap zones
+        // beneath them work whether the bars are showing or not.
+        AnimatedVisibility(
+            visible = barsVisible && leaf in LEAF_TITLE until LEAF_BACK,
+            enter = fadeIn(), exit = fadeOut(),
+            modifier = Modifier.align(Alignment.CenterStart)
+        ) {
+            EdgeTurnTab(symbol = "›", label = "Next page") {
+                resetBarsTimer(); turnPage(1)
+            }
+        }
+        AnimatedVisibility(
+            visible = barsVisible && leaf in (LEAF_COVER + 1)..LEAF_END,
+            enter = fadeIn(), exit = fadeOut(),
+            modifier = Modifier.align(Alignment.CenterEnd)
+        ) {
+            EdgeTurnTab(symbol = "‹", label = "Previous page") {
+                resetBarsTimer(); turnPage(-1)
+            }
         }
 
-        // ---- Top info bar (preview layout, always visible on
-        // scripture leaves; centre tap toggles only the toolbar):
+        // ---- Top info bar (preview layout, auto-hiding overlay
+        // on scripture leaves; centre tap toggles all bars):
         // left bookmark + "Juz' N" pill, then the overlapping
         // play / contents-grid circles tucked into the surah-name
         // pill on the right. 58dp beige pills, 17sp bold ink.
         AnimatedVisibility(
-            visible = onScripture,
+            visible = onScripture && barsVisible,
             enter = fadeIn() + slideInVertically { -it },
             exit = fadeOut() + slideOutVertically { -it },
             modifier = Modifier.align(Alignment.TopCenter)
@@ -688,12 +808,13 @@ fun GoldenMushafScreen(
             ) {
                 Row(
                     Modifier.height(58.dp).shadow(3.dp, RoundedCornerShape(50))
-                        .clip(RoundedCornerShape(50)).background(PillBeige)
-                        .border(1.dp, PillBeigeBorder, RoundedCornerShape(50)),
+                        .clip(RoundedCornerShape(50)).background(pillBg)
+                        .border(1.dp, pillBorder, RoundedCornerShape(50)),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         Modifier.fillMaxHeight().clickable(role = Role.Button) {
+                            resetBarsTimer()
                             if (first != null && first.surahNumber > 0) {
                                 store.toggleBookmark(
                                     Bookmark(
@@ -713,7 +834,9 @@ fun GoldenMushafScreen(
                     ) { BookmarkGlyph(filled = marked, color = PillInk) }
                     Box(
                         Modifier.fillMaxHeight()
-                            .clickable(role = Role.Button) { showJuz = true }
+                            .clickable(role = Role.Button) {
+                                resetBarsTimer(); showJuz = true
+                            }
                             .semantics { contentDescription = "Choose Juz'" }
                             .padding(end = 18.dp),
                         contentAlignment = Alignment.Center
@@ -731,9 +854,10 @@ fun GoldenMushafScreen(
                 Box(
                     Modifier.offset(x = 14.dp).zIndex(2f).size(58.dp)
                         .shadow(3.dp, RoundedCornerShape(50))
-                        .clip(RoundedCornerShape(50)).background(PillBeige)
-                        .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
+                        .clip(RoundedCornerShape(50)).background(pillBg)
+                        .border(1.dp, pillBorder, RoundedCornerShape(50))
                         .clickable(role = Role.Button) {
+                            resetBarsTimer()
                             if (firstRef.isNotEmpty()) playRef(firstRef)
                         }
                         .semantics {
@@ -753,8 +877,8 @@ fun GoldenMushafScreen(
                 Box(
                     Modifier.offset(x = 16.dp).zIndex(1f).size(58.dp)
                         .shadow(3.dp, RoundedCornerShape(50))
-                        .clip(RoundedCornerShape(50)).background(PillBeige)
-                        .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
+                        .clip(RoundedCornerShape(50)).background(pillBg)
+                        .border(1.dp, pillBorder, RoundedCornerShape(50))
                         .clickable(role = Role.Button) { nav.go("surahIndex") }
                         .semantics { contentDescription = "Contents — surah index" },
                     contentAlignment = Alignment.Center
@@ -762,8 +886,8 @@ fun GoldenMushafScreen(
                 Row(
                     Modifier.height(58.dp).widthIn(max = 176.dp)
                         .shadow(3.dp, RoundedCornerShape(50))
-                        .clip(RoundedCornerShape(50)).background(PillBeige)
-                        .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
+                        .clip(RoundedCornerShape(50)).background(pillBg)
+                        .border(1.dp, pillBorder, RoundedCornerShape(50))
                         .clickable(role = Role.Button) { nav.go("surahIndex") }
                         .semantics {
                             contentDescription =
@@ -791,29 +915,27 @@ fun GoldenMushafScreen(
         // info bar or the foot page pill. The khatmah bar shows
         // only while a khatmah is active (same flag/default as the
         // Khatmah screen), at the Appearance transparency choice
-        // (Solid/Soft/Glass = 100/80/60% opacity).
+        // (Solid/Soft/Glass = 92/80/60% opacity, bars auto-hide).
         val khatmahActive = store.flag("khatmahActive", true)
-        if (onScripture && khatmahActive) {
+        AnimatedVisibility(
+            visible = onScripture && khatmahActive && barsVisible,
+            enter = fadeIn() + slideInVertically { -it },
+            exit = fadeOut() + slideOutVertically { -it },
+            modifier = Modifier.align(Alignment.TopCenter)
+        ) {
             val perDay = khatmahPerDay(store.khatmahDays)
             val wirdStart = ((store.khatmahPage - 1) / perDay) * perDay + 1
             val wirdEnd = (wirdStart + perDay - 1).coerceAtMost(604)
             val khatmahFraction =
                 ((store.khatmahPage - 1).toFloat() / 604f).coerceIn(0f, 1f)
-            val barAlpha = when (store.choice("chromeTransparency", "Solid")) {
-                "Soft" -> 0.8f
-                "Glass" -> 0.6f
-                else -> 1f
-            }
             Column(
-                Modifier.align(Alignment.TopCenter)
-                    .statusBarsPadding()
+                Modifier.statusBarsPadding()
                     .padding(start = 28.dp, end = 28.dp, top = 78.dp)
                     .widthIn(max = 420.dp)
                     .fillMaxWidth()
-                    .graphicsLayer { alpha = barAlpha }
                     .shadow(3.dp, RoundedCornerShape(50))
-                    .clip(RoundedCornerShape(50)).background(PillBeige)
-                    .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(50)).background(pillBg)
+                    .border(1.dp, pillBorder, RoundedCornerShape(50))
                     .semantics {
                         contentDescription = "Khatmah " +
                             "${(khatmahFraction * 100).toInt()} percent, " +
@@ -845,16 +967,21 @@ fun GoldenMushafScreen(
                         .clip(RoundedCornerShape(50)))
             }
         }
-        if (onScripture && visibleClock && clockText.isNotBlank()) {
+        AnimatedVisibility(
+            visible = onScripture && visibleClock &&
+                clockText.isNotBlank() && barsVisible,
+            enter = fadeIn() + slideInVertically { -it },
+            exit = fadeOut() + slideOutVertically { -it },
+            modifier = Modifier.align(Alignment.TopEnd)
+        ) {
             Box(
-                Modifier.align(Alignment.TopEnd)
-                    .statusBarsPadding()
+                Modifier.statusBarsPadding()
                     .padding(
                         end = 16.dp,
                         top = if (khatmahActive) 142.dp else 78.dp)
                     .shadow(3.dp, RoundedCornerShape(50))
-                    .clip(RoundedCornerShape(50)).background(PillBeige)
-                    .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(50)).background(pillBg)
+                    .border(1.dp, pillBorder, RoundedCornerShape(50))
                     .semantics { contentDescription = "Time $clockText" }
                     .padding(horizontal = 14.dp, vertical = 7.dp)
             ) {
@@ -864,25 +991,31 @@ fun GoldenMushafScreen(
             }
         }
 
-        // ---- Foot page pill (preview layout, always visible):
+        // ---- Foot page pill (preview layout, auto-hiding overlay):
         // diamond · bordered page number · diamond, 48dp beige,
         // on the outer corner of the spread — bottom-right on odd
         // pages, bottom-left on even. Quarter-of-hizb stays in the
         // accessibility label and the go-to sheet, not on the page.
-        if (onScripture) {
-            val evenPage = page % 2 == 0
+        val evenPage = page % 2 == 0
+        AnimatedVisibility(
+            visible = onScripture && barsVisible,
+            enter = fadeIn() + slideInVertically { it },
+            exit = fadeOut() + slideOutVertically { it },
+            modifier = Modifier.align(
+                if (evenPage) Alignment.BottomStart
+                else Alignment.BottomEnd
+            )
+        ) {
             Row(
-                Modifier.align(
-                    if (evenPage) Alignment.BottomStart
-                    else Alignment.BottomEnd
-                )
-                    .navigationBarsPadding()
+                Modifier.navigationBarsPadding()
                     .padding(horizontal = 28.dp, vertical = 24.dp)
                     .height(48.dp)
                     .shadow(3.dp, RoundedCornerShape(50))
-                    .clip(RoundedCornerShape(50)).background(PillBeige)
-                    .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
-                    .clickable(role = Role.Button) { showGoToPage = true }
+                    .clip(RoundedCornerShape(50)).background(pillBg)
+                    .border(1.dp, pillBorder, RoundedCornerShape(50))
+                    .clickable(role = Role.Button) {
+                        resetBarsTimer(); showGoToPage = true
+                    }
                     .semantics {
                         contentDescription = "Page $page of 604" +
                             (data?.let {
@@ -908,18 +1041,22 @@ fun GoldenMushafScreen(
             }
         }
 
-        // ---- Persistent exit on every open leaf (title, scripture,
-        // end): a labelled pill that never hides with the tap
-        // toolbar, so leaving the full-screen book is always clear.
-        // The closed covers carry their own "‹ Tabs" pill below.
-        if (leaf != LEAF_COVER && leaf != LEAF_BACK) {
+        // ---- Exit pill on every open leaf (title, scripture,
+        // end): part of the auto-hiding footer; centre tap or an
+        // edge swipe always brings it back. The closed covers
+        // carry their own always-visible "‹ Tabs" pill below.
+        AnimatedVisibility(
+            visible = leaf != LEAF_COVER && leaf != LEAF_BACK && barsVisible,
+            enter = fadeIn() + slideInVertically { it },
+            exit = fadeOut() + slideOutVertically { it },
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
             Box(
-                Modifier.align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
+                Modifier.navigationBarsPadding()
                     .padding(bottom = 24.dp)
                     .shadow(3.dp, RoundedCornerShape(50))
-                    .clip(RoundedCornerShape(50)).background(PillBeige)
-                    .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(50)).background(pillBg)
+                    .border(1.dp, pillBorder, RoundedCornerShape(50))
                     .clickable(role = Role.Button) {
                         if (onExit != null) onExit() else nav.back()
                     }
@@ -995,7 +1132,7 @@ fun GoldenMushafScreen(
 
         // ---- Tap toolbar (above the page pill)
         AnimatedVisibility(
-            visible = chrome && leaf != LEAF_COVER && leaf != LEAF_BACK,
+            visible = barsVisible && leaf != LEAF_COVER && leaf != LEAF_BACK,
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + slideOutVertically { it },
             modifier = Modifier.align(Alignment.BottomCenter)
@@ -1004,8 +1141,12 @@ fun GoldenMushafScreen(
         ) {
             Row(
                 Modifier.shadow(4.dp, RoundedCornerShape(50))
-                    .clip(RoundedCornerShape(50)).background(t.card)
-                    .border(1.dp, t.border, RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(50))
+                    .background(t.card.copy(alpha = barAlpha))
+                    .border(
+                        1.dp, t.border.copy(alpha = barAlpha),
+                        RoundedCornerShape(50)
+                    )
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1020,7 +1161,10 @@ fun GoldenMushafScreen(
                 ToolbarItem(
                     if (playingRef == firstRef && firstRef.isNotEmpty()) "❚❚" else "▶",
                     "Listen"
-                ) { if (firstRef.isNotEmpty()) playRef(firstRef) }
+                ) {
+                    resetBarsTimer()
+                    if (firstRef.isNotEmpty()) playRef(firstRef)
+                }
                 ToolbarItem("☆", "Bookmarks") { nav.go("bookmarks") }
                 ToolbarItem("⌕", "Search") { nav.openSearch() }
                 ToolbarItem("⚙", "Settings") { nav.go("settings") }
@@ -1109,7 +1253,7 @@ private fun MushafPageContent(
     error: String?,
     highlightRef: String,
     onPageTap: (Float) -> Unit,
-    onAyahTap: (Ayah) -> Unit,
+    onAyahTap: (Ayah, Boolean) -> Unit,
     onRetry: () -> Unit
 ) {
     val t = LocalTokens.current
@@ -1122,17 +1266,26 @@ private fun MushafPageContent(
                     onPageTap(offset.x / size.width.coerceAtLeast(1))
                 })
             }
-            .padding(start = 16.dp, end = 16.dp, top = 60.dp, bottom = 48.dp)
+            // Minimal margins on every side: the bars overlay the
+            // page and auto-hide, they reserve no space.
+            .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
     ) {
         // 15 lines filling the text area at reference size: line
         // height 1.72x keeps the KFGQPC glyphs very large (thin
         // strokes, long kashida joins) without clipping tashkeel.
         // Appearance A-/A+ scales around the 28sp reference.
         val sizeScale = (store.arabicFontSize / 28f).coerceIn(0.82f, 1.22f)
+        // Dynamic fit for any size/orientation: the 15-line block
+        // is sized from the actual leaf height (landscape/small
+        // windows get a smaller face instead of clipping), and
+        // fitScale re-derives whenever the leaf area changes
+        // (rotation/resize) instead of keeping a stale shrink.
         val baseFont = ((maxHeight.value / 15f / 1.72f) * sizeScale)
-            .coerceIn(23f, 40f)
-        var fitScale by remember(page, data?.ayahs?.size) { mutableFloatStateOf(1f) }
+            .coerceIn(15f, 40f)
         var areaHeightPx by remember(page) { mutableIntStateOf(0) }
+        var fitScale by remember(page, data?.ayahs?.size, areaHeightPx) {
+            mutableFloatStateOf(1f)
+        }
         Box(Modifier.fillMaxSize().onSizeChanged { areaHeightPx = it.height }) {
             when {
                 data != null -> {
@@ -1160,9 +1313,9 @@ private fun MushafPageContent(
                         } else {
                             Modifier.fillMaxWidth().onSizeChanged { size ->
                                 if (areaHeightPx > 0 && size.height > areaHeightPx &&
-                                    fitScale > 0.7f
+                                    fitScale > 0.55f
                                 ) {
-                                    fitScale = (fitScale - 0.05f).coerceAtLeast(0.7f)
+                                    fitScale = (fitScale - 0.05f).coerceAtLeast(0.55f)
                                 }
                             }
                         },
@@ -1222,7 +1375,7 @@ private fun MushafPageContent(
                                             marker = head.numberInSurah,
                                             highlighted =
                                                 highlightRef == "1:1",
-                                            onTap = { onAyahTap(head) }
+                                            onTap = { onAyahTap(head, false) }
                                         )
                                         body = group.drop(1)
                                     }
@@ -1298,7 +1451,7 @@ private fun AyahTextBlock(
     fontSize: Float,
     highlightRef: String,
     alignment: TextAlign = TextAlign.Justify,
-    onAyahTap: (Ayah) -> Unit,
+    onAyahTap: (Ayah, Boolean) -> Unit,
     onPageTap: (Float) -> Unit
 ) {
     val t = LocalTokens.current
@@ -1376,11 +1529,11 @@ private fun AyahTextBlock(
                         onPageTap(fraction)
                     } else {
                         val ayah = ayahAt(offset)
-                        if (ayah != null) onAyahTap(ayah)
+                        if (ayah != null) onAyahTap(ayah, false)
                         else onPageTap(fraction)
                     }
                 },
-                onLongPress = { offset -> ayahAt(offset)?.let(onAyahTap) }
+                onLongPress = { offset -> ayahAt(offset)?.let { onAyahTap(it, true) } }
             )
         }
     )
@@ -1491,7 +1644,7 @@ private fun LeafContent(
     highlightRef: String,
     editionId: String,
     onPageTap: (Float) -> Unit,
-    onAyahTap: (Ayah) -> Unit,
+    onAyahTap: (Ayah, Boolean) -> Unit,
     onRetry: (Int) -> Unit,
     svgFailed: Map<Int, Boolean>,
     reloadTick: Int,
@@ -1511,15 +1664,13 @@ private fun LeafContent(
         else -> {
             val p = (leaf + 1).coerceIn(1, 604)
             if (svgFailed[p] != true) {
-                // Exact printed Madinah page (SVG ayahPolygon bridge),
-                // inset between the top info bar and foot pill.
+                // Exact printed Madinah page (SVG ayahPolygon
+                // bridge), full-screen edge to edge: header/footer
+                // are semi-transparent auto-hiding overlays and
+                // reserve no space (was 4/102/78dp insets).
                 Box(
                     Modifier.fillMaxSize()
                         .background(mushafPageColor(store))
-                        .padding(
-                            start = 4.dp, end = 4.dp,
-                            top = 102.dp, bottom = 78.dp
-                        )
                 ) {
                 MadinahSvgPage(
                     page = p,
@@ -1535,7 +1686,8 @@ private fun LeafContent(
                         onDragStart = leafCallbacks.onDragStart,
                         onDrag = leafCallbacks.onDrag,
                         onDragEnd = leafCallbacks.onDragEnd,
-                        onDragCancel = leafCallbacks.onDragCancel
+                        onDragCancel = leafCallbacks.onDragCancel,
+                        onEdgeSwipeShow = leafCallbacks.onEdgeSwipeShow
                     ),
                     onUnavailable = onSvgUnavailable
                 )
@@ -1952,7 +2104,7 @@ private fun RibbonMarker() {
     }
 }
 
-/** Small chrome-only fore-edge/spine tab that turns one leaf. */
+/** Small bars-only fore-edge/spine tab that turns one leaf. */
 @Composable
 private fun EdgeTurnTab(
     symbol: String,
