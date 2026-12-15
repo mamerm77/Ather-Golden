@@ -158,6 +158,13 @@ class AppStore(context: Context) {
         goldenChoices[key] = v
         put { putStringSet("goldenChoices", goldenChoices.entries.map { "${it.key}=${it.value}" }.toSet()) }
     }
+    /** Forget a choice entirely (e.g. a remembered chrome position
+     *  reset to its default); absent and blank read the same. */
+    fun removeChoice(key: String) {
+        if (goldenChoices.remove(key) != null) {
+            put { putStringSet("goldenChoices", goldenChoices.entries.map { "${it.key}=${it.value}" }.toSet()) }
+        }
+    }
 
     var excusedToday = mutableStateListOf<String>().apply {
         addAll(prefs.getStringSet("excusedToday", emptySet())!!)

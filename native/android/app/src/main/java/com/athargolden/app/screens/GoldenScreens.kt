@@ -1220,6 +1220,18 @@ fun GoldenReadingScreen(store: AppStore, nav: Navigator) {
                 store.choice("autoHideDelaySec", "4") + "s"
             ) { store.setChoice("autoHideDelaySec", it.removeSuffix("s")) }
         }
+        // Long-press-to-move reader chrome: places are remembered
+        // per bar (chromePos_<id>); this clears them all.
+        Text("In the Mushaf reader, long-press the page number, " +
+            "the header, the toolbar or any bar and drag it to " +
+            "where you like — its place is remembered. Drag a bar " +
+            "back to its usual place to let it sit there again.",
+            color = t.muted)
+        GoldenRow("⌖", "Reset bar positions",
+            "Page number, header and bars back to their usual places",
+            trailing = "") {
+            store.resetChromePositions()
+        }
         ToggleRow("Show translation", "Under each ayah in study reader",
             store.flag("showTranslation", true)) { store.setFlag("showTranslation", it) }
         ToggleRow("Transliteration", "Latin reading aid", store.showTransliteration) {

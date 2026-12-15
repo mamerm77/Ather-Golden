@@ -161,8 +161,11 @@ public struct AthkarStarButton: View {
 // MARK: - Reader overlays (khatmah bar + visible clock)
 
 /// Khatmah progress over the open page, between the top pills
-/// and the foot pill. Pointer-transparent, so page turns, zoom
-/// and ayah taps are unaffected; absent with no active khatmah.
+/// and the foot pill. Absent with no active khatmah. The pill
+/// takes touches in the reader (long-press-drag moves the
+/// khatmah/clock row, tap toggles the bars — DraggableChrome
+/// in GoldenQuran); page turns, zoom and ayah taps elsewhere
+/// on the page are unaffected.
 /// Opacity follows Settings → Appearance page transparency
 /// (1 − transparency × 0.5, clamped readable).
 public struct GoldenReaderKhatmahBar: View {
@@ -201,7 +204,7 @@ public struct GoldenReaderKhatmahBar: View {
             .clipShape(RoundedRectangle(cornerRadius: 16))
             .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
             .opacity(min(1, max(0.55, 1 - transparency * 0.5)))
-            .allowsHitTesting(false)
+            .contentShape(RoundedRectangle(cornerRadius: 16))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(
                 "Khatmah \(Int((progress * 100).rounded())) percent. "
@@ -212,8 +215,9 @@ public struct GoldenReaderKhatmahBar: View {
 }
 
 /// Small clock pill in the reader chrome, only when Reading
-/// settings → Visible clock is on. Updates every minute and is
-/// pointer-transparent like the khatmah bar.
+/// settings → Visible clock is on. Updates every minute;
+/// like the khatmah bar it takes touches in the reader
+/// (long-press-drag moves the row, tap toggles the bars).
 public struct GoldenReaderClockPill: View {
     @AppStorage("ag.golden.visibleClock") private var visibleClock = false
     public init() {}
@@ -232,8 +236,8 @@ public struct GoldenReaderClockPill: View {
                 .background(Color(hex: GoldenSpec.pillBeige))
                 .clipShape(Capsule())
                 .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
+                .contentShape(Capsule())
             }
-            .allowsHitTesting(false)
             .accessibilityLabel("Current time")
         }
     }

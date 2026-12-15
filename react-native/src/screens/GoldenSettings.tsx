@@ -5,6 +5,9 @@ import {
   ToggleRow, BROWN, PREVIEW_LABEL,
 } from '../components/ui';
 import { CoverEditionPicker } from '../components/PhotorealCover';
+import {
+  CHROME_IDS, CHROME_POS_RESET, chromePrefKey, parseChromePos,
+} from '../components/chromeLayout';
 import { THEMES } from '../theme/themes';
 import { MUSHAFS } from '../data/content';
 import { useApp } from '../store/AppContext';
@@ -229,6 +232,13 @@ export function ReadingSettings() {
   const { s, setPref } = useApp();
   const autoHideBars = s.prefs.autoHideBarsV3 !== false;
   const autoHideDelaySec = Number(s.prefs.autoHideDelaySec) || 4;
+  // Movable reader chrome: how many bars / the page number have a
+  // remembered (long-press dragged) position.
+  const movedBars = CHROME_IDS.filter(
+    (id) => parseChromePos(s.prefs[chromePrefKey(id)])).length;
+  const resetBarPositions = () => {
+    for (const id of CHROME_IDS) setPref(chromePrefKey(id), CHROME_POS_RESET);
+  };
   return (
     <Screen title="Reading" context="How the Mushaf page and reader behave">
       <ToggleRow glyph="▤" label="Auto-hide page bars" pref="autoHideBarsV3"
@@ -250,6 +260,13 @@ export function ReadingSettings() {
           ? 'Page turns never pop the bars up; a centre tap or edge swipe shows them, then they fade again. The page number never fades.'
           : 'Turn on Auto-hide page bars to choose a delay.'}</Muted>
       </Card>
+      <ListRow glyph="✥" label="Reset bar positions"
+        value={movedBars ? `${movedBars} moved` : 'Default'}
+        onPress={resetBarPositions} />
+      <Muted style={{ marginTop: 2, marginBottom: 6 }}>
+        Long-press any header/footer bar or the page number, drag to
+        move it; position is remembered.
+      </Muted>
       <ToggleRow glyph="Aa" label="Show translation" pref="showTranslation"
         detail="Meaning under each ayah" />
       <ToggleRow glyph="✎" label="Transliteration" pref="showTransliteration"

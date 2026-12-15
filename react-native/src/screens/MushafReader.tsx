@@ -14,6 +14,11 @@ import {
 import { useApp } from '../store/AppContext';
 import { QURAN_FONT } from '../theme/themes';
 import { MadinahSvgPage } from '../components/MadinahSvgPage';
+import { DraggableChrome } from '../components/DraggableChrome';
+import {
+  ChromeId, ChromeOffset, chromePrefKey, parseChromePos,
+  serializeChromePos,
+} from '../components/chromeLayout';
 import { PhotorealCover } from '../components/PhotorealCover';
 import type { CoverVariant } from '../components/PhotorealCover';
 import { prefetchAdjacentSvg } from '../services/mushafSvg';
@@ -45,7 +50,10 @@ import {
  * after a delay (Reading settings: 2/4/6/10s) — only a centre
  * tap/click or a swipe in from the top/bottom edge shows them;
  * page turns and drags never pop them up. The foot page-number
- * pill is the one exception: it always stays visible.
+ * pill is the one exception: it always stays visible. Every bar
+ * and the page number can be long-pressed and dragged to a place
+ * the reader chooses; the position is remembered (chromePos_*
+ * prefs, components/chromeLayout.ts; reset in Settings → Reading).
  * It behaves as a physical book: the cover
  * swings open on its right spine to the title leaf, then Al-Fatihah;
  * leaves turn by finger-drag (left-to-right = next, RTL), edge tap,
@@ -785,16 +793,24 @@ export function MushafPage() {
   autoHideRef.current = autoHideBars;
   const hideDelayRef = useRef(autoHideDelaySec);
   hideDelayRef.current = autoHideDelaySec;
+  // Long-press drag of a chrome bar / page number (DraggableChrome):
+  // while one is picked up, auto-hide pauses and page-turn / centre
+  // tap / control presses are suppressed (see onChromeDragChange).
+  const chromeDraggingRef = useRef(false);
+  const chromeDragSuppressUntil = useRef(0);
   const clearHideTimer = useCallback(() => {
     if (hideTimer.current) clearTimeout(hideTimer.current);
     hideTimer.current = null;
   }, []);
   const scheduleHide = useCallback(() => {
     clearHideTimer();
-    if (!autoHideRef.current || sheetOpenRef.current) return;
+    // Never hide the bars out from under a chrome drag in progress.
+    if (!autoHideRef.current || sheetOpenRef.current ||
+        chromeDraggingRef.current) return;
     hideTimer.current = setTimeout(() => {
       hideTimer.current = null;
-      if (sheetOpenRef.current || !autoHideRef.current) return;
+      if (sheetOpenRef.current || !autoHideRef.current ||
+          chromeDraggingRef.current) return;
       barsVisibleRef.current = false;
       chromeRef.current = false;
       setBarsVisible(false);
@@ -1202,6 +1218,41 @@ export function MushafPage() {
     controlPressAt.current = Date.now();
     resetBarsTimer(); // visible bars: reset; hidden bars: stay hidden
   };
+  // --- Movable chrome: long-press a bar / the page number, drag it,
+  // position remembered (components/chromeLayout.ts). Picking a bar
+  // up pauses auto-hide and cancels any leaf bend; while it is held
+  // the root touch handlers below ignore the gesture (no page turn,
+  // no edge swipe, no centre-tap toggle), and the release press is
+  // swallowed via suppressUntil + chromeGuard so buttons inside the
+  // bar, ayahs and edge zones never fire from a drag.
+  const onChromeDragChange = useCallback((dragging: boolean) => {
+    chromeDraggingRef.current = dragging;
+    controlPressAt.current = Date.now();
+    if (dragging) {
+      clearHideTimer(); // pause auto-hide while held
+      if (flipRef.current && !animatingRef.current) cancelTurn();
+    } else {
+      suppressUntil.current = Date.now() + 600;
+      chromeDragSuppressUntil.current = Date.now() + 600;
+      if (barsVisibleRef.current) scheduleHide(); // restart countdown
+    }
+  }, [cancelTurn, clearHideTimer, scheduleHide]);
+  /** Chrome button press, swallowed while/just after a chrome drag. */
+  const chromeGuard = (fn: () => void) => () => {
+    if (chromeDraggingRef.current ||
+        Date.now() < chromeDragSuppressUntil.current) return;
+    fn();
+  };
+  const chromeStored = (id: ChromeId) =>
+    parseChromePos(s.prefs[chromePrefKey(id)]);
+  const chromePersist = (id: ChromeId) => (offset: ChromeOffset) =>
+    setPref(chromePrefKey(id), serializeChromePos(offset));
+  const chromeScreen = { w: width, h: height };
+  const chromeDragProps = (id: ChromeId) => ({
+    id, stored: chromeStored(id), screen: chromeScreen,
+    onInteract: control, onDragStateChange: onChromeDragChange,
+    onPersist: chromePersist(id),
+  });
   const onTouchStart = (e: any) => {
     // Touch/drag never pops the bars up; only a centre tap/click
     // (on release, below) or an edge swipe shows them.
@@ -1214,6 +1265,9 @@ export function MushafPage() {
       edgeSwipe: false };
   };
   const onTouchMove = (e: any) => {
+    // A picked-up chrome bar owns this gesture: no page turn, no
+    // edge swipe while it is being dragged.
+    if (chromeDraggingRef.current) return;
     const d = dragRef.current;
     if (!d || sheet || animatingRef.current || gestureLockRef.current) return;
     const { pageX, pageY } = e.nativeEvent;
@@ -1253,6 +1307,10 @@ export function MushafPage() {
   const onTouchEnd = (e: any) => {
     const d = dragRef.current;
     dragRef.current = null;
+    // Release of a chrome drag (or just after it): never a page
+    // turn, edge swipe or centre-tap toggle.
+    if (chromeDraggingRef.current ||
+        Date.now() < chromeDragSuppressUntil.current) return;
     if (!d || sheet) return;
     if (gestureLockRef.current) {
       // A pinch began mid-drag: settle the leaf back, never turn.
@@ -1296,6 +1354,7 @@ export function MushafPage() {
   };
   const onTouchCancel = () => {
     dragRef.current = null;
+    if (chromeDraggingRef.current) return; // bar drag owns the gesture
     if (flipRef.current && !animatingRef.current) cancelTurn();
   };
 
@@ -1420,7 +1479,7 @@ export function MushafPage() {
     <TouchableOpacity key={label} accessibilityLabel={label}
       accessibilityState={{ selected: active }}
       hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
-      onPressIn={control} onPress={onPress}
+      onPressIn={control} onPress={chromeGuard(onPress)}
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center',
         minHeight: 38, borderRadius: 999,
         backgroundColor: active ? '#FBF3DC' : 'transparent' }}>
@@ -1543,18 +1602,29 @@ export function MushafPage() {
 
       {/* Top pills inset 28pt from the top edge: bookmark+Juz' ·
           grid · surah name. Translucent overlay, auto-hides by
-          default; no layout reserved. Khatmah/clock just below. */}
-      <Animated.View pointerEvents={barsVisible ? 'auto' : 'none'}
+          default; no layout reserved. Khatmah/clock just below.
+          Long-press drags the whole header bar to a remembered
+          place (anchor insets are 2pt tighter than the pills' —
+          the wrapper's transparent drag border). */}
+      <DraggableChrome {...chromeDragProps('header')}
+        anchor={{ left: 12, top: 26 }}
+        initialSize={{ w: Math.max(0, width - 24), h: 42 }}
+        slideY={barsTopSlide}
+        pointerEvents={barsVisible ? 'auto' : 'none'}
+        accessibilityLabel="Header bar"
+        accessibilityHint="Long-press and drag to move the header bar"
         accessibilityElementsHidden={!barsVisible}
         importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
-        style={{ position: 'absolute', top: 28, left: 14, right: 14,
+        style={{ width: Math.max(0, width - 24),
           flexDirection: 'row', alignItems: 'center', gap: 6, zIndex: 40,
-          opacity: barsAnim,
-          transform: [{ translateY: barsTopSlide }] }}>
+          opacity: barsAnim as any }}>
         <TouchableOpacity accessibilityLabel={`Juz ${juz}. Bookmark this page`}
+          accessibilityHint="Long-press and drag to move the header bar"
           hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           onPressIn={control}
-          onPress={() => { if (isPrinted(pos)) toggleBookmark(pageBookmarkKey); }}
+          onPress={chromeGuard(() => {
+            if (isPrinted(pos)) toggleBookmark(pageBookmarkKey);
+          })}
           style={[pillStyle, { minHeight: 38, paddingHorizontal: 11,
             flexShrink: 0, backgroundColor: pillBg }]}>
           <BookmarkIcon filled={pageBookmarked} size={12} />
@@ -1567,8 +1637,8 @@ export function MushafPage() {
             : `Play ${reciteScope} recitation with follow-along highlight`}
           hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           onPressIn={control}
-          onPress={() => { if (playing) void togglePause();
-            else startFollow(); }}
+          onPress={chromeGuard(() => { if (playing) void togglePause();
+            else startFollow(); })}
           style={[pillStyle, { width: 38, height: 38, minHeight: 38,
             borderRadius: 19, paddingHorizontal: 0, justifyContent: 'center',
             flexShrink: 0, backgroundColor: pillBg,
@@ -1578,7 +1648,7 @@ export function MushafPage() {
         </TouchableOpacity>
         <TouchableOpacity accessibilityLabel="Surah index"
           hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-          onPressIn={control} onPress={() => go('SurahIndex')}
+          onPressIn={control} onPress={chromeGuard(() => go('SurahIndex'))}
           style={[pillStyle, { width: 38, height: 38, minHeight: 38,
             borderRadius: 19, paddingHorizontal: 0, justifyContent: 'center',
             flexShrink: 0, backgroundColor: pillBg }]}>
@@ -1586,7 +1656,7 @@ export function MushafPage() {
         </TouchableOpacity>
         <TouchableOpacity accessibilityLabel={`${surahDisplayName(surahN)} — open surah index`}
           hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-          onPressIn={control} onPress={() => go('SurahIndex')}
+          onPressIn={control} onPress={chromeGuard(() => go('SurahIndex'))}
           style={[pillStyle, { minHeight: 38, paddingHorizontal: 11,
             flexShrink: 1, minWidth: 0, backgroundColor: pillBg }]}>
           <Text style={{ color: PILL_TEXT, fontSize: 13, marginRight: 6 }}>‹</Text>
@@ -1594,27 +1664,36 @@ export function MushafPage() {
             style={[pillText, { fontSize: 13, flexShrink: 1 }]}>
             {surahDisplayName(surahN)}</Text>
         </TouchableOpacity>
-      </Animated.View>
+      </DraggableChrome>
 
       {/* Khatmah bar (video 2.8) + visible clock (2.10): slim overlay
-          below the top information pills, pointer-transparent so page
-          turn, pinch zoom and ayah taps pass straight through; the
-          Appearance transparency preference softens it. Absent
-          entirely when no khatmah is active and the clock is off. */}
+          below the top information pills. Shrink-wrapped around the
+          pill(s) so touches elsewhere pass straight through to page
+          turn / pinch zoom / ayah taps; only the pill itself is
+          touchable, for long-press drag to a remembered place
+          (ordinary tap does nothing). The Appearance transparency
+          preference softens it. Absent entirely when no khatmah is
+          active and the clock is off. */}
       {(() => {
         const bar = isPrinted(pos) ? khatmahBar(s.khatmah) : null;
         if (!bar && !visibleClock) return null;
         return (
-          <Animated.View pointerEvents="none"
+          <DraggableChrome {...chromeDragProps('khatmah')}
+            anchor={{ centerX: true, top: 70 }}
+            initialSize={{ w: 280, h: bar && visibleClock ? 68 : 38 }}
+            slideY={barsTopSlide} liftRadius={24}
+            pointerEvents={barsVisible ? 'auto' : 'none'}
+            accessible
+            accessibilityLabel={`${bar
+              ? `Khatmah ${Math.round(bar.pct)} percent, wird ${bar.wirdNumber}, pages ${bar.wirdFrom} to ${bar.wirdTo}. `
+              : ''}${visibleClock ? 'Clock. ' : ''}Long-press and drag to move.`}
             accessibilityElementsHidden={!barsVisible}
             importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
-            style={{ position: 'absolute',
-              top: 72, left: 0, right: 0, zIndex: 39,
-              alignItems: 'center', paddingHorizontal: 24,
-              opacity: barsAnim,
-              transform: [{ translateY: barsTopSlide }] }}>
+            style={{ zIndex: 39, alignItems: 'center',
+              maxWidth: Math.max(0, width - 48),
+              opacity: barsAnim as any }}>
             {bar && (
-              <View accessibilityLabel={`Khatmah ${Math.round(bar.pct)} percent, wird ${bar.wirdNumber}, pages ${bar.wirdFrom} to ${bar.wirdTo}`}
+              <View
                 style={{ backgroundColor: pillBg,
                   borderRadius: 999, paddingHorizontal: 12,
                   paddingVertical: 5, maxWidth: '100%',
@@ -1647,20 +1726,28 @@ export function MushafPage() {
                 </Text>
               </View>
             )}
-          </Animated.View>
+          </DraggableChrome>
         );
       })()}
 
       {/* Foot page-number pill inset 28pt from the bottom edge —
           odd pages right, even pages left (book spread). ALWAYS
-          visible (Mohammed 2026-12-15): deliberately a plain View
-          with no barsAnim opacity/slide and no accessibility
-          hiding tied to barsVisible, so it never fades with the
-          auto-hiding chrome around it. */}
-      <View pointerEvents="none"
-        style={{ position: 'absolute', bottom: 28, zIndex: 40,
-          ...((isPrinted(pos) ? pos % 2 === 1 : pos !== BACK_COVER_LEAF)
-            ? { right: 8 } : { left: 8 }) }}>
+          visible (Mohammed 2026-12-15): no barsAnim opacity/slide
+          and no accessibility hiding tied to barsVisible, so it
+          never fades with the auto-hiding chrome around it.
+          Long-press drags it anywhere; the remembered location then
+          wins on every page (parity corner is only the default
+          until first moved). Ordinary tap does nothing. */}
+      <DraggableChrome {...chromeDragProps('pageNumber')}
+        anchor={{ right: 6, bottom: 26 }}
+        defaultAnchor={(isPrinted(pos) ? pos % 2 === 1
+            : pos !== BACK_COVER_LEAF)
+          ? { right: 6, bottom: 26 } : { left: 6, bottom: 26 }}
+        initialSize={{ w: 84, h: 38 }}
+        pointerEvents="auto"
+        accessible
+        accessibilityLabel={`Page ${pagePillLabel}. Long-press and drag to move the page number.`}
+        style={{ zIndex: 40 }}>
         <View style={[pillStyle, { minHeight: 34, paddingHorizontal: 9,
           gap: 5, backgroundColor: pillBg }]}>
           <Diamond size={6} filled={false} />
@@ -1670,55 +1757,73 @@ export function MushafPage() {
           </View>
           <Diamond size={6} filled={false} />
         </View>
-      </View>
+      </DraggableChrome>
 
-      {/* Hizb info: separate from the fixed page number, centred
-          in the footer row, ordinary auto-hiding chrome. */}
+      {/* Hizb info: separate from the page number, centred in the
+          footer row by default, ordinary auto-hiding chrome.
+          Shrink-wrapped: only the pill itself is touchable, for
+          long-press drag to a remembered place (tap does nothing). */}
       {hizbPillLabel && (
-        <Animated.View pointerEvents="none"
+        <DraggableChrome {...chromeDragProps('hizb')}
+          anchor={{ centerX: true, bottom: 26 }}
+          initialSize={{ w: 180, h: 38 }}
+          slideY={barsBottomSlide}
+          pointerEvents={barsVisible ? 'auto' : 'none'}
+          accessible
+          accessibilityLabel={`${hizbPillLabel}. Long-press and drag to move.`}
           accessibilityElementsHidden={!barsVisible}
           importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
-          style={{ position: 'absolute', bottom: 28, left: 0, right: 0,
-            zIndex: 40, alignItems: 'center', opacity: barsAnim,
-            transform: [{ translateY: barsBottomSlide }] }}>
+          style={{ zIndex: 40, opacity: barsAnim as any }}>
           <View style={[pillStyle, { minHeight: 34, paddingHorizontal: 11,
             backgroundColor: pillBg }]}>
             <Text style={[pillText, { fontSize: 12.5 }]}>{hizbPillLabel}</Text>
           </View>
-        </Animated.View>
+        </DraggableChrome>
       )}
 
       {/* Exit: tabs are hidden in the reader, so a labelled Home/Tabs
           pill sits opposite the foot page pill — as an auto-hiding
           overlay like the other bars (centre tap / edge swipe
-          brings it back). */}
-      <Animated.View pointerEvents={barsVisible ? 'auto' : 'none'}
+          brings it back). Long-press drags it to a remembered
+          place, which then wins over the parity corner. */}
+      <DraggableChrome {...chromeDragProps('exit')}
+        anchor={{ left: 14, bottom: 26 }}
+        defaultAnchor={(isPrinted(pos) ? pos % 2 === 1
+            : pos !== BACK_COVER_LEAF)
+          ? { left: 14, bottom: 26 } : { right: 14, bottom: 26 }}
+        initialSize={{ w: 88, h: 38 }}
+        slideY={barsBottomSlide}
+        pointerEvents={barsVisible ? 'auto' : 'none'}
         accessibilityElementsHidden={!barsVisible}
         importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
-        style={{ position: 'absolute', bottom: 28, zIndex: 40,
-          opacity: barsAnim,
-          transform: [{ translateY: barsBottomSlide }],
-          ...((isPrinted(pos) ? pos % 2 === 1 : pos !== BACK_COVER_LEAF)
-            ? { left: 16 } : { right: 16 }) }}>
-        <TouchableOpacity accessibilityLabel="Exit reader — back to tabs and Home"
-          onPressIn={control} onPress={() => go('Tools')}
+        style={{ zIndex: 40, opacity: barsAnim as any }}>
+        <TouchableOpacity
+          accessibilityLabel="Exit reader — back to tabs and Home. Long-press and drag to move."
+          onPressIn={control}
+          onPress={chromeGuard(() => go('Tools'))}
           style={[pillStyle, { minHeight: 34, paddingHorizontal: 11, gap: 5,
             backgroundColor: pillBg }]}>
           <Text style={{ color: PILL_TEXT, fontSize: 14, fontWeight: '800' }}>⌂</Text>
           <Text style={[pillText, { fontSize: 12.5 }]}>Tabs</Text>
         </TouchableOpacity>
-      </Animated.View>
+      </DraggableChrome>
 
-      {/* Toolbar just above the inset footer row,
-          shown/hidden together with the bars. */}
+      {/* Toolbar just above the inset footer row, shown/hidden
+          together with the bars. Long-press drags the whole
+          toolbar group to a remembered place. */}
       {chrome && (
-        <Animated.View pointerEvents={barsVisible ? 'auto' : 'none'}
+        <DraggableChrome {...chromeDragProps('toolbar')}
+          anchor={{ left: 12, bottom: 66 }}
+          initialSize={{ w: Math.max(0, width - 24), h: 122 }}
+          slideY={barsBottomSlide} liftRadius={30}
+          pointerEvents={barsVisible ? 'auto' : 'none'}
+          accessibilityLabel="Reader toolbar"
+          accessibilityHint="Long-press and drag to move the toolbar"
           accessibilityElementsHidden={!barsVisible}
           importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
-          style={{ position: 'absolute', left: 14, right: 14,
-            bottom: 68, zIndex: 45, opacity: barsAnim,
-            flexDirection: 'column-reverse',
-            transform: [{ translateY: barsBottomSlide }] }}>
+          style={{ width: Math.max(0, width - 24), zIndex: 45,
+            opacity: barsAnim as any,
+            flexDirection: 'column-reverse' }}>
           <View style={{ flexDirection: 'row',
             backgroundColor: 'rgba(255,255,255,0.92)',
             borderRadius: 999, padding: 4, shadowColor: '#000',
@@ -1770,9 +1875,9 @@ export function MushafPage() {
             color: '#6E5518', fontSize: 10, marginTop: 5, fontWeight: '600' }}>
             {playing
               ? `Following ${followLabel} · ${reciteScope} scope · ${reciteSpeed}×${reciteRepeat > 1 ? ` · repeat ${reciteRepeat}×` : ''}${paused ? ' · paused' : ''}`
-              : `Web preview · A+ font zoom ${fontZoom.label} (tap to cycle) · tap an ayah · pinch to zoom`}
+              : `Web preview · A+ font zoom ${fontZoom.label} (tap to cycle) · tap an ayah · pinch to zoom · long-press a bar to move it`}
           </Text>
-        </Animated.View>
+        </DraggableChrome>
       )}
 
       {sheet && (

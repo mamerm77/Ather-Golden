@@ -98,6 +98,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.athargolden.app.data.AppStore
@@ -331,6 +332,18 @@ fun GoldenMushafScreen(
         }
     }
     fun resetBarsTimer() { barsTickState.intValue++ }
+    // Long-press-to-move chrome (DraggableChrome.kt): while any
+    // header/footer group is being dragged the auto-hide countdown
+    // pauses; release restarts a full delay. Dragging the always-
+    // visible page pill while the bars are hidden does not show
+    // them — it only resets a countdown that is not running.
+    var chromeDragCount by remember { mutableIntStateOf(0) }
+    val chromeDragging = chromeDragCount > 0
+    val onChromeDragging: (Boolean) -> Unit = { dragging ->
+        chromeDragCount =
+            (chromeDragCount + if (dragging) 1 else -1).coerceAtLeast(0)
+        if (!dragging) resetBarsTimer()
+    }
     // Visible clock (Reading settings): device time, refreshed on
     // each minute boundary, only while the toggle is on.
     val visibleClock = store.flag("readerVisibleClock")
@@ -351,6 +364,8 @@ fun GoldenMushafScreen(
     // Pages whose printed SVG could not be loaded: KFGQPC fallback.
     val svgFailed = remember { mutableStateMapOf<Int, Boolean>() }
     var readerWidthPx by remember { mutableIntStateOf(0) }
+    // Full reader size: the bounds draggable chrome is clamped in.
+    var readerSize by remember { mutableStateOf(IntSize.Zero) }
     val dragTotalDx = remember { mutableFloatStateOf(0f) }
     var selectedAyah by remember { mutableStateOf<Ayah?>(null) }
     var showJuz by remember { mutableStateOf(false) }
@@ -362,13 +377,18 @@ fun GoldenMushafScreen(
     // delay), and forces the bars on when the setting is off.
     LaunchedEffect(
         autoHideBars, autoHideDelaySec, barsVisible, barsTick,
-        selectedAyah, showJuz, showGoToPage
+        selectedAyah, showJuz, showGoToPage, chromeDragging
     ) {
         if (!autoHideBars) {
             barsVisibleState.value = true
             return@LaunchedEffect
         }
         if (!barsVisible) {
+            return@LaunchedEffect
+        }
+        if (chromeDragging) {
+            // A bar is being moved: pause the countdown (release
+            // relaunches this effect with a full delay).
             return@LaunchedEffect
         }
         if (selectedAyah != null || showJuz || showGoToPage) {
@@ -603,9 +623,28 @@ fun GoldenMushafScreen(
         if (turnDir != 0) scope.launch { settleTurn(commit = false) }
     }
 
+    // Long-press-to-move chrome groups (DraggableChrome.kt): each
+    // remembers its last place in the store (chromePos_<id>); with
+    // nothing remembered the offset is zero and every bar sits
+    // exactly where it always has. Khatmah+clock and toolbar+
+    // follow-along share a group, so dragging either part moves
+    // both together.
+    val headerChrome = rememberDraggableChrome(
+        "header", store, readerSize, onChromeDragging)
+    val khatmahChrome = rememberDraggableChrome(
+        "khatmah", store, readerSize, onChromeDragging)
+    val hizbChrome = rememberDraggableChrome(
+        "hizb", store, readerSize, onChromeDragging)
+    val exitChrome = rememberDraggableChrome(
+        "exit", store, readerSize, onChromeDragging)
+    val toolbarChrome = rememberDraggableChrome(
+        "toolbar", store, readerSize, onChromeDragging)
+    val pageNumberChrome = rememberDraggableChrome(
+        "pageNumber", store, readerSize, onChromeDragging)
+
     Box(
         Modifier.fillMaxSize().background(DeskColor)
-            .onSizeChanged { readerWidthPx = it.width }
+            .onSizeChanged { readerWidthPx = it.width; readerSize = it }
             // Observe-only touch watcher (Initial pass, consumes
             // nothing): an inward swipe starting at the top/bottom
             // edge brings the bars back. Ordinary page touch and
@@ -869,7 +908,14 @@ fun GoldenMushafScreen(
             visible = onScripture && barsVisible,
             enter = fadeIn() + slideInVertically { -it },
             exit = fadeOut() + slideOutVertically { -it },
+            // Default place (status bar + 28dp) as wrapper padding,
+            // then the long-press drag offset: with nothing
+            // remembered this is the exact former layout. The row
+            // spans the width, so it mainly travels vertically.
             modifier = Modifier.align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, top = 28.dp)
+                .then(headerChrome.chromeModifier())
         ) {
             val first = data?.ayahs?.firstOrNull()
             val firstRef = if (first != null && first.surahNumber > 0) {
@@ -878,8 +924,7 @@ fun GoldenMushafScreen(
             val marked = first != null && first.surahNumber > 0 &&
                 store.isBookmarked(first.surahNumber, first.numberInSurah)
             Row(
-                Modifier.fillMaxWidth().statusBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, top = 28.dp),
+                Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
@@ -984,20 +1029,26 @@ fun GoldenMushafScreen(
             }
         }
 
-        // ---- Khatmah bar + visible clock: pointer-transparent
-        // overlays between the top pills and the foot pill. Neither
-        // has a clickable/pointerInput, so page turns, taps and
-        // pinch zoom pass straight through; neither covers the top
-        // info bar or the foot page pill. The khatmah bar shows
-        // only while a khatmah is active (same flag/default as the
-        // Khatmah screen), at the Appearance transparency choice
-        // (Solid/Soft/Glass = 92/80/60% opacity, bars auto-hide).
+        // ---- Khatmah bar + visible clock: overlays between the
+        // top pills and the foot pill. Neither is clickable and
+        // the long-press drag observer consumes nothing until it
+        // lifts, so page turns, taps and pinch zoom pass straight
+        // through as before; a long press on either moves the pair
+        // together (one remembered place). Neither covers the top
+        // info bar or the foot page pill by default. The khatmah
+        // bar shows only while a khatmah is active (same flag/
+        // default as the Khatmah screen), at the Appearance
+        // transparency choice (Solid/Soft/Glass = 92/80/60%
+        // opacity, bars auto-hide).
         val khatmahActive = store.flag("khatmahActive", true)
         AnimatedVisibility(
             visible = onScripture && khatmahActive && barsVisible,
             enter = fadeIn() + slideInVertically { -it },
             exit = fadeOut() + slideOutVertically { -it },
             modifier = Modifier.align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(start = 28.dp, end = 28.dp, top = 76.dp)
+                .then(khatmahChrome.chromeModifier(part = "khatmah"))
         ) {
             val perDay = khatmahPerDay(store.khatmahDays)
             val wirdStart = ((store.khatmahPage - 1) / perDay) * perDay + 1
@@ -1005,9 +1056,7 @@ fun GoldenMushafScreen(
             val khatmahFraction =
                 ((store.khatmahPage - 1).toFloat() / 604f).coerceIn(0f, 1f)
             Column(
-                Modifier.statusBarsPadding()
-                    .padding(start = 28.dp, end = 28.dp, top = 76.dp)
-                    .widthIn(max = 420.dp)
+                Modifier.widthIn(max = 420.dp)
                     .fillMaxWidth()
                     .shadow(3.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(pillBg)
@@ -1049,13 +1098,14 @@ fun GoldenMushafScreen(
             enter = fadeIn() + slideInVertically { -it },
             exit = fadeOut() + slideOutVertically { -it },
             modifier = Modifier.align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(
+                    end = 16.dp,
+                    top = if (khatmahActive) 121.dp else 76.dp)
+                .then(khatmahChrome.chromeModifier(part = "clock"))
         ) {
             Box(
-                Modifier.statusBarsPadding()
-                    .padding(
-                        end = 16.dp,
-                        top = if (khatmahActive) 121.dp else 76.dp)
-                    .shadow(3.dp, RoundedCornerShape(50))
+                Modifier.shadow(3.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(pillBg)
                     .border(1.dp, pillBorder, RoundedCornerShape(50))
                     .semantics { contentDescription = "Time $clockText" }
@@ -1079,6 +1129,9 @@ fun GoldenMushafScreen(
         // number away. It only leaves with the scripture leaves
         // themselves (cover/title/end/back), and stays tappable
         // (go-to-page) while the rest of the bars are hidden.
+        // Long-press drag moves it anywhere; the remembered place
+        // then wins over the odd/even outer corner until it is
+        // dragged back home or reset in Settings → Reading.
         val evenPage = page % 2 == 0
         AnimatedVisibility(
             visible = onScripture,
@@ -1088,11 +1141,12 @@ fun GoldenMushafScreen(
                 if (evenPage) Alignment.BottomStart
                 else Alignment.BottomEnd
             )
+                .navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 28.dp)
+                .then(pageNumberChrome.chromeModifier())
         ) {
             Row(
-                Modifier.navigationBarsPadding()
-                    .padding(horizontal = 8.dp, vertical = 28.dp)
-                    .height(36.dp)
+                Modifier.height(36.dp)
                     .shadow(3.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(pillBg)
                     .border(1.dp, pillBorder, RoundedCornerShape(50))
@@ -1131,11 +1185,12 @@ contentDescription = "Page $page of 604. Go to page"
                 if (evenPage) Alignment.BottomEnd
                 else Alignment.BottomStart
             )
+                .navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 28.dp)
+                .then(hizbChrome.chromeModifier())
         ) {
             Box(
-                Modifier.navigationBarsPadding()
-                    .padding(horizontal = 8.dp, vertical = 28.dp)
-                    .height(36.dp)
+                Modifier.height(36.dp)
                     .shadow(3.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(pillBg)
                     .border(1.dp, pillBorder, RoundedCornerShape(50))
@@ -1166,11 +1221,12 @@ contentDescription = "Page $page of 604. Go to page"
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + slideOutVertically { it },
             modifier = Modifier.align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 28.dp)
+                .then(exitChrome.chromeModifier())
         ) {
             Box(
-                Modifier.navigationBarsPadding()
-                    .padding(bottom = 28.dp)
-                    .shadow(3.dp, RoundedCornerShape(50))
+                Modifier.shadow(3.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(pillBg)
                     .border(1.dp, pillBorder, RoundedCornerShape(50))
                     .clickable(role = Role.Button) {
@@ -1246,7 +1302,8 @@ contentDescription = "Page $page of 604. Go to page"
             }
         }
 
-        // ---- Tap toolbar (above the page pill)
+        // ---- Tap toolbar (above the page pill). Long-press drag
+        // moves it together with the follow-along bar below.
         AnimatedVisibility(
             visible = barsVisible && leaf != LEAF_COVER && leaf != LEAF_BACK,
             enter = fadeIn() + slideInVertically { it },
@@ -1254,6 +1311,7 @@ contentDescription = "Page $page of 604. Go to page"
             modifier = Modifier.align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(bottom = 70.dp)
+                .then(toolbarChrome.chromeModifier(part = "toolbar"))
         ) {
             Row(
                 Modifier.shadow(4.dp, RoundedCornerShape(50))
@@ -1311,6 +1369,11 @@ contentDescription = "Page $page of 604. Go to page"
             modifier = Modifier.align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(bottom = 130.dp, start = 16.dp, end = 16.dp)
+                .then(
+                    toolbarChrome.chromeModifier(
+                        part = "follow", shape = RoundedCornerShape(20.dp)
+                    )
+                )
         ) {
             val pageRefs = data?.ayahs
                 ?.filter { it.surahNumber > 0 }

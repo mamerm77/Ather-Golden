@@ -393,6 +393,8 @@ public struct GoldenReadingView: View {
     /// default on, delay key/default unchanged at 4s).
     @AppStorage("ag.autoHideBarsV3") private var autoHideBars = true
     @AppStorage("ag.autoHideDelaySec") private var autoHideDelaySec = 4
+    /// Confirmation shown after "Reset bar positions" is tapped.
+    @State private var barPositionsReset = false
     public init() {}
     public var body: some View {
         GScreen("Reading", subtitle: "How the Mushaf behaves", showBack: true) {
@@ -458,6 +460,32 @@ public struct GoldenReadingView: View {
                         .disabled(!autoHideBars)
                     }
                     .opacity(autoHideBars ? 1 : 0.55)
+                    Divider()
+                    // Reader bars are long-press-draggable and
+                    // remember their place per element
+                    // (ag.chromePos.*, DraggableChrome in
+                    // GoldenQuran); this clears every place so
+                    // all bars return to their default rows and
+                    // the page number to its odd/even corner.
+                    Button {
+                        ChromePositionKey.resetAll()
+                        barPositionsReset = true
+                    } label: {
+                        GRow(icon: "arrow.uturn.backward",
+                             title: "Reset bar positions",
+                             subtitle: barPositionsReset
+                                ? "Done — bars are back in their default places"
+                                : "Header, khatmah/clock, hizb, exit, toolbar and page number",
+                             chevron: false)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Reset bar positions")
+                    .accessibilityHint(
+                        "Returns every reader bar to its default place")
+                    Text("Long-press any reader bar — header, khatmah/clock, hizb, exit, toolbar or the page number — and drag it where you want it. Its place is remembered on this device until you reset it here.")
+                        .font(.caption).foregroundColor(t.mutedColor)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Divider()
                     Toggle(isOn: $store.simpleMode) {
                         GRow(icon: "textformat.size", title: "Simple mode",

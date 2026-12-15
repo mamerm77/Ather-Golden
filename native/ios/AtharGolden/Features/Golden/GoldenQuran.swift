@@ -338,6 +338,13 @@ public struct GoldenMushafView: View {
     /// is unchanged, so a chosen delay is preserved.
     @AppStorage("ag.autoHideBarsV3") private var autoHideBars = true
     @AppStorage("ag.autoHideDelaySec") private var autoHideDelaySec = 4
+    /// Same keys/defaults as GoldenReaderKhatmahBar /
+    /// GoldenReaderClockPill (GoldenEnhancements) and Settings →
+    /// Reading, so the khatmah/clock row is only in the chrome
+    /// hierarchy when one of them actually shows — an empty row
+    /// must not become an invisible long-press target.
+    @AppStorage("ag.khatmah.active") private var khatmahActive = false
+    @AppStorage("ag.golden.visibleClock") private var visibleClock = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     public let startSurah: Int
     /// When hosted as the Quran tab's full-screen cover there is
@@ -368,6 +375,18 @@ public struct GoldenMushafView: View {
     /// Pending auto-hide countdown; cancelled/rescheduled on
     /// every interaction, paused while a sheet is open.
     @State private var autoHideTask: Task<Void, Never>?
+    /// Chrome element being long-press-dragged to a new home
+    /// (DraggableChrome id), if any: auto-hide is paused for
+    /// the whole drag and the dragged group lifts above the
+    /// other chrome group.
+    @State private var draggingChromeID: String?
+    /// Last measured default frame per chrome element id.
+    /// Auto-hiding elements leave the hierarchy when hidden
+    /// (and the page number swaps corner branch on parity
+    /// flips), so a recreated DraggableChrome starts from
+    /// this cache and renders at its remembered place on the
+    /// first frame instead of snapping there from default.
+    @State private var chromeDefaultFrames: [String: CGRect] = [:]
     @State private var showIndex = false
     @State private var showTranslation = false
     @State private var selectedAyah: QuranService.MushafPageAyah?
@@ -964,24 +983,43 @@ public struct GoldenMushafView: View {
     /// `if chrome` group, at the same bottom position whether
     /// the rest of the chrome is up or down. With auto-hide
     /// off, `chrome` stays true and everything always shows.
+    /// Every element here — header pills, khatmah/clock,
+    /// toolbar, exit, hizb and the page number — is also
+    /// long-press-draggable to a place of the reader's
+    /// choosing (DraggableChrome): the place is remembered
+    /// per element (`ag.chromePos.<id>`, reset in Settings →
+    /// Reading) and wins over these default rows, including
+    /// the page number's odd/even corner. Until an element
+    /// is moved its default below is exactly as before.
     private var chromeOverlay: some View {
         GeometryReader { geo in
             VStack(spacing: 0) {
                 if chrome {
                     VStack(spacing: 0) {
-                        topPills
-                        // Khatmah progress + optional clock under
-                        // the top pills, pointer-transparent so
-                        // page turns, zoom and ayah taps pass
-                        // through; they hide with the header.
-                        HStack(alignment: .top, spacing: 10) {
-                            GoldenReaderKhatmahBar(page: page)
-                            Spacer(minLength: 0)
-                            GoldenReaderClockPill()
+                        draggableChrome("header", container: geo.size) {
+                            topPills
                         }
-                        .padding(.top, 6)
-                        .opacity(0.92)
+                        // Khatmah progress + optional clock under
+                        // the top pills; they hide with the
+                        // header. Long-press either pill to move
+                        // the row (the spacer between them is not
+                        // a touch target); a plain tap on a pill
+                        // toggles the bars like a centre tap.
+                        if khatmahActive || visibleClock {
+                            draggableChrome("khatmah", container: geo.size,
+                                            onTap: toggleChrome) {
+                                HStack(alignment: .top, spacing: 10) {
+                                    GoldenReaderKhatmahBar(page: page)
+                                    Spacer(minLength: 0)
+                                    GoldenReaderClockPill()
+                                }
+                            }
+                            .padding(.top, 6)
+                            .opacity(0.92)
+                        }
                     }
+                    .zIndex(draggingChromeID == "header"
+                            || draggingChromeID == "khatmah" ? 2 : 0)
                     .transition(.move(edge: .top)
                         .combined(with: .opacity))
                     // Touches on the bars are interaction: taps
@@ -1021,7 +1059,7 @@ public struct GoldenMushafView: View {
                                 followAlongBar
                                     .padding(.bottom, 6)
                             }
-                            toolbar
+                            toolbar(container: geo.size)
                                 .padding(.bottom, 6)
                         }
                         .transition(.move(edge: .bottom)
@@ -1039,17 +1077,56 @@ public struct GoldenMushafView: View {
                                     }
                                 })
                     }
-                    footRow
+                    footRow(container: geo.size)
                 }
+                .zIndex(draggingChromeID == "toolbar"
+                        || draggingChromeID == "exit"
+                        || draggingChromeID == "hizb"
+                        || draggingChromeID == "pageNumber" ? 2 : 0)
             }
             // Safe area only, plus a few points: this overlay's
             // frame is already inside the safe area, so these
             // paddings are the bars' whole margin. The page
             // underneath ignores the safe area completely.
+            // The named space is the safe-area frame itself:
+            // DraggableChrome measures each element's default
+            // frame in it and clamps drags inside it.
             .padding(.horizontal, 12)
             .padding(.top, 28)
             .padding(.bottom, 28)
             .frame(width: geo.size.width, height: geo.size.height)
+            .coordinateSpace(name: DraggableChrome.coordinateSpaceName)
+        }
+    }
+
+    /// Wrap one chrome element so a long press (0.45s) lifts
+    /// it for dragging and its dropped place is remembered
+    /// (`ag.chromePos.<id>`); normal taps pass to the element
+    /// (or to `onTap` for the button-less pills). Auto-hide
+    /// pauses for the whole drag.
+    private func draggableChrome<Content: View>(
+        _ id: String, container: CGSize,
+        onTap: (() -> Void)? = nil,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        content().modifier(DraggableChrome(
+            id: id, containerSize: container, onTap: onTap,
+            initialFrame: chromeDefaultFrames[id] ?? .zero,
+            onFrameMeasured: { frame in
+                if chromeDefaultFrames[id] != frame {
+                    chromeDefaultFrames[id] = frame
+                }
+            },
+            onDragStateChanged: chromeDragChanged))
+    }
+
+    private func chromeDragChanged(_ id: String, _ active: Bool) {
+        if active {
+            draggingChromeID = id
+            cancelAutoHide()
+        } else {
+            if draggingChromeID == id { draggingChromeID = nil }
+            scheduleAutoHide()
         }
     }
 
@@ -1149,10 +1226,13 @@ public struct GoldenMushafView: View {
     }
 
     /// Tap-toggled white toolbar pill, centred just above the
-    /// extreme-bottom foot row (6pt gap).
-    private var toolbar: some View {
+    /// extreme-bottom foot row (6pt gap). The pill itself (not
+    /// the centring row) is the long-press-draggable element,
+    /// so it can be moved sideways as well as up/down.
+    private func toolbar(container: CGSize) -> some View {
         HStack {
             Spacer()
+            draggableChrome("toolbar", container: container) {
             HStack(spacing: 2) {
                 Button { closeBook() } label: {
                     toolbarIcon("chevron.left")
@@ -1201,6 +1281,8 @@ public struct GoldenMushafView: View {
             .background(t.cardColor.opacity(0.92))
             .clipShape(Capsule())
             .shadow(color: .black.opacity(0.16), radius: 18, y: 6)
+            .contentShape(Capsule())
+            }
             Spacer()
         }
     }
@@ -1289,23 +1371,39 @@ public struct GoldenMushafView: View {
     /// same row is ordinary chrome: it follows `chrome`
     /// (hidden by default, centre tap / edge swipe shows it,
     /// auto-hides after the delay; always visible when
-    /// auto-hide is off in Settings).
-    private var footRow: some View {
+    /// auto-hide is off in Settings). All three pills are
+    /// long-press-draggable and remember their place; a
+    /// remembered page-number place wins over the odd/even
+    /// corner, which is only the never-moved default.
+    private func footRow(container: CGSize) -> some View {
         ZStack {
             // Extreme bottom corners (overlay inset 12, pulled
-            // 4pt further out): fixed page number on the outer
+            // 4pt further out): page number on the outer
             // corner, separate hizb pill opposite it. Only the
-            // page number is fixed; hizb follows auto-hide.
+            // page number is always shown; hizb follows
+            // auto-hide.
             HStack {
-                if page % 2 == 0 { pageNumberPill }
-                else if chrome { hizbPill.transition(.opacity) }
+                if page % 2 == 0 {
+                    draggableChrome("pageNumber", container: container,
+                                    onTap: toggleChrome) { pageNumberPill }
+                } else if chrome {
+                    draggableChrome("hizb", container: container,
+                                    onTap: toggleChrome) { hizbPill }
+                        .transition(.opacity)
+                }
                 Spacer()
-                if page % 2 == 1 { pageNumberPill }
-                else if chrome { hizbPill.transition(.opacity) }
+                if page % 2 == 1 {
+                    draggableChrome("pageNumber", container: container,
+                                    onTap: toggleChrome) { pageNumberPill }
+                } else if chrome {
+                    draggableChrome("hizb", container: container,
+                                    onTap: toggleChrome) { hizbPill }
+                        .transition(.opacity)
+                }
             }
             .padding(.horizontal, -4)
             if chrome {
-                exitPill
+                draggableChrome("exit", container: container) { exitPill }
                     .transition(.opacity)
                     // Touches on the exit pill are interaction,
                     // like the other bars (button still fires).
@@ -1339,9 +1437,11 @@ public struct GoldenMushafView: View {
 
     /// Diamond · bordered page number · diamond, 36pt beige.
     /// Page number only; hizb is its own auto-hiding pill.
-    /// Always visible: never gated on `chrome`, and
-    /// pointer-transparent so its corner still turns the
-    /// page / takes ayah taps while it stays on screen.
+    /// Always visible: never gated on `chrome`. It takes
+    /// touches now (long-press-drag to move it, tap toggles
+    /// the bars), so a tap exactly on the pill no longer
+    /// falls through to the page turn / ayah underneath —
+    /// everywhere else on the page is unchanged.
     private var pageNumberPill: some View {
         HStack(spacing: 8) {
             footDiamond
@@ -1360,14 +1460,15 @@ public struct GoldenMushafView: View {
         .background(pillGround)
         .clipShape(Capsule())
         .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
-        .allowsHitTesting(false)
+        .contentShape(Capsule())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             "Page \(page) of 604")
     }
 
-    /// Hizb info, separate from the fixed page number:
-    /// ordinary chrome, auto-hides with the other bars.
+    /// Hizb info, separate from the page number: ordinary
+    /// chrome, auto-hides with the other bars, and
+    /// long-press-draggable like them (tap toggles the bars).
     private var hizbPill: some View {
         Text("Quarter \((hizbQuarter - 1) % 4 + 1) of Hizb \((hizbQuarter - 1) / 4 + 1)")
             .font(.system(size: 12.5, weight: .bold))
@@ -1377,7 +1478,7 @@ public struct GoldenMushafView: View {
             .background(pillGround)
             .clipShape(Capsule())
             .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
-            .allowsHitTesting(false)
+            .contentShape(Capsule())
             .accessibilityLabel(
                 "Quarter \((hizbQuarter - 1) % 4 + 1) of hizb \((hizbQuarter - 1) / 4 + 1)")
     }
@@ -1401,11 +1502,13 @@ public struct GoldenMushafView: View {
 
     // MARK: Auto-hide header/footer bars
 
-    /// True while a sheet is over the reader: the countdown is
-    /// paused, never firing behind the ayah menu / index /
-    /// translation sheet.
+    /// True while a sheet is over the reader or a bar is
+    /// being long-press-dragged: the countdown is paused,
+    /// never firing behind the ayah menu / index /
+    /// translation sheet or mid-drag.
     private var autoHidePaused: Bool {
         selectedAyah != nil || showIndex || showTranslation
+            || draggingChromeID != nil
     }
 
     private func setChrome(_ visible: Bool) {
@@ -1537,6 +1640,313 @@ public struct GoldenMushafView: View {
             if !Task.isCancelled { failedPages.insert(target) }
         }
         loadingPages.remove(target)
+    }
+}
+
+// MARK: - Draggable reader chrome (long-press to move, remembered)
+
+/// Persisted places for the reader's header/footer elements,
+/// one key per element: `ag.chromePos.<id>` holding the
+/// element centre as "x,y" fractions of the safe-area
+/// container, so a place survives rotation and screen-size
+/// change. No key = never moved = the default row/corner.
+/// Settings → Reading clears every key ("Reset bar
+/// positions"); the reader's `@AppStorage` in DraggableChrome
+/// then falls back to the defaults.
+enum ChromePositionKey {
+    static let ids = ["header", "khatmah", "hizb", "exit",
+                      "toolbar", "pageNumber"]
+    static func key(for id: String) -> String { "ag.chromePos.\(id)" }
+    static func resetAll() {
+        for id in ids {
+            UserDefaults.standard.removeObject(forKey: key(for: id))
+        }
+    }
+}
+
+/// Default (un-offset) frame of one draggable element in the
+/// chrome overlay's named coordinate space. A PreferenceKey
+/// is the iOS 16 route (no `onGeometryChange` at this
+/// deployment target); each DraggableChrome listens only to
+/// its own subtree, so sibling elements never cross-report.
+private struct ChromeFramePreferenceKey: PreferenceKey {
+    static var defaultValue: CGRect = .zero
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+        let next = nextValue()
+        if next != .zero { value = next }
+    }
+}
+
+/// Long-press (0.45s) lifts a chrome element — scale, shadow,
+/// gold stroke, light haptic — then dragging moves it; on
+/// release it clamps fully inside the safe area (4pt margin),
+/// snaps to its default row/column, the container centre or
+/// an edge when within ~14pt, and remembers the place.
+///
+/// How it stays out of the page's way:
+/// - The element keeps its normal layout slot; only a visual
+///   `.offset` moves it, so defaults and neighbours are
+///   untouched and the measured default frame stays stable
+///   (offset/scale do not change layout geometry).
+/// - The sequenced long-press→drag is a high-priority
+///   gesture: a quick tap fails the long press and the
+///   element's own buttons (or `onTap` for button-less
+///   pills) fire as before; once the long press lands, the
+///   buttons lose the touch, and hit testing stays off until
+///   a beat after release so no button fires on drop.
+/// - The touch starts on the pill, in the overlay above the
+///   book, so the page-curl pan, tap zones, zoom and ayah
+///   taps underneath never receive it.
+/// - `onDragStateChanged` pauses the auto-hide countdown
+///   for the whole drag (see `chromeDragChanged`).
+private struct DraggableChrome: ViewModifier {
+    /// Named space on the chrome overlay: the safe-area frame.
+    static let coordinateSpaceName = "ag.chrome"
+    private static let margin: CGFloat = 4
+    private static let snapDistance: CGFloat = 14
+
+    let id: String
+    let containerSize: CGSize
+    /// Plain-tap action for button-less pills (page number,
+    /// hizb, khatmah/clock); nil where the element's own
+    /// buttons own the tap.
+    let onTap: (() -> Void)?
+    /// Reports the measured default frame so the reader can
+    /// cache it across auto-hide/parity recreation (see
+    /// `chromeDefaultFrames`).
+    let onFrameMeasured: (CGRect) -> Void
+    let onDragStateChanged: (String, Bool) -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage private var storedPosition: String
+    /// Layout frame before any offset, in the named space
+    /// (seeded from the reader's cache, then measured live).
+    @State private var defaultFrame: CGRect
+    @State private var dragTranslation: CGSize = .zero
+    @State private var isDragging = false
+    /// Buttons/tap stay suppressed from lift until just
+    /// after release, so dropping never fires the element.
+    @State private var suppressTap = false
+
+    init(id: String, containerSize: CGSize,
+         onTap: (() -> Void)? = nil,
+         initialFrame: CGRect = .zero,
+         onFrameMeasured: @escaping (CGRect) -> Void = { _ in },
+         onDragStateChanged: @escaping (String, Bool) -> Void) {
+        self.id = id
+        self.containerSize = containerSize
+        self.onTap = onTap
+        self.onFrameMeasured = onFrameMeasured
+        self.onDragStateChanged = onDragStateChanged
+        _storedPosition = AppStorage(
+            wrappedValue: "", ChromePositionKey.key(for: id))
+        _defaultFrame = State(initialValue: initialFrame)
+    }
+
+    /// Remembered centre as container fractions, if moved.
+    private var storedCentreFraction: CGPoint? {
+        let parts = storedPosition.split(separator: ",")
+        guard parts.count == 2,
+              let x = Double(parts[0]), let y = Double(parts[1]),
+              x.isFinite, y.isFinite else { return nil }
+        return CGPoint(x: CGFloat(x), y: CGFloat(y))
+    }
+
+    /// Offset from the default slot to the remembered place.
+    /// Absolute (not a delta from the default), so the page
+    /// number stays where it was put on odd and even pages
+    /// alike; zero until the element is first moved.
+    private var baseOffset: CGSize {
+        guard defaultFrame != .zero,
+              containerSize.width > 0, containerSize.height > 0,
+              let fraction = storedCentreFraction else { return .zero }
+        return clamped(CGSize(
+            width: fraction.x * containerSize.width - defaultFrame.midX,
+            height: fraction.y * containerSize.height - defaultFrame.midY))
+    }
+
+    private var visualOffset: CGSize {
+        clamped(CGSize(width: baseOffset.width + dragTranslation.width,
+                       height: baseOffset.height + dragTranslation.height))
+    }
+
+    /// Keep the element fully inside the container, 4pt
+    /// margin; an element wider/taller than the container
+    /// (the full-width header row) centres on that axis.
+    private func clamped(_ offset: CGSize) -> CGSize {
+        guard defaultFrame != .zero,
+              containerSize.width > 0, containerSize.height > 0
+        else { return offset }
+        return CGSize(
+            width: clampAxis(offset.width, frameMin: defaultFrame.minX,
+                             frameLength: defaultFrame.width,
+                             containerLength: containerSize.width),
+            height: clampAxis(offset.height, frameMin: defaultFrame.minY,
+                              frameLength: defaultFrame.height,
+                              containerLength: containerSize.height))
+    }
+
+    private func clampAxis(_ offset: CGFloat, frameMin: CGFloat,
+                           frameLength: CGFloat,
+                           containerLength: CGFloat) -> CGFloat {
+        let low = Self.margin - frameMin
+        let high = containerLength - Self.margin - frameMin - frameLength
+        if low > high {
+            return (containerLength - frameLength) / 2 - frameMin
+        }
+        return min(max(offset, low), high)
+    }
+
+    /// Snap the dropped centre to the default row/column,
+    /// the container centre or an edge, nearest within ~14pt
+    /// per axis; then clamp again.
+    private func snapped(_ offset: CGSize) -> CGSize {
+        guard defaultFrame != .zero,
+              containerSize.width > 0, containerSize.height > 0
+        else { return offset }
+        let centre = CGPoint(x: defaultFrame.midX + offset.width,
+                             y: defaultFrame.midY + offset.height)
+        let x = snapAxis(centre.x, candidates: [
+            defaultFrame.midX, containerSize.width / 2,
+            Self.margin + defaultFrame.width / 2,
+            containerSize.width - Self.margin - defaultFrame.width / 2])
+        let y = snapAxis(centre.y, candidates: [
+            defaultFrame.midY, containerSize.height / 2,
+            Self.margin + defaultFrame.height / 2,
+            containerSize.height - Self.margin - defaultFrame.height / 2])
+        return clamped(CGSize(width: x - defaultFrame.midX,
+                              height: y - defaultFrame.midY))
+    }
+
+    private func snapAxis(_ value: CGFloat,
+                          candidates: [CGFloat]) -> CGFloat {
+        var best = value
+        var bestDistance = CGFloat.greatestFiniteMagnitude
+        for candidate in candidates {
+            let distance = abs(candidate - value)
+            if distance <= Self.snapDistance, distance < bestDistance {
+                best = candidate
+                bestDistance = distance
+            }
+        }
+        return best
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .allowsHitTesting(!isDragging && !suppressTap)
+            .background(GeometryReader { proxy in
+                Color.clear.preference(
+                    key: ChromeFramePreferenceKey.self,
+                    value: proxy.frame(
+                        in: .named(Self.coordinateSpaceName)))
+            })
+            .onPreferenceChange(ChromeFramePreferenceKey.self) { frame in
+                guard frame != .zero else { return }
+                if abs(frame.minX - defaultFrame.minX) > 0.5
+                    || abs(frame.minY - defaultFrame.minY) > 0.5
+                    || abs(frame.width - defaultFrame.width) > 0.5
+                    || abs(frame.height - defaultFrame.height) > 0.5 {
+                    defaultFrame = frame
+                    onFrameMeasured(frame)
+                }
+            }
+            .overlay {
+                if isDragging {
+                    RoundedRectangle(cornerRadius: 20)
+                        .stroke(Color(hex: "#C29A3B"), lineWidth: 1.6)
+                        .padding(-3)
+                }
+            }
+            .scaleEffect(isDragging && !reduceMotion ? 1.04 : 1)
+            .shadow(color: .black.opacity(isDragging ? 0.28 : 0),
+                    radius: isDragging ? 16 : 0,
+                    y: isDragging ? 6 : 0)
+            .offset(visualOffset)
+            .zIndex(isDragging ? 10 : 0)
+            .animation(reduceMotion ? nil
+                       : .easeInOut(duration: 0.18), value: isDragging)
+            .highPriorityGesture(
+                LongPressGesture(minimumDuration: 0.45,
+                                 maximumDistance: 12)
+                    .sequenced(before: DragGesture(
+                        minimumDistance: 0,
+                        coordinateSpace: .named(Self.coordinateSpaceName)))
+                    .onChanged { value in
+                        switch value {
+                        case .first(_):
+                            activateDrag()
+                        case .second(_, let drag):
+                            activateDrag()
+                            if let drag {
+                                dragTranslation = drag.translation
+                            }
+                        }
+                    }
+                    .onEnded { value in
+                        switch value {
+                        case .first(_):
+                            finishDrag(translation: .zero)
+                        case .second(_, let drag):
+                            finishDrag(translation: drag?.translation
+                                       ?? dragTranslation)
+                        }
+                    })
+            .simultaneousGesture(TapGesture().onEnded {
+                if !isDragging, !suppressTap { onTap?() }
+            })
+            .accessibilityHint(
+                "Long-press and drag to move. Its position is remembered.")
+            .onDisappear {
+                if isDragging {
+                    isDragging = false
+                    dragTranslation = .zero
+                    suppressTap = false
+                    onDragStateChanged(id, false)
+                }
+            }
+    }
+
+    private func activateDrag() {
+        guard !isDragging else { return }
+        isDragging = true
+        suppressTap = true
+        #if canImport(UIKit)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        #endif
+        onDragStateChanged(id, true)
+    }
+
+    private func finishDrag(translation: CGSize) {
+        guard isDragging else { return }
+        // A lift-and-release without moving keeps whatever
+        // place (or default) the element already had.
+        let moved = hypot(translation.width, translation.height) > 2
+        let finalOffset = snapped(clamped(CGSize(
+            width: baseOffset.width + translation.width,
+            height: baseOffset.height + translation.height)))
+        withAnimation(reduceMotion ? nil
+                      : .easeInOut(duration: 0.18)) {
+            if moved, defaultFrame != .zero,
+               containerSize.width > 0, containerSize.height > 0 {
+                let centre = CGPoint(
+                    x: defaultFrame.midX + finalOffset.width,
+                    y: defaultFrame.midY + finalOffset.height)
+                storedPosition = String(
+                    format: "%.5f,%.5f",
+                    Double(centre.x / containerSize.width),
+                    Double(centre.y / containerSize.height))
+            }
+            dragTranslation = .zero
+            isDragging = false
+        }
+        onDragStateChanged(id, false)
+        // Suppression outlives the release by a beat so the
+        // drop itself can never land as a button/tap action.
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            suppressTap = false
+        }
     }
 }
 
