@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { Platform, Share, Text, TouchableOpacity, View } from 'react-native';
 import {
   Screen, Card, Btn, Row, Muted, P, Ar, Chip, SectionTitle, ListRow,
-  ToggleRow, BROWN, PREVIEW_LABEL,
+  ToggleRow, BROWN, PREVIEW_LABEL, FontScaleSlider,
 } from '../components/ui';
+import { LANGUAGES } from '../components/goldenGaps';
 import { CoverEditionPicker } from '../components/PhotorealCover';
 import {
   CHROME_IDS, CHROME_POS_RESET, chromePrefKey, parseChromePos,
@@ -40,7 +41,7 @@ const shadow = { shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 10,
 
 /** Settings: Account & Sync, Mushaf, Notifications/Progress, Language/Hijri/Storage, Support. */
 export function SettingsHome() {
-  const { s, setPref, go } = useApp();
+  const { s, setPref, go, theme } = useApp();
   const [msg, setMsg] = useState('');
   return (
     <Screen title="Settings" context="Guest-first · sacred content free forever">
@@ -48,6 +49,16 @@ export function SettingsHome() {
       <ToggleRow glyph="◎" label="Account & sync" pref="accountSync"
         detail={s.prefs.accountSync ? 'Sync on — bookmarks, khatmah, athkar' : 'Guest mode, everything on device'} />
       <ListRow glyph="✎" label="My duas & loved ones" value="Private" route="Personal" />
+
+      <SectionTitle>Display</SectionTitle>
+      <ToggleRow glyph="◐" label="Auto dark by device" pref="autoDarkByDevice"
+        detail="Follow your device's light/dark appearance. Off (default): always the chosen design pack. The Mushaf page stays cream either way" />
+      <Card>
+        <FontScaleSlider />
+        <Muted>Info-card text across the app — this card included.
+          Quran/Mushaf type keeps its own size in Appearance.</Muted>
+        <P style={{ marginTop: 8 }}>Sample: Continue reading · Juz’ 1 · page 1</P>
+      </Card>
 
       <SectionTitle>Mushaf</SectionTitle>
       <ListRow glyph="◈" label="Appearance" value="Colour · font · tajweed" route="Appearance" />
@@ -67,9 +78,9 @@ export function SettingsHome() {
 
       <SectionTitle>Language, Hijri & Storage</SectionTitle>
       <Card>
-        <Text style={{ fontWeight: '800', fontSize: 16, color: '#111' }}>Language</Text>
+        <Text style={{ fontWeight: '800', fontSize: 16, color: theme.text }}>Language</Text>
         <Row style={{ marginTop: 6 }}>
-          {['English', 'العربية', 'اردو', 'Bahasa'].map((l) => (
+          {LANGUAGES.map((l) => (
             <Chip key={l} label={l} selected={s.prefs.language === l}
               onPress={() => setPref('language', l)} />
           ))}
@@ -77,7 +88,7 @@ export function SettingsHome() {
         <Muted>Full RTL mirroring ships in the native app.</Muted>
       </Card>
       <Card>
-        <Text style={{ fontWeight: '800', fontSize: 16, color: '#111' }}>Hijri adjustment</Text>
+        <Text style={{ fontWeight: '800', fontSize: 16, color: theme.text }}>Hijri adjustment</Text>
         <Row style={{ marginTop: 6 }}>
           {[-2, -1, 0, 1, 2].map((d) => (
             <Chip key={d} label={d === 0 ? 'Auto' : `${d > 0 ? '+' : ''}${d} day`}
@@ -111,7 +122,7 @@ export function SettingsHome() {
 
 /** Appearance: colour dots, font size, tajweed, topic markers, transparency. */
 export function Appearance() {
-  const { s, update, setPref } = useApp();
+  const { s, update, setPref, theme } = useApp();
   const tints = ['#FDF6E0', '#FFFFFF', '#F7ECD2', '#EFE6D0', '#1A1A14'];
   const fontSize = Number(s.prefs.fontSize) || 30;
   const transparency = Number(s.prefs.transparency) || 100;
@@ -145,12 +156,12 @@ export function Appearance() {
         {THEMES.filter((t) => t.launch).map((t) => (
           <TouchableOpacity key={t.id} accessibilityLabel={`${t.name} design pack`}
             onPress={() => update({ themeId: t.id })}
-            style={[{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF',
+            style={[{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.card,
               borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10, margin: 4,
               borderWidth: s.themeId === t.id ? 2 : 0, borderColor: BROWN }, shadow]}>
             <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: t.primary,
               marginRight: 8 }} />
-            <Text style={{ fontWeight: '800', color: '#111' }}>
+            <Text style={{ fontWeight: '800', color: theme.text }}>
               {t.name}{t.main ? ' · main' : ''}
             </Text>
           </TouchableOpacity>
@@ -175,7 +186,7 @@ export function Appearance() {
                 borderBottomWidth: 1, borderBottomColor: '#F0E9D8' }}>
               <View style={{ flex: 1, paddingRight: 10 }}>
                 <Text numberOfLines={2} style={{ fontWeight: '800', fontSize: 15.5,
-                  color: '#111' }}>{m.name}</Text>
+                  color: theme.text }}>{m.name}</Text>
                 <Muted>{m.riwayah} · {m.pages} pages · saved page {s.mushafPositions?.[m.id] || 1}</Muted>
               </View>
               <Text numberOfLines={1} style={{ color: current ? BROWN : '#9A9AA0',
@@ -192,7 +203,7 @@ export function Appearance() {
 
       <SectionTitle>Quran font</SectionTitle>
       <Card>
-        <Text style={{ fontWeight: '800', fontSize: 15.5, color: '#111' }}>
+        <Text style={{ fontWeight: '800', fontSize: 15.5, color: theme.text }}>
           KFGQPC Uthmanic Hafs
         </Text>
         <Muted>The exact Madinah Mushaf face, used for every Quran
@@ -200,7 +211,7 @@ export function Appearance() {
           size here; edition and page colour above.</Muted>
         <Row style={{ justifyContent: 'space-between', marginTop: 8, flexWrap: 'nowrap' }}>
           <Btn ghost label="A−" onPress={() => setPref('fontSize', Math.max(22, fontSize - 2))} />
-          <Text style={{ fontSize: 18, fontWeight: '800', color: '#111' }}>{fontSize} pt</Text>
+          <Text style={{ fontSize: 18, fontWeight: '800', color: theme.text }}>{fontSize} pt</Text>
           <Btn ghost label="A+" onPress={() => setPref('fontSize', Math.min(44, fontSize + 2))} />
         </Row>
       </Card>
@@ -229,7 +240,7 @@ export function Appearance() {
 
 /** Reading toggles. */
 export function ReadingSettings() {
-  const { s, setPref } = useApp();
+  const { s, setPref, theme } = useApp();
   const autoHideBars = s.prefs.autoHideBarsV4 === true;
   const autoHideDelaySec = Number(s.prefs.autoHideDelaySec) || 4;
   // Movable reader chrome: how many bars / the page number have a
@@ -244,7 +255,7 @@ export function ReadingSettings() {
       <ToggleRow glyph="▤" label="Auto-hide page bars" pref="autoHideBarsV4"
         detail="Off (default): header, footer, hizb and toolbar always show. On: they hide while reading — tap the centre or swipe from the top/bottom edge to show them. The page number always stays visible either way" />
       <Card style={{ opacity: autoHideBars ? 1 : 0.45 }}>
-        <Text style={{ fontWeight: '800', fontSize: 16, color: '#111' }}>
+        <Text style={{ fontWeight: '800', fontSize: 16, color: theme.text }}>
           Hide bars after</Text>
         <View pointerEvents={autoHideBars ? 'auto' : 'none'}
           accessibilityState={{ disabled: !autoHideBars }}>
@@ -292,7 +303,7 @@ export function ReadingSettings() {
 /** Notifications toggles: the recording's full set (1:22), persisted.
  *  This preview stores the choices; real scheduling is native. */
 export function NotificationsSettings() {
-  const { s } = useApp();
+  const { s, theme } = useApp();
   return (
     <Screen title="Notifications"
       context={`Gentle reminders only — ${notificationsOnCount(s.prefs)} of ${NOTIFICATION_KINDS.length} on`}>
@@ -311,7 +322,7 @@ export function NotificationsSettings() {
 /** Progress Levels (5.1): descriptive, changes as the journey grows.
  *  No streaks, no leaderboards, nothing to lose. */
 export function ProgressLevels() {
-  const { s } = useApp();
+  const { s, theme } = useApp();
   const pagesRead = new Set(Object.values(s.readingLog ?? {}).flat()).size;
   const athkarDone = ATHKAR_SETS.filter((set) => set.id !== 'favorites').reduce(
     (a, set) => a + Math.min(s.athkarDone[set.id] || 0, set.items.length), 0);
@@ -320,7 +331,7 @@ export function ProgressLevels() {
     <Screen title="Progress Levels"
       context="As it changes — a description of the journey, never a score">
       <Card style={{ alignItems: 'center', paddingVertical: 24 }}>
-        <Text style={{ fontSize: 26, fontWeight: '800', color: '#111' }}>
+        <Text style={{ fontSize: 26, fontWeight: '800', color: theme.text }}>
           {current.name}
         </Text>
         <Muted style={{ textAlign: 'center' }}>{current.detail}</Muted>
@@ -344,6 +355,7 @@ export function ProgressLevels() {
 /** Credits & sources (5.11): real attributions for what the app
  *  actually uses, with licence-verification flags kept honest. */
 export function Credits() {
+  const { theme } = useApp();
   const rows: [string, string][] = [
     ['Printed Mushaf pages',
       'KFQC Hafs vector SVG pages (604) via quran-ws (cdn.quran.ws), ' +
@@ -379,7 +391,7 @@ export function Credits() {
       context="What the app actually uses, attributed — licences flagged until verified">
       {rows.map(([label, detail]) => (
         <Card key={label}>
-          <Text style={{ fontWeight: '800', fontSize: 15.5, color: '#111' }}>{label}</Text>
+          <Text style={{ fontWeight: '800', fontSize: 15.5, color: theme.text }}>{label}</Text>
           <Muted>{detail}</Muted>
         </Card>
       ))}

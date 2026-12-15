@@ -4,7 +4,11 @@ import {
   View, useWindowDimensions,
 } from 'react-native';
 import { Audio } from 'expo-av';
-import { BROWN, PREVIEW_LABEL, TAB_BAR_CLEARANCE } from '../components/ui';
+import { BROWN, LanguagePill, PREVIEW_LABEL, TAB_BAR_CLEARANCE } from '../components/ui';
+import {
+  copyNamePrefKey, edgeYForPage, juzForPage, pageFromEdgeY,
+  resolveCopyName, sanitiseCopyName,
+} from '../components/goldenGaps';
 import { SURAHS } from '../data/surahs';
 import { SURAH_AR } from '../data/golden';
 import { MUSHAFS } from '../data/content';
@@ -956,6 +960,13 @@ export function MushafPage() {
     vx: number; moved: boolean; edgeSwipe: boolean;
   } | null>(null);
   const autoOpenTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Edge scrub thumb (Golden reader): drag the fore-edge thumb to
+  // scrub through the 604 pages; a tooltip shows page/juz'/surah
+  // while dragging and the book seats there on release. While
+  // scrubbing, root page-turn/centre-tap handling is suppressed.
+  const [scrub, setScrub] = useState<{ page: number } | null>(null);
+  const scrubbingRef = useRef(false);
+  const scrubSuppressUntil = useRef(0);
 
   // Page-8 reference (Al-Baqarah 49–57): KFGQPC Uthmanic Hafs large
   // with thin strokes, 15 lines filling the page box between the
@@ -1286,6 +1297,8 @@ export function MushafPage() {
     onPersist: chromePersist(id),
   });
   const onTouchStart = (e: any) => {
+    if (scrubbingRef.current || Date.now() < scrubSuppressUntil.current)
+      return; // edge scrub owns this gesture
     // Touch/drag never pops the bars up; only a centre tap/click
     // (on release, below) or an edge swipe shows them.
     if (autoOpenTimer.current) clearTimeout(autoOpenTimer.current);
@@ -1297,6 +1310,7 @@ export function MushafPage() {
       edgeSwipe: false };
   };
   const onTouchMove = (e: any) => {
+    if (scrubbingRef.current) return; // edge scrub owns this gesture
     // A picked-up chrome bar owns this gesture: no page turn, no
     // edge swipe while it is being dragged.
     if (chromeDraggingRef.current) return;
@@ -1339,6 +1353,8 @@ export function MushafPage() {
   const onTouchEnd = (e: any) => {
     const d = dragRef.current;
     dragRef.current = null;
+    if (scrubbingRef.current || Date.now() < scrubSuppressUntil.current)
+      return; // scrub release already seated the book
     // Release of a chrome drag (or just after it): never a page
     // turn, edge swipe or centre-tap toggle.
     if (chromeDraggingRef.current ||
@@ -1387,6 +1403,7 @@ export function MushafPage() {
   };
   const onTouchCancel = () => {
     dragRef.current = null;
+    if (scrubbingRef.current) return;
     if (chromeDraggingRef.current) return; // bar drag owns the gesture
     if (flipRef.current && !animatingRef.current) cancelTurn();
   };
@@ -1526,6 +1543,35 @@ export function MushafPage() {
     </TouchableOpacity>
   );
 
+  // Edge scrub track: inside the reserved bands, fore-edge (left).
+  const scrubTop = chromeGeo.topBand + 24;
+  const scrubH = Math.max(80, height - chromeGeo.bottomBand - 24 - scrubTop);
+  const scrubPage = scrub?.page ?? (isPrinted(pos) ? pos : 1);
+  const scrubThumbY = edgeYForPage(scrubPage, scrubTop, scrubH) - scrubTop;
+  const scrubSurah = SURAHS.filter((x) => x.page <= scrubPage).pop();
+  const onScrubTouch = (e: any) => {
+    if (sheet || animatingRef.current || chromeDraggingRef.current) return;
+    scrubbingRef.current = true;
+    scrubSuppressUntil.current = Date.now() + 600;
+    controlPressAt.current = Date.now();
+    resetBarsTimer();
+    setScrub({ page: pageFromEdgeY(e.nativeEvent.pageY, scrubTop, scrubH) });
+  };
+  const onScrubEnd = () => {
+    if (!scrubbingRef.current) return;
+    scrubbingRef.current = false;
+    scrubSuppressUntil.current = Date.now() + 500;
+    suppressUntil.current = Date.now() + 500;
+    const target = scrub?.page;
+    setScrub(null);
+    if (target && target !== pos) { fetchPage(target); commitPos(target); }
+  };
+  const onScrubCancel = () => {
+    scrubbingRef.current = false;
+    scrubSuppressUntil.current = Date.now() + 500;
+    setScrub(null);
+  };
+
   const edgeZone = (side: 'left' | 'right') => {
     const dir = side === 'left' ? 'next' : 'prev';
     const available = (dir === 'next' ? nextLeaf(pos) : prevLeaf(pos)) != null;
@@ -1641,6 +1687,69 @@ export function MushafPage() {
         onPress={() => { if (isPrinted(pos)) toggleBookmark(pageBookmarkKey); }} />
       {edgeZone('left')}
       {edgeZone('right')}
+
+      {/* Edge scrub thumb: drag vertically along the fore-edge to
+          scrub the whole Mushaf; tooltip (page · juz' · surah)
+          follows the thumb, release seats the book there. The
+          strip is 30pt wide inside the bands, so page-turn drag,
+          edge taps (28–46pt) and the fixed page number are
+          untouched. Printed pages only — not on end leaves. */}
+      {isPrinted(pos) && (
+        <View
+          accessibilityRole="adjustable"
+          accessibilityLabel={`Page scrubber. Page ${pos} of 604, juz ${juzForPage(pos)}. Drag to scrub, or adjust by ten pages`}
+          accessibilityValue={{ min: 1, max: 604, now: scrubPage,
+            text: `Page ${scrubPage} of 604` }}
+          onAccessibilityAction={(e: any) => {
+            const d = e.nativeEvent.actionName === 'increment' ? 10
+              : e.nativeEvent.actionName === 'decrement' ? -10 : 0;
+            if (!d) return;
+            const target = Math.min(604, Math.max(1, pos + d));
+            fetchPage(target); commitPos(target);
+          }}
+          onTouchStart={onScrubTouch} onTouchMove={onScrubTouch}
+          onTouchEnd={onScrubEnd} onTouchCancel={onScrubCancel}
+          style={{ position: 'absolute', left: 0, top: scrubTop,
+            width: 30, height: scrubH, zIndex: 35 }}>
+          <View pointerEvents="none" style={{ position: 'absolute',
+            left: 14, top: 0, bottom: 0, width: 2, borderRadius: 1,
+            backgroundColor: scrub
+              ? 'rgba(110,85,24,0.55)' : 'rgba(110,85,24,0.22)' }} />
+          <View pointerEvents="none" style={{ position: 'absolute',
+            left: 3, top: Math.max(0, Math.min(scrubH - 44,
+              scrubThumbY - 22)),
+            width: 24, height: 44, borderRadius: 12,
+            alignItems: 'center', justifyContent: 'center',
+            backgroundColor: scrub ? BROWN : 'rgba(240,225,192,0.88)',
+            borderWidth: 1, borderColor: GOLD,
+            opacity: scrub ? 1 : 0.85,
+            shadowColor: '#4A3408', shadowOpacity: 0.3, shadowRadius: 6,
+            shadowOffset: { width: 0, height: 2 }, elevation: 5 }}>
+            <Text style={{ color: scrub ? '#FFF' : PILL_TEXT,
+              fontSize: 12, lineHeight: 14, fontWeight: '800' }}>⇕</Text>
+            <Text numberOfLines={1} style={{ color: scrub ? '#FFF' : PILL_TEXT,
+              fontSize: 9, lineHeight: 11, fontWeight: '800' }}>
+              {scrubPage}</Text>
+          </View>
+          {scrub && (
+            <View pointerEvents="none" style={{ position: 'absolute',
+              left: 38, top: Math.max(0, Math.min(scrubH - 40,
+                scrubThumbY - 20)),
+              backgroundColor: 'rgba(58,46,18,0.94)', borderRadius: 12,
+              paddingHorizontal: 12, paddingVertical: 8, minWidth: 150,
+              shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10,
+              shadowOffset: { width: 0, height: 3 }, elevation: 6 }}>
+              <Text numberOfLines={1} style={{ color: '#FFF9EA',
+                fontSize: 15, fontWeight: '800' }}>
+                Page {scrub.page} · Juz’ {juzForPage(scrub.page)}</Text>
+              <Text numberOfLines={1} style={{ color: '#E8C766',
+                fontSize: 12, fontWeight: '700', marginTop: 1 }}>
+                {scrubSurah ? surahDisplayName(scrubSurah.n) : ''}
+                {' '}· release to open</Text>
+            </View>
+          )}
+        </View>
+      )}
 
       {/* Header pills: the ONE row in the reserved 44pt top
           band (pill top ~6, h ~32 at reference height):
@@ -2161,10 +2270,22 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
  * in Settings → Appearance, never on the cover.
  */
 export function Cover() {
-  const { s, update, go } = useApp();
+  const { s, update, go, setPref } = useApp();
   const { width, height } = useWindowDimensions();
   const edition = MUSHAFS.find((m) => m.id === s.editionId) ?? MUSHAFS[0];
   const page = s.mushafPositions?.[edition.id] || 1;
+  // Edit pencil (Golden cover): rename this copy; the name is
+  // persisted per edition (copyName_<id>) and shown here, in
+  // Books and in Downloaded. Empty/reset restores the edition name.
+  const copyName = resolveCopyName(s.prefs, edition.id, edition.name);
+  const [renaming, setRenaming] = useState(false);
+  const [draftName, setDraftName] = useState('');
+  const saveRename = () => {
+    const clean = sanitiseCopyName(draftName);
+    setPref(copyNamePrefKey(edition.id),
+      clean === edition.name ? '' : clean);
+    setRenaming(false);
+  };
   // Closed-book opening: tapping the cover swings the front cover
   // open on its right spine (RTL), revealing the inside cover /
   // title leaf underneath, then enters the reader — at page 1 the
@@ -2298,13 +2419,32 @@ export function Cover() {
         <Text style={{ color: '#E8C766', fontSize: 15, fontWeight: '800' }}>
           ⌂ Home</Text>
       </TouchableOpacity>
+      {/* Edit pencil + language pill (Golden cover chrome): rename
+          this copy, and switch app language without leaving the
+          closed book. Both sit below the Tabs/Home row. */}
+      <View style={{ position: 'absolute', top: 62, left: 0, right: 0,
+        flexDirection: 'row', justifyContent: 'center', gap: 10,
+        paddingHorizontal: 16 }} pointerEvents="box-none">
+        <TouchableOpacity
+          accessibilityLabel={`Rename this Quran copy, currently ${copyName}`}
+          disabled={opening} activeOpacity={0.85}
+          onPress={() => { setDraftName(copyName); setRenaming(true); }}
+          style={{ height: 42, borderRadius: 21, flexDirection: 'row',
+            alignItems: 'center', gap: 6, paddingHorizontal: 14,
+            borderWidth: 1, borderColor: 'rgba(232,199,102,0.55)',
+            backgroundColor: 'rgba(14,24,48,0.55)' }}>
+          <Text style={{ color: '#E8C766', fontSize: 15, fontWeight: '800' }}>
+            ✎ Rename</Text>
+        </TouchableOpacity>
+        <LanguagePill onDark />
+      </View>
       {/* Quiet foot actions inside the gilt frame. */}
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 10,
         alignItems: 'center', gap: 10 }} pointerEvents="box-none">
         <Text numberOfLines={2} style={{ color: 'rgba(232,199,102,0.85)',
           fontSize: 12.5, lineHeight: 17, fontWeight: '600',
           textAlign: 'center', paddingHorizontal: 28 }}>
-          Quran Tayiba · {edition.name} · {edition.riwayah} · tap the cover to open
+          Quran Tayiba · {copyName} · {edition.riwayah} · tap the cover to open
         </Text>
         <View style={{ flexDirection: 'row', gap: 10,
           justifyContent: 'center', paddingHorizontal: 16 }}>
@@ -2312,6 +2452,65 @@ export function Cover() {
           {footAction('Al-Fatihah', () => startOpen(1))}
         </View>
       </View>
+
+      {/* Rename sheet: edits only this copy's display name. */}
+      {renaming && (
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0,
+          bottom: 0, zIndex: 60, backgroundColor: 'rgba(3,6,16,0.62)',
+          alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+          <View style={{ width: '100%', maxWidth: 420,
+            backgroundColor: '#FFF9EA', borderRadius: 20, padding: 20,
+            borderWidth: 1, borderColor: '#C29A3B' }}>
+            <Text style={{ fontSize: 18, fontWeight: '800', color: INK }}>
+              Rename this copy</Text>
+            <Text style={{ fontSize: 13, color: '#6E5518', marginTop: 4,
+              lineHeight: 18 }}>
+              {edition.name} · {edition.riwayah}. Your name shows on
+              the cover and in Books, and is saved on this device.</Text>
+            <TextInput value={draftName} onChangeText={setDraftName}
+              autoFocus maxLength={40} returnKeyType="done"
+              onSubmitEditing={saveRename}
+              placeholder={edition.name} placeholderTextColor="#9A8655"
+              accessibilityLabel="Copy name"
+              style={{ backgroundColor: '#FFFFFF', borderRadius: 14,
+                borderWidth: 1, borderColor: '#E3D0A0', padding: 14,
+                minHeight: 52, color: INK, fontSize: 16, marginTop: 14 }} />
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 16,
+              flexWrap: 'wrap' }}>
+              <TouchableOpacity accessibilityLabel="Save copy name"
+                onPress={saveRename}
+                style={{ backgroundColor: BROWN, borderRadius: 999,
+                  paddingHorizontal: 20, paddingVertical: 12, minHeight: 46,
+                  justifyContent: 'center' }}>
+                <Text style={{ color: '#FFF', fontWeight: '800',
+                  fontSize: 15 }}>Save</Text>
+              </TouchableOpacity>
+              <TouchableOpacity accessibilityLabel="Cancel renaming"
+                onPress={() => setRenaming(false)}
+                style={{ backgroundColor: '#FFFFFF', borderRadius: 999,
+                  borderWidth: 1, borderColor: '#E3D0A0',
+                  paddingHorizontal: 20, paddingVertical: 12, minHeight: 46,
+                  justifyContent: 'center' }}>
+                <Text style={{ color: INK, fontWeight: '700',
+                  fontSize: 15 }}>Cancel</Text>
+              </TouchableOpacity>
+              {copyName !== edition.name && (
+                <TouchableOpacity
+                  accessibilityLabel="Reset copy name to edition name"
+                  onPress={() => {
+                    setPref(copyNamePrefKey(edition.id), '');
+                    setRenaming(false);
+                  }}
+                  style={{ paddingHorizontal: 12, paddingVertical: 12,
+                    minHeight: 46, justifyContent: 'center' }}>
+                  <Text style={{ color: BROWN, fontWeight: '700',
+                    fontSize: 15 }}>Reset name</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        </View>
+      )}
 
       {/* Open-cover animation: the full-screen front cover swings on
           the right spine over the inside cover / title leaf. */}

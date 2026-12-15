@@ -3,8 +3,9 @@ import { Text, TextInput, TouchableOpacity, View, ScrollView, Share } from 'reac
 import { Audio } from 'expo-av';
 import {
   Screen, Card, Btn, Row, Muted, P, Ar, Chip, Badge, BookCover, CoverArt,
-  SectionTitle, ListRow, BROWN,
+  SectionTitle, ListRow, BROWN, LanguagePill,
 } from '../components/ui';
+import { resolveCopyName } from '../components/goldenGaps';
 import { MUSHAFS } from '../data/content';
 import { BOOK_CATEGORIES, SUGGESTED_BOOKS, AUDIO_SECTIONS, ALERT_HADITH } from '../data/golden';
 import { useApp } from '../store/AppContext';
@@ -23,7 +24,7 @@ function Shelf({ children }: any) {
 
 /** Books tab: Library — copies, downloaded, suggested, categories. */
 export function Books() {
-  const { s, update, go } = useApp();
+  const { s, update, go, theme } = useApp();
   const [msg, setMsg] = useState('');
   const addCopy = () => {
     const next = MUSHAFS.find((m) => !s.copies.includes(m.id));
@@ -33,24 +34,31 @@ export function Books() {
   };
   return (
     <Screen title="Library" context="Your Quran copies and books — Quran Tayiba study extras live here too">
+      <Row style={{ marginTop: 4 }}>
+        <LanguagePill />
+        <Muted style={{ marginLeft: 10, flex: 1 }}>App language — same
+          pill as on the Quran cover; tap to change.</Muted>
+      </Row>
       <SectionTitle action="Add copy" onAction={addCopy}>My Quran Copies</SectionTitle>
       {!!msg && <Muted>{msg}</Muted>}
       <Shelf>
         {MUSHAFS.filter((m) => s.copies.includes(m.id)).map((m) => (
-          <TouchableOpacity key={m.id} accessibilityLabel={m.name}
+          <TouchableOpacity key={m.id}
+            accessibilityLabel={resolveCopyName(s.prefs, m.id, m.name)}
             onPress={() => { update({ editionId: m.id }); go('Cover'); }}
             style={{ marginRight: 16, width: 118 }}>
-            <CoverArt width={118} sub={m.name} />
+            <CoverArt width={118} sub={resolveCopyName(s.prefs, m.id, m.name)} />
             <Text numberOfLines={2} style={{ fontSize: 13, fontWeight: '800',
-              color: '#111', marginTop: 7 }}>{m.name}</Text>
+              color: theme.text, marginTop: 7 }}>
+              {resolveCopyName(s.prefs, m.id, m.name)}</Text>
             <Muted numberOfLines={2}>{m.id === s.editionId ? '● Current · ' : ''}{m.riwayah}</Muted>
           </TouchableOpacity>
         ))}
         <TouchableOpacity onPress={addCopy} accessibilityLabel="Add new Quran copy"
-          style={[{ width: 118, height: 186, borderRadius: 14, backgroundColor: '#FFF',
+          style={[{ width: 118, height: 186, borderRadius: 14, backgroundColor: theme.card,
             alignItems: 'center', justifyContent: 'center' }, shadow]}>
           <Text style={{ fontSize: 34, color: BROWN, fontWeight: '800' }}>+</Text>
-          <Text style={{ fontWeight: '700', color: '#111', textAlign: 'center', paddingHorizontal: 10 }}>
+          <Text style={{ fontWeight: '700', color: theme.text, textAlign: 'center', paddingHorizontal: 10 }}>
             Add new Quran Copy
           </Text>
         </TouchableOpacity>
@@ -65,7 +73,7 @@ export function Books() {
 
       <SectionTitle>Downloaded</SectionTitle>
       {MUSHAFS.filter((m) => s.downloaded.includes(m.id)).map((m) => (
-        <ListRow key={m.id} glyph="↓" label={m.name}
+        <ListRow key={m.id} glyph="↓" label={resolveCopyName(s.prefs, m.id, m.name)}
           value={`Page ${s.mushafPositions?.[m.id] || 1} · offline`}
           onPress={() => { update({ editionId: m.id }); go('Quran'); }} />
       ))}
@@ -91,7 +99,7 @@ export function Books() {
                     <BookCover title={b.title} color={b.color} width={100}
                       photoreal={b.route === 'Cover'} />
                     <Text numberOfLines={2} style={{ fontSize: 12.5, fontWeight: '700',
-                      color: '#111', marginTop: 6 }}>{b.title}</Text>
+                      color: theme.text, marginTop: 6 }}>{b.title}</Text>
                     <Muted numberOfLines={2}>{b.meta}</Muted>
                   </TouchableOpacity>
                   <Row style={{ flexWrap: 'nowrap', marginTop: 4 }}>
@@ -187,7 +195,7 @@ export function BookCategory({ params }: any) {
 
 /** Audio tab: My Media Library, playlists, recitation styles. */
 export function AudioScreen() {
-  const { s, update, go } = useApp();
+  const { s, update, go, theme } = useApp();
   const [playing, setPlaying] = useState('');
   const [newList, setNewList] = useState('');
   const [audioQuery, setAudioQuery] = useState('');
@@ -223,7 +231,7 @@ export function AudioScreen() {
         <Row>
           <Text style={{ fontSize: 30, color: BROWN, fontWeight: '800', marginRight: 12 }}>♪</Text>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 17, fontWeight: '800', color: '#111' }}>
+            <Text style={{ fontSize: 17, fontWeight: '800', color: theme.text }}>
               {s.playlist.length} saved ayahs · {s.playlists.length} playlists
             </Text>
             <Muted>Downloads and offline packs are native-app surfaces;
@@ -238,8 +246,8 @@ export function AudioScreen() {
         placeholder="Search reciters and sections…"
         placeholderTextColor="#9A9AA0"
         accessibilityLabel="Search the audio library"
-        style={[{ backgroundColor: '#FFF', borderRadius: 999,
-          paddingHorizontal: 18, minHeight: 52, color: '#111',
+        style={[{ backgroundColor: theme.card, borderRadius: 999,
+          paddingHorizontal: 18, minHeight: 52, color: theme.text,
           fontSize: 15.5, marginVertical: 6 }, shadow]} />
       {!!audioQuery.trim() && audioSections.length === 0 && (
         <Card><P>No reciter or section matches “{audioQuery.trim()}”
@@ -249,7 +257,7 @@ export function AudioScreen() {
       <SectionTitle>Playlists</SectionTitle>
       {s.playlists.map((pl: any) => (
         <Card key={pl.name}>
-          <Text style={{ fontSize: 16.5, fontWeight: '800', color: '#111' }}>{pl.name}</Text>
+          <Text style={{ fontSize: 16.5, fontWeight: '800', color: theme.text }}>{pl.name}</Text>
           <Muted>{pl.items.join(' · ') || 'Empty — add from the reader.'}</Muted>
           <Row>
             <Btn label="▶ Play" onPress={() => togglePlay(`pl:${pl.name}`, 1)} />
@@ -261,8 +269,8 @@ export function AudioScreen() {
       <Row>
         <TextInput value={newList} onChangeText={setNewList} placeholder="New playlist name…"
           placeholderTextColor="#9A9AA0" accessibilityLabel="New playlist name"
-          style={{ flex: 1, backgroundColor: '#FFF', borderRadius: 14, padding: 14,
-            minHeight: 50, color: '#111', fontSize: 15 }} />
+          style={{ flex: 1, backgroundColor: theme.card, borderRadius: 14, padding: 14,
+            minHeight: 50, color: theme.text, fontSize: 15 }} />
         <Btn label="+ Add" onPress={() => {
           if (newList.trim())
             update({ playlists: [...s.playlists, { name: newList.trim(), items: [] }] });
@@ -277,7 +285,7 @@ export function AudioScreen() {
             const key = `${sec.id}:${r.name}`;
             return (
               <View key={key} style={[{ flexDirection: 'row', alignItems: 'center',
-                backgroundColor: '#FFF', borderRadius: 16, padding: 14,
+                backgroundColor: theme.card, borderRadius: 16, padding: 14,
                 marginVertical: 4, minHeight: 68 }, shadow]}>
                 <TouchableOpacity onPress={() => togglePlay(key, r.surah)}
                   accessibilityLabel={`${playing === key ? 'Pause' : 'Play'} ${r.name}`}
@@ -288,7 +296,7 @@ export function AudioScreen() {
                   </Text>
                 </TouchableOpacity>
                 <View style={{ flex: 1, marginLeft: 13, paddingRight: 6 }}>
-                  <Text numberOfLines={2} style={{ fontWeight: '800', fontSize: 15.5, color: '#111' }}>{r.name}</Text>
+                  <Text numberOfLines={2} style={{ fontWeight: '800', fontSize: 15.5, color: theme.text }}>{r.name}</Text>
                   <Muted>{r.meta}</Muted>
                 </View>
                 <TouchableOpacity accessibilityLabel={`Open ${r.name} in reader`}
@@ -310,7 +318,7 @@ export function AudioScreen() {
 
 /** Alerts tab: hadith cards with Arabic, source, Share / Open. */
 export function Alerts() {
-  const { s, update, go } = useApp();
+  const { s, update, go, theme } = useApp();
   const [shared, setShared] = useState('');
   const share = (h: typeof ALERT_HADITH[number]) => {
     Share.share({ message: `${h.text}\n— ${h.src}` }).catch(() => {});

@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ThemePack, themeById } from '../theme/themes';
+import { ThemePack, darkVariantOf, themeById } from '../theme/themes';
+import { isAutoDark } from '../components/goldenGaps';
 import { notificationDefaultPrefs } from '../data/batchLogic';
 
 /**
@@ -123,6 +125,11 @@ const init: State = {
     recitationSpeed: 1, recitationRepeat: 1,
     reciterId: 'ar.alafasy', tayibaThemeId: 'system',
     coverEdition: 'classic',
+    // Golden gaps: auto-dark follows the device only when opted
+    // in (Settings); appFontScale (%) sizes info-card text
+    // app-wide (Mushaf/Quran type keeps its own fontSize pref).
+    // Per-copy renames live under copyName_<editionId> prefs.
+    autoDarkByDevice: false, appFontScale: 100,
   },
   copies: ['hafs'], downloaded: ['hafs'], favorites: [],
   khatmah: null, athkarDone: {}, misbaha: 0, alertsRead: [],
@@ -142,6 +149,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     Quran: [{ name: 'Cover' }],
   });
   const [tab, setTabState] = useState<Tab>('Dashboard');
+  const deviceScheme = useColorScheme();
 
   useEffect(() => {
     // Product renamed ATHAR Golden -> Quran Tayiba: read the new key,
@@ -213,9 +221,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } else setTabState(next);
   };
 
+  // Auto-dark-by-device (Settings opt-in, default off): a dark
+  // device scheme swaps the chosen pack for its warm-dark variant;
+  // the Mushaf cream/scripture is never darkened (themes.ts).
+  const baseTheme = themeById(s.themeId) as ThemePack;
+  const theme = isAutoDark(s.prefs.autoDarkByDevice, deviceScheme)
+    ? darkVariantOf(baseTheme) : baseTheme;
   return (
     <Ctx.Provider value={{
-      s, update, setPref, theme: themeById(s.themeId) as ThemePack,
+      s, update, setPref, theme, dark: !!theme.dark, deviceScheme,
       route, go, back, canGoBack, tab, setTab,
     }}>{children}</Ctx.Provider>
   );

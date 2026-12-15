@@ -136,5 +136,22 @@ export const THEMES: ThemePack[] = [
 
 export const themeById = (id: string): ThemePack =>
   THEMES.find((t) => t.id === id) ?? THEMES[0];
+
+/**
+ * Auto-dark-by-device variant of a light pack: page/cards/text go
+ * warm-dark, the pack's primary/gold identity stays, and the
+ * Mushaf cream is untouched — scripture never darkens with chrome.
+ * Already-dark packs pass through unchanged.
+ */
+export const darkVariantOf = (t: ThemePack): ThemePack => {
+  if (t.dark) return t;
+  const d: ThemePack = {
+    ...t, dark: true,
+    page: '#171410', card: '#242019', sheet: '#1E1A14',
+    text: '#F2EAD8', muted: '#B8AE99', border: '#3D362A',
+    deep: '#F2EAD8', goldText: '#E8C766',
+  };
+  return { ...d, bg: d.page, surface: d.card, accent: d.gold, mushafBg: d.mushaf };
+};
 export const LAUNCH_PACKS = THEMES.filter((t) => t.launch);
 export const RETAINED_PACKS = THEMES.filter((t) => !t.launch);

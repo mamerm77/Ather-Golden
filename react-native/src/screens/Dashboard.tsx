@@ -112,7 +112,7 @@ export default function Dashboard() {
           {timings && next ? (
             <>
               <Text style={{ fontSize: 34, lineHeight: 40, fontWeight: '800',
-                color: '#111', marginTop: 10 }}>
+                color: theme.text, marginTop: 10 }}>
                 {next.name}{' '}
                 <Text style={{ color: BROWN }}>{String(next.time).slice(0, 5)}</Text>
               </Text>
@@ -144,7 +144,7 @@ export default function Dashboard() {
             </>
           ) : (
             <>
-              <Text style={{ fontSize: 20, fontWeight: '700', color: '#111',
+              <Text style={{ fontSize: 20, fontWeight: '700', color: theme.text,
                 marginTop: 12 }}>
                 {prayerFailed
                   ? `Times for ${city.name} unavailable`
@@ -166,7 +166,7 @@ export default function Dashboard() {
           <Row style={{ flexWrap: 'nowrap', alignItems: 'center' }}>
             <PhotorealCover width={84} height={120} variant="thumb" radius={10} />
             <View style={{ flex: 1, marginLeft: 16 }}>
-              <Text style={{ fontSize: 19, fontWeight: '800', color: '#111' }}>
+              <Text style={{ fontSize: 19, fontWeight: '800', color: theme.text }}>
                 Quran Tayiba
               </Text>
               <Muted>Last read: {s.lastRead} · Mushaf page {page} of 604</Muted>
@@ -213,16 +213,16 @@ export default function Dashboard() {
         {TAB_TILES.map(({ tab, glyph, detail }) => (
           <TouchableOpacity key={tab} accessibilityLabel={`${tab} tab`}
             onPress={() => setTab(tab)}
-            style={[{ flex: 1, minHeight: 92, backgroundColor: '#FFF',
+            style={[{ flex: 1, minHeight: 92, backgroundColor: theme.card,
               borderRadius: 18, paddingVertical: 12, paddingHorizontal: 2,
               margin: 3, alignItems: 'center', justifyContent: 'center' },
               shadow]}>
             <Text style={{ color: BROWN, fontSize: 24, fontWeight: '800' }}>
               {glyph}
             </Text>
-            <Text numberOfLines={1} style={{ color: '#111', fontSize: 12.5,
+            <Text numberOfLines={1} style={{ color: theme.text, fontSize: 12.5,
               fontWeight: '700', marginTop: 6 }}>{tab}</Text>
-            <Text numberOfLines={1} style={{ color: '#6E6E73', fontSize: 10.5,
+            <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 10.5,
               marginTop: 2 }}>{detail}</Text>
           </TouchableOpacity>
         ))}

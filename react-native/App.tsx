@@ -44,7 +44,7 @@ const TAB_GLYPHS: Record<Tab, string> = {
 };
 
 function Shell() {
-  const { route, tab, setTab } = useApp();
+  const { route, tab, setTab, theme } = useApp();
   const screen = () => {
     switch (route.name) {
       // Golden flow roots
@@ -129,8 +129,8 @@ function Shell() {
   return (
     <View style={{ flex: 1, alignItems: 'center',
       backgroundColor: route.name === 'Cover' ? '#131F38'
-        : route.name === 'Quran' ? PAGE_CREAM : '#F2F2F4' }}>
-      <StatusBar style={route.name === 'Cover' ? 'light' : 'dark'} />
+        : route.name === 'Quran' ? PAGE_CREAM : theme.page }}>
+      <StatusBar style={route.name === 'Cover' || theme.dark ? 'light' : 'dark'} />
       {/* Preview label in normal layout flow at the top, above the
           screen: always clearly visible, never overlaying content or
           buttons. (It previously floated above the tab bar and
@@ -151,7 +151,7 @@ function Shell() {
       {!immersive && (
       <View style={{ position: 'absolute', bottom: 18, width: '100%', maxWidth: 560,
         paddingHorizontal: 16, alignItems: 'center' }} pointerEvents="box-none">
-        <View style={{ flexDirection: 'row', width: '100%', backgroundColor: '#FFFFFF',
+        <View style={{ flexDirection: 'row', width: '100%', backgroundColor: theme.card,
           borderRadius: 999, padding: 6,
           shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 18,
           shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
@@ -162,11 +162,11 @@ function Shell() {
                 accessibilityLabel={`${name} tab`} accessibilityState={{ selected }}
                 style={{ flex: 1, alignItems: 'center', minHeight: 54,
                   justifyContent: 'center', borderRadius: 999,
-                  backgroundColor: selected ? '#FBF3DC' : 'transparent' }}>
+                  backgroundColor: selected ? theme.mushaf : 'transparent' }}>
                 <Text style={{ fontSize: 20, lineHeight: 23, fontWeight: '800',
-                  color: selected ? BROWN : '#8E8E93' }}>{TAB_GLYPHS[name]}</Text>
+                  color: selected ? BROWN : theme.muted }}>{TAB_GLYPHS[name]}</Text>
                 <Text numberOfLines={1} style={{ fontSize: 11.5, lineHeight: 14,
-                  color: selected ? BROWN : '#8E8E93',
+                  color: selected ? BROWN : theme.muted,
                   fontWeight: selected ? '800' : '600' }}>{name}</Text>
               </TouchableOpacity>
             );
