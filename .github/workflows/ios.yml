@@ -1,0 +1,21 @@
+name: iOS build (unsigned)
+on: { workflow_dispatch: {}, push: { branches: [main], paths: ['native/ios/**','.github/workflows/ios.yml'] } }
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Generate Xcode project
+        working-directory: native/ios
+        run: xcodegen generate
+      - name: Build unsigned
+        working-directory: native/ios
+        run: |
+          xcodebuild -project AtharGolden.xcodeproj -scheme AtharGolden -destination 'generic/platform=iOS' -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          cd build/Build/Products/Release-iphoneos
+          zip -r "$GITHUB_WORKSPACE/quran-tayiba-ios-unsigned-app.zip" *.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quran-tayiba-ios-unsigned
+          path: quran-tayiba-ios-unsigned-app.zip
