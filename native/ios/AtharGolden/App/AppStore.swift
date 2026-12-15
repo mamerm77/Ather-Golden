@@ -15,6 +15,10 @@ public final class AppStore: ObservableObject {
     // Istighfar lifetime journey + counters
     @Published public var istighfarLifetime: Int { didSet { save(istighfarLifetime, "istighfar") } }
     @Published public var counterCounts: [String: Int] { didSet { Persistence.save(counterCounts, key: "counters") } }
+    /// Per-day counted adhkar/dhikr for weekly statistics:
+    /// day key (yyyy-MM-dd) → bucket ("athkar" / "misbaha") → count.
+    /// Pages read live in TayibaReadingLog's per-day page log.
+    @Published public var dailyStats: [String: [String: Int]] { didSet { Persistence.save(dailyStats, key: "dailyStats") } }
 
     // Quran
     @Published public var bookmarks: [Bookmark] { didSet { Persistence.save(bookmarks, key: "bookmarks") } }
@@ -92,6 +96,7 @@ public final class AppStore: ObservableObject {
         prayerDay = Persistence.load(PrayerDay.self, key: "prayerDay")
         istighfarLifetime = Persistence.load(Int.self, key: "istighfar") ?? 0
         counterCounts = Persistence.load([String: Int].self, key: "counters") ?? [:]
+        dailyStats = Persistence.load([String: [String: Int]].self, key: "dailyStats") ?? [:]
         bookmarks = Persistence.load([Bookmark].self, key: "bookmarks") ?? []
         notes = Persistence.load([AyahNote].self, key: "notes") ?? []
         editionPositions = Persistence.load([String: Int].self, key: "editionPositions") ?? [:]
@@ -186,6 +191,17 @@ public final class AppStore: ObservableObject {
     public func incrementCounter(_ key: String) {
         counterCounts[key, default: 0] += 1
         if key.contains("istighfar") { istighfarLifetime += 1 }
+        // Daily log for weekly statistics (athkar sets vs
+        // misbaha/dhikr counters), kept about 400 days.
+        let bucket = key.hasPrefix("athkar-") ? "athkar" : "misbaha"
+        var stats = dailyStats
+        stats[todayKey, default: [:]][bucket, default: 0] += 1
+        if stats.count > 400 {
+            for old in stats.keys.sorted().prefix(stats.count - 400) {
+                stats[old] = nil
+            }
+        }
+        dailyStats = stats
     }
     public func toggleBookmark(surah: Int, ayah: Int, editionID: String = "flowing") {
         if let i = bookmarks.firstIndex(where: { $0.surah == surah && $0.ayah == ayah }) {

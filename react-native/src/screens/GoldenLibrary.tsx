@@ -8,6 +8,7 @@ import {
 import { MUSHAFS } from '../data/content';
 import { BOOK_CATEGORIES, SUGGESTED_BOOKS, AUDIO_SECTIONS, ALERT_HADITH } from '../data/golden';
 import { useApp } from '../store/AppContext';
+import { filterAudioSections } from '../data/batchLogic';
 import { CoverEditionPicker } from '../components/PhotorealCover';
 
 const shadow = { shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 10,
@@ -70,19 +71,67 @@ export function Books() {
       ))}
       {s.downloaded.length === 0 && <Card><P>Nothing downloaded yet.</P></Card>}
 
-      <SectionTitle>Suggested</SectionTitle>
-      <Shelf>
-        {SUGGESTED_BOOKS.map((b) => (
-          <TouchableOpacity key={b.title} onPress={() => go(b.route)}
-            accessibilityLabel={b.title} style={{ marginRight: 14, width: 100 }}>
-            <BookCover title={b.title} color={b.color} width={100}
-              photoreal={b.route === 'Cover'} />
-            <Text numberOfLines={2} style={{ fontSize: 12.5, fontWeight: '700',
-              color: '#111', marginTop: 6 }}>{b.title}</Text>
-            <Muted numberOfLines={2}>{b.meta}</Muted>
-          </TouchableOpacity>
-        ))}
-      </Shelf>
+      <SectionTitle>Suggested for you</SectionTitle>
+      {SUGGESTED_BOOKS.every((b) => (s.dismissedBooks ?? []).includes(b.title)) ? (
+        <Card>
+          <P>All suggestions dismissed.</P>
+          <Btn ghost label="Show suggestions again"
+            onPress={() => update({ dismissedBooks: [] })} />
+        </Card>
+      ) : (
+        <Shelf>
+          {SUGGESTED_BOOKS
+            .filter((b) => !(s.dismissedBooks ?? []).includes(b.title))
+            .map((b) => {
+              const saved = (s.savedBooks ?? []).includes(b.title);
+              return (
+                <View key={b.title} style={{ marginRight: 14, width: 104 }}>
+                  <TouchableOpacity onPress={() => go(b.route)}
+                    accessibilityLabel={b.title}>
+                    <BookCover title={b.title} color={b.color} width={100}
+                      photoreal={b.route === 'Cover'} />
+                    <Text numberOfLines={2} style={{ fontSize: 12.5, fontWeight: '700',
+                      color: '#111', marginTop: 6 }}>{b.title}</Text>
+                    <Muted numberOfLines={2}>{b.meta}</Muted>
+                  </TouchableOpacity>
+                  <Row style={{ flexWrap: 'nowrap', marginTop: 4 }}>
+                    <TouchableOpacity
+                      accessibilityLabel={saved ? `Remove ${b.title} from saved` : `Save ${b.title} to your list`}
+                      accessibilityState={{ selected: saved }}
+                      onPress={() => update({ savedBooks: saved
+                        ? (s.savedBooks ?? []).filter((x: string) => x !== b.title)
+                        : [...(s.savedBooks ?? []), b.title] })}
+                      style={{ paddingVertical: 6, paddingRight: 10 }}>
+                      <Text style={{ color: BROWN, fontWeight: '800', fontSize: 13 }}>
+                        {saved ? '★ Saved' : '☆ Save'}</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      accessibilityLabel={`Dismiss suggestion ${b.title}`}
+                      onPress={() => update({ dismissedBooks:
+                        [...(s.dismissedBooks ?? []), b.title] })}
+                      style={{ paddingVertical: 6, paddingHorizontal: 8 }}>
+                      <Text style={{ color: '#9A9AA0', fontWeight: '800', fontSize: 15 }}>×</Text>
+                    </TouchableOpacity>
+                  </Row>
+                </View>
+              );
+            })}
+        </Shelf>
+      )}
+      {(s.savedBooks ?? []).length > 0 && (
+        <>
+          <SectionTitle>Saved to your list</SectionTitle>
+          {SUGGESTED_BOOKS.filter((b) => (s.savedBooks ?? []).includes(b.title))
+            .map((b) => (
+              <ListRow key={b.title} glyph="★" label={b.title}
+                value="Saved · not downloaded"
+                onPress={() => go(b.route)} />
+            ))}
+          <Muted>Saving keeps the title in your list on this device.
+            Nothing is downloaded in the preview — offline book packs
+            are a native-app surface, and no download is faked here.</Muted>
+        </>
+      )}
 
       <SectionTitle>Categories</SectionTitle>
       {BOOK_CATEGORIES.map((c) => (
@@ -141,6 +190,8 @@ export function AudioScreen() {
   const { s, update, go } = useApp();
   const [playing, setPlaying] = useState('');
   const [newList, setNewList] = useState('');
+  const [audioQuery, setAudioQuery] = useState('');
+  const audioSections = filterAudioSections(AUDIO_SECTIONS, audioQuery);
   const soundRef = useRef<any>(null);
 
   const togglePlay = async (key: string, surah: number) => {
@@ -183,6 +234,18 @@ export function AudioScreen() {
       </Card>
 
       <ListRow glyph="♪" label="Reciters" value="Choose reciter" route="Reciters" />
+      <TextInput value={audioQuery} onChangeText={setAudioQuery}
+        placeholder="Search reciters and sections…"
+        placeholderTextColor="#9A9AA0"
+        accessibilityLabel="Search the audio library"
+        style={[{ backgroundColor: '#FFF', borderRadius: 999,
+          paddingHorizontal: 18, minHeight: 52, color: '#111',
+          fontSize: 15.5, marginVertical: 6 }, shadow]} />
+      {!!audioQuery.trim() && audioSections.length === 0 && (
+        <Card><P>No reciter or section matches “{audioQuery.trim()}”
+          in the library on this device yet. The licensed reciter
+          catalogue lands in the native app.</P></Card>
+      )}
       <SectionTitle>Playlists</SectionTitle>
       {s.playlists.map((pl: any) => (
         <Card key={pl.name}>
@@ -207,7 +270,7 @@ export function AudioScreen() {
         }} />
       </Row>
 
-      {AUDIO_SECTIONS.map((sec) => (
+      {audioSections.map((sec) => (
         <View key={sec.id}>
           <SectionTitle>{sec.title}</SectionTitle>
           {sec.reciters.map((r) => {

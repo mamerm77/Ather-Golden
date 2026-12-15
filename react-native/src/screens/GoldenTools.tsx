@@ -11,6 +11,7 @@ import {
   DAY_ORDER, SAVED_DUBAI_TIMINGS, nextPrayer, dueAzkarSetId,
 } from '../services/prayerTime';
 import { useApp } from '../store/AppContext';
+import { weeklyStats } from '../data/batchLogic';
 
 /** Real wird: ayahs before the last-read surah / 6,236 — never hard-coded. */
 export function wirdPct(lastSurah: number) {
@@ -19,8 +20,10 @@ export function wirdPct(lastSurah: number) {
   return Math.min(100, (read / 6236) * 100);
 }
 export function athkarPct(done: Record<string, number>) {
-  const total = ATHKAR_SETS.reduce((a, s) => a + s.items.length, 0);
-  const got = ATHKAR_SETS.reduce(
+  // Favourites is derived from stars, not a fixed set — excluded.
+  const sets = ATHKAR_SETS.filter((s) => s.id !== 'favorites');
+  const total = sets.reduce((a, s) => a + s.items.length, 0);
+  const got = sets.reduce(
     (a, s) => a + Math.min(done[s.id] || 0, s.items.length), 0);
   return total ? (got / total) * 100 : 0;
 }
@@ -210,13 +213,63 @@ export function Stats() {
   const { s, go } = useApp();
   const prayed = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']
     .filter((p) => s.prayed[p]).length;
+  const week = weeklyStats(s.readingLog ?? {}, s.dailyCounts ?? {});
+  const maxPages = Math.max(1, ...week.days.map((d) => d.pages));
+  const dayLabel = (key: string) => new Date(`${key}T12:00:00`)
+    .toLocaleDateString(undefined, { weekday: 'narrow' });
+  const avg = (n: number) => (Math.round(n * 10) / 10).toString();
   return (
     <Screen title="Statistics" context="Reading, athkar and misbaha — honest, private, descriptive">
+      <SectionTitle>This week</SectionTitle>
+      {!week.anyRecorded ? (
+        <Card style={{ alignItems: 'center', paddingVertical: 26 }}>
+          <Text style={{ fontSize: 19, fontWeight: '800', color: '#111' }}>
+            Nothing recorded this week
+          </Text>
+          <Muted style={{ textAlign: 'center', paddingHorizontal: 12 }}>
+            Open the Mushaf, count athkar or use the misbaha and your
+            week will be described here — from records on this device
+            only, never scored.
+          </Muted>
+          <Btn label="Open the Mushaf" onPress={() => go('Quran')}
+            style={{ marginTop: 12, alignSelf: 'stretch' }} />
+        </Card>
+      ) : (
+        <Card>
+          <Text style={{ fontWeight: '800', fontSize: 15.5, color: '#111' }}>
+            Pages read each day
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end',
+            justifyContent: 'space-between', height: 110, marginTop: 12 }}>
+            {week.days.map((d) => (
+              <View key={d.dateKey} style={{ flex: 1, alignItems: 'center' }}>
+                <Text style={{ fontSize: 11.5, fontWeight: '800', color: BROWN }}>
+                  {d.pages || ''}
+                </Text>
+                <View style={{ width: 22, borderRadius: 6, marginTop: 3,
+                  height: Math.max(4, (d.pages / maxPages) * 72),
+                  backgroundColor: d.pages ? BROWN : '#E6E6EA' }} />
+                <Text style={{ fontSize: 11.5, color: '#6E6E73', marginTop: 5 }}>
+                  {dayLabel(d.dateKey)}
+                </Text>
+              </View>
+            ))}
+          </View>
+          <Muted>
+            This week: {week.totals.pages} pages · {week.totals.athkar} athkar
+            counts · {week.totals.misbaha} misbaha counts.
+          </Muted>
+          <Muted>
+            Daily averages: {avg(week.averages.pages)} pages ·{' '}
+            {avg(week.averages.athkar)} athkar · {avg(week.averages.misbaha)} misbaha.
+          </Muted>
+        </Card>
+      )}
       {[
         { label: 'Reading', pct: wirdPct(s.lastSurah),
           detail: `Last read ${s.lastRead} · ${s.bookmarks.length} bookmarks` },
         { label: 'Athkar', pct: athkarPct(s.athkarDone),
-          detail: ATHKAR_SETS.map((x) =>
+          detail: ATHKAR_SETS.filter((x) => x.id !== 'favorites').map((x) =>
             `${x.title.replace(' Athkar', '')} ${Math.min(s.athkarDone[x.id] || 0, x.items.length)}/${x.items.length}`).join(' · ') },
         { label: 'Misbaha', pct: Math.min(100, s.misbaha % 100),
           detail: `${s.misbaha.toLocaleString()} lifetime · istighfar ${s.istighfar.toLocaleString()}` },
@@ -235,6 +288,7 @@ export function Stats() {
         <P>Prayers marked today: {prayed} of 5. No streaks, no leaderboards,
           counts hidden when shared.</P>
         <Btn ghost label="Open tracker" onPress={() => go('Tracker')} />
+        <Btn ghost label="Progress Levels" onPress={() => go('ProgressLevels')} />
       </Card>
     </Screen>
   );

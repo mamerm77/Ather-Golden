@@ -476,6 +476,7 @@ public struct GoldenMushafView: View {
                 store.lastMushafPage = page
                 store.editionPositions[store.preferredEditionID] = page
                 store.lastSurah = picked.number
+                TayibaReadingLog.record(page: page, surah: picked.number)
                 showIndex = false
             }
         }
@@ -548,9 +549,9 @@ public struct GoldenMushafView: View {
                     onLongPressAyah: { selectedAyah = $0 },
                     onRetry: { retry(candidatePage) })
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 116)
-                .padding(.bottom, 84)
+                .padding(.horizontal, 4)
+                .padding(.top, 104)
+                .padding(.bottom, 78)
             }
             .overlay(BookPageEdges(
                 progress: Double(candidatePage) / 604,
@@ -834,6 +835,16 @@ public struct GoldenMushafView: View {
         GeometryReader { geo in
             VStack(spacing: 0) {
                 topPills
+                // Khatmah progress + optional clock sit between
+                // the top pills and the foot row, never covering
+                // either info bar, and are pointer-transparent so
+                // page turns, zoom and ayah taps pass through.
+                HStack(alignment: .top, spacing: 10) {
+                    GoldenReaderKhatmahBar(page: page)
+                    Spacer(minLength: 0)
+                    GoldenReaderClockPill()
+                }
+                .padding(.top, 10)
                 Spacer()
                 if chrome {
                     toolbar

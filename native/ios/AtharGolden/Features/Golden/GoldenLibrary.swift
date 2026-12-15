@@ -174,6 +174,7 @@ public struct GoldenAudioView: View {
     @Environment(\.agTokens) private var t
     @State private var category = "Suggested"
     @State private var newPlaylist = ""
+    @State private var query = ""
     public init() {}
 
     private let categories = ["Suggested", "Murattal", "Mujawwad", "Hadr",
@@ -192,10 +193,16 @@ public struct GoldenAudioView: View {
     public var body: some View {
         GScreen("Audio", subtitle: "Recitation, playlists and downloads") {
             if audio.isPlaying || !audio.currentReference.isEmpty { miniPlayer }
-            mediaLibrary
-            playlists
-            categoryChips
-            reciterList
+            GoldenSearchField(query: $query,
+                              placeholder: "Search reciters or sections…")
+            if !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                searchResults
+            } else {
+                mediaLibrary
+                playlists
+                categoryChips
+                reciterList
+            }
             Text("Sample reciter catalogue — the licensed library replaces it before release; counts are never inflated.")
                 .font(.caption).foregroundColor(t.mutedColor)
         }
@@ -331,31 +338,9 @@ public struct GoldenAudioView: View {
             GCard {
                 VStack(spacing: 2) {
                     ForEach(Array((reciters).enumerated()), id: \.offset) { _, reciter in
-                        HStack(spacing: 12) {
-                            ZStack {
-                                Circle().fill(t.primaryColor.opacity(0.10))
-                                Text(String(reciter.name.prefix(1)))
-                                    .font(.headline).foregroundColor(t.primaryColor)
-                            }
-                            .frame(width: 44, height: 44)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(reciter.name).font(.headline)
-                                    .foregroundColor(t.textColor).lineLimit(1)
-                                Text(category + (store.reciterEdition == reciter.edition
-                                                 ? " · current reciter" : ""))
-                                    .font(.footnote).foregroundColor(t.mutedColor)
-                            }
-                            Spacer()
-                            Button {
-                                store.reciterEdition = reciter.edition
-                                play(reference: "\(store.lastSurah):1")
-                            } label: {
-                                Image(systemName: "play.circle.fill")
-                                    .font(.title2).foregroundColor(t.primaryColor)
-                            }
-                            .accessibilityLabel("Play \(reciter.name)")
-                        }
-                        .padding(.vertical, 4)
+                        reciterRow(reciter, subtitle: category
+                            + (store.reciterEdition == reciter.edition
+                               ? " · current reciter" : ""))
                         if reciter.edition != reciters.last?.edition { Divider() }
                     }
                 }
@@ -392,6 +377,89 @@ public struct GoldenAudioView: View {
         }
     }
 
+    private func reciterRow(_ reciter: (name: String, edition: String),
+                            subtitle: String) -> some View {
+        HStack(spacing: 12) {
+            ZStack {
+                Circle().fill(t.primaryColor.opacity(0.10))
+                Text(String(reciter.name.prefix(1)))
+                    .font(.headline).foregroundColor(t.primaryColor)
+            }
+            .frame(width: 44, height: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(reciter.name).font(.headline)
+                    .foregroundColor(t.textColor).lineLimit(1)
+                Text(subtitle)
+                    .font(.footnote).foregroundColor(t.mutedColor)
+            }
+            Spacer()
+            Button {
+                store.reciterEdition = reciter.edition
+                play(reference: "\(store.lastSurah):1")
+            } label: {
+                Image(systemName: "play.circle.fill")
+                    .font(.title2).foregroundColor(t.primaryColor)
+            }
+            .accessibilityLabel("Play \(reciter.name)")
+        }
+        .padding(.vertical, 4)
+    }
+
+    /// In-library search over the reciter catalogue and the
+    /// section names. Empty results say so; nothing is padded.
+    private var searchResults: some View {
+        let q = query.trimmingCharacters(in: .whitespaces)
+            .folding(options: [.diacriticInsensitive, .caseInsensitive],
+                     locale: nil)
+        let matchedReciters = ContentData.recitersSample.filter {
+            $0.name.folding(options: [.diacriticInsensitive,
+                                      .caseInsensitive],
+                            locale: nil).contains(q)
+        }
+        let matchedSections = categories.filter {
+            $0.folding(options: [.diacriticInsensitive,
+                                 .caseInsensitive],
+                       locale: nil).contains(q)
+        }
+        return VStack(alignment: .leading, spacing: 12) {
+            GSectionTitle("Results")
+            if matchedReciters.isEmpty && matchedSections.isEmpty {
+                GCard {
+                    Text("No reciters or sections in this library match "
+                         + "“\(query)”. The catalogue is the labelled "
+                         + "sample until the licensed library lands.")
+                        .font(.subheadline).foregroundColor(t.mutedColor)
+                }
+            }
+            if !matchedSections.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(matchedSections, id: \.self) { section in
+                            GChip(section, selected: category == section) {
+                                category = section
+                                query = ""
+                            }
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+            if !matchedReciters.isEmpty {
+                GCard {
+                    VStack(spacing: 2) {
+                        ForEach(Array(matchedReciters.enumerated()),
+                                id: \.offset) { i, reciter in
+                            reciterRow(reciter, subtitle:
+                                store.reciterEdition == reciter.edition
+                                ? "Current reciter" : "Reciter")
+                            if i < matchedReciters.count - 1 { Divider() }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// Plays the first ayah of a "surah:ayah" reference via the
     /// current reciter edition's CDN pattern.
     private func play(reference: String) {
@@ -420,6 +488,11 @@ public struct GoldenBooksView: View {
     @State private var printedPagesCached =
         TayibaMushafSVG.cachedPageCount
     @State private var downloadingPrintedPages = false
+    /// Suggested-shelf dismiss/save, persisted as JSON title
+    /// lists. Saving is a bookmark list only — suggested titles
+    /// are a labelled sample shelf, never a fake download.
+    @AppStorage("ag.golden.suggestedDismissed") private var dismissedRaw = "[]"
+    @AppStorage("ag.golden.suggestedSaved") private var savedRaw = "[]"
     public init() {}
 
     private let sections = ["My Quran Copies", "Downloaded", "Suggested"]
@@ -560,37 +633,132 @@ public struct GoldenBooksView: View {
         }
     }
 
+    private var suggestedTitles: [(title: String, arabic: String,
+                                   tint: String)] {
+        ContentData.tafsirSample.map { ($0, "تفسير", "#3E2A12") }
+        + ContentData.translationsSample.prefix(4)
+            .map { ($0.name, "ترجمة", "#23403A") }
+    }
+
     private var suggested: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let dismissed = Set(GoldenStringList.decode(dismissedRaw))
+        let saved = GoldenStringList.decode(savedRaw)
+        let visible = suggestedTitles.filter { !dismissed.contains($0.title) }
+        return VStack(alignment: .leading, spacing: 12) {
             GSectionTitle("Suggested")
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 14) {
-                    ForEach(ContentData.tafsirSample, id: \.self) { title in
-                        VStack(spacing: 8) {
-                            GBookCover(title: title, arabic: "تفسير", tint: "#3E2A12")
-                                .frame(width: 110, height: 148)
-                            Text(title).font(.caption.weight(.semibold))
-                                .foregroundColor(t.textColor)
-                                .lineLimit(2).multilineTextAlignment(.center)
-                                .frame(width: 110)
+            if visible.isEmpty {
+                GCard {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("You have dismissed every suggestion.")
+                            .font(.subheadline).foregroundColor(t.mutedColor)
+                        Button("Show suggestions again") {
+                            dismissedRaw = "[]"
+                        }
+                        .font(.subheadline.weight(.bold))
+                        .foregroundColor(t.primaryColor)
+                    }
+                }
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 14) {
+                        ForEach(Array(visible.enumerated()),
+                                id: \.offset) { _, book in
+                            suggestedBook(book, saved: saved)
                         }
                     }
-                    ForEach(Array((ContentData.translationsSample.prefix(4)).enumerated()), id: \.offset) { _, tr in
-                        VStack(spacing: 8) {
-                            GBookCover(title: tr.name, arabic: "ترجمة", tint: "#23403A")
-                                .frame(width: 110, height: 148)
-                            Text(tr.name).font(.caption.weight(.semibold))
-                                .foregroundColor(t.textColor)
-                                .lineLimit(2).multilineTextAlignment(.center)
-                                .frame(width: 110)
+                    .padding(.vertical, 4)
+                }
+            }
+            if !saved.isEmpty {
+                GSectionTitle("Saved to your list")
+                GCard {
+                    VStack(spacing: 2) {
+                        ForEach(Array(saved.enumerated()),
+                                id: \.offset) { i, title in
+                            HStack(spacing: 12) {
+                                Image(systemName: "bookmark.fill")
+                                    .foregroundColor(t.primaryColor)
+                                    .frame(width: 38, height: 38)
+                                    .background(t.primaryColor.opacity(0.10))
+                                    .clipShape(Circle())
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(title).font(.headline)
+                                        .foregroundColor(t.textColor)
+                                        .lineLimit(2)
+                                    Text("Saved to your list · not downloaded")
+                                        .font(.footnote)
+                                        .foregroundColor(t.mutedColor)
+                                }
+                                Spacer()
+                                Button {
+                                    savedRaw = GoldenStringList
+                                        .toggled(savedRaw, title)
+                                } label: {
+                                    Image(systemName: "bookmark.slash")
+                                        .foregroundColor(t.mutedColor)
+                                        .frame(width: 40, height: 40)
+                                }
+                                .accessibilityLabel(
+                                    "Remove \(title) from your list")
+                            }
+                            .padding(.vertical, 4)
+                            if i < saved.count - 1 { Divider() }
                         }
                     }
                 }
-                .padding(.vertical, 4)
             }
-            Text("Suggested shelf is a labelled sample until the licensed library is imported.")
+            Text("Suggested shelf is a labelled sample until the "
+                 + "licensed library is imported. Saving bookmarks a "
+                 + "title to your list; it does not download the book.")
                 .font(.caption).foregroundColor(t.mutedColor)
         }
+    }
+
+    private func suggestedBook(_ book: (title: String, arabic: String,
+                                        tint: String),
+                               saved: [String]) -> some View {
+        let isSaved = saved.contains(book.title)
+        return VStack(spacing: 8) {
+            ZStack(alignment: .topTrailing) {
+                GBookCover(title: book.title, arabic: book.arabic,
+                           tint: book.tint)
+                    .frame(width: 110, height: 148)
+                Button {
+                    dismissedRaw = GoldenStringList
+                        .toggled(dismissedRaw, book.title)
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 20))
+                        .foregroundColor(t.mutedColor)
+                        .background(Circle().fill(t.cardColor))
+                        .frame(width: 36, height: 36)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Dismiss suggestion \(book.title)")
+            }
+            Text(book.title).font(.caption.weight(.semibold))
+                .foregroundColor(t.textColor)
+                .lineLimit(2).multilineTextAlignment(.center)
+                .frame(width: 110)
+            Button {
+                savedRaw = GoldenStringList.toggled(savedRaw, book.title)
+            } label: {
+                Label(isSaved ? "Saved to your list" : "Save",
+                      systemImage: isSaved ? "bookmark.fill" : "bookmark")
+                    .font(.caption.weight(.bold))
+                    .foregroundColor(isSaved ? t.onPrimaryColor
+                                             : t.primaryColor)
+                    .padding(.horizontal, 10).frame(minHeight: 32)
+                    .background(isSaved ? t.primaryColor
+                                        : t.primaryColor.opacity(0.10))
+                    .clipShape(Capsule())
+            }
+            .accessibilityLabel(isSaved
+                ? "\(book.title) saved to your list. Tap to remove."
+                : "Save \(book.title) to your list")
+            .accessibilityAddTraits(isSaved ? [.isSelected] : [])
+        }
+        .frame(width: 110)
     }
 
     private var categoryList: some View {

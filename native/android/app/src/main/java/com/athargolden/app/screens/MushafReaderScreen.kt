@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -113,6 +114,7 @@ import com.athargolden.app.ui.QuranCoverVariant
 import com.athargolden.app.ui.SurahHeaderBand
 import com.athargolden.app.ui.WhiteCard
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
@@ -289,6 +291,20 @@ fun GoldenMushafScreen(
         }
     }
     var chrome by remember { mutableStateOf(true) }
+    // Visible clock (Reading settings): device time, refreshed on
+    // each minute boundary, only while the toggle is on.
+    val visibleClock = store.flag("readerVisibleClock")
+    var clockText by remember { mutableStateOf("") }
+    LaunchedEffect(visibleClock) {
+        if (!visibleClock) return@LaunchedEffect
+        while (true) {
+            val now = java.util.Calendar.getInstance()
+            clockText = "%02d:%02d".format(
+                now.get(java.util.Calendar.HOUR_OF_DAY),
+                now.get(java.util.Calendar.MINUTE))
+            delay(60_000L - (System.currentTimeMillis() % 60_000L) + 50L)
+        }
+    }
     val cache = remember { mutableStateMapOf<Int, QuranService.MushafPageData>() }
     val errors = remember { mutableStateMapOf<Int, String>() }
     var reloadTick by remember { mutableIntStateOf(0) }
@@ -765,6 +781,86 @@ fun GoldenMushafScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+            }
+        }
+
+        // ---- Khatmah bar + visible clock: pointer-transparent
+        // overlays between the top pills and the foot pill. Neither
+        // has a clickable/pointerInput, so page turns, taps and
+        // pinch zoom pass straight through; neither covers the top
+        // info bar or the foot page pill. The khatmah bar shows
+        // only while a khatmah is active (same flag/default as the
+        // Khatmah screen), at the Appearance transparency choice
+        // (Solid/Soft/Glass = 100/80/60% opacity).
+        val khatmahActive = store.flag("khatmahActive", true)
+        if (onScripture && khatmahActive) {
+            val perDay = khatmahPerDay(store.khatmahDays)
+            val wirdStart = ((store.khatmahPage - 1) / perDay) * perDay + 1
+            val wirdEnd = (wirdStart + perDay - 1).coerceAtMost(604)
+            val khatmahFraction =
+                ((store.khatmahPage - 1).toFloat() / 604f).coerceIn(0f, 1f)
+            val barAlpha = when (store.choice("chromeTransparency", "Solid")) {
+                "Soft" -> 0.8f
+                "Glass" -> 0.6f
+                else -> 1f
+            }
+            Column(
+                Modifier.align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(start = 28.dp, end = 28.dp, top = 78.dp)
+                    .widthIn(max = 420.dp)
+                    .fillMaxWidth()
+                    .graphicsLayer { alpha = barAlpha }
+                    .shadow(3.dp, RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(50)).background(PillBeige)
+                    .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
+                    .semantics {
+                        contentDescription = "Khatmah " +
+                            "${(khatmahFraction * 100).toInt()} percent, " +
+                            "current wird pages $wirdStart to $wirdEnd"
+                    }
+                    .padding(horizontal = 18.dp, vertical = 9.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Khatmah ${(khatmahFraction * 100).toInt()}%",
+                        color = PillInk, fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp, maxLines = 1)
+                    Text(
+                        if (wirdStart == wirdEnd) "Wird page $wirdStart"
+                        else "Wird pages $wirdStart–$wirdEnd",
+                        color = PillInk, fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp, maxLines = 1)
+                }
+                LinearProgressIndicator(
+                    progress = { khatmahFraction },
+                    color = Color(0xFF8A5A12),
+                    trackColor = PillBeigeBorder.copy(alpha = 0.55f),
+                    modifier = Modifier.fillMaxWidth().height(5.dp)
+                        .clip(RoundedCornerShape(50)))
+            }
+        }
+        if (onScripture && visibleClock && clockText.isNotBlank()) {
+            Box(
+                Modifier.align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(
+                        end = 16.dp,
+                        top = if (khatmahActive) 142.dp else 78.dp)
+                    .shadow(3.dp, RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(50)).background(PillBeige)
+                    .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
+                    .semantics { contentDescription = "Time $clockText" }
+                    .padding(horizontal = 14.dp, vertical = 7.dp)
+            ) {
+                Text(clockText, color = PillInk,
+                    fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                    maxLines = 1)
             }
         }
 
@@ -1421,8 +1517,8 @@ private fun LeafContent(
                     Modifier.fillMaxSize()
                         .background(mushafPageColor(store))
                         .padding(
-                            start = 12.dp, end = 12.dp,
-                            top = 108.dp, bottom = 84.dp
+                            start = 4.dp, end = 4.dp,
+                            top = 102.dp, bottom = 78.dp
                         )
                 ) {
                 MadinahSvgPage(

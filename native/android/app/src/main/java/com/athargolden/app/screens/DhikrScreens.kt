@@ -232,7 +232,9 @@ fun AdhkarSetScreen(
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
                 )
                 PrimaryButton("Count", modifier = Modifier.fillMaxWidth()) {
-                    if (count < item.target) count++
+                    if (count < item.target) {
+                        count++; store?.recordDhikrToday(1)
+                    }
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     if (count >= item.target) {
                         if (index < items.lastIndex) {
@@ -313,7 +315,10 @@ fun TasbihScreen(store: AppStore, nav: Navigator) {
                     .border(2.dp, t.gold, CircleShape)
                     .clickable {
                         store.setTasbih(store.tasbihCount + 1)
+                        // Istighfar preset records via addIstighfar;
+                        // other presets record here (no double count).
                         if (presetIndex == 0) store.addIstighfar()
+                        else store.recordDhikrToday(1)
                         haptics.performHapticFeedback(
                             if ((store.tasbihCount + 1) % preset.target == 0) {
                                 HapticFeedbackType.LongPress
@@ -574,7 +579,7 @@ fun CustomAthkarScreen(store: AppStore) {
                     "Count: $count", color = t.primary,
                     fontWeight = FontWeight.Bold
                 )
-                PrimaryButton("Count") { count++ }
+                PrimaryButton("Count") { count++; store.recordDhikrToday(1) }
             }
         }
         OutlinedTextField(

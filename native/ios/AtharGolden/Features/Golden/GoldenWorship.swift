@@ -11,6 +11,8 @@ import CoreLocation
 public struct GoldenAthkarView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.agTokens) private var t
+    @AppStorage(GoldenAthkarFavourites.storageKey) private var favouritesRaw = "[]"
+    @State private var query = ""
     public init() {}
 
     private var categories: [(icon: String, title: String, arabic: String,
@@ -21,18 +23,46 @@ public struct GoldenAthkarView: View {
             ("moon.zzz", "Sleep", "النوم", ContentData.sleepAdhkar),
             ("checkmark.circle", "After Prayer", "بعد الصلاة", ContentData.afterSalahAdhkar),
             ("book.pages", "Awrad", "الأوراد", ContentData.tasbihPresets),
-            ("heart", "Favorites", "المفضلة", store.customAthkar),
+            ("star", "Favorites", "المفضلة",
+             GoldenAthkarFavourites.starredItems(raw: favouritesRaw)),
         ]
+    }
+
+    /// Search across every set by Arabic, transliteration,
+    /// meaning, source or set name. Tapping a result opens its
+    /// set counter at that dhikr; the star saves to Favorites.
+    private var searchResults: [(setTitle: String, items: [DhikrItem],
+                                 index: Int, item: DhikrItem)] {
+        guard !query.trimmingCharacters(in: .whitespaces).isEmpty
+        else { return [] }
+        var results: [(String, [DhikrItem], Int, DhikrItem)] = []
+        for set in GoldenAthkarFavourites.sets {
+            for (index, item) in set.items.enumerated()
+            where GoldenAthkarFavourites.matches(item, setTitle: set.title,
+                                                 query: query) {
+                results.append((set.title, set.items, index, item))
+            }
+        }
+        return results
     }
 
     public var body: some View {
         GScreen("Athkar", subtitle: "Due now: \(store.dueAdhkarTitle)", showBack: true) {
+            GoldenSearchField(query: $query,
+                              placeholder: "Search dhikr or dua…")
+            if !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                searchResultsCard
+            } else {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())],
                       spacing: 12) {
                 ForEach(Array((categories).enumerated()), id: \.offset) { _, category in
                     NavigationLink {
-                        GoldenAthkarSetView(title: category.title,
-                                            items: category.items)
+                        GoldenAthkarSetView(
+                            title: category.title,
+                            items: category.items,
+                            emptyMessage: category.title == "Favorites"
+                                ? "Star a dhikr in any set and it will be saved here in Favorites."
+                                : nil)
                     } label: {
                         GCard(padding: 16) {
                             VStack(alignment: .leading, spacing: 8) {
@@ -51,7 +81,9 @@ public struct GoldenAthkarView: View {
                                     .font(.system(size: 17, weight: .bold))
                                     .foregroundColor(t.textColor)
                                 Text(category.items.isEmpty
-                                     ? "Nothing saved yet"
+                                     ? (category.title == "Favorites"
+                                        ? "Star a dhikr to save it here"
+                                        : "Nothing saved yet")
                                      : "\(category.items.count) adhkar")
                                     .font(.footnote).foregroundColor(t.mutedColor)
                             }
@@ -80,7 +112,11 @@ public struct GoldenAthkarView: View {
                 VStack(spacing: 2) {
                     NavigationLink { CustomAthkarView() } label: {
                         GRow(icon: "plus.circle", title: "My own athkar",
-                             subtitle: "Add personal adhkar and duas")
+                             subtitle: store.customAthkar.isEmpty
+                                 ? "Add personal adhkar and duas"
+                                 : "\(store.customAthkar.count) saved · add more",
+                             value: store.customAthkar.isEmpty
+                                 ? nil : "\(store.customAthkar.count)")
                     }
                     Divider()
                     NavigationLink { PersonalDuasView() } label: {
@@ -91,6 +127,58 @@ public struct GoldenAthkarView: View {
                     NavigationLink { RabbanaView() } label: {
                         GRow(icon: "text.book.closed", title: "Rabbana duas",
                              subtitle: "Quranic duas with references")
+                    }
+                }
+            }
+            }
+        }
+    }
+
+    private var searchResultsCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            GSectionTitle("Results",
+                          trailing: searchResults.isEmpty
+                              ? nil : "\(searchResults.count)")
+            GCard {
+                if searchResults.isEmpty {
+                    Text("No dhikr or dua matches “\(query)”. Try part "
+                         + "of the transliteration, meaning or source.")
+                        .font(.subheadline).foregroundColor(t.mutedColor)
+                } else {
+                    VStack(spacing: 2) {
+                        ForEach(Array(searchResults.enumerated()),
+                                id: \.offset) { i, result in
+                            HStack(spacing: 4) {
+                                NavigationLink {
+                                    GoldenAthkarSetView(
+                                        title: result.setTitle,
+                                        items: result.items,
+                                        startIndex: result.index)
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(result.item.transliteration)
+                                            .font(.headline)
+                                            .foregroundColor(t.textColor)
+                                            .lineLimit(1)
+                                        Text("\(result.setTitle) · \(result.item.source)")
+                                            .font(.footnote)
+                                            .foregroundColor(t.mutedColor)
+                                            .lineLimit(1)
+                                        Text(result.item.meaning)
+                                            .font(.footnote)
+                                            .foregroundColor(t.mutedColor)
+                                            .lineLimit(2)
+                                    }
+                                    .frame(maxWidth: .infinity,
+                                           alignment: .leading)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                AthkarStarButton(item: result.item)
+                            }
+                            .padding(.vertical, 4)
+                            if i < searchResults.count - 1 { Divider() }
+                        }
                     }
                 }
             }
@@ -106,10 +194,15 @@ public struct GoldenAthkarSetView: View {
     @Environment(\.agTokens) private var t
     public let title: String
     public let items: [DhikrItem]
-    @State private var index = 0
+    public let emptyMessage: String?
+    @State private var index: Int
     @State private var count = 0
-    public init(title: String, items: [DhikrItem]) {
+    public init(title: String, items: [DhikrItem], startIndex: Int = 0,
+                emptyMessage: String? = nil) {
         self.title = title; self.items = items
+        self.emptyMessage = emptyMessage
+        _index = State(initialValue: items.isEmpty
+                       ? 0 : min(max(0, startIndex), items.count - 1))
     }
 
     private var item: DhikrItem? { items.indices.contains(index) ? items[index] : nil }
@@ -123,7 +216,8 @@ public struct GoldenAthkarSetView: View {
                 GCard {
                     VStack(spacing: 10) {
                         CompletionArch()
-                        Text("Nothing here yet. Add your own athkar and they will appear in Favorites.")
+                        Text(emptyMessage
+                             ?? "Nothing here yet. Add your own athkar and they will appear under My own athkar.")
                             .font(.subheadline).foregroundColor(t.mutedColor)
                             .multilineTextAlignment(.center)
                         NavigationLink { CustomAthkarView() } label: {
@@ -172,6 +266,7 @@ public struct GoldenAthkarSetView: View {
                     Text(item.source).font(.caption.weight(.semibold))
                         .foregroundColor(t.goldTextColor)
                     Spacer()
+                    AthkarStarButton(item: item)
                     ShareLink(item: "\(item.arabic)\n\(item.meaning)\n— \(item.source)") {
                         Label("Share", systemImage: "square.and.arrow.up")
                             .font(.footnote.weight(.bold))
@@ -386,7 +481,127 @@ public struct GoldenKhatmahView: View {
                     .buttonStyle(.plain)
                 }
             }
+            Text("The daily reminder choice is saved; notification "
+                 + "scheduling for khatmah is still being built.")
+                .font(.caption).foregroundColor(t.mutedColor)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            wirdList
         }
+    }
+
+    /// Dated daily wird list: the plan portions pages 1…604
+    /// into `days` chunks of `pagesPerDay` (last clamped to
+    /// 604), dated from the start day. Done = range behind the
+    /// current page; current = first range not yet done (tap to
+    /// open the reader at its first page); today is marked.
+    private struct WirdDay {
+        let number: Int
+        let date: Date
+        let start: Int
+        let end: Int
+        let isDone: Bool
+        let isCurrent: Bool
+    }
+
+    private var wirdDays: [WirdDay] {
+        let cal = Calendar.current
+        let startDate = started > 0
+            ? Date(timeIntervalSince1970: started) : Date()
+        let firstDay = cal.startOfDay(for: startDate)
+        // ceil(604/days) pages a day can finish inside the
+        // chosen duration (e.g. 11/day ends a 60-day plan on
+        // wird 55); list only the wirds the pages actually
+        // need rather than repeating page 604.
+        let needed = Int(ceil(604.0 / Double(pagesPerDay)))
+        let totalDays = min(max(1, days), max(1, needed))
+        var currentAssigned = false
+        return (1...totalDays).map { i in
+            let start = min(604, (i - 1) * pagesPerDay + 1)
+            let end = min(604, i * pagesPerDay)
+            let done = end < page
+            let current = !done && !currentAssigned
+            if current { currentAssigned = true }
+            return WirdDay(
+                number: i,
+                date: cal.date(byAdding: .day, value: i - 1,
+                               to: firstDay) ?? firstDay,
+                start: start, end: end,
+                isDone: done, isCurrent: current)
+        }
+    }
+
+    private var wirdList: some View {
+        let list = wirdDays
+        return VStack(alignment: .leading, spacing: 12) {
+            GSectionTitle("Daily wird",
+                          trailing: "\(pagesPerDay) pages a day")
+            GCard {
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    ForEach(list, id: \.number) { wird in
+                        if wird.isCurrent {
+                            NavigationLink {
+                                GoldenMushafView(page: wird.start)
+                            } label: { wirdRow(wird) }
+                            .buttonStyle(.plain)
+                        } else {
+                            wirdRow(wird)
+                        }
+                        if wird.number < list.count { Divider() }
+                    }
+                }
+            }
+            Text("Tap the current wird to open the Mushaf at its "
+                 + "first page. Dates run from the day this khatmah "
+                 + "started; the plan always portions from page 1."
+                 + (list.count < days
+                    ? " At \(pagesPerDay) pages a day the 604 pages "
+                      + "complete in \(list.count) wirds, inside your "
+                      + "\(days) days."
+                    : ""))
+                .font(.caption).foregroundColor(t.mutedColor)
+        }
+    }
+
+    private func wirdRow(_ wird: WirdDay) -> some View {
+        let isToday = Calendar.current.isDateInToday(wird.date)
+        let state = wird.isDone ? "Done"
+            : (wird.isCurrent ? "Current" : "Upcoming")
+        return HStack(spacing: 12) {
+            Image(systemName: wird.isDone ? "checkmark.circle.fill"
+                  : (wird.isCurrent ? "book.pages" : "circle"))
+                .foregroundColor(wird.isCurrent ? t.primaryColor
+                                 : t.mutedColor)
+                .frame(width: 38, height: 38)
+                .background(t.primaryColor.opacity(
+                    wird.isCurrent ? 0.14 : 0.07))
+                .clipShape(Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Wird \(wird.number) · "
+                     + wird.date.formatted(date: .abbreviated,
+                                           time: .omitted)
+                     + (isToday ? " · Today" : ""))
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(t.textColor)
+                Text("Pages \(wird.start)–\(wird.end) · \(state)")
+                    .font(.footnote).foregroundColor(t.mutedColor)
+            }
+            Spacer()
+            if wird.isCurrent {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundColor(t.mutedColor.opacity(0.7))
+            }
+        }
+        .contentShape(Rectangle())
+        .padding(.vertical, 4)
+        .opacity(wird.isDone ? 0.65 : 1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "Wird \(wird.number), "
+            + wird.date.formatted(date: .abbreviated, time: .omitted)
+            + (isToday ? ", today" : "")
+            + ", pages \(wird.start) to \(wird.end), \(state)"
+            + (wird.isCurrent ? ". Tap to open the Mushaf." : ""))
     }
 }
 

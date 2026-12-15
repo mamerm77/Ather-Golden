@@ -186,7 +186,28 @@ class AppStore(context: Context) {
         lastSurah = surah; lastAyah = ayah
         put { putInt("lastSurah", surah); putInt("lastAyah", ayah) }
     }
-    fun addIstighfar(n: Int = 1) { istighfarLifetime += n; put { putInt("istighfar", istighfarLifetime) } }
+    fun addIstighfar(n: Int = 1) {
+        istighfarLifetime += n; put { putInt("istighfar", istighfarLifetime) }
+        recordDhikrToday(n)
+    }
+    /**
+     * Daily athkar/dhikr count (yyyy-MM-dd -> count) in the persisted
+     * choice map, for descriptive weekly statistics. Recording starts
+     * when this ships; earlier days honestly have no daily record
+     * (istighfarLifetime remains the lifetime total).
+     */
+    fun recordDhikrToday(n: Int = 1) {
+        if (n <= 0) return
+        val cal = java.util.Calendar.getInstance()
+        val key = "dhikrLog:%04d-%02d-%02d".format(
+            cal.get(java.util.Calendar.YEAR),
+            cal.get(java.util.Calendar.MONTH) + 1,
+            cal.get(java.util.Calendar.DAY_OF_MONTH))
+        setChoice(key, ((choice(key).toIntOrNull() ?: 0) + n).toString())
+    }
+    /** Counted athkar/dhikr on a yyyy-MM-dd day (0 = none recorded). */
+    fun dhikrOn(dayKey: String): Int =
+        choice("dhikrLog:$dayKey").toIntOrNull() ?: 0
     fun setTasbih(n: Int) { tasbihCount = n; put { putInt("tasbih", n) } }
     fun setKhatmah(days: Int, page: Int) {
         khatmahDays = days.coerceIn(1, 365); khatmahPage = page.coerceIn(1, 604)

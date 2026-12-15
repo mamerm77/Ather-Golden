@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Platform, Share, Text, TouchableOpacity, View } from 'react-native';
 import {
   Screen, Card, Btn, Row, Muted, P, Ar, Chip, SectionTitle, ListRow,
   ToggleRow, BROWN, PREVIEW_LABEL,
@@ -8,6 +8,29 @@ import { CoverEditionPicker } from '../components/PhotorealCover';
 import { THEMES } from '../theme/themes';
 import { MUSHAFS } from '../data/content';
 import { useApp } from '../store/AppContext';
+import {
+  NOTIFICATION_KINDS, notificationsOnCount, PROGRESS_LEVELS, progressLevel,
+} from '../data/batchLogic';
+import { ATHKAR_SETS } from '../data/golden';
+
+/** Share the app: native share sheet, clipboard fallback on web.
+ *  No store link is invented — the native listing link joins the
+ *  message once the app is published. */
+export async function shareApp(): Promise<string> {
+  const message = 'Quran Tayiba — the printed Madinah Mushaf, athkar, ' +
+    'prayer times and a gentle khatmah, with sacred content free forever.';
+  try {
+    await Share.share({ message });
+    return 'Share sheet opened.';
+  } catch {
+    const nav: any = (globalThis as any).navigator;
+    if (Platform.OS === 'web' && nav?.clipboard?.writeText) {
+      await nav.clipboard.writeText(message);
+      return 'Share text copied to the clipboard.';
+    }
+    return 'Sharing is unavailable here; the native app shares from this row.';
+  }
+}
 
 const shadow = { shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 10,
   shadowOffset: { width: 0, height: 3 }, elevation: 2 } as const;
@@ -33,7 +56,9 @@ export function SettingsHome() {
       <ListRow glyph="❋" label="Design packs" value="Golden main" route="Designs" />
 
       <SectionTitle>Notifications & Progress</SectionTitle>
-      <ListRow glyph="♪" label="Notifications" value="Prayer · athkar · hadith" route="NotificationsSettings" />
+      <ListRow glyph="♪" label="Notifications"
+        value={`${notificationsOnCount(s.prefs)} on`} route="NotificationsSettings" />
+      <ListRow glyph="◎" label="Progress Levels" value="As it changes" route="ProgressLevels" />
       <ListRow glyph="◎" label="Statistics" value="Reading · athkar · misbaha" route="Stats" />
       <ListRow glyph="✓" label="Tracker & qada" value="Mercy first" route="Tracker" />
 
@@ -65,6 +90,11 @@ export function SettingsHome() {
       <SectionTitle>Support</SectionTitle>
       <ListRow glyph="♡" label="Supporter / tips" value="Sacred content free"
         onPress={() => setMsg('Supporter options open in the native app — nothing sacred is ever paywalled.')} />
+      <ListRow glyph="✎" label="Contact us" value="Feedback" route="Contact" />
+      <ListRow glyph="⇪" label="Share the app" value="Invite someone"
+        onPress={() => { shareApp().then(setMsg); }} />
+      <ListRow glyph="♡" label="Follow us" value="Channels" route="Follow" />
+      <ListRow glyph="✦" label="Credits & sources" value="Attributions" route="Credits" />
       <ListRow glyph="✦" label="Sources & scholarly review" value="Badged per item" route="Catalogue" />
       <ListRow glyph="⌕" label="Internal QA — Feature Index" value="Not product navigation" route="Index" />
       <Card>
@@ -209,30 +239,164 @@ export function ReadingSettings() {
         detail="Gentle scroll while listening" />
       <ToggleRow glyph="☀" label="Keep screen on" pref="keepScreenOn"
         detail="While reading or counting" />
+      <ToggleRow glyph="◷" label="Visible clock" pref="visibleClock"
+        detail="Show the time in the Mushaf reader" />
       <ListRow glyph="▤" label="Open Mushaf page" value="See it live" route="Quran" />
       <ListRow glyph="◈" label="Appearance" value="Colour · font" route="Appearance" />
       <Muted style={{ marginTop: 8 }}>Position is kept by surah:ayah across
-        modes and editions.</Muted>
+        modes and editions. Vertical page scrolling and the landscape
+        two-page spread from the recording are native work still to
+        come — no toggle is shown until they truly work.</Muted>
     </Screen>
   );
 }
 
-/** Notifications toggles. */
+/** Notifications toggles: the recording's full set (1:22), persisted.
+ *  This preview stores the choices; real scheduling is native. */
 export function NotificationsSettings() {
+  const { s } = useApp();
   return (
-    <Screen title="Notifications" context="Gentle reminders only — you choose every one">
-      <ToggleRow glyph="☾" label="Prayer reminders" pref="notifPrayer"
-        detail="Adhan and iqamah in the native app" />
-      <ToggleRow glyph="◉" label="Athkar reminders" pref="notifAthkar"
-        detail="Morning and evening sets when due" />
-      <ToggleRow glyph="✦" label="Daily hadith" pref="notifHadith"
-        detail="One sourced hadith in Alerts" />
-      <ToggleRow glyph="☰" label="Khatmah wird" pref="notifKhatmah"
-        detail="Today's portion, mercifully worded" />
-      <ToggleRow glyph="☾" label="Ramadan" pref="notifRamadan"
-        detail="Suhoor, iftar and last ten nights" />
-      <Muted style={{ marginTop: 8 }}>No streak-shame, no engagement bait.
-        Exact counts stay off by default.</Muted>
+    <Screen title="Notifications"
+      context={`Gentle reminders only — ${notificationsOnCount(s.prefs)} of ${NOTIFICATION_KINDS.length} on`}>
+      {NOTIFICATION_KINDS.map((k) => (
+        <ToggleRow key={k.key} glyph={k.glyph} label={k.label}
+          pref={k.key} detail={k.detail} />
+      ))}
+      <Muted style={{ marginTop: 8 }}>Choices are saved on this device.
+        Real scheduling — prayer alerts, fasting eves, weekly summary —
+        runs in the native app; this web preview never sends
+        notifications. No streak-shame, no engagement bait.</Muted>
+    </Screen>
+  );
+}
+
+/** Progress Levels (5.1): descriptive, changes as the journey grows.
+ *  No streaks, no leaderboards, nothing to lose. */
+export function ProgressLevels() {
+  const { s } = useApp();
+  const pagesRead = new Set(Object.values(s.readingLog ?? {}).flat()).size;
+  const athkarDone = ATHKAR_SETS.filter((set) => set.id !== 'favorites').reduce(
+    (a, set) => a + Math.min(s.athkarDone[set.id] || 0, set.items.length), 0);
+  const current = progressLevel(pagesRead, athkarDone);
+  return (
+    <Screen title="Progress Levels"
+      context="As it changes — a description of the journey, never a score">
+      <Card style={{ alignItems: 'center', paddingVertical: 24 }}>
+        <Text style={{ fontSize: 26, fontWeight: '800', color: '#111' }}>
+          {current.name}
+        </Text>
+        <Muted style={{ textAlign: 'center' }}>{current.detail}</Muted>
+        <Muted style={{ textAlign: 'center' }}>
+          From your record on this device: {pagesRead} Mushaf pages read ·{' '}
+          {athkarDone} athkar phrases completed.
+        </Muted>
+      </Card>
+      {PROGRESS_LEVELS.map((level, i) => (
+        <ListRow key={level.name}
+          glyph={i === current.index ? '●' : i < current.index ? '✓' : '○'}
+          label={level.name} value={i === current.index ? 'You are here' : undefined} />
+      ))}
+      <Muted style={{ marginTop: 8 }}>Levels only ever describe; a quiet
+        week takes nothing away. There are no streaks to break and no
+        leaderboard to climb — worship is never a numbers game.</Muted>
+    </Screen>
+  );
+}
+
+/** Credits & sources (5.11): real attributions for what the app
+ *  actually uses, with licence-verification flags kept honest. */
+export function Credits() {
+  const rows: [string, string][] = [
+    ['Printed Mushaf pages',
+      'KFQC Hafs vector SVG pages (604) via quran-ws (cdn.quran.ws), ' +
+      'from the Quran Tayiba merge. Licence terms to verify before release.'],
+    ['Quran typeface',
+      'KFGQPC Uthmanic Hafs V22 — the Madinah Mushaf face, used for ' +
+      'every Quran word. KFGQPC licence/EULA to verify before release.'],
+    ['Mushaf page text (fallback)',
+      'Quran.com API (Quran Foundation), QPC Hafs text, paired with ' +
+      'the KFGQPC face when printed artwork is unavailable.'],
+    ['Surah text & translation (preview)',
+      'AlQuran Cloud (quran-uthmani; en.sahih sample). Licensed ' +
+      'translations ship in the native app, badged per item.'],
+    ['Sample recitation audio',
+      'Islamic Network CDN (cdn.islamic.network), one sample ayah per ' +
+      'row in the preview. Licensed reciter catalogue in the native app.'],
+    ['Prayer times & Hijri date',
+      'Aladhan API (UAE method for Dubai); saved times are labelled ' +
+      'as saved when a live fetch is unavailable.'],
+    ['Nearby mosques & halal food',
+      'OpenStreetMap contributors via the Overpass API, © OpenStreetMap ' +
+      'contributors, ODbL. Places can be missing or out of date.'],
+    ['Athkar, duas & hadith',
+      'Each item shows its source and grading in place. The preview ' +
+      'sets are sourced samples; the full reviewed corpus and ' +
+      'scholarly-review badges land with the licensed import.'],
+    ['Design & artwork',
+      'Original Quran Tayiba artwork and layout language. No other ' +
+      "app's name, artwork, translations, tafsir or audio is copied."],
+  ];
+  return (
+    <Screen title="Credits & Sources"
+      context="What the app actually uses, attributed — licences flagged until verified">
+      {rows.map(([label, detail]) => (
+        <Card key={label}>
+          <Text style={{ fontWeight: '800', fontSize: 15.5, color: '#111' }}>{label}</Text>
+          <Muted>{detail}</Muted>
+        </Card>
+      ))}
+    </Screen>
+  );
+}
+
+/** Contact (5.1): honest until a real channel is published — no
+ *  invented address. Feedback text can be copied and sent anywhere. */
+export function Contact() {
+  const [msg, setMsg] = useState('');
+  const template = 'Quran Tayiba feedback\n\nWhat I was doing:\n\n' +
+    'What happened:\n\nWhat I expected:\n';
+  const copy = async () => {
+    const nav: any = (globalThis as any).navigator;
+    if (Platform.OS === 'web' && nav?.clipboard?.writeText) {
+      await nav.clipboard.writeText(template);
+      setMsg('Feedback template copied — paste it wherever you reach us.');
+    } else {
+      Share.share({ message: template }).catch(() => {});
+      setMsg('Share sheet opened with the feedback template.');
+    }
+  };
+  return (
+    <Screen title="Contact Us" context="We would rather hear it than guess">
+      <Card>
+        <P>A published contact address is not set yet, so none is shown
+          here — this screen will carry the real channel the moment it
+          exists, and nothing invented in the meantime.</P>
+        <Muted>Until then, copy the feedback template and send it
+          through whoever shared the app with you.</Muted>
+        <Btn label="Copy feedback template" onPress={copy}
+          style={{ marginTop: 12, alignSelf: 'stretch' }} />
+        {!!msg && <Muted>{msg}</Muted>}
+      </Card>
+    </Screen>
+  );
+}
+
+/** Follow (5.11): honest empty state — no invented accounts. */
+export function Follow() {
+  const [msg, setMsg] = useState('');
+  return (
+    <Screen title="Follow Us" context="Channels, once they exist">
+      <Card>
+        <P>Quran Tayiba has no published social channels yet, so there
+          are no accounts to follow here — and none will be invented
+          to fill the screen.</P>
+        <Muted>When official channels open, they will be listed on
+          this screen. Sharing the app with someone is the kindest
+          follow there is:</Muted>
+        <Btn label="Share the app" onPress={() => { shareApp().then(setMsg); }}
+          style={{ marginTop: 12, alignSelf: 'stretch' }} />
+        {!!msg && <Muted>{msg}</Muted>}
+      </Card>
     </Screen>
   );
 }

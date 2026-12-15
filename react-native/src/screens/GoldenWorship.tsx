@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import {
   Screen, Card, Btn, Row, Muted, P, Ar, Chip, Badge, SectionTitle, ListRow,
   ProgressBar, Ring, BROWN,
@@ -7,24 +7,96 @@ import {
 import { ATHKAR_SETS, HISN_CHAPTERS, MOSQUES, QIBLA_BY_CITY } from '../data/golden';
 import { useApp } from '../store/AppContext';
 import { QURAN_FONT } from '../theme/themes';
+import {
+  searchAthkar, favouriteAthkar, athkarKey, toggleFavourite, wirdSchedule,
+} from '../data/batchLogic';
+
+/** Star toggle shared by hub search results and the counter. */
+function StarButton({ item }: { item: { ar: string; tr: string; count: number; src: string } }) {
+  const { s, update } = useApp();
+  const key = athkarKey(item);
+  const starred = (s.athkarFavourites ?? []).includes(key);
+  return (
+    <TouchableOpacity
+      accessibilityLabel={starred ? 'Remove from favourites' : 'Add to favourites'}
+      accessibilityState={{ selected: starred }}
+      onPress={() => update({
+        athkarFavourites: toggleFavourite(s.athkarFavourites ?? [], key) })}
+      style={{ width: 44, height: 44, alignItems: 'center',
+        justifyContent: 'center', flexShrink: 0 }}>
+      <Text style={{ fontSize: 24, color: starred ? '#C29A3B' : '#C9C9CE',
+        fontWeight: '800' }}>{starred ? '★' : '☆'}</Text>
+    </TouchableOpacity>
+  );
+}
+
+/** Record one athkar/misbaha count against today (weekly statistics). */
+function bumpDaily(s: any, update: any, kind: 'athkar' | 'misbaha') {
+  const today = new Date();
+  const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const day = (s.dailyCounts ?? {})[key] ?? { athkar: 0, misbaha: 0 };
+  update({ dailyCounts: { ...(s.dailyCounts ?? {}),
+    [key]: { ...day, [kind]: day[kind] + 1 } } });
+}
 
 const shadow = { shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 10,
   shadowOffset: { width: 0, height: 3 }, elevation: 2 } as const;
 
-/** Athkar categories + Hisn al-Muslim chapter list. */
+/** Athkar categories + Hisn al-Muslim chapter list. Search by dhikr
+ *  or dua name across sets (6.1); Favourites is the user's starred
+ *  items (6.2), honestly empty until something is starred. */
 export function Athkar() {
   const { s, go } = useApp();
+  const [query, setQuery] = useState('');
+  const results = searchAthkar(ATHKAR_SETS, query);
+  const favourites = favouriteAthkar(ATHKAR_SETS, s.athkarFavourites ?? []);
   return (
     <Screen title="Athkar" context="Morning, evening and every moment — counted gently, place kept">
+      <TextInput value={query} onChangeText={setQuery}
+        placeholder="Search by name of dhikr or dua…"
+        placeholderTextColor="#9A9AA0"
+        accessibilityLabel="Search athkar by name"
+        style={[{ backgroundColor: '#FFF', borderRadius: 999,
+          paddingHorizontal: 18, minHeight: 52, color: '#111',
+          fontSize: 15.5, marginVertical: 6 }, shadow]} />
+      {!!query.trim() && (
+        <>
+          <SectionTitle>{results.length} result{results.length === 1 ? '' : 's'}</SectionTitle>
+          {results.length === 0 && (
+            <Card><P>No dhikr or dua matches “{query.trim()}” in the
+              sets on this device yet. The full sourced corpus lands
+              with the licensed import.</P></Card>
+          )}
+          {results.map((r) => (
+            <View key={`${r.setId}-${r.index}`}
+              style={[{ flexDirection: 'row', alignItems: 'center',
+                backgroundColor: '#FFF', borderRadius: 16, padding: 14,
+                marginVertical: 4 }, shadow]}>
+              <TouchableOpacity style={{ flex: 1, paddingRight: 6 }}
+                accessibilityLabel={`${r.setTitle}, phrase ${r.index + 1}`}
+                onPress={() => go('AthkarCounter', { id: r.setId, index: r.index })}>
+                <Text numberOfLines={2} style={{ fontFamily: QURAN_FONT,
+                  fontSize: 20, lineHeight: 34, color: '#111',
+                  writingDirection: 'rtl', textAlign: 'left' }}>{r.item.ar}</Text>
+                <Muted numberOfLines={2}>{r.setTitle} · {r.item.tr} · {r.item.src}</Muted>
+              </TouchableOpacity>
+              <StarButton item={r.item} />
+            </View>
+          ))}
+        </>
+      )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
         {ATHKAR_SETS.map((set) => {
-          const done = Math.min(s.athkarDone[set.id] || 0, set.items.length);
+          const isFav = set.id === 'favorites';
+          const total = isFav ? favourites.length : set.items.length;
+          const done = Math.min(s.athkarDone[set.id] || 0, total);
           return (
             <TouchableOpacity key={set.id} accessibilityLabel={set.title}
               onPress={() => go('AthkarCounter', { id: set.id })}
               style={[{ width: '48%', backgroundColor: '#FFF', borderRadius: 20,
                 padding: 16, margin: '1%', minHeight: 142 }, shadow]}>
-              <Text style={{ fontSize: 26, color: BROWN, fontWeight: '800' }}>{set.glyph}</Text>
+              <Text style={{ fontSize: 26, color: BROWN, fontWeight: '800' }}>
+                {isFav ? '★' : set.glyph}</Text>
               <Text numberOfLines={2} style={{ fontSize: 16.5, lineHeight: 21,
                 fontWeight: '800', color: '#111', marginTop: 8 }}>
                 {set.title}
@@ -32,8 +104,12 @@ export function Athkar() {
               <Text numberOfLines={1} style={{ fontFamily: QURAN_FONT,
                 fontSize: 19, lineHeight: 30, color: '#6E6E73',
                 writingDirection: 'rtl', textAlign: 'left' }}>{set.ar}</Text>
-              <Muted numberOfLines={2}>{set.when} · {done}/{set.items.length} done</Muted>
-              <ProgressBar pct={(done / set.items.length) * 100} height={5} />
+              <Muted numberOfLines={2}>
+                {isFav
+                  ? (total ? `${total} starred · tap to count` : 'Star a dhikr to keep it here')
+                  : `${set.when} · ${done}/${total} done`}
+              </Muted>
+              {total > 0 && <ProgressBar pct={(done / total) * 100} height={5} />}
             </TouchableOpacity>
           );
         })}
@@ -54,8 +130,14 @@ export function Athkar() {
 /** Counter card: Arabic + translation + source, brown circle count, progress. */
 export function AthkarCounter({ params }: any) {
   const { s, update, go } = useApp();
-  const set = ATHKAR_SETS.find((x) => x.id === params?.id) ?? ATHKAR_SETS[0];
-  const [i, setI] = useState(0);
+  const base = ATHKAR_SETS.find((x) => x.id === params?.id) ?? ATHKAR_SETS[0];
+  // Favourites is derived from the user's stars across every set.
+  const set = base.id === 'favorites'
+    ? { ...base, items: favouriteAthkar(ATHKAR_SETS, s.athkarFavourites ?? [])
+        .map((f) => f.item) }
+    : base;
+  const [i, setI] = useState(
+    Math.min(Math.max(0, params?.index ?? 0), Math.max(0, set.items.length - 1)));
   const [c, setC] = useState(0);
   const [done, setDone] = useState(false);
   const item = set.items[Math.min(i, set.items.length - 1)];
@@ -64,6 +146,7 @@ export function AthkarCounter({ params }: any) {
 
   const tap = () => {
     if (done) return;
+    bumpDaily(s, update, 'athkar');
     const n = c + 1;
     if (n >= item.count) {
       update({ athkarDone: { ...s.athkarDone,
@@ -73,6 +156,24 @@ export function AthkarCounter({ params }: any) {
     } else setC(n);
   };
 
+  if (set.items.length === 0) {
+    return (
+      <Screen title={set.title} context="Your starred athkar">
+        <Card style={{ alignItems: 'center', paddingVertical: 30 }}>
+          <Text style={{ fontSize: 40, color: '#C9C9CE', fontWeight: '800' }}>☆</Text>
+          <Text style={{ fontSize: 20, fontWeight: '800', color: '#111', marginTop: 10 }}>
+            Nothing starred yet
+          </Text>
+          <Muted style={{ textAlign: 'center', paddingHorizontal: 12 }}>
+            Tap the star on any dhikr — in search or on its counter —
+            and it will be kept here for quick counting.
+          </Muted>
+          <Btn label="Browse athkar" onPress={() => go('Athkar')}
+            style={{ marginTop: 14, alignSelf: 'stretch' }} />
+        </Card>
+      </Screen>
+    );
+  }
   if (done) {
     return (
       <Screen title={set.title} context={`${set.when} · complete`}>
@@ -100,9 +201,14 @@ export function AthkarCounter({ params }: any) {
       <ProgressBar pct={(doneCounts / totalCounts) * 100} />
       <Card style={{ backgroundColor: '#FDF6E0', borderWidth: 1, borderColor: '#C29A3B',
         paddingVertical: 24 }}>
-        <Ar onCream size={31}>{item.ar}</Ar>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+          <View style={{ flex: 1 }}>
+            <Ar onCream size={31}>{item.ar}</Ar>
+          </View>
+          <StarButton item={item} />
+        </View>
         <P style={{ color: '#4A4232', marginTop: 10 }}>{item.tr}</P>
-        <Muted>Source: {item.src}</Muted>
+        <Muted>Source: {item.src} · star to keep in Favourites</Muted>
       </Card>
       <View style={{ alignItems: 'center', marginVertical: 14 }}>
         <TouchableOpacity onPress={tap} accessibilityLabel={`Count, ${item.count - c} remaining`}
@@ -146,7 +252,7 @@ export function Misbaha() {
       </Row>
       <View style={{ alignItems: 'center', marginVertical: 20 }}>
         <TouchableOpacity accessibilityLabel={`Count ${phrase}`}
-          onPress={() => { setC(c + 1); update({ misbaha: s.misbaha + 1 }); }}
+          onPress={() => { setC(c + 1); update({ misbaha: s.misbaha + 1 }); bumpDaily(s, update, 'misbaha'); }}
           style={[{ width: 230, height: 230, borderRadius: 115, backgroundColor: BROWN,
             alignItems: 'center', justifyContent: 'center', padding: 20 }, shadow]}>
           <Text style={{ color: '#FFF', fontSize: 66, lineHeight: 72, fontWeight: '800' }}>{c}</Text>
@@ -289,6 +395,48 @@ export function KhatmahDetails() {
         <Btn ghost label="End khatmah" onPress={() => update({ khatmah: null })}
           style={{ flex: 1, paddingHorizontal: 8 }} />
       </Row>
+      <SectionTitle>Daily wird</SectionTitle>
+      <Muted>Each wird with its date, from your plan. A missed day
+        extends the journey — the current wird simply waits.</Muted>
+      {wirdSchedule(k).map((w) => {
+        const date = new Date(`${w.dateKey}T12:00:00`);
+        const label = date.toLocaleDateString(undefined,
+          { weekday: 'short', day: 'numeric', month: 'short' });
+        const stateText = w.state === 'done' ? 'Done'
+          : w.state === 'current' ? 'Current wird' : 'Upcoming';
+        return (
+          <TouchableOpacity key={w.n}
+            accessibilityLabel={`Wird ${w.n}, ${label}${w.isToday ? ', today' : ''}, pages ${w.from} to ${w.to}, ${stateText}`}
+            disabled={w.state !== 'current'}
+            onPress={() => {
+              update({ mushafPositions: { ...s.mushafPositions,
+                [s.editionId]: w.from } });
+              go('Quran');
+            }}
+            style={[{ flexDirection: 'row', alignItems: 'center',
+              backgroundColor: '#FFF', borderRadius: 16, padding: 14,
+              marginVertical: 4, minHeight: 60,
+              borderWidth: w.state === 'current' ? 2 : 0,
+              borderColor: BROWN,
+              opacity: w.state === 'done' ? 0.62 : 1 }, shadow]}>
+            <Text style={{ color: BROWN, fontSize: 17, fontWeight: '800',
+              width: 30, textAlign: 'center' }}>
+              {w.state === 'done' ? '✓' : w.state === 'current' ? '●' : '○'}
+            </Text>
+            <View style={{ flex: 1, paddingRight: 8 }}>
+              <Text numberOfLines={1} style={{ fontWeight: '800',
+                fontSize: 15.5, color: '#111' }}>
+                Wird {w.n}{w.isToday ? ' · Today' : ''}
+              </Text>
+              <Muted>{label} · pages {w.from}–{w.to}</Muted>
+            </View>
+            <Text numberOfLines={1} style={{ color: w.state === 'current' ? BROWN : '#6E6E73',
+              fontWeight: '800', fontSize: 13, flexShrink: 0 }}>
+              {w.state === 'current' ? 'Read ›' : stateText}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
       {k.currentPage >= 604 && (
         <Card style={{ alignItems: 'center' }}>
           <Badge label="KHATMAH COMPLETE" />

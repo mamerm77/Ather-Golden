@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Text, TouchableOpacity, View } from 'react-native';
 import {
-  cropOpeningSpread, loadMushafPage, prefetchAdjacentSvg,
+  cropToInk, loadMushafPage, prefetchAdjacentSvg,
 } from '../services/mushafSvg';
 import {
   MAX_ZOOM, MIN_ZOOM, SNAP_ZOOM, ViewTransform, Vec,
@@ -290,7 +290,7 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
     const host = hostRef.current;
     if (!host || !markup) return;
     paint();
-    const raf = requestAnimationFrame(() => cropOpeningSpread(p.page, host));
+    const raf = requestAnimationFrame(() => cropToInk(p.page, host));
     host.querySelectorAll?.('path.ayahPolygon').forEach((poly: any) => {
       const key = poly.getAttribute('data-key');
       poly.setAttribute('fill-opacity',
@@ -653,7 +653,7 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
         <View pointerEvents="none" style={{ position: 'absolute', top: 0,
           left: 0, right: 0, bottom: 0, alignItems: 'center',
           justifyContent: 'center' }}>
-          <View style={{ width: '82%', aspectRatio: 345 / 550,
+          <View style={{ width: '96%', height: '96%',
             borderRadius: 8, backgroundColor: '#F3EAD3',
             alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: '#9A8655', fontSize: 14.5,

@@ -101,7 +101,7 @@ val JUZ_START_PAGES = listOf(
     302, 322, 342, 362, 382, 402, 422, 442, 462, 482, 502, 522, 542, 562, 582
 )
 
-private fun shareText(context: android.content.Context, text: String) {
+internal fun shareText(context: android.content.Context, text: String) {
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"; putExtra(Intent.EXTRA_TEXT, text)
     }
@@ -498,6 +498,15 @@ fun MoreToolsScreen(store: AppStore, nav: Navigator) {
 @Composable
 fun GoldenStatisticsScreen(store: AppStore, nav: Navigator) {
     val t = LocalTokens.current
+    // Last 7 days, oldest → today, from the real on-device logs:
+    // readingLog (date -> pages opened) and the daily dhikr count.
+    val labels = (6 downTo 0).map { offset ->
+        parseDayKey(dayKeyOffset(offset))?.let { weekdayShortLabel(it) } ?: ""
+    }
+    val weekPages = (6 downTo 0).map { store.readingLog[dayKeyOffset(it)]?.size ?: 0 }
+    val weekDhikr = (6 downTo 0).map { store.dhikrOn(dayKeyOffset(it)) }
+    val totalPages = weekPages.sum()
+    val totalDhikr = weekDhikr.sum()
     ScreenColumn {
         GoldenTitle("Statistics")
         WhiteCard {
@@ -512,9 +521,41 @@ fun GoldenStatisticsScreen(store: AppStore, nav: Navigator) {
                 }
             }
         }
-        GoldenRow("◉", "Athkar", "${store.istighfarLifetime} istighfar in total") { nav.go("athkar") }
-        GoldenRow("◉", "Misbaha", "${store.tasbihCount} counted") { nav.go("tasbih") }
+        GoldenSection("This week")
+        if (totalPages == 0 && totalDhikr == 0) {
+            WhiteCard {
+                Text("Nothing recorded this week",
+                    color = t.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text("Pages you open and athkar you count will appear " +
+                    "here, day by day. Daily athkar counting is " +
+                    "recorded from now on.", color = t.muted)
+            }
+        } else {
+            WhiteCard {
+                Text("Pages opened", color = t.text,
+                    fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                WeeklyBars(labels, weekPages,
+                    "$totalPages page(s) in 7 days · " +
+                        "${"%.1f".format(totalPages / 7.0)} pages a day on average")
+            }
+            WhiteCard {
+                Text("Athkar & dhikr counted", color = t.text,
+                    fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                WeeklyBars(labels, weekDhikr,
+                    "$totalDhikr counted in 7 days · " +
+                        "${"%.1f".format(totalDhikr / 7.0)} a day on average")
+                Text("Daily counting is recorded from now on; earlier " +
+                    "days were not logged day by day.",
+                    color = t.muted, fontSize = 13.sp)
+            }
+        }
+        GoldenRow("◉", "Athkar",
+            "${store.istighfarLifetime} istighfar in total (lifetime)") { nav.go("athkar") }
+        GoldenRow("◉", "Misbaha", "${store.tasbihCount} on the counter now") { nav.go("tasbih") }
         GoldenRow("☾", "Prayer", "${store.prayedToday.size} marked today") { nav.go("tracker") }
+        GoldenRow("✦", "Progress levels", "Descriptive stages, privately") {
+            nav.go("progressLevels")
+        }
         Text("Private on this device. No streaks, no leaderboards.",
             color = t.muted, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth())
@@ -585,8 +626,46 @@ fun GoldenAlertsScreen(store: AppStore, nav: Navigator) {
 @Composable
 fun GoldenAudioScreen(store: AppStore, nav: Navigator) {
     val t = LocalTokens.current
+    var audioQuery by remember { mutableStateOf("") }
+    val audioStyles = listOf("Suggested", "Murattal", "Mujawwad", "Hadr", "Learning", "Translated")
     ScreenColumn {
         GoldenTitle("Audio")
+        OutlinedTextField(audioQuery, { audioQuery = it },
+            placeholder = { Text("Search reciters and sections") }, singleLine = true,
+            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(50))
+        if (audioQuery.isNotBlank()) {
+            val q = audioQuery.trim().lowercase()
+            val matchingStyles = audioStyles.filter { it.lowercase().contains(q) }
+            val matchingReciters = ContentData.recitersSample.filter {
+                it.first.lowercase().contains(q)
+            }
+            if (matchingStyles.isEmpty() && matchingReciters.isEmpty()) {
+                WhiteCard {
+                    Text("Nothing in your library matches “${audioQuery.trim()}”",
+                        color = t.text, fontWeight = FontWeight.Bold)
+                    Text("Search covers the reciters and sections in this library.",
+                        color = t.muted)
+                }
+            }
+            if (matchingStyles.isNotEmpty()) {
+                GoldenSection("Sections")
+                matchingStyles.forEach { style ->
+                    GoldenRow("♪", style, "Recitation section") {
+                        store.setChoice("audioStyle", style); nav.go("audioList")
+                    }
+                }
+            }
+            if (matchingReciters.isNotEmpty()) {
+                GoldenSection("Reciters")
+                matchingReciters.forEach { (name, id) ->
+                    GoldenRow("♪", name,
+                        if (store.reciterEdition == id) "Current reciter"
+                        else "Tap to make current") {
+                        store.setReciter(id); nav.go("audioList")
+                    }
+                }
+            }
+        }
         GoldenSection("My Media Library")
         WhiteCard(onClick = { nav.go("playlists") }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -606,7 +685,7 @@ fun GoldenAudioScreen(store: AppStore, nav: Navigator) {
         GoldenRow("⬇", "Downloaded audio", "Offline recitation on this device") {
             nav.go("downloads")
         }
-        listOf("Suggested", "Murattal", "Mujawwad", "Hadr", "Learning", "Translated")
+        audioStyles
             .forEach { style ->
                 GoldenSection(style, "See all") {
                     store.setChoice("audioStyle", style); nav.go("audioList")
@@ -644,10 +723,13 @@ fun GoldenAudioListScreen(store: AppStore, nav: Navigator) {
         ChipRow(listOf("Suggested", "Murattal", "Mujawwad", "Hadr", "Learning", "Translated"),
             style) { store.setChoice("audioStyle", it) }
         OutlinedTextField(surahQuery, { surahQuery = it },
-            placeholder = { Text("Search surah to play") }, singleLine = true,
+            placeholder = { Text("Search reciters or surahs") }, singleLine = true,
             modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(50))
         GoldenSection("Reciters")
-        ContentData.recitersSample.forEach { (name, id) ->
+        ContentData.recitersSample.filter {
+            surahQuery.isBlank() || it.first.lowercase()
+                .contains(surahQuery.trim().lowercase())
+        }.forEach { (name, id) ->
             GoldenRow("♪", name, if (store.reciterEdition == id) "Current reciter" else style) {
                 store.setReciter(id)
             }
@@ -728,10 +810,55 @@ fun GoldenBooksScreen(store: AppStore, nav: Navigator) {
             }
             else -> {
                 GoldenSection("Suggested for you")
-                listOf("Tafsir Ibn Kathir (abridged)", "Riyad as-Salihin",
-                    "Hisn al-Muslim", "40 Rabbana duas").forEach { name ->
-                    GoldenRow("▦", name, "Suggested") {
+                Text("A sample shelf. Saving adds a title to your list " +
+                    "on this device — it does not download the book.",
+                    color = t.muted)
+                val suggested = listOf("Tafsir Ibn Kathir (abridged)",
+                    "Riyad as-Salihin", "Hisn al-Muslim", "40 Rabbana duas")
+                fun slug(name: String) = name.lowercase()
+                    .replace(Regex("[^a-z0-9]+"), "-").trim('-')
+                val visible = suggested.filter {
+                    !store.flag("suggestedDismissed:${slug(it)}")
+                }
+                if (visible.isEmpty()) {
+                    WhiteCard {
+                        Text("No suggestions showing",
+                            color = t.text, fontWeight = FontWeight.Bold)
+                        Text("You dismissed every suggestion on this shelf.",
+                            color = t.muted)
+                        OutlinePill("Show dismissed again") {
+                            suggested.forEach {
+                                store.setFlag("suggestedDismissed:${slug(it)}", false)
+                            }
+                        }
+                    }
+                }
+                visible.forEach { name ->
+                    val saved = store.flag("suggestedSaved:${slug(name)}")
+                    WhiteCard(onClick = {
                         store.setChoice("bookCategory", name); nav.go("bookCategory")
+                    }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconDisc("▦")
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(name, color = t.text,
+                                    fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                                Text(if (saved) "Saved to your list ✓"
+                                    else "Suggested · sample shelf", color = t.muted)
+                            }
+                            Text("›", color = t.muted, fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinePill(if (saved) "Saved ✓" else "Save to list",
+                                selected = saved) {
+                                store.setFlag("suggestedSaved:${slug(name)}", !saved)
+                            }
+                            OutlinePill("Dismiss") {
+                                store.setFlag("suggestedDismissed:${slug(name)}", true)
+                            }
+                        }
                     }
                 }
             }
@@ -866,11 +993,15 @@ fun GoldenSettingsScreen(store: AppStore, nav: Navigator) {
             nav.goIn(Tab.BOOKS, "addCopy")
         }
         GoldenSection("Notifications & Progress")
-        GoldenRow("◔", "Notifications", "Prayer, athkar, khatmah, daily ayah") {
+        GoldenRow("◔", "Notifications",
+            "${notificationOnCount(store)} on · prayer, athkar, khatmah") {
             nav.go("notificationSettings")
         }
         GoldenRow("◈", "Progress & Statistics", "Reading, athkar, misbaha") {
             nav.go("statistics")
+        }
+        GoldenRow("✦", "Progress Levels", "Descriptive stages, privately") {
+            nav.go("progressLevels")
         }
         GoldenSection("General")
         GoldenRow("✦", "Language", store.language) { nav.go("languageSettings") }
@@ -886,9 +1017,17 @@ fun GoldenSettingsScreen(store: AppStore, nav: Navigator) {
         }
         GoldenSection("Support")
         GoldenRow("✦", "Guide & help", "How Quran Tayiba works") { nav.go("guide") }
-        GoldenRow("✦", "Sources & scholarly review", "Where every text comes from") {
+        GoldenRow("✦", "Credits & sources", "Where every text and dataset comes from") {
+            nav.go("credits")
+        }
+        GoldenRow("✦", "Sources & scholarly review", "Review status for every text") {
             nav.go("sources")
         }
+        GoldenRow("⇪", "Share the app", "Send Quran Tayiba to someone") {
+            nav.go("shareApp")
+        }
+        GoldenRow("✉", "Contact", "Channels not yet published") { nav.go("contact") }
+        GoldenRow("♥", "Follow", "No channels published yet") { nav.go("follow") }
         Text("Quran Tayiba · printed Mushaf al-Madinah · no ads, no tracking",
             color = t.muted, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth())
@@ -1026,6 +1165,10 @@ fun GoldenReadingScreen(store: AppStore, nav: Navigator) {
             store.flag("tapAdvance", true)) { store.setFlag("tapAdvance", it) }
         ToggleRow("Swipe pages", "Horizontal swipe turns the page",
             store.flag("swipePages", true)) { store.setFlag("swipePages", it) }
+        ToggleRow("Visible clock", "Show the time quietly over the Mushaf page",
+            store.flag("readerVisibleClock")) {
+            store.setFlag("readerVisibleClock", it)
+        }
         ToggleRow("Show translation", "Under each ayah in study reader",
             store.flag("showTranslation", true)) { store.setFlag("showTranslation", it) }
         ToggleRow("Transliteration", "Latin reading aid", store.showTransliteration) {
@@ -1045,30 +1188,31 @@ fun GoldenReadingScreen(store: AppStore, nav: Navigator) {
     }
 }
 
-/** Notification toggles. */
+/** Notification toggles: full set, persisted; scheduling planned. */
 @Composable
 fun GoldenNotificationsScreen(store: AppStore, nav: Navigator) {
+    val t = LocalTokens.current
     ScreenColumn {
         GoldenTitle("Notifications")
-        ToggleRow("Prayer times", "At each prayer in ${store.cityName}",
-            store.flag("notifPrayer", true)) { store.setFlag("notifPrayer", it) }
-        ToggleRow("Adhan sound", "Play adhan at prayer time",
-            store.flag("notifAdhan")) { store.setFlag("notifAdhan", it) }
-        ToggleRow("Morning athkar", "After Fajr", store.flag("notifMorning", true)) {
-            store.setFlag("notifMorning", it)
+        Text("${notificationOnCount(store)} on · preferences saved on this device",
+            color = t.muted)
+        goldenNotificationSpecs(store.cityName).forEach { spec ->
+            ToggleRow(spec.title, spec.subtitle,
+                store.flag(spec.key, spec.defaultOn)) {
+                store.setFlag(spec.key, it)
+            }
         }
-        ToggleRow("Evening athkar", "After Asr", store.flag("notifEvening", true)) {
-            store.setFlag("notifEvening", it)
-        }
-        ToggleRow("Khatmah wird", "Daily portion reminder",
-            store.flag("notifKhatmah", true)) { store.setFlag("notifKhatmah", it) }
-        ToggleRow("Daily ayah & hadith", "One gentle card each morning",
-            store.flag("alertDaily", true)) { store.setFlag("alertDaily", it) }
         ToggleRow("Fajr alarm", "Wake-up alarm before Fajr", store.fajrAlarmEnabled) {
             store.setFajrAlarm(it)
         }
-        ToggleRow("Ramadan", "Suhoor and iftar in Ramadan",
-            store.flag("notifRamadan", true)) { store.setFlag("notifRamadan", it) }
+        WhiteCard {
+            Text("Scheduling planned", color = t.text,
+                fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text("These preferences are saved now. Notification " +
+                "scheduling is not built yet, so nothing is sent — " +
+                "including prayer alerts — until it ships and you " +
+                "grant permission.", color = t.muted)
+        }
         GoldenRow("☾", "Adhan & prayer settings", "Method, madhab, adjustments") {
             nav.go("adhan")
         }
@@ -1077,12 +1221,63 @@ fun GoldenNotificationsScreen(store: AppStore, nav: Navigator) {
 
 // ---------------------------------------------------------------- Athkar
 
-/** Athkar categories: Morning/Evening/Sleep/After/Awrad/Favorites/Hisn. */
+/** Athkar categories: search + Morning/Evening/Sleep/After/Awrad/Favorites/Hisn. */
 @Composable
 fun GoldenAthkarScreen(store: AppStore, nav: Navigator) {
     val t = LocalTokens.current
+    var query by remember { mutableStateOf("") }
+    val hits = searchAthkar(query)
     ScreenColumn {
         GoldenTitle("Athkar")
+        OutlinedTextField(query, { query = it },
+            placeholder = { Text("Search athkar — Arabic, meaning, source") },
+            singleLine = true, modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(50))
+        if (query.isNotBlank()) {
+            if (hits.isEmpty()) {
+                WhiteCard {
+                    Text("No athkar match “${query.trim()}”",
+                        color = t.text, fontWeight = FontWeight.Bold)
+                    Text("Search covers Arabic, transliteration, meaning, " +
+                        "source and set name across the bundled sets.",
+                        color = t.muted)
+                }
+            } else {
+                GoldenSection("Results · ${hits.size}")
+                hits.take(30).forEach { hit ->
+                    val starred = isAthkarFavourite(store, hit.item)
+                    WhiteCard(onClick = {
+                        store.setChoice("athkarStart:${hit.setKey}",
+                            hit.index.toString())
+                        nav.go(hit.setKey)
+                    }) {
+                        Text(hit.item.arabic, color = t.mushafText, fontSize = 24.sp,
+                            fontFamily = UthmanicHafsFamily, lineHeight = 44.sp,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.fillMaxWidth())
+                        Text(hit.item.meaning, color = t.text)
+                        Text("${hit.setTitle} · ${hit.item.source}",
+                            color = t.primary, fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinePill(
+                                if (starred) "★ Favourited" else "☆ Favourite",
+                                selected = starred) {
+                                toggleAthkarFavourite(store, hit.item)
+                            }
+                            OutlinePill("Open counter ›") {
+                                store.setChoice("athkarStart:${hit.setKey}",
+                                    hit.index.toString())
+                                nav.go(hit.setKey)
+                            }
+                        }
+                    }
+                }
+                if (hits.size > 30)
+                    Text("Showing the first 30 of ${hits.size} matches.",
+                        color = t.muted)
+            }
+        }
         listOf(
             Triple("☀", "Morning Athkar", "athkarMorning"),
             Triple("☾", "Evening Athkar", "athkarEvening"),
@@ -1094,7 +1289,11 @@ fun GoldenAthkarScreen(store: AppStore, nav: Navigator) {
         ).forEach { (icon, title, route) ->
             GoldenRow(icon, title, when (route) {
                 "hisn" -> "132 chapters · fortress of the Muslim"
-                "athkarFavorites" -> "Your saved athkar"
+                "athkarFavorites" -> {
+                    val n = favouriteAthkar(store).size
+                    if (n == 0) "Star athkar to keep them here"
+                    else "$n starred athkar"
+                }
                 else -> "Sourced texts with counters"
             }) { nav.go(route) }
         }
@@ -1106,42 +1305,60 @@ fun GoldenAthkarScreen(store: AppStore, nav: Navigator) {
     }
 }
 
-private fun athkarSet(key: String): Pair<String, List<com.athargolden.app.model.DhikrItem>> =
+private fun athkarSet(
+    store: AppStore, key: String
+): Pair<String, List<com.athargolden.app.model.DhikrItem>> =
     when (key) {
-        "athkarEvening" -> "Evening Athkar" to ContentData.eveningAdhkar
-        "athkarAfter" -> "After-Salah Athkar" to ContentData.afterSalahAdhkar
-        "athkarSleep" -> "Sleep Athkar" to listOf(
-            com.athargolden.app.model.DhikrItem(
-                "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا",
-                "Bismika Allahumma amutu wa ahya",
-                "In Your name, O Allah, I die and I live.", 1,
-                "Hisn al-Muslim — sleep (Bukhari)"),
-            com.athargolden.app.model.DhikrItem(
-                "سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَاللَّهُ أَكْبَرُ",
-                "Subhanallah, wal-hamdu lillah, wallahu akbar",
-                "Glory be to Allah, praise be to Allah, Allah is Greatest — 33/33/34 before sleep.",
-                33, "Hisn al-Muslim — sleep (Bukhari, Muslim)")
-        )
-        "athkarAwrad" -> "Awrad" to ContentData.tasbihPresets
-        "athkarFavorites" -> "Favourite Athkar" to
-            (ContentData.morningAdhkar + ContentData.eveningAdhkar).take(3)
-        else -> "Morning Athkar" to ContentData.morningAdhkar
+        "athkarFavorites" -> "Favourite Athkar" to favouriteAthkar(store)
+        else -> athkarCatalogue().firstOrNull { it.key == key }
+            ?.let { it.title to it.items }
+            ?: ("Morning Athkar" to ContentData.morningAdhkar)
     }
 
 /**
  * Athkar counter: card with Arabic + translation + source, brown
- * circle count, progress, Wird complete at the end.
+ * circle count, progress, Wird complete at the end. Search results
+ * may open the set at a chosen item (athkarStart choice, consumed
+ * once). Favourites are the starred items, with an honest empty
+ * state; custom athkar stay on their own screen.
  */
 @Composable
 fun GoldenAthkarCounterScreen(store: AppStore, nav: Navigator, setKey: String) {
     val t = LocalTokens.current
-    val (title, items) = athkarSet(setKey)
-    var index by remember(setKey) { mutableIntStateOf(0) }
+    // Snapshot the set for this visit: unstarring an item in
+    // Favourites must not reshuffle the counter mid-wird.
+    val (title, items) = remember(setKey) { athkarSet(store, setKey) }
+    val startIndex = store.choice("athkarStart:$setKey").toIntOrNull() ?: 0
+    var index by remember(setKey) {
+        mutableIntStateOf(startIndex.coerceIn(0, items.size.coerceAtLeast(1) - 1))
+    }
     var count by remember(setKey) { mutableIntStateOf(0) }
-    val done = index >= items.size
+    // Consume the search start position once, so later visits to the
+    // set open from the beginning again.
+    LaunchedEffect(setKey) {
+        if (store.choice("athkarStart:$setKey").isNotBlank())
+            store.setChoice("athkarStart:$setKey", "")
+    }
+    val done = items.isNotEmpty() && index >= items.size
     ScreenColumn {
         GoldenTitle(title)
-        if (done) {
+        if (items.isEmpty()) {
+            WhiteCard {
+                Column(horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    IconDisc("☆", 72)
+                    Text("No favourites yet", color = t.text,
+                        fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                    Text("Star any athkar — in a counter or in search — " +
+                        "and it will be kept here. Your custom athkar " +
+                        "stay separate, under Custom Athkar.",
+                        color = t.muted, textAlign = TextAlign.Center)
+                    BrownPill("Browse athkar", Modifier.fillMaxWidth()) { nav.back() }
+                    OutlinePill("Custom Athkar") { nav.go("customAthkar") }
+                }
+            }
+        } else if (done) {
             WhiteCard {
                 Column(horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.fillMaxWidth(),
@@ -1156,7 +1373,8 @@ fun GoldenAthkarCounterScreen(store: AppStore, nav: Navigator, setKey: String) {
                 }
             }
         } else {
-            val item = items[index]
+            val item = items[index.coerceIn(0, items.lastIndex)]
+            val starred = isAthkarFavourite(store, item)
             LinearProgressIndicator(
                 progress = { (index + count.toFloat() / item.target.coerceAtLeast(1)) / items.size },
                 color = t.primary, trackColor = t.border,
@@ -1180,6 +1398,7 @@ fun GoldenAthkarCounterScreen(store: AppStore, nav: Navigator, setKey: String) {
                         Modifier.size(132.dp).clip(CircleShape).background(t.primary)
                             .clickable(role = Role.Button) {
                                 count++
+                                store.recordDhikrToday(1)
                                 if (count >= item.target) { index++; count = 0 }
                             }
                             .semantics { contentDescription = "Count dhikr" },
@@ -1195,8 +1414,9 @@ fun GoldenAthkarCounterScreen(store: AppStore, nav: Navigator, setKey: String) {
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                OutlinePill("♥ Favourite") {
-                    store.setFlag("fav_${setKey}_$index", !store.flag("fav_${setKey}_$index"))
+                OutlinePill(if (starred) "★ Favourited" else "☆ Favourite",
+                    selected = starred) {
+                    toggleAthkarFavourite(store, item)
                 }
                 OutlinePill("Skip ›") { index++; count = 0 }
             }
@@ -1216,7 +1436,7 @@ fun GoldenKhatmahScreen(store: AppStore, nav: Navigator) {
         "${c.get(Calendar.YEAR)}-${c.get(Calendar.DAY_OF_YEAR)}"
     }
     val wirdDone = store.wirdDoneDate == todayKey
-    val perDay = (604.0 / store.khatmahDays.coerceAtLeast(1)).toInt().coerceAtLeast(1)
+    val perDay = khatmahPerDay(store.khatmahDays)
     ScreenColumn {
         GoldenTitle("Khatmah")
         if (!active) {
@@ -1301,6 +1521,7 @@ fun GoldenKhatmahCreateScreen(store: AppStore, nav: Navigator) {
             store.setKhatmah(days, 1)
             store.setChoice("khatmahSpecial", special)
             store.setFlag("khatmahActive", true)
+            store.setChoice("khatmahStartDate", todayDayKey())
             store.setWirdDone("")
             nav.go("khatmahDetails")
         }
@@ -1310,7 +1531,13 @@ fun GoldenKhatmahCreateScreen(store: AppStore, nav: Navigator) {
 @Composable
 fun GoldenKhatmahDetailsScreen(store: AppStore, nav: Navigator) {
     val t = LocalTokens.current
-    val perDay = (604.0 / store.khatmahDays.coerceAtLeast(1)).toInt().coerceAtLeast(1)
+    val perDay = khatmahPerDay(store.khatmahDays)
+    // Start date is stored when the khatmah is created/restarted.
+    // Older plans have none: dates then run from today, labelled as
+    // such and never written back as if they were the real start.
+    val storedStart = parseDayKey(store.choice("khatmahStartDate"))
+    val startCal = storedStart ?: Calendar.getInstance()
+    val wirdDays = khatmahWirdDays(store.khatmahDays, startCal)
     ScreenColumn {
         GoldenTitle("Khatmah Details")
         WhiteCard {
@@ -1324,6 +1551,11 @@ fun GoldenKhatmahDetailsScreen(store: AppStore, nav: Navigator) {
                     Text("Special: ${store.choice("khatmahSpecial", "None")}", color = t.muted)
                     Text("Reminder: ${if (store.flag("notifKhatmah", true)) "on" else "off"}",
                         color = t.muted)
+                    Text(
+                        if (storedStart != null)
+                            "Started ${formatDayLabel(storedStart)}"
+                        else "Start date not recorded for this plan",
+                        color = t.muted)
                 }
             }
         }
@@ -1336,12 +1568,62 @@ fun GoldenKhatmahDetailsScreen(store: AppStore, nav: Navigator) {
             store.setKhatmah(store.khatmahDays,
                 (store.khatmahPage + perDay).coerceAtMost(604))
         }
+        GoldenSection("Daily wird")
+        if (storedStart == null)
+            Text("Dates below run from today, since this plan's start " +
+                "date was not recorded. New khatmahs record their start.",
+                color = t.muted)
+        WhiteCard {
+            wirdDays.forEach { wird ->
+                // Current wird contains the next page to read;
+                // earlier wirds are done, later ones upcoming.
+                val state = when {
+                    wird.endPage < store.khatmahPage -> "Done ✓"
+                    wird.startPage <= store.khatmahPage -> "Current"
+                    else -> "Upcoming"
+                }
+                val isCurrent = state == "Current"
+                Row(
+                    Modifier.fillMaxWidth()
+                        .then(
+                            if (isCurrent) Modifier.clickable(role = Role.Button) {
+                                nav.openPage(wird.startPage, store.selectedEditionId)
+                            } else Modifier
+                        )
+                        .padding(vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "Wird ${wird.number} · pages " +
+                                if (wird.startPage == wird.endPage)
+                                    "${wird.startPage}"
+                                else "${wird.startPage}–${wird.endPage}",
+                            color = if (isCurrent) t.primary else t.text,
+                            fontWeight = if (isCurrent) FontWeight.Bold
+                                else FontWeight.SemiBold)
+                        Text(
+                            formatDayLabel(wird.date) +
+                                if (wird.isToday) " · Today" else "",
+                            color = t.muted, fontSize = 13.sp)
+                    }
+                    Text(
+                        if (isCurrent) "$state ›" else state,
+                        color = if (isCurrent) t.primary else t.muted,
+                        fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                }
+            }
+        }
+        Text("Tap the current wird to open the Mushaf at its first page.",
+            color = t.muted)
         GoldenRow("+", "Add pages today", "Read ahead, gently") {
             store.setKhatmah(store.khatmahDays,
                 (store.khatmahPage + perDay).coerceAtMost(604))
         }
-        GoldenRow("↺", "Restart khatmah", "Back to page 1") {
+        GoldenRow("↺", "Restart khatmah", "Back to page 1, starting today") {
             store.setKhatmah(store.khatmahDays, 1); store.setWirdDone("")
+            store.setChoice("khatmahStartDate", todayDayKey())
+            store.setFlag("khatmahActive", true)
         }
         GoldenRow("✕", "End khatmah", "Return to empty state") {
             store.setFlag("khatmahActive", false); nav.back()

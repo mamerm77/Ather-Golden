@@ -75,7 +75,7 @@ const memory = new Map<number, Promise<LoadedMushafPage>>();
 
 /**
  * Fetch and sanitize one printed page. After injection the caller may
- * call `cropOpeningSpread`, which needs the element to be laid out.
+ * call `cropToInk`, which needs the element to be laid out.
  * Rejects on native (no DOMParser / inline SVG in this preview) so the
  * reader shows its labelled KFGQPC text fallback instead.
  */
@@ -113,7 +113,7 @@ async function loadMushafPageUncached(
   svg.setAttribute('width', '100%');
   svg.setAttribute('height', '100%');
   svg.setAttribute('style', 'display:block;width:100%;height:100%');
-  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  svg.setAttribute('preserveAspectRatio', page <= 2 ? 'xMidYMid meet' : 'none');
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', `Mushaf al-Madinah, page ${page}`);
 
@@ -138,30 +138,63 @@ async function loadMushafPageUncached(
 }
 
 /**
- * The ornate opening spread (pages 1–2) only fills part of its declared
- * box, so crop it to the ink. Safe to call after the SVG is in the
- * document; other pages are returned unchanged. (Ported from Tayiba's
- * measureMushafPage / unionOfAyahBoxes.)
+ * Fit the printed contents to the page itself with minimal margins:
+ * crop the declared viewBox to the ink bounds (union of ayah polygons
+ * and visible artwork, clamped to the declared box so off-page
+ * decoration cannot widen it), pad by 2 units, and — for normal pages
+ * — let the artwork fill its container exactly
+ * (preserveAspectRatio="none") so there is no letterbox blank between
+ * the info bars. The stretch on a tall phone is a few percent
+ * vertically; no line is cropped and ayah polygons scale with the
+ * artwork. Pages 1-2 keep "meet" (ornate opening spread, near-square
+ * ink would distort badly if stretched tall) centred in the frame.
+ * Safe to call after the SVG is in the document.
  */
-export function cropOpeningSpread(page: number, host: any): void {
-  if (page > 2 || !host) return;
+export function cropToInk(page: number, host: any): void {
+  if (!host) return;
   const svg = host.querySelector?.('svg');
   if (!svg) return;
+  const declared = (svg.getAttribute('viewBox') ?? '')
+    .trim().split(/\s+/).map(Number);
+  const box = declared.length === 4 && declared.every(Number.isFinite)
+    ? { x: declared[0], y: declared[1], w: declared[2], h: declared[3] }
+    : { x: 0, y: 0, w: 345, h: 550 };
   let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
-  svg.querySelectorAll('path.ayahPolygon').forEach((p: any) => {
-    try {
-      const b = p.getBBox();
-      if (!b.width || !b.height) return;
-      x1 = Math.min(x1, b.x); y1 = Math.min(y1, b.y);
-      x2 = Math.max(x2, b.x + b.width); y2 = Math.max(y2, b.y + b.height);
-    } catch {
-      // Not laid out yet.
-    }
+  const eat = (b: any) => {
+    if (!b || !b.width || !b.height) return;
+    x1 = Math.min(x1, b.x); y1 = Math.min(y1, b.y);
+    x2 = Math.max(x2, b.x + b.width); y2 = Math.max(y2, b.y + b.height);
+  };
+  svg.querySelectorAll('path.ayahPolygon').forEach((el: any) => {
+    try { eat(el.getBBox()); } catch { /* not laid out yet */ }
   });
-  if (!Number.isFinite(x1) || x2 <= x1) return;
-  const pad = 6;
-  svg.setAttribute('viewBox',
-    `${x1 - pad} ${y1 - pad} ${x2 - x1 + pad * 2} ${y2 - y1 + pad * 2}`);
+  if (page > 2) {
+    // Include surah bands / ornaments above the first polygon, but
+    // ignore any single element spanning (nearly) the whole declared
+    // box — that is a background plate, not ink.
+    svg.querySelectorAll('path:not(.ayahPolygon), rect, circle, ellipse, polygon, text')
+      .forEach((el: any) => {
+        try {
+          const b = el.getBBox();
+          if (b.width >= box.w * 0.98 && b.height >= box.h * 0.98) return;
+          eat(b);
+        } catch { /* not laid out yet */ }
+      });
+  }
+  if (!Number.isFinite(x1) || x2 <= x1 || y2 <= y1) return;
+  const pad = page <= 2 ? 6 : 2;
+  const cx1 = Math.max(box.x, x1 - pad), cy1 = Math.max(box.y, y1 - pad);
+  const cx2 = Math.min(box.x + box.w, x2 + pad);
+  const cy2 = Math.min(box.y + box.h, y2 + pad);
+  if (cx2 - cx1 < box.w * 0.5 || cy2 - cy1 < box.h * 0.3) return;
+  svg.setAttribute('viewBox', `${cx1} ${cy1} ${cx2 - cx1} ${cy2 - cy1}`);
+  svg.setAttribute('preserveAspectRatio',
+    page <= 2 ? 'xMidYMid meet' : 'none');
+}
+
+/** Back-compat alias (opening spread crop is part of cropToInk). */
+export function cropOpeningSpread(page: number, host: any): void {
+  cropToInk(page, host);
 }
 
 /** Warm the cache for neighbouring pages without blocking the current one. */

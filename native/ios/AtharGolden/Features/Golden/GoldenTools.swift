@@ -252,6 +252,7 @@ public struct GoldenToolsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
+            GoldenWeeklyStatistics()
         }
     }
 

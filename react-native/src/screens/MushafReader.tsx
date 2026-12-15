@@ -19,6 +19,7 @@ import type { CoverVariant } from '../components/PhotorealCover';
 import { prefetchAdjacentSvg } from '../services/mushafSvg';
 import { TAYIBA_TAFSIRS, TAYIBA_TRANSLATIONS } from '../data/tayiba';
 import { addHistory, logPage } from '../services/tayiba/progress';
+import { khatmahBar } from '../data/batchLogic';
 
 /**
  * Quran Tayiba Mushaf reader / cover / surah index — Golden layout
@@ -557,23 +558,23 @@ function PageFace(p: PageFaceProps) {
     );
   };
 
-  // Printed art is 345x550: size it to the full page width (capped by
-  // height) in an exact-aspect box so the top pills and foot pill hug
-  // the page instead of floating over letterbox blank. Fallback text
-  // keeps its own padding, clear of both bars.
-  const artW = Math.max(240, Math.min(winW - 20, (winH - 254) * 345 / 550));
+  // Printed contents fit the page itself with minimal margins: the
+  // artwork fills the whole leaf between the info bars (2pt side
+  // margins, 2pt below the top pills, 2pt above the foot pill) and
+  // cropToInk removes the SVG's own whitespace — no letterbox blank.
+  // Fallback text keeps its own padding, clear of both bars.
+  void winW; void winH;
   return (
     <View style={{ flex: 1, backgroundColor: PAGE_CREAM, overflow: 'hidden',
-      paddingHorizontal: useSvg ? 4 : 15,
-      paddingTop: useSvg ? 114 : 124,
-      paddingBottom: useSvg ? 20 : 108 }}>
+      paddingHorizontal: useSvg ? 2 : 15,
+      paddingTop: useSvg ? 102 : 124,
+      paddingBottom: useSvg ? 86 : 108 }}>
       {/* Hairline gilt frame inset, as on the printed page. */}
       <View pointerEvents="none" style={{ position: 'absolute', top: 6,
         left: 6, right: 6, bottom: 6, borderWidth: 1,
         borderColor: '#EAD9AC', borderRadius: 20 }} />
       {useSvg ? (
-        <View style={{ width: artW, aspectRatio: 345 / 550,
-          alignSelf: 'center' }}>
+        <View style={{ flex: 1, alignSelf: 'stretch' }}>
         <MadinahSvgPage page={pos} interactive={interactive}
           selectedRef={p.selectedRef} playingRef={p.playingRef}
           onAyah={p.onAyahRef} onControl={p.control}
@@ -725,6 +726,15 @@ export function MushafPage() {
   const [failedPages, setFailedPages] = useState<Record<number, boolean>>({});
   const requestedRef = useRef<Set<number>>(new Set());
   const [chrome, setChrome] = useState(false);
+  // Visible clock (Reading settings, video 2.10): ticks while shown.
+  const [now, setNow] = useState(() => new Date());
+  const visibleClock = !!s.prefs.visibleClock;
+  useEffect(() => {
+    if (!visibleClock) return;
+    setNow(new Date());
+    const id = setInterval(() => setNow(new Date()), 20000);
+    return () => clearInterval(id);
+  }, [visibleClock]);
   const [sheet, setSheet] = useState<AyahRef>(null);
   const [playing, setPlaying] = useState<number | null>(null);
   const soundRef = useRef<Audio.Sound | null>(null);
@@ -1156,8 +1166,8 @@ export function MushafPage() {
       onTouchStart={onTouchStart} onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd} onTouchCancel={onTouchCancel}>
       {/* The book block: page leaf inset between its edge stacks. */}
-      <View style={{ position: 'absolute', top: 8, bottom: 8, left: 6,
-        right: 6, shadowColor: '#4A3408', shadowOpacity: 0.4,
+      <View style={{ position: 'absolute', top: 4, bottom: 4, left: 3,
+        right: 3, shadowColor: '#4A3408', shadowOpacity: 0.4,
         shadowRadius: 16, shadowOffset: { width: 0, height: 6 },
         elevation: 10, backgroundColor: PAGE_CREAM }}>
         {/* Revealed leaf underneath while turning. */}
@@ -1269,8 +1279,57 @@ export function MushafPage() {
         </TouchableOpacity>
       </View>
 
+      {/* Khatmah bar (video 2.8) + visible clock (2.10): slim overlay
+          below the top information pills, pointer-transparent so page
+          turn, pinch zoom and ayah taps pass straight through; the
+          Appearance transparency preference softens it. Absent
+          entirely when no khatmah is active and the clock is off. */}
+      {(() => {
+        const bar = isPrinted(pos) ? khatmahBar(s.khatmah) : null;
+        if (!bar && !visibleClock) return null;
+        const opacity = Math.max(0.45,
+          Math.min(1, (Number(s.prefs.transparency) || 100) / 100));
+        return (
+          <View pointerEvents="none" style={{ position: 'absolute',
+            top: 108, left: 0, right: 0, zIndex: 39,
+            alignItems: 'center', paddingHorizontal: 24 }}>
+            {bar && (
+              <View accessibilityLabel={`Khatmah ${Math.round(bar.pct)} percent, wird ${bar.wirdNumber}, pages ${bar.wirdFrom} to ${bar.wirdTo}`}
+                style={{ opacity, backgroundColor: PILL_BG,
+                  borderRadius: 999, paddingHorizontal: 16,
+                  paddingVertical: 7, maxWidth: '100%',
+                  shadowColor: '#4A3408', shadowOpacity: 0.18,
+                  shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
+                  elevation: 4 }}>
+                <Text numberOfLines={1} style={{ color: PILL_TEXT,
+                  fontSize: 13, fontWeight: '800', textAlign: 'center' }}>
+                  Khatmah {Math.round(bar.pct)}% · Wird {bar.wirdNumber} ·
+                  pages {bar.wirdFrom}–{bar.wirdTo}
+                </Text>
+                <View style={{ height: 4, borderRadius: 2, marginTop: 5,
+                  backgroundColor: 'rgba(110,85,24,0.25)', overflow: 'hidden' }}>
+                  <View style={{ height: 4, borderRadius: 2,
+                    width: `${Math.min(100, bar.pct)}%`,
+                    backgroundColor: BROWN }} />
+                </View>
+              </View>
+            )}
+            {visibleClock && (
+              <View style={{ opacity, backgroundColor: PILL_BG,
+                borderRadius: 999, paddingHorizontal: 14,
+                paddingVertical: 5, marginTop: bar ? 8 : 0 }}>
+                <Text numberOfLines={1} style={{ color: PILL_TEXT,
+                  fontSize: 14, fontWeight: '800' }}>
+                  {now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                </Text>
+              </View>
+            )}
+          </View>
+        );
+      })()}
+
       {/* Foot page pill — odd pages right, even pages left (book spread). */}
-      <View pointerEvents="none" style={{ position: 'absolute', bottom: 56,
+      <View pointerEvents="none" style={{ position: 'absolute', bottom: 40,
         zIndex: 40,
         ...((isPrinted(pos) ? pos % 2 === 1 : pos !== BACK_COVER_LEAF)
           ? { right: 16 } : { left: 16 }) }}>
@@ -1289,7 +1348,7 @@ export function MushafPage() {
           Home/Tabs pill always sits opposite the foot page pill. */}
       <TouchableOpacity accessibilityLabel="Exit reader — back to tabs and Home"
         onPressIn={control} onPress={() => go('Tools')}
-        style={[pillStyle, { position: 'absolute', bottom: 56, zIndex: 40,
+        style={[pillStyle, { position: 'absolute', bottom: 40, zIndex: 40,
           minHeight: 44, paddingHorizontal: 14, gap: 6,
           ...((isPrinted(pos) ? pos % 2 === 1 : pos !== BACK_COVER_LEAF)
             ? { left: 16 } : { right: 16 }) }]}>
@@ -1300,7 +1359,7 @@ export function MushafPage() {
       {/* Tap-toggled toolbar. */}
       {chrome && (
         <View style={{ position: 'absolute', left: 14, right: 14,
-          bottom: 112, zIndex: 45 }}>
+          bottom: 96, zIndex: 45 }}>
           <View style={{ flexDirection: 'row', backgroundColor: '#FFFFFF',
             borderRadius: 999, padding: 5, shadowColor: '#000',
             shadowOpacity: 0.16, shadowRadius: 18,

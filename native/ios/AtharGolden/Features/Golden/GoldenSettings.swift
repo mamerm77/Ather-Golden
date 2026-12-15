@@ -8,7 +8,26 @@ public struct GoldenSettingsView: View {
     @EnvironmentObject private var theme: ThemeManager
     @Environment(\.agTokens) private var t
     @AppStorage("ag.golden.hijriOffset") private var hijriOffset = 0
+    // Same keys/defaults as GoldenNotificationsView, so the
+    // Notifications row can show a truthful "N on" count.
+    @AppStorage(GoldenNotifyKey.adhkar) private var notifyAdhkar = true
+    @AppStorage(GoldenNotifyKey.dhikr) private var notifyDhikr = true
+    @AppStorage(GoldenNotifyKey.wird) private var notifyWird = true
+    @AppStorage(GoldenNotifyKey.longSinceRecited) private var notifyLongSince = true
+    @AppStorage(GoldenNotifyKey.weeklySummary) private var notifyWeekly = true
+    @AppStorage(GoldenNotifyKey.hadith) private var notifyHadith = true
+    @AppStorage(GoldenNotifyKey.jumuah) private var notifyJumuah = true
+    @AppStorage(GoldenNotifyKey.islamicEvents) private var notifyEvents = true
+    @AppStorage(GoldenNotifyKey.monThuFasting) private var notifyMonThu = false
+    @AppStorage(GoldenNotifyKey.whiteDaysFasting) private var notifyWhiteDays = false
     public init() {}
+
+    private var notificationsOnCount: Int {
+        [store.notificationsOn, notifyAdhkar, notifyDhikr, notifyWird,
+         notifyLongSince, notifyWeekly, notifyHadith, notifyJumuah,
+         notifyEvents, notifyMonThu, notifyWhiteDays]
+            .filter { $0 }.count
+    }
 
     public var body: some View {
         GScreen("Settings", subtitle: "Quran Tayiba · private by default", showBack: true) {
@@ -45,12 +64,17 @@ public struct GoldenSettingsView: View {
                 NavigationLink { GoldenNotificationsView() } label: {
                     GRow(icon: "bell", title: "Notifications",
                          subtitle: "Prayer, adhkar and wird reminders",
-                         value: store.notificationsOn ? "On" : "Off")
+                         value: "\(notificationsOnCount) on")
                 }
                 Divider()
                 NavigationLink { TrackerView() } label: {
                     GRow(icon: "chart.bar", title: "Progress",
                          subtitle: "Prayer, reading and dhikr record")
+                }
+                Divider()
+                NavigationLink { GoldenProgressLevelsView() } label: {
+                    GRow(icon: "leaf", title: "Progress Levels",
+                         subtitle: "How your reading and athkar are growing")
                 }
             }
             group("Language, Hijri & Storage") {
@@ -90,6 +114,26 @@ public struct GoldenSettingsView: View {
                 NavigationLink { AboutView() } label: {
                     GRow(icon: "info.circle", title: "About",
                          subtitle: "Sources, licences and review")
+                }
+                Divider()
+                NavigationLink { GoldenCreditsView() } label: {
+                    GRow(icon: "list.bullet.rectangle", title: "Credits & sources",
+                         subtitle: "Mushaf, font, audio, times and data")
+                }
+                Divider()
+                ShareLink(item: "Quran Tayiba — Quran, athkar, prayer and books in one calm place.") {
+                    GRow(icon: "square.and.arrow.up", title: "Share the app",
+                         subtitle: "Invite someone you love to read")
+                }
+                Divider()
+                NavigationLink { GoldenContactView() } label: {
+                    GRow(icon: "envelope", title: "Contact us",
+                         subtitle: "Feedback and support")
+                }
+                Divider()
+                NavigationLink { GoldenFollowView() } label: {
+                    GRow(icon: "person.2", title: "Follow us",
+                         subtitle: "Accounts and updates")
                 }
                 Divider()
                 NavigationLink { SettingsView() } label: {
@@ -342,6 +386,7 @@ public struct GoldenReadingView: View {
     @AppStorage("ag.golden.showTranslationDefault") private var showTranslation = true
     @AppStorage("ag.golden.showTransliteration") private var showTransliteration = false
     @AppStorage("ag.golden.keepScreenAwake") private var keepAwake = false
+    @AppStorage("ag.golden.visibleClock") private var visibleClock = false
     public init() {}
     public var body: some View {
         GScreen("Reading", subtitle: "How the Mushaf behaves", showBack: true) {
@@ -376,6 +421,12 @@ public struct GoldenReadingView: View {
                     Toggle(isOn: $keepAwake) {
                         GRow(icon: "sun.max", title: "Keep screen awake",
                              subtitle: "While reading the Mushaf", chevron: false)
+                    }.tint(t.primaryColor)
+                    Divider()
+                    Toggle(isOn: $visibleClock) {
+                        GRow(icon: "clock", title: "Visible clock",
+                             subtitle: "Small clock pill over the Mushaf page",
+                             chevron: false)
                     }.tint(t.primaryColor)
                     Divider()
                     Toggle(isOn: $store.simpleMode) {
@@ -417,10 +468,16 @@ public struct GoldenReadingView: View {
 public struct GoldenNotificationsView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.agTokens) private var t
-    @AppStorage("ag.golden.notifyAdhkar") private var notifyAdhkar = true
-    @AppStorage("ag.golden.notifyWird") private var notifyWird = true
-    @AppStorage("ag.golden.notifyHadith") private var notifyHadith = true
-    @AppStorage("ag.golden.notifyJumuah") private var notifyJumuah = true
+    @AppStorage(GoldenNotifyKey.adhkar) private var notifyAdhkar = true
+    @AppStorage(GoldenNotifyKey.dhikr) private var notifyDhikr = true
+    @AppStorage(GoldenNotifyKey.wird) private var notifyWird = true
+    @AppStorage(GoldenNotifyKey.longSinceRecited) private var notifyLongSince = true
+    @AppStorage(GoldenNotifyKey.weeklySummary) private var notifyWeekly = true
+    @AppStorage(GoldenNotifyKey.hadith) private var notifyHadith = true
+    @AppStorage(GoldenNotifyKey.jumuah) private var notifyJumuah = true
+    @AppStorage(GoldenNotifyKey.islamicEvents) private var notifyEvents = true
+    @AppStorage(GoldenNotifyKey.monThuFasting) private var notifyMonThu = false
+    @AppStorage(GoldenNotifyKey.whiteDaysFasting) private var notifyWhiteDays = false
     @AppStorage("ag.golden.adhanSound") private var adhanSound = "Gentle tone"
     public init() {}
     public var body: some View {
@@ -459,22 +516,54 @@ public struct GoldenNotificationsView: View {
                     }
                 }
             }
+            GSectionTitle("Reminders")
             GCard {
                 VStack(spacing: 6) {
-                    toggle($notifyAdhkar, icon: "sun.max", title: "Athkar reminders",
-                           subtitle: "Morning and evening, at their times")
+                    toggle($notifyAdhkar, icon: "sun.max", title: "Athkar & dhikr",
+                           subtitle: "Morning and evening adhkar, at their times")
                     Divider()
-                    toggle($notifyWird, icon: "book.pages", title: "Wird reminder",
-                           subtitle: "Your daily pages, once")
+                    toggle($notifyDhikr, icon: "circle.circle", title: "Dhikr",
+                           subtitle: "A gentle misbaha reminder")
                     Divider()
+                    toggle($notifyWird, icon: "book.pages", title: "Daily khatmah",
+                           subtitle: "Your daily wird pages, once")
+                    Divider()
+                    toggle($notifyLongSince, icon: "clock.arrow.circlepath",
+                           title: "Long since recited",
+                           subtitle: "A kind nudge if the Mushaf has waited a while")
+                    Divider()
+                    toggle($notifyWeekly, icon: "chart.bar",
+                           title: "Weekly summary",
+                           subtitle: "Your pages and adhkar this week, quietly")
+                }
+            }
+            GSectionTitle("Blessed days")
+            GCard {
+                VStack(spacing: 6) {
                     toggle($notifyHadith, icon: "text.book.closed", title: "Daily hadith",
                            subtitle: "One sourced hadith in Alerts")
                     Divider()
                     toggle($notifyJumuah, icon: "moon.stars", title: "Jumu'ah & blessed days",
                            subtitle: "Al-Kahf on Friday, white days, Ashura")
+                    Divider()
+                    toggle($notifyEvents, icon: "calendar", title: "Islamic events",
+                           subtitle: "Ramadan, Eid and other Hijri dates")
+                    Divider()
+                    toggle($notifyMonThu, icon: "sun.horizon",
+                           title: "Monday & Thursday fasting",
+                           subtitle: "Sunnah fast reminder, the evening before")
+                    Divider()
+                    toggle($notifyWhiteDays, icon: "moon",
+                           title: "White Days fasting",
+                           subtitle: "13th–15th of each Hijri month")
                 }
             }
-            Text("No streak warnings, no guilt notifications. Declining permission keeps the in-app countdown working.")
+            Text("Your choices are saved on this device. Prayer alerts "
+                 + "are scheduled now; scheduling for the other kinds is "
+                 + "still being built, so they will not notify yet — "
+                 + "your preferences will apply when it lands. No streak "
+                 + "warnings, no guilt notifications. Declining permission "
+                 + "keeps the in-app countdown working.")
                 .font(.caption).foregroundColor(t.mutedColor)
             GCard {
                 NavigationLink { FajrAlarmView() } label: {

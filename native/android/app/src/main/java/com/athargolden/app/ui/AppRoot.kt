@@ -74,6 +74,11 @@ import com.athargolden.app.screens.GoldenAudioListScreen
 import com.athargolden.app.screens.GoldenAudioScreen
 import com.athargolden.app.screens.GoldenBookCategoryScreen
 import com.athargolden.app.screens.GoldenBooksScreen
+import com.athargolden.app.screens.GoldenContactScreen
+import com.athargolden.app.screens.GoldenCreditsScreen
+import com.athargolden.app.screens.GoldenFollowScreen
+import com.athargolden.app.screens.GoldenProgressLevelsScreen
+import com.athargolden.app.screens.GoldenShareAppScreen
 import com.athargolden.app.screens.GoldenKhatmahCreateScreen
 import com.athargolden.app.screens.GoldenKhatmahDetailsScreen
 import com.athargolden.app.screens.GoldenKhatmahScreen
@@ -408,6 +413,11 @@ private fun DestinationScreen(
         "bookCategory" -> GoldenBookCategoryScreen(store, nav)
         "audioList" -> GoldenAudioListScreen(store, nav)
         "statistics" -> GoldenStatisticsScreen(store, nav)
+        "progressLevels" -> GoldenProgressLevelsScreen(store, nav)
+        "credits" -> GoldenCreditsScreen(store, nav)
+        "shareApp" -> GoldenShareAppScreen(store, nav)
+        "contact" -> GoldenContactScreen(store, nav)
+        "follow" -> GoldenFollowScreen(store, nav)
         "moreTools" -> MoreToolsScreen(store, nav)
         // Quran Tayiba merge (Tools/Books)
         "tayibaThemes" -> TayibaThemesScreen(store, nav)

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemePack, themeById } from '../theme/themes';
+import { notificationDefaultPrefs } from '../data/batchLogic';
 
 /**
  * Quran Tayiba (user-facing product name; Golden Quran design language,
@@ -33,6 +34,7 @@ export const CANONICAL_TAB: Record<string, Tab> = {
   TayibaThemes: 'Tools', TayibaDuas: 'Tools',
   Qaida: 'Books', QaidaLesson: 'Books', Bookmarks: 'Books',
   Directory: 'Tools', Reciters: 'Audio', Misbaha: 'Tools',
+  ProgressLevels: 'Tools', Credits: 'Tools', Contact: 'Tools', Follow: 'Tools',
   Translations: 'Books', TafsirPicker: 'Books',
 };
 export const TAB_ROOTS: Record<Tab, string> = {
@@ -73,6 +75,11 @@ type State = {
   // Quran Tayiba merged state
   memo: MemoPassage[];
   readingLog: Record<string, number[]>;
+  // Video-features batch (2026-12-15): starred athkar (content keys),
+  // suggested-book dismiss/save, per-day athkar/misbaha counts.
+  athkarFavourites: string[];
+  dismissedBooks: string[]; savedBooks: string[];
+  dailyCounts: Record<string, { athkar: number; misbaha: number }>;
   history: { surah: number; ayah: number; page: number; at: string }[];
 };
 const init: State = {
@@ -86,8 +93,8 @@ const init: State = {
     fontSize: 30, tajweed: true, topicMarkers: false, transparency: 100,
     mushafTint: '#FDF6E0', showTranslation: true, showTransliteration: false,
     wordByWord: false, autoScroll: false, keepScreenOn: true,
-    notifPrayer: true, notifAthkar: true, notifHadith: true,
-    notifKhatmah: true, notifRamadan: false, language: 'English',
+    ...notificationDefaultPrefs(),
+    visibleClock: false, language: 'English',
     hijriAdjust: 0, accountSync: false,
     translationId: 'en.sahih', tafsirId: 'ar.muyassar',
     reciterId: 'ar.alafasy', tayibaThemeId: 'system',
@@ -98,6 +105,7 @@ const init: State = {
   playlists: [{ name: 'Morning listening', items: ['Al-Faatiha', 'Ya-Seen'] }],
   location: 'Dubai',
   memo: [], readingLog: {}, history: [],
+  athkarFavourites: [], dismissedBooks: [], savedBooks: [], dailyCounts: {},
 };
 const Ctx = createContext<any>(null);
 

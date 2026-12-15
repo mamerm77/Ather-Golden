@@ -15,6 +15,7 @@ import {
 } from './src/screens/GoldenWorship';
 import {
   SettingsHome, Appearance, ReadingSettings, NotificationsSettings,
+  ProgressLevels, Credits, Contact, Follow,
 } from './src/screens/GoldenSettings';
 import Home from './src/screens/Home';
 import { Reader, Mushaf, Deck, Catalogue } from './src/screens/Quran';
@@ -66,6 +67,10 @@ function Shell() {
       case 'Appearance': return <Appearance />;
       case 'ReadingSettings': return <ReadingSettings />;
       case 'NotificationsSettings': return <NotificationsSettings />;
+      case 'ProgressLevels': return <ProgressLevels />;
+      case 'Credits': return <Credits />;
+      case 'Contact': return <Contact />;
+      case 'Follow': return <Follow />;
       // Extras (inside Tools/Books)
       case 'Home': return <Home />;
       case 'Reader': return <Reader params={route.params} />;

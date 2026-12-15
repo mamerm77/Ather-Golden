@@ -742,22 +742,34 @@ private struct TayibaSVGWebView: UIViewRepresentable {
             (function(){
               var svg=document.querySelector('svg');
               if(!svg)return;
-              svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+              svg.setAttribute('preserveAspectRatio',\(page)<=2?'xMidYMid meet':'none');
               svg.setAttribute('role','img');
               svg.setAttribute('aria-label','Mushaf al-Madinah, page \(page)');
-              // Opening spread (pages 1-2): crop the mostly-empty
-              // declared box to the ink, as Quran Tayiba does.
-              if(\(page)<=2){
+              // Fit contents to the page, minimal margins: crop the
+              // declared box to the ink (polygons + bands/ornaments,
+              // background plates ignored, clamped to declared box);
+              // normal pages then fill the leaf exactly ('none'),
+              // opening spread keeps 'meet' centred.
+              {
                 var x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
+                var db=(svg.getAttribute('viewBox')||'0 0 345 550').trim().split(/\s+/).map(Number);
+                var eat=function(b){if(!b||!b.width||!b.height)return;
+                  x1=Math.min(x1,b.x);y1=Math.min(y1,b.y);
+                  x2=Math.max(x2,b.x+b.width);y2=Math.max(y2,b.y+b.height);};
                 svg.querySelectorAll('path.ayahPolygon').forEach(function(p){
-                  try{var b=p.getBBox();if(!b.width||!b.height)return;
-                    x1=Math.min(x1,b.x);y1=Math.min(y1,b.y);
-                    x2=Math.max(x2,b.x+b.width);y2=Math.max(y2,b.y+b.height);
-                  }catch(e){}
+                  try{eat(p.getBBox());}catch(e){}
                 });
-                if(isFinite(x1)&&x2>x1){
-                  var pad=6;
-                  svg.setAttribute('viewBox',(x1-pad)+' '+(y1-pad)+' '+(x2-x1+pad*2)+' '+(y2-y1+pad*2));
+                if(\(page)>2){svg.querySelectorAll('path:not(.ayahPolygon),rect,circle,ellipse,polygon,text').forEach(function(el){
+                  try{var b=el.getBBox();
+                    if(b.width>=db[2]*0.98&&b.height>=db[3]*0.98)return;eat(b);
+                  }catch(e){}
+                });}
+                if(isFinite(x1)&&x2>x1&&y2>y1){
+                  var pad=\(page)<=2?6:2;
+                  var cx1=Math.max(db[0],x1-pad),cy1=Math.max(db[1],y1-pad);
+                  var cx2=Math.min(db[0]+db[2],x2+pad),cy2=Math.min(db[1]+db[3],y2+pad);
+                  if(cx2-cx1>=db[2]*0.5&&cy2-cy1>=db[3]*0.3)
+                    svg.setAttribute('viewBox',cx1+' '+cy1+' '+(cx2-cx1)+' '+(cy2-cy1));
                 }
               }
               window.__tayibaHighlight=function(key){
