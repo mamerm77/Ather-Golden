@@ -96,6 +96,11 @@ public struct GoldenAthkarView: View {
                 }
             }
 
+            NavigationLink { GoldenAthkar4View() } label: {
+                GRow(icon: "sun.max",
+                     title: "Athkar sets & Awrad",
+                     subtitle: "Morning 24 · Evening 22 · Sleep 15 · After 15 · Awrad 189")
+            }
             GSectionTitle("Hisn al-Muslim")
             GCard {
                 VStack(spacing: 2) {
@@ -488,6 +493,11 @@ public struct GoldenKhatmahView: View {
                  + "scheduling for khatmah is still being built.")
                 .font(.caption).foregroundColor(t.mutedColor)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            NavigationLink { GoldenKhatmah4View() } label: {
+                GRow(icon: "chart.bar",
+                     title: "Khatmah details",
+                     subtitle: "Resume, mark done, read-up-to & daily wird")
+            }
             wirdList
         }
     }
@@ -765,6 +775,16 @@ public struct GoldenQiblaView: View {
                     NavigationLink { MosquesView() } label: {
                         GRow(icon: "building.columns", title: "Mosque finder",
                              subtitle: "Prayer spaces and facilities")
+                    }
+                    Divider()
+                    NavigationLink { GoldenQibla4View() } label: {
+                        GRow(icon: "globe", title: "Qibla map & 200 nearby",
+                             subtitle: "Pins, zoom, globe & directions · sample")
+                    }
+                    Divider()
+                    NavigationLink { GoldenMapPicker5View() } label: {
+                        GRow(icon: "mappin.and.ellipse", title: "Map picker",
+                             subtitle: "Mosques, schools, halal & shops · OSM sample")
                     }
                 }
             }

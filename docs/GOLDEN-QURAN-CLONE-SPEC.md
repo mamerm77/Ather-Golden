@@ -13,7 +13,11 @@ zoom/tajweed zoom, Listen/Watch player, reciters, playlists, Books,
 Media Library, Notifications hadith actions and Tools, §0.6 — and **Video 3** (561 s)
 — Misbaha/competition/statistics/wird, Islamic Calendar, Progress
 Levels (75 badges), Names of Allah, Zakat, Ramadan Make-up, Qaida
-Nooraniyah and Quran for Kids, §0.7.
+Nooraniyah and Quran for Kids, §0.7 — and **Video 4** (474.7 s)
+— Tools/Athkar/Awrad, Khatmah, Index, Qibla & Mosques, Statistics/
+Smart Reminders, Explore and Misbaha, §0.8 — plus a **Video 5 map
+addendum** (parent-supplied Qibla & Mosques discovery detail, §0.9;
+provenance labelled there).
 **Status:** specification, not a
 claim of completion. The gap matrix in §18 states what is actually built.
 
@@ -27,6 +31,8 @@ claim of completion. The gap matrix in §18 states what is actually built.
 | **Mohammed's Video 1, 197 s (3:17), 2026-12-15** | Every screen, element and state tagged **[V1]** below, cited by elapsed seconds (`V1 34–78 s`); full timeline in §0.5 | Only what the timeline shows is observed. Labels read uncertainly are kept uncertain (`play?`, `Warsh?`, truncated copy names) and must not be expanded by guesswork. **Privacy: any notifications visible in Video 1 are excluded from this evidence — not transcribed, not described, and not used for any specification point.** |
 | **Mohammed's Video 2, 353 s (5:53), 2026-12-15** | Every screen, element and state tagged **[V2]** below; timed segments cited by elapsed seconds (`V2 21–45 s`), later segments cited in observed order where no exact timestamp was supplied; full timeline in §0.6 | Only the named screens/controls are observed. Exact timestamps are known only for 21–45 s, 48–57 s and 75–96 s; do not invent times for the remaining segments. **Privacy: personal/system notifications are excluded from this evidence — not transcribed, not described, and not used for any specification point. The app's own Notifications hadith feed (§11) is product UI and is specified.** |
 | **Mohammed's Video 3, 561 s (9:21), 2026-12-15** | Every screen, element and state tagged **[V3]** below; full timeline in §0.7 (frames at 1/5 s + targeted 1 s frames, timestamps ±5 s) | **Privacy: competition participants' names, share-sheet contacts and personal/system notifications are excluded — not transcribed, not described.** Leaderboard/badge/kids-currency mechanics are recorded as observed behaviour and flagged against §0.4, not endorsed for build. |
+| **Mohammed's Video 4, 474.7 s (7:55), 2026-12-15** | Every screen, element and state tagged **[V4]** below; full timeline in §0.8 (frames `/tmp/v4/f001–f095.jpg` at 5 s intervals, frame *n* ≈ (*n*−1)×5 s, timestamps ±5 s) | **Privacy: personal contacts/names, share-sheet recipients and personal/system notifications are excluded — not transcribed, not described.** Mosque/street names and the mini-player identity are likewise not transcribed. A 5 s sampling misses taps and sheets that open/close between frames; anything resting only on the parent-supplied observation summary is marked *uncertain (between frames)*. |
+| **Video 5 map addendum (parent-supplied)** | Qibla & Mosques discovery detail tagged **[V5-P]** in §0.9: search-this-area/nearby count, place categories, sortable place list, place cards and place detail with Directions/Share | **Provenance limit:** the Video 5 file's sampled-frame timeline appears the same as Video 4's, so these map-discovery details are **parent-supplied, not independently frame-observed or timestamped here**; they close the mosque list/detail/directions specification gap (§16, §18) but must be re-captured before being claimed as frame-verified Golden UI. No place names, addresses or phone numbers are transcribed. |
 | `docs/VIDEO-FEATURES.md` (audit of the same recording at 1 frame/2 s, 139 frames) | Finer timestamps, the ✅/🟡/⛔/❓ status audit of preview + native, the 144-feature registry audit | Statuses were true when written; §18 re-states them against the later Mohammed-directed changes. |
 | `docs/05-golden-quran-deep-dive.md` (App Store listing study, id852497554, v17.1.10) | Listing-claimed scope tagged **[L]**: riwayat, catalogue sizes, linguistics, mutashabihat, kids/Qaida, Hajj/Umrah, widgets/Watch | A listing claim evidences that it is *claimed*, not its quality, licensing or exact UI. Nothing [L]-only is described here as observed UI. |
 | Current Quran Tayiba code (`react-native/` preview, `native/` SwiftUI + Compose) and Mohammed's directions of 2026-12-15 | Everything tagged **[T]** (Tayiba current) and **[M]** (Mohammed-directed divergence) | Native is structurally checked only on the Linux build machine; neither platform is compile-verified here (iOS needs Mac/Xcode, Android needs Android Studio/JDK 17 + SDK 35). |
@@ -45,6 +51,9 @@ access to his phone.
   **[V2]** observed in Mohammed's Video 2 (353 s, 2026-12-15), cited by
   elapsed seconds where supplied, otherwise by observed order · **[V3]** observed in
   Mohammed's Video 3 (561 s, 2026-12-15), cited by elapsed seconds (§0.7) ·
+  **[V4]** observed in Mohammed's Video 4 (474.7 s, 2026-12-15), cited by
+  elapsed seconds (§0.8) · **[V5-P]** parent-supplied Video 5 map detail,
+  not frame-verified (§0.9) ·
   **[L]** listing claim ·
   **[T]** Tayiba current behaviour · **[M]** Mohammed-directed ·
   **[P]** proposed where unobserved.
@@ -314,6 +323,232 @@ Nooraniyah and Quran for Kids move from [L] to observed-structure with
 content/licence gates intact. Competition/leaderboard, badge/streak and
 kids-currency mechanics are observed behaviour that **conflicts with
 §0.4** and must not be built without Mohammed's explicit ruling.
+
+### 0.8 Video 4 (474.7 s, Mohammed, 2026-12-15) — observed timeline [V4]
+
+Privacy note: **personal data in Video 4 is excluded** — contacts,
+personal names, share-sheet/compose recipients and personal/system
+notifications are not transcribed or described; mosque and street names
+visible on the map and the audio mini-player identity are likewise not
+transcribed. Method: frames `/tmp/v4/f001–f095.jpg` at 5 s intervals
+(frame *n* ≈ (*n*−1)×5 s); timestamps are ±5 s. Everything is **[V4]
+observed** unless marked *uncertain* (read unclearly, inferred from
+sequence, or supplied in the parent observation summary but falling
+between sampled frames). Original-content rule (§21) applies
+throughout: behaviour/layout transfer; athkar/Awrad corpus text,
+translations, book cover art and map tiles do not.
+
+| Time | Observed [V4] | Not established / gap |
+|---|---|---|
+| **0–5 s** | **Muslim Tools** root: gear + search pills, large title, **Today's Worship** with **Athkar** card (“Read evening Athkar” due-set line) and **Khatmah** card (progress ring `n/207`, **Resume**, “Day 1 of 3”), **prayer strip** (next-prayer name/time, Hijri day, “After hh:mm:ss” countdown, six columns Fajr · Sunrise · Dhuhr · Asr · Maghrib · Isha with times, current/next column highlighted), **Qibla & Mosques** card with satellite-map preview and **• LIVE** label; audio mini-player + five-tab bar float above content | Exact LIVE semantics (live location/compass vs live content) still *uncertain*; prayer-strip tap destination not shown in V4; due-set switching rule at prayer boundaries |
+| **5–45 s** | **Athkar hub** (search “Search by the name of Dhikr or Dua”; category cards **Morning Athkar 24 · Evening Athkar 22 · Sleep Athkar 15 · After prayer 15 · Awrad 189 duas**; **Favorites** starred list below), then **Morning Remembrances reader**: paged cards (Arabic dhikr, English translation, virtue/source block with collection + number + “Translation: Hisn al-Muslim edition” line), header back/truncated title/bell/star/menu, top progress bar + %, bottom item position `n/24`, large brown circular counter (`count/target`, e.g. targets 3/10/100), share icon; counting advances item-by-item to `24/24` | Bell and menu contents not opened; whether counter tap area is the circle only or whole card; long-press/reset; search not typed in V4; audio per item not shown |
+| **45–75 s** | Back to hub → **Evening Remembrances** reader (`n/22`, long Arabic items scroll within card, translation below, counter target 1) → hub → **What to say before sleeping** reader (`n/15`, same grammar, source line per item) | Whether leaving mid-set resumes at item+count (returns to hub seen, resume point *uncertain*); completion state for these sets not reached on camera |
+| **75–90 s** | Hub → **What to say after completing the prayer** reader (`n/15`, counter with green progress ring at target 1, source line) → hub | Same uncertainties as above; star/bell state changes not isolated in frames |
+| **90–150 s** | **Awrad book cover screen**: 3D book cover art, “DUAS FROM BOOKS” eyebrow, Arabic book title + author line (not transcribed), “7 sections · 189 duas”, explanatory copy that duas are taken from the named book and each ends with its source in the book, brown **Open the duas** button. **Awrad sections list**: 7 Arabic section rows with dua counts (12 · 36 · 25 · 65 · 6 · 30 · 15 = 189) + chevrons. Several sections opened in turn; reader grammar as Athkar but source block names the Awrad book and translation source varies by item (“Machine translation”, a Quran-translation source label, “Translation: Hisn al-Muslim edition” patterns); Qur'anic items carry a **Play the verses** pill; item position `n/<section total>`, counter, share icon, top % progress | Cover art/author attribution are content/licence items, not clone assets; Play-the-verses audio source/reciter and playback UI not shown; why translation source varies per item (mixed corpus *uncertain* — must be labelled per item in clone, never silently machine-translated); section-title English glosses not shown (Arabic only in list, English in reader header) |
+| **150–220 s** | Hub again, then **Favorites** list and the **full Hisn al-Muslim chapter list** scrolled at length (~100 categories pass: waking, adhan, funeral, eating, travel, mosque, weather, debt, etc. — English title + Arabic subtitle + chevron per row, starred rows gold-starred). Individual chapters opened (reader as above, e.g. `n/2` with counter target 7). **Daily reminder sheet** (≈190 s): “Daily reminder for your Athkar? / One gentle reminder a day, at your usual time. You can change it any time in Settings.” with **No / Yes** buttons over dimmed reader. A **Wird complete** state on finishing a set is parent-supplied (*uncertain — between sampled frames*, exact copy/layout not frame-verified) | Exact chapter count (list scrolled, not counted end-to-end — “~100” is an estimate, do not hard-code); search behaviour; reminder Yes/No outcome and resulting schedule (sheet dismissed, choice *uncertain*); Wird-complete exact presentation; favourite toggling from list vs reader |
+| **220–230 s** | **Tools** with Athkar card in complete state (blue check disc, green wash, “Read 500+ Athkar”, next-set line “Morning Athkar at Fajr”), Khatmah card unchanged, prayer strip counting down, Qibla LIVE preview | “500+” is Golden's corpus claim — clone count must come from its own manifest (§0.4); what tapping the complete Athkar card opens (hub presumed *uncertain*) |
+| **230–270 s** | **Khatmah Details**: back + title + `…`; progress ring **0% → 33%**; name “Khatmah – Rajab 1448” pattern, “Completed Wird Number n of 3”, created timestamp, **Pause** control; current wird range (from-surah:verse → to-surah:verse); buttons **Resume** (brown, play icon) · **Mark this wird done** · **Add pages I've read** · **Restart Khatmah** (pale red). Mark-done advances wird and shows **“Progress saved”** toast. **Daily Wird** list: dated wird rows (Today + following days) with done/current/upcoming states and ranges. Tapping an upcoming wird opens a sheet (wird title, “Upcoming wird” + date, range card, **“I reached here, mark previous part as done”**, **“Reset date of this Wird to today”**, ✕). **Restart Khatmah** confirm flow parent-supplied (*uncertain — between frames*; a fresh 0% khatmah with new created timestamp is frame-observed immediately after, then previous part marked done back to 33%). **Add pages I've read → “Read up to” sheet**: instruction “Choose the last page you read in this wird. Its last page marks the wird done.”, vertical page wheel (`Pg n · Surah` rows, centred selection highlighted, ✕), brown **Save**; wheel scrolled across surah boundary, then reader opens at the chosen page. **Index** opened from reader: copy header + **Change**, tabs Surah List · Parts · Notes · Bookmarks, “Search Surah names”, **Juz' section headers** grouping surah rows (name, “No. n · Verses: n · Makkiyah/Madaniyah”, start page; current surah page in brown disc) | `…` menu contents; Pause semantics (reminders? plan dates?); restart-confirm exact copy and whether history is kept; mark-previous-part effect on intermediate wirds/dates; Read-up-to wheel bounds (wird range only vs whole Mushaf) and Save validation; whether Resume lands at wird start or last-read page within wird |
+| **270–300 s** | Index scrolled through further Juz' sections; **book cover** (Current badge, English pill, “Continue reading” + “Start from Al-Fatihah” pattern, add-copy line — consistent with §5 [V1]); **Khatmah list**: **Current** card (name, Active badge, completed-wird line, created date, current wird range), history-clock + `+` header icons; back on **Tools** the Khatmah card now shows updated ring fraction, “n left today”, “Day 2 of 3” | History-clock destination not opened; cover Start/Continue distinction already §5; Tools card fraction basis (pages read/total pages *uncertain*) |
+| **300–340 s** | **Qibla & Mosques** full-screen **satellite map**: back + title + search pill; top pills device heading `↩ n°` · **Qibla n°** · **distance km**; compass ring with cardinal markers and Kaaba marker on bearing line; many brown **mosque pins**, selected-mosque pill (generic “Mosque · n m” as read — names not transcribed); bottom pill **“200 mosques nearby”**; map attribution; Kaaba button bottom-right. Map **zoomed out** to regional/globe scale (pins cluster/cover a city, then compass ring spans the region, bearing line to Kaaba direction) and **zoomed in** to street/building scale; mosque card + directions action parent-supplied (*uncertain — between sampled frames*; see §0.9 [V5-P] for the supplied list/detail/directions grammar). Return to Tools: Qibla card preview now shows bearing pill, nearest-mosque distance and “5 mosques nearby” | Pin tap vs pill tap destinations frame-unverified in V4 (supplied in §0.9); nearby-count radius/definition (200 on map vs 5 on Tools card — different radii *uncertain*, must be defined and labelled in clone); heading accuracy/calibration states; search-pill destination in this visit |
+| **340–375 s** | **Statistics — Reading** (from Tools Statistics cards): back + title + `…`; segmented **Statistics · More Insights**. Statistics tab: stat cards (Pages Read · Days of Shine · Avg / Active Day · Days Active, horizontally clipped row), definition line “Consecutive days on which you read a page for at least 20 seconds.”, **Week · Month · Year** segmented, bar chart card (date range, “Average daily pages: n”, avg dashed line, Sat–Fri bars). **More Insights** tab: insight banner (“You began your day with the Book of Allah: n pages so far.” + “Learning your habits… model coming soon” caption), cards Today's Wird (with % confidence) · Current Shine · Longest Shine · Pages This Month · **Trend** (Stable, +n pages/day) · **Consistency** (n% of days), **Consistent Reader** card (encouragement copy + “Night Reader” chip), **Preferred reading time** row, **Last 14 Days** bar chart. `…` menu: **Reminder settings** · **Clear statistics** (red). **Smart Reminder Settings**: **Enable reminders** toggle (“Local, on-device reminders only — no internet required.”), Timing section, **Adaptive reminders** toggle (“The app picks the best reminder time based on your usual reading times.”), **Motivational messages** toggle, **Silent mode** toggle, privacy footer “All your data stays on your device and is never sent to any server.” | Metric definitions beyond the 20-second line (shine day, confidence %, trend/consistency formulas, preferred-time inference) — *uncertain*, clone must define its own honestly or omit; average rounding (chart average can read 0 beside a non-zero week — rounding/truncation *uncertain*); Month/Year chart shapes not isolated; Clear-statistics confirmation/scope; weekly-report surface parent-supplied (*uncertain — between frames*, exact title/entry not frame-verified); reminder scheduling/notification permission flow |
+| **375–395 s** | **Statistics — Athkar**: same Statistics/More Insights grammar (Today's dhikr + confidence · Current Shine · Longest Shine · Dhikr This Month · Trend Rising · Consistency; insight banner “…began your day with dhikr: n so far.”; **Athkar (last 7 days)** per-set rows with progress bars and `n/7 days`). **Tasbih Statistics**: **Weekly activity** bar chart (Sat–Fri, “This week”), **Top dhikrs** ranked 1–3 with counts, **Recent log** rows with ×counts (consistent with §0.7 [V3]). Tools Statistics row shows **Misbaha** card (date range, “n tasbeeh per day”, weekly bars) | Whether Athkar/Tasbih statistics share the Reading `…` menu and Smart Reminder settings (menu seen on both Reading and Athkar *uncertain* in frames); top-dhikr tie-breaking; recent-log depth/retention |
+| **395–405 s** | **Tools → Explore** grid (2-column cards with live subtitles, as §0.7.8 [V3]): Misbaha · Islamic Calendar · Progress Levels · Names of Allah · Zakat · Ramadan Make-up · Hajj & Umrah Guides · Reward by Sharing, Kids section below | Hajj & Umrah / Reward interiors still not opened (unchanged §19) |
+| **405–475 s** | **Misbaha** counting (grammar as §0.7.1 [V3]): Arabic dhikr + transliteration, stat pills (Loops · Total count · shine-days · trophy `today/goal`), **dhikr chips** row (selected brown), bead ring filling brown clockwise, centre count `of 33`, three small round controls, “Tap anywhere to count”. Target reached → **completion screen** (brown circled tick, “Masha'Allah / You completed the tasbih” + dhikr name, Completed count `33/33` · Time · Days of Shine, **Share progress level** · **Continue tasbih** · **Back to list**); Continue resumes counting, second completion reached; **Share progress level** opens system share/compose with text summary (title, dhikr, completed count, time — recipient excluded); return to completion, Continue again, **chip switch** to next dhikr (own count/loops preserved, ring resets) and counting continues to end of recording (474.7 s) | Three small controls' exact functions (still icon-only); completion firing rule per loop/dhikr/day (V4 shows it on successive loops of same dhikr — reconciles toward every-loop, still *uncertain*); share payload beyond text (image?); Back-to-list destination not tapped |
+
+#### 0.8.1 Tools root — elements & states [V4]
+
+Order top→bottom: chrome pills (gear, search, share/switch) · “Muslim
+Tools” · Today's Worship (Athkar + Khatmah cards) · prayer strip ·
+Qibla & Mosques LIVE satellite preview card · Statistics paging cards
+(Reading · Athkar · Misbaha) · Explore grid · Kids section. Mini-player
+and tab bar float above the scroll throughout. Athkar card states:
+due (action line names due set), complete (check disc, green wash,
+corpus-count line, next-set-at-prayer line). Khatmah card states:
+ring fraction + Resume + day-of-plan, updating to pages-left-today
+after progress. Prayer strip: next prayer + time left, Hijri date,
+“After” countdown ticking per second, six time columns with
+highlighted column. Clone rules: counts from manifest only; countdown
+targets next obligatory prayer (Sunrise is a boundary); LIVE label
+only if its meaning (location/compass freshness) is implemented and
+labelled — otherwise omit rather than fake.
+
+#### 0.8.2 Athkar hub, Favorites & full chapter list [V4]
+
+Hub: back, “Athkar” title, search field, five category cards
+(Morning 24 · Evening 22 · Sleep 15 · After prayer 15 · Awrad 189)
+with coloured disc icons, then Favorites (gold star + English title +
+Arabic subtitle + chevron), then the full Hisn chapter list in the
+same row grammar, scrollable for ~100 categories (exact total
+*uncertain* — derive from licensed manifest, never hard-code).
+Behaviour: category/favourite/chapter row → reader at that set;
+search scope is dhikr/dua name (placeholder-stated); starred state is
+visible in list. Not established: search ranking/empty state,
+favourite toggle gesture in list, list sectioning beyond
+Favorites/Athkar headers.
+
+#### 0.8.3 Athkar/Awrad reader (counter) [V4]
+
+Header: back · truncated set/chapter title · bell · star · menu.
+Top: thin progress bar with % at right. Body card: Arabic text large
+RTL (parenthesised in Hisn sets), English translation, optional
+virtue/source block (Arabic source line + English narration/grading
+with collection and number), translation-source credit line, and —
+for Qur'anic items — a **Play the verses** pill. Footer: item
+position `n/total` bottom-left, large brown counter circle
+bottom-centre showing current count with `/target` beneath, share
+icon bottom-right; counter ring fills toward target (green at
+completion of target-1 items as read). Behaviour: tap counter
+increments; reaching target advances to next item (paging/swipe also
+seen in earlier recordings); final item → Wird complete
+(parent-supplied, *uncertain* presentation). Clone rules: every item
+carries source + grading + translation credit; machine translation,
+if ever used, is labelled as such per item and never for Qur'anic
+text without licensed translation; bell/menu must be real doors
+(reminder sheet §0.8.4 / share-copy-reset-font) or absent.
+
+#### 0.8.4 Awrad book & daily-reminder sheet [V4]
+
+Awrad entry is a book, not a list: cover screen (3D cover, “DUAS
+FROM BOOKS”, Arabic title/author, “7 sections · 189 duas”, provenance
+copy, **Open the duas**) → sections list (7 Arabic rows, counts
+12/36/25/65/6/30/15, chevrons) → section reader (§0.8.3) whose
+source block credits the Awrad book per item. Clone: original cover
+art; corpus only under licence with per-item source; section counts
+from manifest (they must sum to the headline total). Daily-reminder
+sheet: centred card over dimmed reader, title + one-line explanation
+(“gentle reminder… usual time… change any time in Settings”), No/Yes
+pill buttons. Not established: trigger rule (first completion? bell
+tap?), Yes outcome/schedule, No persistence. Clone: ask once, honour
+No permanently until Settings change, schedule locally only.
+
+#### 0.8.5 Khatmah Details, Daily Wird, Read-up-to & Index [V4]
+
+Details card: ring % (0% → 33% after one of three wirds), name,
+completed-wird line, created timestamp, Pause; current-wird range;
+Resume (primary) / Mark this wird done / Add pages I've read /
+Restart Khatmah (destructive-tinted). Mark-done: advances current
+wird, ring + Daily Wird states update, “Progress saved” toast.
+Daily Wird: dated rows with state icon (done check / current ring /
+upcoming hollow), range, date label (Today + weekday/date), chevron
+on tappable rows; upcoming-wird sheet offers mark-previous-part-done
+and reset-date-to-today. Restart: confirm then fresh khatmah at 0%
+with new created timestamp (confirm copy *uncertain*); clone must
+state what happens to history and never restart silently.
+Read-up-to sheet: title, instruction line, page wheel
+(`Pg n · Surah`, centre-highlighted), Save; saving marks progress to
+that page (last page of wird marks wird done, per instruction copy)
+and Resume/reader lands accordingly. Index from reader: copy +
+Change header, four tabs, surah search, Juz'-sectioned rows
+(verses, Makkiyah/Madaniyah, start page, current-page disc) —
+confirming §6.7 [V1] live with juz grouping. Not established:
+Pause/`…`/history interiors, wheel bounds, missed-day re-dating.
+
+#### 0.8.6 Qibla & Mosques map [V4] (+ §0.9 [V5-P])
+
+Full-bleed satellite map under back/title/search chrome; heading ·
+Qibla bearing · Kaaba distance pills; compass ring (cardinals, Kaaba
+marker on bearing line) centred on user; brown mosque pins;
+selected-mosque pill with distance; “200 mosques nearby” bottom
+pill; Kaaba button; provider attribution; mini-player + tab bar
+float above. Zoom range is extreme: street/building scale out to
+regional scale with pin clustering/blanketing and the compass ring
+scaling with the map. Tools preview card mirrors a mini satellite
+view with bearing pill, nearest distance, nearby count and LIVE
+label. Clone rules: licensed map provider + attribution; bearing/
+distance computed from real (or labelled manual) location; nearby
+counts state their radius and data source/date; pins must not
+blanket the map without clustering at city zoom; no location →
+§16.1 failure state with manual path, never a dead map. Mosque
+list/detail/directions grammar is specified from parent-supplied
+Video 5 detail in §0.9.
+
+#### 0.8.7 Statistics, More Insights & Smart Reminders [V4]
+
+Three statistics surfaces share one grammar — Reading, Athkar,
+Tasbih/Misbaha — entered from Tools Statistics cards. Reading/Athkar:
+Statistics tab (headline stat cards, definition caption, Week/Month/
+Year segmented, bar chart with range + average + avg line) and More
+Insights tab (insight banner with “model coming soon” honesty
+caption, Today's Wird/dhikr with confidence %, Current/Longest
+Shine, month total, Trend, Consistency %, Consistent Reader card
+with reader-type chip, Preferred reading time, Last 14 Days chart;
+Athkar adds last-7-days per-set bars). Tasbih Statistics: weekly
+activity bars, Top dhikrs 1–3, Recent log. Overflow menu: Reminder
+settings · Clear statistics. Smart Reminder Settings: Enable /
+Adaptive / Motivational / Silent toggles with explanatory captions
+and an on-device privacy footer. Clone rules: every metric defined
+in words beside its number (20-second page rule pattern); no
+confidence/trend/preferred-time claims without a real, describable
+model — “model coming soon” honesty is the minimum; shine/streak
+language must not shame (§0.4 — encouragement copy only, no loss
+framing); statistics and reminders are local-only, clearable, and
+Clear states its scope with confirmation; weekly report
+(parent-supplied, *uncertain*) must be capturable before claiming.
+
+#### 0.8.8 Explore & Misbaha completion/share [V4]
+
+Explore grid confirms §0.7.8 [V3] with live subtitles. Misbaha
+confirms §0.7.1–0.7.3 [V3] and adds: completion screen on
+successive loops of the same dhikr (Share progress level / Continue
+tasbih / Back to list), share payload as text summary (completion
+title, dhikr, `33/33`, time) via system share/compose, and chip
+switching preserving per-dhikr counts with ring reset. Clone rules:
+share is user-initiated text only by default, no recipient/contact
+data in payload, no public leaderboard tie-in without Mohammed's
+ruling (§0.7.3); completion celebration is private and skippable.
+
+Consequences for earlier sections: Tools (§12), Athkar (§14),
+Khatmah (§15) and Qibla (§16) move from single-recording depth to
+full-flow observed [V4] — Awrad book/sections, full Hisn list,
+daily-reminder sheet, Khatmah mark-done/Daily Wird sheets/Read-up-to
+wheel/restart, Index juz sections, satellite Qibla zoom range and
+nearby counts, Statistics/More Insights/Smart Reminders, and Misbaha
+completion/share are now specified behaviour, not [P]. Corpus depth
+(Hisn/Awrad text and translations), map data and metric formulas
+remain licence/definition-gated.
+
+### 0.9 Video 5 map addendum — Qibla & Mosques discovery [V5-P]
+
+**Provenance (read first):** the Video 5 file's sampled-frame
+timeline appears the same as Video 4's (§0.8, 300–340 s map segment),
+so the discovery detail below is **parent-supplied [V5-P], not
+independently frame-observed or timestamped in this revision**. It
+is specified here so the mosque list/detail/directions gap closes
+as a build specification (§16, §18, §19 item 12); it must not be
+claimed as frame-verified Golden UI until a capture shows it.
+No place names, addresses or phone numbers are transcribed.
+
+Parent-supplied observed grammar [V5-P]:
+
+- **Map:** Qibla & Mosques satellite map with mosque pins (as §0.8.6
+  [V4]); **“Search this area”** affordance after panning/zooming,
+  with a **nearby count** for the searched area.
+- **Categories:** place-category selector — **Mosques · Islamic
+  Schools · Halal · Shops** — filtering pins and list together
+  (*uncertain*: exact Halal/Shops label scope, e.g. halal food vs
+  general shops).
+- **List:** sortable place list with sort options **Closest ·
+  Highest rating · Name**; sort applies to the current
+  category/area results.
+- **Place cards:** photo, name, rating, distance, **Open now**
+  state, address line.
+- **Place detail:** photo, name, rating, reviews, **Open now**
+  state, phone, **Directions** action, **Share** action.
+
+Clone rules [P]: place data from a licensed/attributed source only
+(OSM/ODbL pattern already in Tayiba Nearby [T], or platform maps
+framework); ratings/reviews/photos/phone/opening-hours only where
+the source licence permits display and caching, with source
+attribution and data date; Open-now computed from stated hours and
+labelled stale when hours are unknown — never guessed; Directions
+hands off to the user's maps app (no in-app routing claim); Share
+sends name + address + map link only, user-initiated; search-this-
+area states its radius/area and result count honestly, including
+zero-result and offline states; category filters must not imply
+religious certification (Halal) beyond what the data source asserts
+— label the source of any halal claim. **Gap status:** with this
+addendum the map-picker/mosque-discovery specification gap is
+closed; implementation and frame verification remain open (§18).
 
 ---
 
@@ -1689,7 +1924,7 @@ not compile-verified here). "Sample" = labelled placeholder content.
 | Khatmah bar | % + wird overlay in reader | % + wird + rule, pointer-transparent, transparency pref | Match |
 | Vertical scroll / landscape | View menu + vertical scroll + Vertical with translation observed [V2 48–57 s]; Explore spreads [V2 21–45 s]; Watch landscape [V2]; reader landscape still settings-claim | Labelled gaps; visible clock works | Missing (labelled) |
 | Search | Chips, books shelf+badges, juz row, suggestions | Modes+chips+30 juz+suggestions+ayah FTS; shelf dismiss/save, **no download badges**; topics sample (10) | Partial |
-| Tools hub | Athkar/Khatmah cards, prayer strip `--:--`, Qibla row, Statistics, Explore | Same structure; due set + stats real; **Dubai times default, no `--:--` state**; Ramadan countdown labelled | Partial |
+| Tools hub | Athkar/Khatmah cards (due/complete states, Resume, day-of-plan, pages-left), prayer strip with live countdown, Qibla & Mosques **LIVE satellite preview** (bearing/nearest/nearby), Statistics cards, Explore grid [V4 0–5, 220–230, 270–300, 395–405 s] | Same structure; due set + stats real; **Dubai times default, no `--:--` state**; Ramadan countdown labelled; **no LIVE satellite preview card** | Partial |
 | Settings root | §13.1 structure/values | All rows; live "N on"; Account toggle only | Partial |
 | Appearance | Swatches, auto-dark, font slider, tajweed/topic, transparency 60% | Colour+themes, A−/A+, toggles; **no auto-dark, no app-wide font, transparency chips** | Partial |
 | Notifications | Full toggle set §13.5 | Full set persisted, fasting off; scheduling iOS-prayer-only/Android planned; preview sends nothing (labelled) | Partial |
@@ -1697,17 +1932,30 @@ not compile-verified here). "Sample" = labelled placeholder content.
 | Hijri adjust | Slider | ±day chips | Match |
 | Storage | Audio + books management | Offline copy count row only | Partial |
 | Contact/Follow/Credits | FB/X, transliteration credit | Honest empty/contact, real credits incl. licence flags | Match (honest) |
-| Athkar | Sets+counts, Favourites, 132 Hisn chapters, counter, complete | Search+star+counter+complete; sample items, 16/132 chapters; bell/menu partial | Partial/Licence |
-| Khatmah | Create, named special plans, reminder time/prayer, continuous, details, daily wird | Create/continuous/details/dated wird/continue/mark/add/restart; **plans are chips, no reminder picker/scheduling** | Partial |
-| Qibla | Loading/failure, map picker, satellite+compass+pins+count; Tools Qibla & Mosques **LIVE** [V2, meaning unconfirmed] | City chips, drawn preview, sample mosques, fixed bearing; **no map picker, no LIVE state** | Missing/Partial |
+| Athkar / Awrad | Hub search + Morning 24 · Evening 22 · Sleep 15 · After prayer 15 · **Awrad book (cover, 7 sections, 189 duas, Open the duas)**, Favorites, **full Hisn list (~100 categories)**, reader (Arabic/translation/source/translation-credit, Play the verses, counter, % progress, share), daily-reminder sheet, Wird complete [V4 5–220 s] | Search+star+counter+complete; sample items, 16/132 chapters; **no Awrad book/sections, full Hisn list, Play-the-verses, reminder sheet**; bell/menu partial | Partial/Licence |
+| Khatmah | Create, named special plans, reminder time/prayer, continuous, details (ring %, Pause, Resume/Mark done/Add pages/Restart), **Daily Wird dated rows + upcoming-wird sheet (mark previous part done, reset date to today), Read-up-to page wheel + Save, Progress-saved toast, restart confirm** [V4 230–300 s] | Create/continuous/details/dated wird/continue/mark/add/restart; **plans are chips, no reminder picker/scheduling, no Read-up-to wheel or wird sheet in this shape** | Partial |
+| Qibla & Mosques | Loading/failure, map picker, satellite+compass+pins, **street-to-regional zoom, 200-nearby count, Tools LIVE preview** [V4 300–340 s]; **search-this-area + nearby count, categories Mosques/Islamic Schools/Halal/Shops, list sort Closest/Highest rating/Name, cards (photo/rating/distance/Open now/address), detail (photo/rating/reviews/Open now/phone/Directions/Share)** [V5-P §0.9] | City chips, drawn preview, sample mosques, fixed bearing, separate OSM Nearby door; **no satellite map, pins, categories, sortable list, place detail, or LIVE state** | Missing/Partial (spec gap closed [V5-P], build + frame verification open) |
 | Alerts | Hadith cards + explanation + **dorar.net source, Share with Copy Text / Copy Image, Open → in-app web** [V2] | 5 sample, translation+grade, Share/Open/read; **no Copy Text/Image, no in-app web Open**, no explanation | Partial/Licence |
 | Audio | Generations/create-first-video, playlists + 9 presets, categories Suggested/Murattal/Mujawwad/Hadr, reciter surah list + Download all + play [V2], 6 reciter sections, +N more | Sections+search+playlists sample; **video creator, presets, Download-all shape missing**; translated = labels | Partial/Missing |
 | Books | Copies+Change, downloaded, suggested+download [V2 confirmed live], 9 categories w/ counts | Copies/add; downloaded=copies only; suggested dismiss/save labelled; preview counts/sample shelves | Partial/Licence |
 | Editions | Hafs prints 2001/1985/2017, Qaloon (King Fahd), Warsh (Madinah Arabic) in Add-copy picker [V1 130–197 s]; Hafs classic/modern [L] | Hafs leaf; Warsh/Qaloon unlicensed sample; picker shape missing (Add-copy row above) | Licence-blocked / Partial |
 | Linguistics/mutashabihat/encyclopedia | Claimed [L] | Sample/labelled or registry placeholder | Partial/Missing |
 | Kids/Qaida/Hajj/zakat/widgets/Watch | Claimed [L] | Registry placeholders (49 no-screen features), gated | Missing (gated) |
+| Statistics & Smart Reminders | Reading/Athkar/Tasbih statistics, Week/Month/Year charts, **More Insights** (shine, trend, consistency, Consistent Reader, preferred time, Last 14 Days, last-7-days sets), Top dhikrs + Recent log, overflow Reminder settings/Clear statistics, **Smart Reminder Settings** (Enable/Adaptive/Motivational/Silent, on-device privacy) [V4 340–395 s] | Tools statistics from real local logs; **no detail/insights surfaces, metric definitions, or smart-reminder settings in this shape** | Partial/Missing |
+| Misbaha | Bead-ring counter, chips, stat pills, completion screen, Share progress level (text), Continue/Back to list [V3 §0.7, V4 405–475 s] | Video-3 clone surfaces in preview+native (sample-labelled); completion/share parity to verify against V4 | Partial |
 | Registry 144 | — | 95 real screens via Directory, 49 labelled planned; 60/60 preview routes reachable | Internal QA only |
 
+**Reading the matrix (Video 4/5 update):** Video 4 moves the full
+Athkar/Awrad flow, Khatmah details/Daily Wird/Read-up-to/restart,
+Index juz sections, satellite Qibla zoom + nearby counts,
+Statistics/More Insights/Smart Reminders and Misbaha
+completion/share from partial/[P] to observed [V4] — each is now a
+specified-and-partial/missing gap above, while Hisn/Awrad corpus,
+translations and map data stay licence-gated and metric formulas
+stay definition-gated. The Video 5 addendum [V5-P] closes the
+mosque-discovery *specification* gap (search-this-area, categories,
+sortable list, place cards/detail, Directions/Share, §0.9); it is
+parent-supplied, not frame-verified, and the build gap remains.
 **Reading the matrix (Video 2 update):** Video 2 moves Explore spreads,
 the reader view menu + vertical modes, zoom slider/% + tajweed zoom,
 the Listen/Watch player and its controls, Audio Settings, the reciter
@@ -1796,22 +2044,36 @@ not be described as Golden behaviour until captured:
    delivery cadence. **Now observed [V2]:** dorar.net source, Share
    with Copy Text / Copy Image, Open → in-app web — except copy-action
    placement, web destination/chrome, which remain unobserved.
-8. Tools: prayer screen/timetable/adhan settings, statistics detail,
-   Misbaha, Islamic hub, Ramadan hub, Explore tile destinations.
-   **Now observed [V2]:** Today's Worship Athkar/Khatmah, prayer strip
-   and Qibla & Mosques LIVE live — except the LIVE state's exact
-   meaning and the strip's values/location state in that segment.
+8. Tools: prayer screen/timetable/adhan settings, Islamic hub,
+   Ramadan hub, Hajj & Umrah / Reward tile interiors. **Now observed
+   [V2]:** Today's Worship Athkar/Khatmah, prayer strip and Qibla &
+   Mosques LIVE — except the LIVE state's exact meaning. **Now
+   observed [V3/V4]:** Misbaha full flow (§0.7, §0.8.8), Explore grid,
+   Statistics/More Insights/Smart Reminders (§0.8.7) — except metric
+   formulas, weekly-report surface, and Clear-statistics scope.
 9. Settings: Account, Appearance, Reading, Progress Levels, Language,
    Storage sub-screens in full (only root + Notifications + Hijri
    captured in gq2; Appearance/Reading detail rests on VIDEO-FEATURES).
-10. Athkar: bell/menu actions, audio, counter long-press/reset, Awrad
-    interior, full chapter counts.
+10. Athkar: bell/menu contents, counter long-press/reset, exact Hisn
+    chapter total, search behaviour, reminder-sheet trigger/outcome,
+    Wird-complete exact presentation. **Now observed [V4]:** hub
+    counts, Favorites, full chapter list scroll, Awrad cover/7
+    sections/189 duas and section readers, Play the verses pill,
+    daily-reminder sheet (§0.8.2–0.8.4).
 11. Khatmah: duration list exact set (5 vs 6 days), reminder picker,
-    history (clock icon), `…` menu, completion/continuous rollover,
-    missed-day handling.
-12. Qibla: mosque detail/directions, compass calibration, heading
-    accuracy states, radius/count definition, and the exact meaning
-    of the Tools **LIVE** state [V2].
+    history (clock icon), `…` menu, Pause semantics, restart-confirm
+    copy/history handling, Read-up-to wheel bounds, completion/
+    continuous rollover, missed-day handling. **Now observed [V4]:**
+    details ring/mark-done/Progress-saved, Daily Wird dated rows +
+    upcoming-wird sheet, Read-up-to wheel, restart to fresh 0%
+    (§0.8.5).
+12. Qibla: compass calibration, heading accuracy states,
+    radius/count definition (200 map vs 5 Tools card [V4]), and the
+    exact meaning of the Tools **LIVE** state [V2/V4]. Mosque
+    list/detail/directions are **specified from parent-supplied
+    Video 5 detail [V5-P] (§0.9) — specification gap closed, frame
+    verification still outstanding**; do not claim them as
+    frame-observed until captured.
 13. Listing-only: linguistics tabs, mutashabihat, encyclopedia, Qaida,
     kids mode, Hajj/Umrah, zakat, widgets, Watch, Spotlight, iPad/Mac/TV.
 14. Accessibility (VoiceOver order/labels), Dynamic Type extremes,
@@ -1979,6 +2241,24 @@ until replaced by licensed, proofread content.
       natively; Hijri adjust applies everywhere.
 - [ ] Athkar hub/search/counter/complete; Khatmah create/special/details/
       daily wird; Qibla loading/failure/picker/satellite compass.
+- [ ] Athkar/Awrad [V4]: hub counts, Favorites, full Hisn list, Awrad
+      book cover + 7 sections + Open the duas, reader source/credit
+      lines + Play the verses + counter/%/share, daily-reminder sheet;
+      licensed corpus, manifest counts.
+- [ ] Khatmah [V4]: ring %, Pause, Resume/Mark done/Add pages/Restart,
+      Progress-saved toast, Daily Wird dated rows + upcoming-wird
+      sheet, Read-up-to page wheel + Save, restart confirm.
+- [ ] Qibla & Mosques [V4]+[V5-P]: satellite pins/compass/bearing/
+      distance, street-to-regional zoom, nearby counts with stated
+      radius, search-this-area, categories (Mosques/Islamic Schools/
+      Halal/Shops), sort Closest/Highest rating/Name, place cards +
+      detail (photo/rating/reviews/Open now/phone/Directions/Share);
+      licensed/attributed place data.
+- [ ] Statistics [V4]: Reading/Athkar/Tasbih, Week/Month/Year, More
+      Insights with defined metrics, Top dhikrs/Recent log, Clear
+      statistics, Smart Reminder Settings (local-only, privacy footer).
+- [ ] Misbaha [V4]: chips/beads/stat pills, completion screen, Share
+      progress level text, Continue/Back to list.
 - [ ] No fake downloads, counts, toggles or channels; §19 items absent or
       labelled until captured/licensed.
 - [ ] Arabic shaping goldens, RTL mirroring, VoiceOver, 200% text,
@@ -1992,4 +2272,8 @@ GQ-ATH-001…018). Evidence: 277 s recording [V] + Mohammed's Video 1,
 197 s, 2026-12-15 [V1] (§0.5; personal notifications excluded) +
 Mohammed's Video 2, 353 s, 2026-12-15 [V2] (§0.6; personal/system
 notifications excluded, in-app Notifications hadith feed specified).
-Next revision trigger: Mohammed's §20 gap captures.*
+Evidence also: Mohammed's Video 3, 561 s [V3] (§0.7), Video 4,
+474.7 s [V4] (§0.8; personal contacts/names/notifications excluded)
+and the parent-supplied Video 5 map addendum [V5-P] (§0.9; not
+frame-verified). Next revision trigger: Mohammed's §20 gap captures,
+including frame verification of §0.9.*

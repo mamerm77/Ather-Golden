@@ -287,6 +287,16 @@ public struct GoldenToolsView: View {
                 }
                 .buttonStyle(.plain)
             }
+            NavigationLink { GoldenQibla4View() } label: {
+                GRow(icon: "globe",
+                     title: "Qibla map & 200 nearby",
+                     subtitle: "Pins, zoom, globe, bearing & directions · sample")
+            }
+            NavigationLink { GoldenMapPicker5View() } label: {
+                GRow(icon: "mappin.and.ellipse",
+                     title: "Map picker",
+                     subtitle: "Mosques, schools, halal & shops · OSM sample")
+            }
         }
     }
 
@@ -319,6 +329,11 @@ public struct GoldenToolsView: View {
                 }
             }
             GoldenWeeklyStatistics()
+            NavigationLink { GoldenStatistics4View() } label: {
+                GRow(icon: "chart.bar",
+                     title: "Statistics & More Insights",
+                     subtitle: "Reading · Athkar · Misbaha, periods, shine & Smart Reminder")
+            }
         }
     }
 
@@ -459,6 +474,18 @@ public struct GoldenToolsView: View {
                         GRow(icon: "moon.stars",
                              title: "Ramadan make-up",
                              subtitle: "Owed and made-up fasts by year")
+                    }
+                    Divider()
+                    NavigationLink { GoldenVideo4View() } label: {
+                        GRow(icon: "square.grid.2x2",
+                             title: "Explore companions",
+                             subtitle: "Athkar counts, Awrad, khatmah, Qibla & insights")
+                    }
+                    Divider()
+                    NavigationLink { GoldenMapPicker5View() } label: {
+                        GRow(icon: "mappin.and.ellipse",
+                             title: "Map picker",
+                             subtitle: "Mosques, schools, halal & shops · OSM sample")
                     }
                 }
             }

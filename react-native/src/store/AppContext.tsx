@@ -33,7 +33,7 @@ export const CANONICAL_TAB: Record<string, Tab> = {
   Tools: 'Tools', Dashboard: 'Dashboard', Home: 'Tools', Dhikr: 'Tools', Athkar: 'Tools',
   AthkarCounter: 'Tools', AzkarSet: 'Tools', Tasbih: 'Tools',
   Rabbana: 'Tools', Names: 'Tools', Personal: 'Tools', Calm: 'Tools',
-  Prayer: 'Tools', Qibla: 'Tools', QiblaMosques: 'Tools', Fajr: 'Tools',
+  Prayer: 'Tools', Qibla: 'Tools', QiblaMosques: 'Tools', MapPicker: 'Tools', Fajr: 'Tools',
   Ramadan: 'Tools', Tracker: 'Tools', Khatmah: 'Tools',
   KhatmahCreate: 'Tools', KhatmahDetails: 'Tools', Zakat: 'Tools',
   Sadaqa: 'Tools', Me: 'Tools', Stats: 'Tools',

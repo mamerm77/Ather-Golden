@@ -13,7 +13,7 @@ import {
 import { useApp } from '../store/AppContext';
 import { AzkarOnePlaceCard, HifzKhatmahCard } from './DailyPlan';
 import { prayerCity } from '../data/imuslim360';
-import { ToolsExploreV3, StatisticsV3 } from './video3';
+import { ToolsExploreV4, StatisticsV4 } from './video4';
 
 /** Real wird: ayahs before the last-read surah / 6,236 — never hard-coded. */
 export function wirdPct(lastSurah: number) {
@@ -134,6 +134,7 @@ export function Tools() {
       </Card>
 
       <ListRow glyph="➤" label="Qibla & Mosques" value={s.location} route="QiblaMosques" />
+      <ListRow glyph="⌖" label="Map Picker" value="Mosques · schools · halal · shops (sample)" route="MapPicker" />
 
       <SectionTitle action="Details" onAction={() => go('Stats')}>Statistics</SectionTitle>
       <Card>
@@ -154,7 +155,7 @@ export function Tools() {
         </Muted>
       </Card>
 
-      <ToolsExploreV3 />
+      <ToolsExploreV4 />
       <Card>
         <Text style={{ fontSize: 17, fontWeight: '800', color: '#111' }}>
           Ramadan countdown — {ramadanDays} days
@@ -204,5 +205,6 @@ export function Tools() {
   );
 }
 
-/** Statistics (video3): weekly, top dhikr, recent sessions, today. */
-export function Stats() { return <StatisticsV3 />; }
+/** Statistics (video4): Reading/Athkar/Misbaha week/month/year,
+ *  More Insights, Smart Reminder — implemented in video4.tsx. */
+export function Stats() { return <StatisticsV4 />; }

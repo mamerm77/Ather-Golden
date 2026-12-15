@@ -32,6 +32,7 @@ import {
 import { Index, Feature } from './src/screens/FeatureIndex';
 import { Directory } from './src/screens/Directory';
 import { GenerationsScreen, PlayerScreen } from './src/screens/video2';
+import { MapPickerV5 } from './src/screens/video5';
 
 /**
  * Quran Tayiba shell: Golden Quran flow (screen recording, 2026-12-15)
@@ -68,6 +69,7 @@ function Shell() {
       case 'KhatmahCreate': return <KhatmahCreate />;
       case 'KhatmahDetails': return <KhatmahDetails />;
       case 'QiblaMosques': return <QiblaMosques />;
+      case 'MapPicker': return <MapPickerV5 />;
       case 'Settings': return <SettingsHome />;
       case 'Appearance': return <Appearance />;
       case 'ReadingSettings': return <ReadingSettings />;

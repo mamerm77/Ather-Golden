@@ -410,6 +410,14 @@ fun GoldenToolsScreen(store: AppStore, nav: Navigator) {
                 if (prayerLine.startsWith("Next:")) " · ● LIVE" else "") {
             nav.go("qibla")
         }
+        GoldenRow("◎", "Qibla map & 200 nearby",
+            "Pins, zoom, globe, bearing & directions · sample") {
+            nav.go("qibla4")
+        }
+        GoldenRow("⌖", "Map picker",
+            "Mosques, schools, halal & shops · OSM sample") {
+            nav.go("mapPicker5")
+        }
         // iMuslim360-mirror doors: adhan by city, both azkar sets,
         // hifz with today's progress — one tap from Tools, never buried.
         GoldenRow("♪", "Adhan by city",
@@ -502,6 +510,14 @@ fun GoldenToolsScreen(store: AppStore, nav: Navigator) {
             "10 worlds, XP, parents area") { nav.go("kids") }
         GoldenRow("☾", "Ramadan make-up",
             "Owed and made-up fasts by year") { nav.go("ramadanMakeup") }
+        GoldenRow("▦", "Explore companions",
+            "Athkar counts, Awrad, khatmah, Qibla & insights") {
+            nav.go("video4")
+        }
+        GoldenRow("◈", "Statistics & More Insights",
+            "Reading · Athkar · Misbaha, periods, shine & Smart Reminder") {
+            nav.go("statistics4")
+        }
         GoldenRow("✦", "More tools",
             "Hadith, hifz, family, journal and every extra") { nav.go("moreTools") }
     }
@@ -1779,6 +1795,10 @@ fun GoldenAthkarScreen(store: AppStore, nav: Navigator) {
                 else -> "Sourced texts with counters"
             }) { nav.go(route) }
         }
+        GoldenRow("☀", "Athkar sets & Awrad",
+            "Morning 24 · Evening 22 · Sleep 15 · After 15 · Awrad 189") {
+            nav.go("athkar4")
+        }
         GoldenRow("◉", "Misbaha", "Free tasbih counter") { nav.go("tasbih") }
         GoldenRow("✿", "Custom Athkar", "Your own wird") { nav.go("customAthkar") }
         Text("Every text carries its source. Counts protect presence, " +
@@ -1971,6 +1991,10 @@ fun GoldenKhatmahScreen(store: AppStore, nav: Navigator) {
             }
             GoldenRow("✦", "Khatmah details", "Duration, reminder, restart") {
                 nav.go("khatmahDetails")
+            }
+            GoldenRow("◈", "Khatmah progress & wird",
+                "Resume, mark done, read-up-to & daily wird") {
+                nav.go("khatmah4")
             }
             GoldenRow("+", "Add another khatmah", "Special or continuous plan") {
                 nav.go("khatmahCreate")
@@ -2220,6 +2244,14 @@ fun GoldenQiblaScreen(store: AppStore, nav: Navigator) {
         }
         GoldenRow("۞", "Nearby mosques", "Mosques and halal places near ${store.cityName}") {
             nav.go("places")
+        }
+        GoldenRow("◎", "Qibla map & 200 nearby",
+            "Pins, zoom, globe & directions · sample") {
+            nav.go("qibla4")
+        }
+        GoldenRow("⌖", "Map picker",
+            "Mosques, schools, halal & shops · OSM sample") {
+            nav.go("mapPicker5")
         }
     }
 }

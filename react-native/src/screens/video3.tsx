@@ -24,6 +24,7 @@ import {
   KIDS_XP_PER_LESSON, type CompScope, type CompPeriod, type Metrics,
   type RamadanYear,
 } from '../data/video3Logic';
+import { MisbahaShareSheet, StatisticsV4 } from './video4';
 
 /**
  * Video3 gaps (Golden Quran recording 3), preview only. Enhances the
@@ -152,7 +153,7 @@ export function MisbahaV3({ initialDhikr }: { initialDhikr?: string }) {
   if (view === 'settings') return <MisbahaSettings back={() => setView('counter')} />;
   if (view === 'competition') return <Competition back={() => setView('counter')} />;
   if (view === 'progress') return <ProgressBadges back={() => setView('counter')} />;
-  if (view === 'statistics') return <StatisticsV3 back={() => setView('counter')} />;
+  if (view === 'statistics') return <StatisticsV4 back={() => setView('counter')} />;
   if (view === 'wird') return <WirdToday back={() => setView('counter')} />;
   if (view === 'custom') return (
     <CustomTasbehas back={() => setView('counter')} custom={custom}
@@ -276,20 +277,8 @@ export function MisbahaV3({ initialDhikr }: { initialDhikr?: string }) {
           onPress={() => setView('competition')} />
       </CoreGrid>
 
-      <Sheet visible={goalSheet} onClose={() => setGoalSheet(false)}>
-        <View style={{ alignItems: 'center', paddingVertical: 8 }}>
-          <Text style={{ fontSize: 44, color: BROWN }}>♛</Text>
-          <SheetTitle>MashaAllah — daily goal complete</SheetTitle>
-          <Muted style={{ textAlign: 'center' }}>
-            You reached {dailyGoal.toLocaleString()} counts today. May Allah
-            accept it. Your counts themselves stay private — share only the
-            encouragement, never a score.
-          </Muted>
-        </View>
-        <Btn label="Share encouragement" onPress={() => shareText(
-          'MashaAllah — I completed my daily dhikr goal today with Quran Tayiba. May Allah accept it from us all.')} />
-        <Btn ghost label="Continue counting" onPress={() => setGoalSheet(false)} />
-      </Sheet>
+      <MisbahaShareSheet visible={goalSheet} dhikrName={dhikr.tr}
+        goal={dailyGoal} onClose={() => setGoalSheet(false)} />
     </Screen>
   );
 }

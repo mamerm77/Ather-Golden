@@ -438,6 +438,18 @@ private fun DestinationScreen(
         "audioList" -> GoldenAudioListScreen(store, nav)
         "statistics" -> GoldenStatisticsScreen(store, nav)
         "progressLevels" -> GoldenProgressLevelsScreen(store, nav)
+        // Video4 gaps
+        "video4" -> GoldenVideo4Screen(store, nav)
+        "athkar4" -> GoldenAthkar4Screen(store, nav)
+        "athkarReader4" -> GoldenAthkarReader4Screen(store, nav)
+        "awrad4" -> GoldenAwrad4Screen(store, nav)
+        "khatmah4" -> GoldenKhatmah4Screen(store, nav)
+        "qibla4" -> GoldenQibla4Screen(store, nav)
+        "statistics4" -> GoldenStatistics4Screen(store, nav)
+        "misbahaComplete4" -> GoldenMisbahaCompletion4Screen(store, nav)
+        // Video5 map picker
+        "mapPicker5" -> GoldenMapPicker5Screen(store, nav)
+        "placeDetail5" -> GoldenPlaceDetail5Screen(store, nav)
         // Video3 gaps
         "misbahaSettings" -> GoldenMisbahaSettingsScreen(store, nav)
         "competition" -> GoldenCompetitionScreen(store, nav)

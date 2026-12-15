@@ -204,6 +204,12 @@ private val TITLES = mapOf(
     "shareStudio" to "Share Studio", "moments" to "Duas for Moments",
     "readerSettings" to "Study Reader", "studyReader" to "Study Reader",
     "moreTools" to "More tools",
+    "video4" to "Explore", "athkar4" to "Athkar",
+    "athkarReader4" to "Athkar", "awrad4" to "Awrad",
+    "khatmah4" to "Khatmah Details", "qibla4" to "Qibla & Mosques",
+    "statistics4" to "Statistics",
+    "misbahaComplete4" to "Completion Share",
+    "mapPicker5" to "Map Picker", "placeDetail5" to "Place",
     "tayibaThemes" to "Themes", "memorise" to "Memorise",
     "qaida" to "Learn to read Arabic", "duas" to "Duas from the Quran",
     "hijri" to "Hijri calendar", "nearby" to "Mosques & halal food"
