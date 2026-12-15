@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryBooks
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Notifications
@@ -57,6 +58,7 @@ import com.athargolden.app.screens.CalmScreen
 import com.athargolden.app.screens.CataloguesScreen
 import com.athargolden.app.screens.CompanionScreen
 import com.athargolden.app.screens.CustomAthkarScreen
+import com.athargolden.app.screens.DashboardScreen
 import com.athargolden.app.screens.DailyArchiveScreen
 import com.athargolden.app.screens.DailyPlanScreen
 import com.athargolden.app.screens.DownloadsScreen
@@ -141,8 +143,9 @@ import com.athargolden.app.theme.LocalTokens
 /**
  * Golden shell (screen recording): light grey ground, top-left white
  * gear+search pill, top-right share/swap pill, bottom floating white
- * pill tab bar — Books · Audio · Alerts · Tools · Quran (rightmost).
- * Selecting Quran (the cold-start tab) is immersive: the closed
+ * pill tab bar — Dashboard (the landing page on app open) · Books ·
+ * Audio · Alerts · Tools · Quran (rightmost).
+ * Selecting Quran is immersive: the closed
  * Mushaf cover fills the whole screen edge to edge, with no tab bar
  * and no header over it; tap flips it open into the book. The way
  * back to the tabs is the cover's "‹ Tabs" pill, the reader toolbar
@@ -172,9 +175,10 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
         }
     }
     BackHandler(enabled = nav.current != null) { nav.back() }
-    // System Back on the Quran cover/book root returns to the tabs.
+    // System Back on the Quran cover/book root returns to the
+    // Dashboard landing page.
     BackHandler(enabled = nav.current == null && nav.tab == Tab.QURAN) {
-        nav.selectTab(Tab.TOOLS)
+        nav.selectTab(Tab.DASHBOARD)
     }
 
     if (!store.onboarded && nav.current !is Navigator.Route.Onboarding) {
@@ -286,12 +290,12 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
             Row(
                 Modifier.align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
+                    .padding(start = 10.dp, end = 10.dp, bottom = 14.dp)
                     .fillMaxWidth()
                     .shadow(8.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(t.card)
                     .border(1.dp, t.border, RoundedCornerShape(50))
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -324,6 +328,7 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
                         // visible (never icon-only, never label-only).
                         Icon(
                             imageVector = when (tab) {
+                                Tab.DASHBOARD -> Icons.Filled.Home
                                 Tab.BOOKS -> Icons.Filled.LibraryBooks
                                 Tab.AUDIO -> Icons.Filled.Headphones
                                 Tab.ALERTS -> Icons.Filled.Notifications
@@ -332,9 +337,9 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
                             },
                             contentDescription = null,
                             tint = if (selected) t.primary else t.muted,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
-                        Text(tab.label, fontSize = 11.sp, maxLines = 1,
+                        Text(tab.label, fontSize = 10.sp, maxLines = 1,
                             color = if (selected) t.primary else t.muted,
                             fontWeight = if (selected) FontWeight.Bold
                             else FontWeight.Normal)
@@ -371,12 +376,20 @@ private fun TabRoot(
     store: AppStore, nav: Navigator, quranLeafState: MutableState<Int>
 ) {
     when (nav.tab) {
+        Tab.DASHBOARD -> DashboardScreen(store, nav) {
+            // Quran tile: same as selecting the Quran tab — the
+            // closed cover full screen, never a reader shortcut.
+            quranLeafState.intValue = -2
+            nav.popToRoot(Tab.QURAN)
+            nav.selectTab(Tab.QURAN)
+        }
         Tab.BOOKS -> GoldenBooksScreen(store, nav)
         Tab.AUDIO -> GoldenAudioScreen(store, nav)
         Tab.ALERTS -> GoldenAlertsScreen(store, nav)
         Tab.TOOLS -> GoldenToolsScreen(store, nav)
         Tab.QURAN -> GoldenQuranScreen(store, nav, quranLeafState) {
-            nav.selectTab(Tab.TOOLS)
+            // Cover's "‹ Tabs" pill returns to the Dashboard landing.
+            nav.selectTab(Tab.DASHBOARD)
         }
     }
 }

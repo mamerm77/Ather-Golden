@@ -31,10 +31,11 @@ public struct AtharGoldenApp: App {
 }
 
 /// Stable route registry, shared in spirit with Kotlin:
-/// athar://quran/reader?surah=18 · athar://books · athar://audio ·
-/// athar://alerts · athar://tools (dhikr/prayer/me land in Tools,
-/// where ATHAR extras live). Deep links land on the exact task in
-/// its canonical tab — never on marketing, onboarding or a paywall.
+/// athar://quran/reader?surah=18 · athar://dashboard (or home) ·
+/// athar://books · athar://audio · athar://alerts · athar://tools
+/// (dhikr/prayer/me land in Tools, where ATHAR extras live).
+/// Deep links land on the exact task in its canonical tab —
+/// never on marketing, onboarding or a paywall.
 public enum AppRoute {
     public static func handle(_ url: URL, store: AppStore) {
         guard url.scheme == "athar" else { return }
@@ -47,20 +48,21 @@ public enum AppRoute {
                let n = Int(surah), (1...114).contains(n) {
                 store.lastSurah = n
             }
+        case "dashboard", "home": store.selectedTab = GoldenTab.dashboard.rawValue
         case "books": store.selectedTab = GoldenTab.books.rawValue
         case "audio": store.selectedTab = GoldenTab.audio.rawValue
         case "alerts": store.selectedTab = GoldenTab.alerts.rawValue
-        case "tools", "dhikr", "prayer", "me", "home":
+        case "tools", "dhikr", "prayer", "me":
             store.selectedTab = GoldenTab.tools.rawValue
         default:
-            store.quranCoverResetToken += 1
-            store.selectedTab = GoldenTab.quran.rawValue
+            store.selectedTab = GoldenTab.dashboard.rawValue
         }
     }
 }
 
-/// Exactly five tabs, as recorded: Books · Audio · Alerts · Tools ·
-/// Quran (rightmost), in a floating pill bar. See GoldenShellView.
+/// Dashboard landing first, then the recording's five tabs —
+/// Books · Audio · Alerts · Tools · Quran (rightmost) — in a
+/// floating pill bar. See GoldenShellView.
 public struct RootTabView: View {
     @EnvironmentObject private var store: AppStore
     public init() {}
@@ -148,8 +150,7 @@ public struct OnboardingView: View {
         case 6:
             store.intentionToday = intention
             store.onboarded = true
-            store.quranCoverResetToken += 1
-            store.selectedTab = GoldenTab.quran.rawValue
+            store.selectedTab = GoldenTab.dashboard.rawValue
             dismiss()
         default:
             advance()

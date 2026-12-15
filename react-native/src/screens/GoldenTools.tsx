@@ -57,6 +57,8 @@ export function Tools() {
 
   return (
     <Screen title="Tools" context="Today's worship first — everything else one tap in">
+      <ListRow glyph="▦" label="Dashboard" value="Landing · all tabs · today"
+        route="Dashboard" />
       {/* ATHAR daily home + full feature map: first doors, never buried. */}
       <TouchableOpacity accessibilityLabel="ATHAR Daily Home"
         onPress={() => go('Home')}

@@ -164,8 +164,7 @@ export default function Home() {
             <P style={{ color: theme.mushafText }}>Loading today's ayah…</P>
           )}
           <Row>
-            <Btn label="Read in context" onPress={() =>
-              ayah?.surah ? go('Reader', { surah: ayah.surah }) : go('Quran')} />
+            <Btn label="Read in context" onPress={() => go('Quran')} />
             <Btn ghost label="Ayah Deck" onPress={() => go('Deck')} />
           </Row>
         </ScriptureCard>
@@ -195,6 +194,7 @@ export default function Home() {
         </Row>
       </Card>
       <H>Continue</H>
+      <ListRow glyph="▦" label="Dashboard" value="Landing · all tabs · today" route="Dashboard" />
       <ListRow glyph="∩" label="Qibla" value="258.2° from Dubai" route="Qibla" />
       <ListRow glyph="▤" label="Quran library" value={s.lastRead} route="Quran" />
       <ListRow glyph="◉" label="Dhikr & dua" value={due?.title ?? 'Loading…'} route="Dhikr" />

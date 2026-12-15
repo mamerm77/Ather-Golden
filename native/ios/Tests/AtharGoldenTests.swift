@@ -95,12 +95,13 @@ final class AtharGoldenTests: XCTestCase {
         XCTAssertNotNil(day.nextPrayer())
         XCTAssertEqual(day.forbiddenWindows.count, 3)
     }
-    /// Recording tab order: Books · Audio · Alerts · Tools · Quran.
+    /// Dashboard landing first, then the recording's tab order:
+    /// Books · Audio · Alerts · Tools · Quran (rightmost).
     func testGoldenTabOrder() {
         XCTAssertEqual(GoldenTab.allCases.map(\.title),
-                       ["Books", "Audio", "Alerts", "Tools", "Quran"])
-        XCTAssertEqual(GoldenTab.quran.rawValue, 4)
-        XCTAssertEqual(AppStore().selectedTab, GoldenTab.quran.rawValue)
+                       ["Dashboard", "Books", "Audio", "Alerts", "Tools", "Quran"])
+        XCTAssertEqual(GoldenTab.quran.rawValue, 5)
+        XCTAssertEqual(AppStore().selectedTab, GoldenTab.dashboard.rawValue)
     }
     func testFeatureSearch() {
         XCTAssertFalse(FeatureCatalog.search("zakat").isEmpty)

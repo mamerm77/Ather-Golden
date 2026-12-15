@@ -134,7 +134,8 @@ fun InternalQaScreen(store: AppStore, nav: Navigator) {
             ) { store.setThemePack(pack.id) }
         }
         SourceNote(
-            "Debug only. Production navigation is five tabs; design packs " +
+            "Debug only. Production navigation is the Dashboard landing " +
+                "plus five Golden tabs; design packs " +
                 "live in Me → Look & Feel; placeholder features are absent."
         )
     }

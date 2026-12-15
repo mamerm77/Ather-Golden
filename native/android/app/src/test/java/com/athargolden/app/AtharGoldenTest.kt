@@ -94,9 +94,9 @@ class AtharGoldenTest {
     }
 
     @Test
-    fun fiveTabsAndLaunchPacks() {
+    fun dashboardPlusFiveGoldenTabsAndLaunchPacks() {
         assertEquals(
-            listOf("Books", "Audio", "Alerts", "Tools", "Quran"),
+            listOf("Dashboard", "Books", "Audio", "Alerts", "Tools", "Quran"),
             Tab.values().map { it.label }
         )
         assertEquals(17, ThemeCatalog.all.size)
@@ -115,6 +115,17 @@ class AtharGoldenTest {
     @Test
     fun deepLinksLandOnCanonicalTask() {
         val nav = Navigator()
+        // Landing page on app open is the Dashboard.
+        assertEquals(Tab.DASHBOARD, nav.tab)
+        assertTrue(nav.handleDeepLink("athar://home"))
+        assertEquals(Tab.DASHBOARD, nav.tab)
+        assertEquals(null, nav.current)
+        assertTrue(nav.handleDeepLink("tayiba://dashboard"))
+        assertEquals(Tab.DASHBOARD, nav.tab)
+        // Quran deep link still lands on the Quran tab (full cover).
+        assertTrue(nav.handleDeepLink("athar://quran"))
+        assertEquals(Tab.QURAN, nav.tab)
+        assertEquals(null, nav.current)
         assertTrue(nav.handleDeepLink("athar://quran/reader?surah=18&ayah=1"))
         assertEquals(Tab.QURAN, nav.tab)
         val route = nav.current as Navigator.Route.Reader

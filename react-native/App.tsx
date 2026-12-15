@@ -18,6 +18,7 @@ import {
   ProgressLevels, Credits, Contact, Follow,
 } from './src/screens/GoldenSettings';
 import Home from './src/screens/Home';
+import Dashboard from './src/screens/Dashboard';
 import { Reader, Mushaf, Deck, Catalogue } from './src/screens/Quran';
 import { Dhikr, AzkarSet, Tasbih, Rabbana, Names, Hadith, Personal } from './src/screens/Dhikr';
 import { Prayer, Qibla, Fajr, Ramadan } from './src/screens/Prayer';
@@ -38,7 +39,7 @@ import { Directory } from './src/screens/Directory';
  * web preview; native SwiftUI/Kotlin is the product, no parity claim.
  */
 const TAB_GLYPHS: Record<Tab, string> = {
-  Books: '▤', Audio: '♪', Alerts: '✦', Tools: '⚒', Quran: '❋',
+  Dashboard: '⌂', Books: '▤', Audio: '♪', Alerts: '✦', Tools: '⚒', Quran: '❋',
 };
 
 function Shell() {
@@ -55,6 +56,7 @@ function Shell() {
       case 'Audio': return <AudioScreen />;
       case 'Alerts': return <Alerts />;
       case 'Tools': return <Tools />;
+      case 'Dashboard': return <Dashboard />;
       case 'Stats': return <Stats />;
       case 'Athkar': return <Athkar />;
       case 'AthkarCounter': return <AthkarCounter params={route.params} />;

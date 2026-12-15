@@ -1,14 +1,18 @@
 import SwiftUI
 
-/// The recording's five tabs, left → right:
-/// Books · Audio · Alerts · Tools · Quran (Quran rightmost).
-/// ATHAR's extra features live inside Tools and Books so this flow
-/// is never broken (see GoldenToolsView / GoldenBooksView).
+/// Tabs, left → right: Dashboard · Books · Audio · Alerts ·
+/// Tools · Quran (Quran rightmost). The Dashboard is the landing
+/// page on app open (Mohammed, 2026-12-15) — one screen over
+/// every tab, with tiles into all of them; the recording's five
+/// tabs keep their order and flow after it. ATHAR's extra
+/// features live inside Tools and Books (see GoldenToolsView /
+/// GoldenBooksView).
 public enum GoldenTab: Int, CaseIterable, Identifiable {
-    case books = 0, audio = 1, alerts = 2, tools = 3, quran = 4
+    case dashboard = 0, books = 1, audio = 2, alerts = 3, tools = 4, quran = 5
     public var id: Int { rawValue }
     public var title: String {
         switch self {
+        case .dashboard: return "Dashboard"
         case .books: return "Books"
         case .audio: return "Audio"
         case .alerts: return "Alerts"
@@ -18,6 +22,7 @@ public enum GoldenTab: Int, CaseIterable, Identifiable {
     }
     public var icon: String {
         switch self {
+        case .dashboard: return "house"
         case .books: return "books.vertical"
         case .audio: return "headphones"
         case .alerts: return "bell"
@@ -27,6 +32,7 @@ public enum GoldenTab: Int, CaseIterable, Identifiable {
     }
     public var selectedIcon: String {
         switch self {
+        case .dashboard: return "house.fill"
         case .books: return "books.vertical.fill"
         case .audio: return "headphones"
         case .alerts: return "bell.fill"
@@ -44,10 +50,11 @@ public struct GoldenShellView: View {
     @Environment(\.agTokens) private var t
     public init() {}
 
-    private var selected: GoldenTab { GoldenTab(rawValue: store.selectedTab) ?? .quran }
+    private var selected: GoldenTab { GoldenTab(rawValue: store.selectedTab) ?? .dashboard }
 
     public var body: some View {
         ZStack(alignment: .bottom) {
+            tabStack(.dashboard) { GoldenDashboardView() }
             tabStack(.books) { GoldenBooksView() }
             tabStack(.audio) { GoldenAudioView() }
             tabStack(.alerts) { GoldenAlertsView() }
@@ -58,8 +65,11 @@ public struct GoldenShellView: View {
             // with no tab bar and no header over it, and the
             // reader inside stays full-bleed. The cover/reader's
             // exit pill is the way back to the tabs (it switches
-            // to Tools, where this bar returns) — never stranded.
-            if selected != .quran {
+            // to the Dashboard, where this bar returns) — never
+            // stranded. A reader pushed from another stack (e.g.
+            // Dashboard Continue reading) hides the bar too, via
+            // mushafReaderActive.
+            if selected != .quran && !store.mushafReaderActive {
                 floatingTabBar
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
@@ -96,12 +106,12 @@ public struct GoldenShellView: View {
                     // Icon + label on every tab, always both visible.
                     VStack(spacing: 3) {
                         Image(systemName: selected == tab ? tab.selectedIcon : tab.icon)
-                            .font(.system(size: 19, weight: .medium))
+                            .font(.system(size: 18, weight: .medium))
                             .frame(height: 22)
                         Text(tab.title)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(size: 10.5, weight: .semibold))
                             .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                            .minimumScaleFactor(0.75)
                     }
                     .foregroundColor(selected == tab ? t.primaryColor : t.mutedColor)
                     .frame(maxWidth: .infinity, minHeight: 54)

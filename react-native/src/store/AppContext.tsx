@@ -10,8 +10,17 @@ import { notificationDefaultPrefs } from '../data/batchLogic';
  * Books · Audio · Alerts · Tools · Quran (Quran rightmost, home of the
  * Mushaf). Extras live inside Tools/Books, never as extra tabs. Original
  * layout/flow/behaviour only. Web preview; native is product.
+ *
+ * Landing (Mohammed, 2026-12-15): the app opens on the Dashboard —
+ * greeting/date, next prayer, Continue Reading, daily ayah, azkar
+ * due, khatmah, and tiles for every tab and Home feature. Dashboard
+ * is the root of the Tools stack (initial tab Tools, stack
+ * [Dashboard]), so the pill tab bar stays visible with Tools
+ * selected; go('Tools') / re-tapping Tools resets to the Tools root,
+ * go('Dashboard') resets back to the landing, and selecting Quran
+ * still presents the full-screen closed cover.
  */
-export const TABS = ['Books', 'Audio', 'Alerts', 'Tools', 'Quran'] as const;
+export const TABS = ['Dashboard', 'Books', 'Audio', 'Alerts', 'Tools', 'Quran'] as const;
 export type Tab = (typeof TABS)[number];
 
 export const CANONICAL_TAB: Record<string, Tab> = {
@@ -19,7 +28,7 @@ export const CANONICAL_TAB: Record<string, Tab> = {
   Mushaf: 'Quran', Deck: 'Quran', Catalogue: 'Books',
   Books: 'Books', BookCategory: 'Books', Foundations: 'Books',
   Audio: 'Audio', Alerts: 'Alerts', Hadith: 'Alerts',
-  Tools: 'Tools', Home: 'Tools', Dhikr: 'Tools', Athkar: 'Tools',
+  Tools: 'Tools', Dashboard: 'Dashboard', Home: 'Tools', Dhikr: 'Tools', Athkar: 'Tools',
   AthkarCounter: 'Tools', AzkarSet: 'Tools', Tasbih: 'Tools',
   Rabbana: 'Tools', Names: 'Tools', Personal: 'Tools', Calm: 'Tools',
   Prayer: 'Tools', Qibla: 'Tools', QiblaMosques: 'Tools', Fajr: 'Tools',
@@ -38,7 +47,7 @@ export const CANONICAL_TAB: Record<string, Tab> = {
   Translations: 'Books', TafsirPicker: 'Books',
 };
 export const TAB_ROOTS: Record<Tab, string> = {
-  Books: 'Books', Audio: 'Audio', Alerts: 'Alerts', Tools: 'Tools',
+  Dashboard: 'Dashboard', Books: 'Books', Audio: 'Audio', Alerts: 'Alerts', Tools: 'Tools',
   // Quran tab root is the closed cover, full-screen edge-to-edge
   // (no pill tabs/header/banner over it); the reader ('Quran') is
   // pushed on top when the cover is tapped open.
@@ -115,11 +124,12 @@ const Ctx = createContext<any>(null);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [s, setS] = useState<State>(init);
   const [stacks, setStacks] = useState<Record<Tab, Route[]>>({
-    Books: [{ name: 'Books' }], Audio: [{ name: 'Audio' }],
-    Alerts: [{ name: 'Alerts' }], Tools: [{ name: 'Tools' }],
+    Dashboard: [{ name: 'Dashboard' }], Books: [{ name: 'Books' }],
+    Audio: [{ name: 'Audio' }], Alerts: [{ name: 'Alerts' }],
+    Tools: [{ name: 'Tools' }],
     Quran: [{ name: 'Cover' }],
   });
-  const [tab, setTabState] = useState<Tab>('Quran');
+  const [tab, setTabState] = useState<Tab>('Dashboard');
 
   useEffect(() => {
     // Product renamed ATHAR Golden -> Quran Tayiba: read the new key,
@@ -150,6 +160,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const canGoBack = stacks[tab].length > 1;
 
   const go = (name: string, params?: any) => {
+    // Dashboard is the landing root of the Tools stack: returning to
+    // it resets that stack rather than stacking copies of it.
+    if (name === 'Dashboard' && !params) {
+      setStacks((prev) => ({ ...prev, Dashboard: [{ name: 'Dashboard' }] }));
+      setTabState('Dashboard');
+      return;
+    }
     const dest = CANONICAL_TAB[name] ?? tab;
     setStacks((prev) => {
       const stack = prev[dest];

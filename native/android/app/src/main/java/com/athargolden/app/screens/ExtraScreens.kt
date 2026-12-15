@@ -131,8 +131,9 @@ fun OnboardingScreen(store: AppStore, nav: Navigator) {
     fun finish(beginIstighfar: Boolean) {
         store.setOnboarded(true)
         nav.back() // pop the replay route if present; no-op on first run
-        nav.popToRoot(Tab.QURAN)
-        nav.selectTab(Tab.QURAN)
+        // Landing page on app open (and after onboarding): Dashboard.
+        nav.popToRoot(Tab.DASHBOARD)
+        nav.selectTab(Tab.DASHBOARD)
         if (beginIstighfar) nav.go("istighfar")
     }
 
@@ -151,8 +152,9 @@ fun OnboardingScreen(store: AppStore, nav: Navigator) {
                 ScriptureCard {
                     ArabicText("أثر", 40f, color = t.goldText)
                     Text(
-                        "Golden design main · five tabs: Home, Quran, Dhikr, " +
-                            "Prayer, Me. Sacred content free forever.",
+                        "Golden design main · Dashboard landing, then " +
+                            "Books, Audio, Alerts, Tools, Quran. Sacred " +
+                            "content free forever.",
                         color = t.mushafText,
                         style = MaterialTheme.typography.bodyLarge
                     )

@@ -9,7 +9,7 @@ import UIKit
 /// floating bar for this tab). Tapping / swiping the cover curls
 /// it open (the existing UIPageViewController page-curl book:
 /// cover → title page → Al-Fatihah → … → back cover). The exit
-/// pill on the cover/reader returns to the tabs (Tools), and the
+/// pill on the cover/reader returns to the Dashboard, and the
 /// copies button opens the hub sheet below — Continue reading,
 /// Start Al-Fatihah, Add new Quran Copy, index, bookmarks and
 /// tools (Settings → Appearance customisation via its gear) all
@@ -41,7 +41,7 @@ public struct GoldenQuranHomeView: View {
             page: bookStartPage,
             opensAtCover: bookOpensAtCover,
             // Way back to the tabs: never stranded on the cover.
-            onClose: { store.selectedTab = GoldenTab.tools.rawValue },
+            onClose: { store.selectedTab = GoldenTab.dashboard.rawValue },
             onShowHub: { showHub = true })
         // A fresh book at its front cover on every Quran selection
         // and every hub jump; the persisted place is untouched.

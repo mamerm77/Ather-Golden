@@ -70,10 +70,12 @@ public final class AppStore: ObservableObject {
     @Published public var onboarded: Bool { didSet { save(onboarded, "onboarded") } }
 
     // Golden shell state (2026-12-15 recording): five tabs, QA gate.
-    /// Selected tab (0 Books · 1 Audio · 2 Alerts · 3 Tools · 4 Quran).
-    /// Quran is rightmost and opens first, as recorded. ATHAR extras
-    /// live inside Tools/Books. Stacks are preserved on switch.
-    @Published public var selectedTab: Int = GoldenTab.quran.rawValue
+    /// Selected tab (0 Dashboard · 1 Books · 2 Audio · 3 Alerts ·
+    /// 4 Tools · 5 Quran). The Dashboard is the landing page on
+    /// app open (Mohammed, 2026-12-15); Quran is rightmost and
+    /// still opens on its full-screen cover. ATHAR extras live
+    /// inside Tools/Books. Stacks are preserved on switch.
+    @Published public var selectedTab: Int = GoldenTab.dashboard.rawValue
     /// Internal QA flag: reveals placeholder labelling + feature index.
     /// Off in production; toggled only in Me → About → Internal QA.
     @Published public var qaModeEnabled: Bool { didSet { save(qaModeEnabled, "qaMode") } }

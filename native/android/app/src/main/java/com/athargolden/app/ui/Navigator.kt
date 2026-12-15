@@ -9,21 +9,26 @@ import com.athargolden.app.model.FeatureHome
 import com.athargolden.app.model.ReaderMode
 
 /**
- * Golden tab bar (Mohammed's screen recording): exactly five tabs —
- * Books · Audio · Alerts · Tools · Quran, Quran rightmost and the
- * cold-start tab. Extras live inside Tools/Books so the Golden
- * flow is never broken. Settings = gear pill, search = magnifier pill.
+ * Golden tab bar: Dashboard (Mohammed, 2026-12-15 — the landing page
+ * on app open, aggregating every tab) first, then the five Golden
+ * tabs from his screen recording — Books · Audio · Alerts · Tools ·
+ * Quran, Quran rightmost; selecting Quran still shows the closed
+ * Mushaf cover full screen. Extras live inside Tools/Books so the
+ * Golden flow is never broken. Settings = gear pill, search =
+ * magnifier pill.
  */
 enum class Tab(val label: String) {
     // Icons are real Material icons, mapped in AppRoot's tab bar;
     // every tab always shows icon + label together.
+    DASHBOARD("Dashboard"),
     BOOKS("Books"), AUDIO("Audio"), ALERTS("Alerts"),
     TOOLS("Tools"), QURAN("Quran");
 
     companion object {
         fun forHome(home: FeatureHome): Tab? = when (home) {
             FeatureHome.QURAN -> QURAN
-            FeatureHome.HOME, FeatureHome.DHIKR,
+            FeatureHome.HOME -> DASHBOARD
+            FeatureHome.DHIKR,
             FeatureHome.PRAYER, FeatureHome.ME -> TOOLS
             FeatureHome.CONTEXTUAL -> null
         }
@@ -32,7 +37,7 @@ enum class Tab(val label: String) {
 
 /** Typed navigation, independent preserved stack per tab. */
 class Navigator {
-    var tab by mutableStateOf(Tab.QURAN)
+    var tab by mutableStateOf(Tab.DASHBOARD)
         private set
     private val stacks = mutableStateMapOf<Tab, List<Route>>().apply {
         Tab.values().forEach { put(it, emptyList()) }
@@ -109,7 +114,11 @@ class Navigator {
             tab = t; stacks[t] = if (route == null) emptyList() else listOf(route)
         }
         when (path) {
-            "quran", "" -> land(Tab.QURAN)
+            // Bare athar:// / tayiba:// and home/dashboard land on
+            // the Dashboard, the app-open landing page. The ATHAR
+            // daily Home screen stays reachable from Tools.
+            "dashboard", "home", "" -> land(Tab.DASHBOARD)
+            "quran" -> land(Tab.QURAN)
             "quran/reader" -> land(Tab.QURAN, Route.Reader(
                 surah = params["surah"]?.toIntOrNull()?.coerceIn(1, 114) ?: 1,
                 ayah = params["ayah"]?.toIntOrNull()?.coerceAtLeast(1) ?: 1,
@@ -121,9 +130,6 @@ class Navigator {
             "audio" -> land(Tab.AUDIO)
             "alerts" -> land(Tab.ALERTS)
             "tools" -> land(Tab.TOOLS)
-            // ATHAR daily home lives inside Tools (Home door at the
-            // top of Tools); the deep link lands on Home itself.
-            "home" -> land(Tab.TOOLS, Route.Destination("home"))
             "dhikr" -> land(Tab.TOOLS, Route.Destination("athkar"))
             "dhikr/counter" -> land(Tab.TOOLS, Route.Destination("tasbih"))
             "dhikr/adhkar" -> land(Tab.TOOLS, Route.Destination(when (params["set"]) {
@@ -156,7 +162,7 @@ class Navigator {
 }
 
 private val TITLES = mapOf(
-    "home" to "Home",
+    "home" to "Home", "dashboard" to "Dashboard",
     "settings" to "Settings", "appearance" to "Mushaf Appearance",
     "lookAndFeel" to "Mushaf Appearance", "readingSettings" to "Reading",
     "notificationSettings" to "Notifications", "athkar" to "Athkar",
