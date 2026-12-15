@@ -54,7 +54,7 @@ export async function fetchDailyAyah(){
     fetch(`https://api.alquran.cloud/v1/ayah/${day}/quran-uthmani`).then(r=>r.json()),
     fetch(`https://api.alquran.cloud/v1/ayah/${day}/en.sahih`).then(r=>r.json())]);
   const qpc=await fetchQpcAyah(ar.data.surah.number,ar.data.numberInSurah);
-  return {ar:qpc??ar.data.text,en:en.data.text,ref:`${ar.data.surah.englishName} ${ar.data.surah.number}:${ar.data.numberInSurah}`};
+  return {surah:ar.data.surah.number as number,ayah:ar.data.numberInSurah as number,ar:qpc??ar.data.text,en:en.data.text,ref:`${ar.data.surah.englishName} ${ar.data.surah.number}:${ar.data.numberInSurah}`};
 }
 export const QIBLA_DUBAI={bearing:258.2,distanceKm:1631};
 export function qiblaBearing(lat:number,lon:number){
