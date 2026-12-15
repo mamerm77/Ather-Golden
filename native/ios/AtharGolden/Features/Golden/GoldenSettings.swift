@@ -389,7 +389,7 @@ public struct GoldenReadingView: View {
     @AppStorage("ag.golden.visibleClock") private var visibleClock = false
     /// Reader header/footer bars: auto-hide over the full-screen
     /// page (same keys/defaults as GoldenMushafView).
-    @AppStorage("ag.autoHideBars") private var autoHideBars = true
+    @AppStorage("ag.autoHideBarsV2") private var autoHideBars = false
     @AppStorage("ag.autoHideDelaySec") private var autoHideDelaySec = 4
     public init() {}
     public var body: some View {
@@ -436,7 +436,7 @@ public struct GoldenReadingView: View {
                     Toggle(isOn: $autoHideBars) {
                         GRow(icon: "rectangle.topthird.inset.filled",
                              title: "Auto-hide page bars",
-                             subtitle: "Hidden until centre tap or edge swipe, then fade away",
+                             subtitle: "Off: bars always show. On: hidden until centre tap or edge swipe",
                              chevron: false)
                     }.tint(t.primaryColor)
                     Divider()

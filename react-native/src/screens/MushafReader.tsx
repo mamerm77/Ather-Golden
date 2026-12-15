@@ -757,7 +757,8 @@ export function MushafPage() {
   // --- Auto-hiding overlay bars ------------------------------------
   // Bars (top pills, foot pill, Tabs, khatmah/clock, zoom pill) and
   // the toolbar overlay the full-screen page and reserve no layout.
-  // Hidden by default on entry; only a centre tap/click or a swipe
+  // Always shown by default; only if auto-hide is opted into does
+  // a centre tap/click or a swipe
   // in from the top/bottom edge shows them (centre tap toggles bars
   // + toolbar together), then they fade+slide out after the
   // Reading-settings delay. Page turns, drags, pinch/pan and other
@@ -766,7 +767,7 @@ export function MushafPage() {
   // tap-opened) pauses the timer with the bars up. With auto-hide
   // off the bars are always visible and centre tap only toggles
   // the toolbar.
-  const autoHideBars = s.prefs.autoHideBars !== false;
+  const autoHideBars = s.prefs.autoHideBars === true;
   const autoHideDelaySec = [2, 4, 6, 10].includes(
     Number(s.prefs.autoHideDelaySec))
     ? Number(s.prefs.autoHideDelaySec) : 4;
@@ -830,7 +831,8 @@ export function MushafPage() {
       easing: Easing.out(Easing.cubic), useNativeDriver: false,
     }).start();
   }, [barsVisible, barsAnim]);
-  // Entry: bars stay hidden (auto-hide on) — nothing pops up.
+  // Entry: bars shown (always-shown default); with auto-hide on
+  // they start hidden — nothing pops up.
   // Preference changes: turning auto-hide off shows them for good;
   // turning it on / changing the delay only restarts the countdown
   // if they happen to be visible.
@@ -1532,13 +1534,13 @@ export function MushafPage() {
       {edgeZone('left')}
       {edgeZone('right')}
 
-      {/* Top pills at the extreme top (6pt gap): bookmark+Juz' ·
-          grid · surah name. Translucent overlay, auto-hides;
-          no layout reserved. Khatmah/clock sit just below. */}
+      {/* Top pills inset 28pt from the top edge: bookmark+Juz' ·
+          grid · surah name. Translucent overlay, always shown by
+          default; no layout reserved. Khatmah/clock just below. */}
       <Animated.View pointerEvents={barsVisible ? 'auto' : 'none'}
         accessibilityElementsHidden={!barsVisible}
         importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
-        style={{ position: 'absolute', top: 6, left: 14, right: 14,
+        style={{ position: 'absolute', top: 28, left: 14, right: 14,
           flexDirection: 'row', alignItems: 'center', gap: 6, zIndex: 40,
           opacity: barsAnim,
           transform: [{ translateY: barsTopSlide }] }}>
@@ -1600,7 +1602,7 @@ export function MushafPage() {
             accessibilityElementsHidden={!barsVisible}
             importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
             style={{ position: 'absolute',
-              top: 50, left: 0, right: 0, zIndex: 39,
+              top: 72, left: 0, right: 0, zIndex: 39,
               alignItems: 'center', paddingHorizontal: 24,
               opacity: barsAnim,
               transform: [{ translateY: barsTopSlide }] }}>
@@ -1642,13 +1644,13 @@ export function MushafPage() {
         );
       })()}
 
-      {/* Foot page pill at the extreme bottom (6pt gap) — odd
+      {/* Foot page pill inset 28pt from the bottom edge — odd
           pages right, even pages left (book spread), zoom pill
           centred between it and Tabs. Auto-hides with the bars. */}
       <Animated.View pointerEvents="none"
         accessibilityElementsHidden={!barsVisible}
         importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
-        style={{ position: 'absolute', bottom: 6, zIndex: 40,
+        style={{ position: 'absolute', bottom: 28, zIndex: 40,
           opacity: barsAnim,
           transform: [{ translateY: barsBottomSlide }],
           ...((isPrinted(pos) ? pos % 2 === 1 : pos !== BACK_COVER_LEAF)
@@ -1671,7 +1673,7 @@ export function MushafPage() {
       <Animated.View pointerEvents={barsVisible ? 'auto' : 'none'}
         accessibilityElementsHidden={!barsVisible}
         importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
-        style={{ position: 'absolute', bottom: 6, zIndex: 40,
+        style={{ position: 'absolute', bottom: 28, zIndex: 40,
           opacity: barsAnim,
           transform: [{ translateY: barsBottomSlide }],
           ...((isPrinted(pos) ? pos % 2 === 1 : pos !== BACK_COVER_LEAF)
@@ -1685,14 +1687,14 @@ export function MushafPage() {
         </TouchableOpacity>
       </Animated.View>
 
-      {/* Toolbar just above the extreme-bottom footer row,
+      {/* Toolbar just above the inset footer row,
           shown/hidden together with the bars. */}
       {chrome && (
         <Animated.View pointerEvents={barsVisible ? 'auto' : 'none'}
           accessibilityElementsHidden={!barsVisible}
           importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
           style={{ position: 'absolute', left: 14, right: 14,
-            bottom: 46, zIndex: 45, opacity: barsAnim,
+            bottom: 68, zIndex: 45, opacity: barsAnim,
             flexDirection: 'column-reverse',
             transform: [{ translateY: barsBottomSlide }] }}>
           <View style={{ flexDirection: 'row',

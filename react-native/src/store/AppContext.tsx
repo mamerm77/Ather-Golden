@@ -102,9 +102,10 @@ const init: State = {
     fontSize: 30, tajweed: true, topicMarkers: false, transparency: 100,
     mushafTint: '#FDF6E0', showTranslation: true, showTransliteration: false,
     wordByWord: false, autoScroll: false, keepScreenOn: true,
-    // Reader page bars overlay the full-screen page, hidden by
-    // default; centre tap or edge swipe shows them, then they fade.
-    autoHideBars: true, autoHideDelaySec: 4,
+    // Reader page bars overlay the full-screen page and are always
+    // shown by default (Mohammed 2026-12-15); auto-hide is opt-in
+    // in Settings → Reading.
+    autoHideBars: false, autoHideDelaySec: 4,
     ...notificationDefaultPrefs(),
     visibleClock: false, language: 'English',
     hijriAdjust: 0, accountSync: false,
@@ -143,7 +144,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       .then((v) => {
         if (!v) return;
         const parsed = JSON.parse(v);
-        setS({ ...init, ...parsed, prefs: { ...init.prefs, ...(parsed.prefs || {}) } });
+        const prefs = { ...init.prefs, ...(parsed.prefs || {}) };
+        // One-time migration: bars always shown is the new default,
+        // so a stored auto-hide-on from the old default is reset
+        // once; re-enabling it in Settings sticks from then on.
+        if (!prefs.barsAlwaysShownDefault) {
+          prefs.autoHideBars = false;
+          prefs.barsAlwaysShownDefault = true;
+        }
+        setS({ ...init, ...parsed, prefs });
       })
       .catch(() => {});
   }, []);

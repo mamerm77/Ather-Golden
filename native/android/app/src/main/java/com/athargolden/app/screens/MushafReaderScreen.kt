@@ -302,7 +302,7 @@ fun GoldenMushafScreen(
     // countdown, interacting with the visible bars resets it,
     // sheets pause it, and with auto-hide off the bars are
     // always visible, including on entry.
-    val autoHideBars = store.flag("autoHideBars", true)
+    val autoHideBars = store.flag("autoHideBarsV2", false)
     val autoHideDelaySec = store.choice("autoHideDelaySec", "4")
         .toIntOrNull()?.takeIf { it in listOf(2, 4, 6, 10) } ?: 4
     val barsVisibleState = remember { mutableStateOf(!autoHideBars) }
@@ -869,7 +869,7 @@ fun GoldenMushafScreen(
                 store.isBookmarked(first.surahNumber, first.numberInSurah)
             Row(
                 Modifier.fillMaxWidth().statusBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, top = 2.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 28.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
@@ -996,7 +996,7 @@ fun GoldenMushafScreen(
                 ((store.khatmahPage - 1).toFloat() / 604f).coerceIn(0f, 1f)
             Column(
                 Modifier.statusBarsPadding()
-                    .padding(start = 28.dp, end = 28.dp, top = 50.dp)
+                    .padding(start = 28.dp, end = 28.dp, top = 76.dp)
                     .widthIn(max = 420.dp)
                     .fillMaxWidth()
                     .shadow(3.dp, RoundedCornerShape(50))
@@ -1044,7 +1044,7 @@ fun GoldenMushafScreen(
                 Modifier.statusBarsPadding()
                     .padding(
                         end = 16.dp,
-                        top = if (khatmahActive) 95.dp else 50.dp)
+                        top = if (khatmahActive) 121.dp else 76.dp)
                     .shadow(3.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(pillBg)
                     .border(1.dp, pillBorder, RoundedCornerShape(50))
@@ -1074,7 +1074,7 @@ fun GoldenMushafScreen(
         ) {
             Row(
                 Modifier.navigationBarsPadding()
-                    .padding(horizontal = 28.dp, vertical = 2.dp)
+                    .padding(horizontal = 28.dp, vertical = 28.dp)
                     .height(36.dp)
                     .shadow(3.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(pillBg)
@@ -1119,7 +1119,7 @@ fun GoldenMushafScreen(
         ) {
             Box(
                 Modifier.navigationBarsPadding()
-                    .padding(bottom = 2.dp)
+                    .padding(bottom = 28.dp)
                     .shadow(3.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(pillBg)
                     .border(1.dp, pillBorder, RoundedCornerShape(50))
@@ -1203,7 +1203,7 @@ fun GoldenMushafScreen(
             exit = fadeOut() + slideOutVertically { it },
             modifier = Modifier.align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 44.dp)
+                .padding(bottom = 70.dp)
         ) {
             Row(
                 Modifier.shadow(4.dp, RoundedCornerShape(50))
@@ -1260,7 +1260,7 @@ fun GoldenMushafScreen(
             exit = fadeOut() + slideOutVertically { it },
             modifier = Modifier.align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 104.dp, start = 16.dp, end = 16.dp)
+                .padding(bottom = 130.dp, start = 16.dp, end = 16.dp)
         ) {
             val pageRefs = data?.ayahs
                 ?.filter { it.surahNumber > 0 }

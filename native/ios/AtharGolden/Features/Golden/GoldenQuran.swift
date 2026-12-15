@@ -300,8 +300,8 @@ private enum BookTapZone { case left, centre, right }
 /// tapping the title page curls to Al-Fatihah. Tap zones turn
 /// pages (left = next, right = previous, centre = show/hide
 /// the header/footer bars, hidden by default on entry and
-/// auto-hiding over the full-screen page — Settings →
-/// Reading, `ag.autoHideBars`);
+/// always shown by default over the full-screen page — Settings →
+/// Reading, `ag.autoHideBarsV2`, default off — bars always shown);
 /// an ayah's menu is on long-press so single taps stay page
 /// turns. The cream page itself is unchanged from the recording:
 /// top pills (bookmark + "Juz' N", grid, surah name), justified
@@ -326,7 +326,7 @@ public struct GoldenMushafView: View {
     @AppStorage(MushafAppearance.pageColourKey) private var pageColour = "Cream"
     /// Settings → Reading: header/footer bars auto-hide over the
     /// full-screen page (default on, 4s). Off = always visible.
-    @AppStorage("ag.autoHideBars") private var autoHideBars = true
+    @AppStorage("ag.autoHideBarsV2") private var autoHideBars = false
     @AppStorage("ag.autoHideDelaySec") private var autoHideDelaySec = 4
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     public let startSurah: Int
@@ -1019,8 +1019,8 @@ public struct GoldenMushafView: View {
             // paddings are the bars' whole margin. The page
             // underneath ignores the safe area completely.
             .padding(.horizontal, 12)
-            .padding(.top, 2)
-            .padding(.bottom, 2)
+            .padding(.top, 28)
+            .padding(.bottom, 28)
             .frame(width: geo.size.width, height: geo.size.height)
         }
     }
