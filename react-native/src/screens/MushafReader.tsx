@@ -722,6 +722,7 @@ export function MushafPage() {
   // True while the printed page is pinch-zoomed/panning: page-turn
   // drag is suspended so zoom gestures never flip a leaf.
   const gestureLockRef = useRef(false);
+  const chromeTapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // --- Physical leaf-turn state -------------------------------------
   // flipAnim 0 = leaf flat, 1 = leaf fully turned over the right spine.
@@ -907,6 +908,8 @@ export function MushafPage() {
   const control = () => { controlPressAt.current = Date.now(); };
   const onTouchStart = (e: any) => {
     if (autoOpenTimer.current) clearTimeout(autoOpenTimer.current);
+    // A second touch inside the window is a double-tap zoom, not chrome.
+    if (chromeTapTimer.current) { clearTimeout(chromeTapTimer.current); chromeTapTimer.current = null; }
     const { pageX, pageY } = e.nativeEvent;
     dragRef.current = { x: pageX, y: pageY, t: Date.now(),
       lastX: pageX, lastT: Date.now(), vx: 0, moved: false };
@@ -968,7 +971,10 @@ export function MushafPage() {
     if (Math.abs(dx) < 9 && Math.abs(dy) < 9 &&
         Date.now() - d.t < 400 &&
         Date.now() - controlPressAt.current > 350) {
-      setChrome((c) => !c);
+      chromeTapTimer.current = setTimeout(() => {
+        chromeTapTimer.current = null;
+        if (!gestureLockRef.current) setChrome((c) => !c);
+      }, 300);
     }
   };
   const onTouchCancel = () => {

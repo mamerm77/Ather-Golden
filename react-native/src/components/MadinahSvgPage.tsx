@@ -3,6 +3,12 @@ import { Platform, Text, TouchableOpacity, View } from 'react-native';
 import {
   cropOpeningSpread, loadMushafPage, prefetchAdjacentSvg,
 } from '../services/mushafSvg';
+import {
+  MAX_ZOOM, MIN_ZOOM, SNAP_ZOOM, ViewTransform, Vec,
+  clampOffset, clampZoom, decayFactor, easeOutCubic, focalZoom,
+  isTapGesture, lerpTransform, offsetBounds, pinchTransform,
+  rubberBandOffset, settleTarget, velocityFromSamples,
+} from './zoomMath';
 
 /**
  * One printed Mushaf al-Madinah page as vector artwork (merged from
@@ -12,17 +18,37 @@ import {
  * so the embedded `ayahPolygon` hit paths stay tappable.
  *
  * Gestures: tap an ayah polygon -> ayah sheet (onAyah); pinch / wheel /
- * +/− pill / double-tap zoom 1–5x; one finger pans while zoomed. While
- * zoomed or pinching, onGestureLock(true) tells the book reader to
- * suspend its page-turn drag. At zoom 1 a horizontal drag is left to
- * the reader (RTL page turn), exactly as before.
+ * +/− pill / double-tap zoom 1–5x; one finger pans while zoomed.
+ *
+ * Smoothness: the live transform lives in a ref and is painted
+ * straight onto the stage element's style from requestAnimationFrame
+ * (translate3d + scale, transform-origin 0 0, explicit focal math in
+ * zoomMath.ts). React state is touched only for the % label, throttled
+ * during a gesture and synced on settle — never per pointermove.
+ * Pinch keeps the content under the finger midpoint under the
+ * midpoint (midpoint pan included); pan has rubber-band overscroll, a
+ * spring settle, and fling inertia; double-tap toggles 1 <-> 2.5x at
+ * the tap point (animated), wheel zooms at the cursor with smoothing,
+ * and the +/− pill animates instead of jumping.
+ *
+ * Arbitration with the book reader: onGestureLock(true) suspends the
+ * page-turn drag while pinching, while zoomed, and during any
+ * settle/inertia animation; it is released only once the page has
+ * settled back at zoom 1, so at zoom 1 a horizontal drag is the
+ * reader's RTL page turn exactly as before. An ayah tap fires only
+ * for <8px total movement in <350ms, never after a pinch or a
+ * double-tap; the tap is held ~290ms so a second tap can become a
+ * double-tap zoom anywhere on the page, ayah polygons included.
  *
  * On error (or native, where this preview has no inline-SVG surface)
  * onError fires and the reader shows its labelled KFGQPC text fallback.
  */
-const MIN_ZOOM = 1;
-const MAX_ZOOM = 5;
-const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
+
+const DOUBLE_TAP_MS = 300;
+const DOUBLE_TAP_SLOP_PX = 40;
+const TAP_HOLD_MS = 290; // ayah tap delay while a double-tap may follow
+const DOUBLE_TAP_ZOOM = 2.5;
+const IDENTITY: ViewTransform = { zoom: 1, x: 0, y: 0 };
 
 export type MadinahSvgPageProps = {
   page: number;
@@ -38,22 +64,211 @@ export type MadinahSvgPageProps = {
   onError: () => void;
 };
 
+type Anim = { id: number; kind: string; target: ViewTransform };
+
 export function MadinahSvgPage(p: MadinahSvgPageProps) {
   const [markup, setMarkup] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(1);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const [size, setSize] = useState({ w: 0, h: 0 });
+  // Only the % label is React state; the transform itself is a ref.
+  const [labelZoom, setLabelZoom] = useState(1);
+
   const hostRef = useRef<any>(null);
-  const zoomRef = useRef(1);
-  const sizeRef = useRef(size);
-  sizeRef.current = size;
+  const containerRef = useRef<any>(null);
+  const viewRef = useRef<ViewTransform>({ ...IDENTITY });
+  const sizeRef = useRef({ w: 0, h: 0 });
+  const propsRef = useRef(p);
+  propsRef.current = p;
+  const markupRef = useRef<string | null>(null);
+  markupRef.current = markup;
   const erroredFor = useRef(0);
+
+  const lockRef = useRef(false);
+  const setLock = (locked: boolean) => {
+    if (lockRef.current === locked) return;
+    lockRef.current = locked;
+    propsRef.current.onGestureLock(locked);
+  };
+
+  // --- Painting: direct DOM style, coalesced into one rAF -----------
+  const paintRaf = useRef(0);
+  const paint = () => {
+    const host = hostRef.current;
+    if (!host) return;
+    const v = viewRef.current;
+    host.style.transform =
+      `translate3d(${v.x}px, ${v.y}px, 0) scale(${v.zoom})`;
+  };
+  const schedulePaint = () => {
+    if (paintRaf.current) return;
+    paintRaf.current = requestAnimationFrame(() => {
+      paintRaf.current = 0;
+      paint();
+    });
+  };
+
+  // --- % label: throttled sync, forced on settle ---------------------
+  const labelPct = useRef(100);
+  const labelAt = useRef(0);
+  const labelTimer = useRef<any>(null);
+  const syncLabel = (force = false) => {
+    const pct = Math.round(viewRef.current.zoom * 100);
+    if (pct === labelPct.current) return;
+    const now = Date.now();
+    if (!force && now - labelAt.current < 100) {
+      if (!labelTimer.current)
+        labelTimer.current = setTimeout(() => {
+          labelTimer.current = null;
+          syncLabel(true);
+        }, 110);
+      return;
+    }
+    labelAt.current = now;
+    labelPct.current = pct;
+    setLabelZoom(viewRef.current.zoom);
+  };
+
+  const applyView = (v: ViewTransform) => {
+    viewRef.current = v;
+    schedulePaint();
+    syncLabel();
+  };
+
+  // --- Animation: tween / spring settle / fling / wheel smoothing ---
+  const animRef = useRef<Anim | null>(null);
+  const cancelAnim = () => {
+    if (animRef.current) cancelAnimationFrame(animRef.current.id);
+    animRef.current = null;
+  };
+  /** Animation finished: label exact, lock reflects settled zoom. */
+  const finishSettle = () => {
+    animRef.current = null;
+    paint();
+    syncLabel(true);
+    setLock(viewRef.current.zoom > 1.01);
+  };
+
+  const animateTo = (target: ViewTransform, durationMs = 280) => {
+    cancelAnim();
+    if (target.zoom > 1.01 || viewRef.current.zoom > 1.01)
+      setLock(true);
+    const from = { ...viewRef.current };
+    const start = performance.now();
+    const anim: Anim = { id: 0, kind: 'tween', target };
+    animRef.current = anim;
+    const step = (now: number) => {
+      if (animRef.current !== anim) return;
+      const t = Math.min(1, (now - start) / durationMs);
+      viewRef.current = lerpTransform(from, target, easeOutCubic(t));
+      paint();
+      syncLabel();
+      if (t < 1) anim.id = requestAnimationFrame(step);
+      else { viewRef.current = { ...target }; finishSettle(); }
+    };
+    anim.id = requestAnimationFrame(step);
+  };
+
+  /** Spring settle to a legal transform, carrying release velocity. */
+  const springTo = (target: ViewTransform, vel: Vec = { x: 0, y: 0 }) => {
+    cancelAnim();
+    setLock(true);
+    const anim: Anim = { id: 0, kind: 'spring', target };
+    animRef.current = anim;
+    const pos = { ...viewRef.current };
+    const v = { x: vel.x, y: vel.y, zoom: 0 };
+    const stiffness = 170; // 1/s^2
+    const damping = 2 * Math.sqrt(stiffness) * 0.92;
+    let last = performance.now();
+    const start = last;
+    const step = (now: number) => {
+      if (animRef.current !== anim) return;
+      const dt = Math.min(0.032, Math.max(0.001, (now - last) / 1000));
+      last = now;
+      (['x', 'y', 'zoom'] as const).forEach((k) => {
+        v[k] += ((target[k] - pos[k]) * stiffness - v[k] * damping) * dt;
+        pos[k] += v[k] * dt;
+      });
+      viewRef.current = { ...pos };
+      paint();
+      syncLabel();
+      const settled =
+        Math.abs(target.x - pos.x) < 0.5 &&
+        Math.abs(target.y - pos.y) < 0.5 &&
+        Math.abs(target.zoom - pos.zoom) < 0.001 &&
+        Math.hypot(v.x, v.y) < 8;
+      if (settled || now - start > 1000) {
+        viewRef.current = { ...target };
+        finishSettle();
+      } else anim.id = requestAnimationFrame(step);
+    };
+    anim.id = requestAnimationFrame(step);
+  };
+
+  /** Fling inertia after a pan release; springs back off the bounds. */
+  const fling = (vel: Vec) => {
+    cancelAnim();
+    setLock(true);
+    const anim: Anim = {
+      id: 0, kind: 'fling', target: { ...viewRef.current },
+    };
+    animRef.current = anim;
+    let v = { ...vel };
+    let last = performance.now();
+    const step = (now: number) => {
+      if (animRef.current !== anim) return;
+      const dtMs = Math.min(32, Math.max(1, now - last));
+      last = now;
+      const cur = viewRef.current;
+      const next = {
+        zoom: cur.zoom,
+        x: cur.x + (v.x * dtMs) / 1000,
+        y: cur.y + (v.y * dtMs) / 1000,
+      };
+      v = { x: v.x * decayFactor(dtMs), y: v.y * decayFactor(dtMs) };
+      viewRef.current = next;
+      paint();
+      const b = offsetBounds(sizeRef.current, next.zoom);
+      if (next.x < b.minX || next.x > b.maxX ||
+          next.y < b.minY || next.y > b.maxY) {
+        // Hit the edge with momentum: spring back into bounds.
+        springTo(settleTarget(next, sizeRef.current), v);
+        return;
+      }
+      if (Math.hypot(v.x, v.y) < 20) { finishSettle(); return; }
+      anim.id = requestAnimationFrame(step);
+    };
+    anim.id = requestAnimationFrame(step);
+  };
+
+  /** On release: spring if illegal, fling if fast, else settle. */
+  const settleOrFling = (vel: Vec) => {
+    const cur = viewRef.current;
+    const target = settleTarget(cur, sizeRef.current, MIN_ZOOM, MAX_ZOOM);
+    const illegal =
+      Math.abs(target.zoom - cur.zoom) > 0.001 ||
+      Math.abs(target.x - cur.x) > 0.5 ||
+      Math.abs(target.y - cur.y) > 0.5;
+    if (illegal) springTo(target, vel);
+    else if (cur.zoom > 1.01 && Math.hypot(vel.x, vel.y) > 60) fling(vel);
+    else finishSettle();
+  };
+
+  // --- Page load / reset ----------------------------------------------
+  const pendingTap = useRef<any>(null);
+  const cancelPendingTap = () => {
+    if (pendingTap.current) clearTimeout(pendingTap.current);
+    pendingTap.current = null;
+  };
 
   useEffect(() => {
     let live = true;
+    cancelAnim();
+    cancelPendingTap();
+    pointers.current.clear();
+    viewRef.current = { ...IDENTITY };
+    labelPct.current = 100;
+    setLabelZoom(1);
+    setLock(false);
     setMarkup(null);
-    setZoom(1); zoomRef.current = 1;
-    setOffset({ x: 0, y: 0 });
+    paint();
     loadMushafPage(p.page)
       .then(({ markup: m }) => {
         if (!live) return;
@@ -63,7 +278,7 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
       .catch(() => {
         if (!live || erroredFor.current === p.page) return;
         erroredFor.current = p.page;
-        p.onError();
+        propsRef.current.onError();
       });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -74,6 +289,7 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
   useEffect(() => {
     const host = hostRef.current;
     if (!host || !markup) return;
+    paint();
     const raf = requestAnimationFrame(() => cropOpeningSpread(p.page, host));
     host.querySelectorAll?.('path.ayahPolygon').forEach((poly: any) => {
       const key = poly.getAttribute('data-key');
@@ -81,86 +297,314 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
         key === p.selectedRef ? '0.30' : key === p.playingRef ? '0.18' : '0');
     });
     return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [markup, p.page, p.selectedRef, p.playingRef]);
 
-  const clampOffset = (x: number, y: number, z: number) => {
-    const mx = Math.max(0, (sizeRef.current.w * (z - 1)) / 2);
-    const my = Math.max(0, (sizeRef.current.h * (z - 1)) / 2);
-    return { x: Math.min(mx, Math.max(-mx, x)),
-      y: Math.min(my, Math.max(-my, y)) };
-  };
-  const applyZoom = (next: number) => {
-    const z = clampZoom(next);
-    zoomRef.current = z;
-    setZoom(z);
-    setOffset((o) => clampOffset(o.x, o.y, z));
-    p.onGestureLock(z > 1.01);
-  };
-  const resetZoom = () => { applyZoom(1); setOffset({ x: 0, y: 0 }); };
+  useEffect(() => {
+    if (!p.interactive) cancelPendingTap();
+  }, [p.interactive]);
 
-  // Pointer gestures: one finger pans when zoomed, two fingers pinch.
-  const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const pinch = useRef<{ dist: number; zoom: number } | null>(null);
-  const moved = useRef(false);
+  // Unmount: stop everything and never leave the reader locked.
+  useEffect(() => () => {
+    cancelAnim();
+    cancelPendingTap();
+    if (labelTimer.current) clearTimeout(labelTimer.current);
+    if (paintRaf.current) cancelAnimationFrame(paintRaf.current);
+    if (lockRef.current) {
+      lockRef.current = false;
+      propsRef.current.onGestureLock(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // --- Coordinates ------------------------------------------------------
+  /** Client point -> viewport (untransformed container) coordinates. */
+  const localPoint = (clientX: number, clientY: number): Vec => {
+    const rect = containerRef.current?.getBoundingClientRect?.();
+    if (!rect) return { x: clientX, y: clientY };
+    if (rect.width > 0) sizeRef.current = { w: rect.width, h: rect.height };
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  };
+
+  // --- Wheel: native non-passive listener so preventDefault works -----
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host?.addEventListener) return;
+    const onWheel = (e: any) => {
+      if (!propsRef.current.interactive || !markupRef.current) return;
+      e.preventDefault();
+      cancelPendingTap();
+      propsRef.current.onControl();
+      const focal = localPoint(e.clientX, e.clientY);
+      // deltaMode: 0 = px, 1 = lines, 2 = pages. Ctrl+wheel is the
+      // trackpad pinch gesture and arrives with much smaller deltas.
+      const unit = e.deltaMode === 1 ? 16
+        : e.deltaMode === 2 ? sizeRef.current.h : 1;
+      const delta = e.deltaY * unit;
+      const factor = Math.exp(-delta * (e.ctrlKey ? 0.01 : 0.0015));
+      // Accumulate onto the in-flight target so fast wheel ticks and
+      // trackpad streams compound instead of restarting each time.
+      const base = animRef.current &&
+        (animRef.current.kind === 'wheel' ||
+         animRef.current.kind === 'tween')
+        ? animRef.current.target : viewRef.current;
+      const zoom = clampZoom(base.zoom * factor);
+      const target: ViewTransform = zoom <= SNAP_ZOOM && factor < 1
+        ? { ...IDENTITY }
+        : { zoom, ...clampOffset(
+            focalZoom(base, focal, zoom), sizeRef.current, zoom) };
+      setLock(true);
+      if (animRef.current?.kind === 'wheel') {
+        animRef.current.target = target; // smoothing loop picks it up
+        return;
+      }
+      cancelAnim();
+      const anim: Anim = { id: 0, kind: 'wheel', target };
+      animRef.current = anim;
+      let last = performance.now();
+      const step = (now: number) => {
+        if (animRef.current !== anim) return;
+        const dt = Math.min(50, Math.max(1, now - last));
+        last = now;
+        const k = 1 - Math.exp(-dt / 70); // exponential smoothing
+        viewRef.current = lerpTransform(viewRef.current, anim.target, k);
+        paint();
+        syncLabel();
+        const t = anim.target;
+        const done =
+          Math.abs(t.zoom - viewRef.current.zoom) < 0.001 &&
+          Math.abs(t.x - viewRef.current.x) < 0.5 &&
+          Math.abs(t.y - viewRef.current.y) < 0.5;
+        if (done) {
+          viewRef.current = { ...t };
+          finishSettle();
+        } else anim.id = requestAnimationFrame(step);
+      };
+      anim.id = requestAnimationFrame(step);
+    };
+    host.addEventListener('wheel', onWheel, { passive: false });
+    return () => host.removeEventListener('wheel', onWheel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // --- Pointer gestures -------------------------------------------------
+  const pointers = useRef(new Map<number, Vec>());
+  const gesture = useRef({
+    downAt: 0, startX: 0, startY: 0, maxMove: 0,
+    hadPinch: false, doubleCandidate: false,
+    ayah: null as { surah: number; ayah: number } | null,
+    lastMid: null as Vec | null, lastDist: 0,
+    samples: [] as { t: number; x: number; y: number }[],
+  });
+  const lastTapUp = useRef<{ t: number; x: number; y: number } | null>(null);
+
+  const capture = (e: any, id: number) => {
+    try { hostRef.current?.setPointerCapture?.(id); } catch { /* noop */ }
+  };
 
   const onPointerDown = (e: any) => {
-    if (!p.interactive) return;
+    if (!p.interactive || !markup) return;
+    if (e.button !== undefined && e.button > 0) return;
+    if (pointers.current.size >= 2) return; // ignore a third finger
+    cancelAnim(); // grabbing the page stops inertia/settle at once
+    // Grabbed mid-settle at (near) fit: snap home and hand the drag
+    // back to the reader's page turn instead of trapping it locked.
+    if (pointers.current.size === 0 &&
+        viewRef.current.zoom <= SNAP_ZOOM &&
+        viewRef.current.zoom > 1.001) {
+      viewRef.current = { ...IDENTITY };
+      paint();
+      syncLabel(true);
+      setLock(false);
+    }
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.current.size === 1) moved.current = false;
-    if (pointers.current.size === 2) {
+    const g = gesture.current;
+    if (pointers.current.size === 1) {
+      const now = Date.now();
+      const prevTap = lastTapUp.current;
+      g.downAt = now;
+      g.startX = e.clientX;
+      g.startY = e.clientY;
+      g.maxMove = 0;
+      g.hadPinch = false;
+      g.lastMid = null;
+      g.samples = [{ t: now, x: e.clientX, y: e.clientY }];
+      const poly = e.target?.closest?.('path.ayahPolygon');
+      const s = Number(poly?.getAttribute?.('surah'));
+      const a = Number(poly?.getAttribute?.('ayah'));
+      g.ayah = s && a ? { surah: s, ayah: a } : null;
+      g.doubleCandidate = !!prevTap &&
+        now - prevTap.t < DOUBLE_TAP_MS &&
+        Math.hypot(e.clientX - prevTap.x, e.clientY - prevTap.y) <
+          DOUBLE_TAP_SLOP_PX;
+      if (g.doubleCandidate) {
+        // Second tap: the first tap's ayah must not open, and the
+        // reader's centre-tap chrome toggle must not fire either.
+        cancelPendingTap();
+        p.onControl();
+      }
+      if (viewRef.current.zoom > 1.01) {
+        setLock(true);
+        capture(e, e.pointerId);
+      }
+    } else {
+      // Second finger: pinch. Lock immediately so the reader cancels
+      // any page turn already bending under the first finger.
+      g.hadPinch = true;
+      g.doubleCandidate = false;
+      cancelPendingTap();
+      lastTapUp.current = null;
+      setLock(true);
       const [a, b] = [...pointers.current.values()];
-      pinch.current = { dist: Math.hypot(a.x - b.x, a.y - b.y),
-        zoom: zoomRef.current };
-      moved.current = true;
-      p.onGestureLock(true);
+      g.lastMid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      g.lastDist = Math.hypot(a.x - b.x, a.y - b.y);
+      g.samples = [{ t: Date.now(), x: g.lastMid.x, y: g.lastMid.y }];
+      pointers.current.forEach((_v, id) => capture(e, id));
     }
   };
+
   const onPointerMove = (e: any) => {
     const prev = pointers.current.get(e.pointerId);
     if (!prev || !p.interactive) return;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pinch.current && pointers.current.size === 2) {
+    const g = gesture.current;
+    const now = Date.now();
+    if (pointers.current.size === 2 && g.lastMid) {
+      e.preventDefault();
       const [a, b] = [...pointers.current.values()];
+      const midClient = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       const dist = Math.hypot(a.x - b.x, a.y - b.y);
-      const z = clampZoom(pinch.current.zoom *
-        (dist / Math.max(1, pinch.current.dist)));
-      if (Math.abs(z - zoomRef.current) > 0.005) applyZoom(z);
+      // Focal math in viewport coordinates; client deltas are the
+      // same, only the midpoint needs converting.
+      const prevMid = localPoint(g.lastMid.x, g.lastMid.y);
+      const mid = { x: prevMid.x + (midClient.x - g.lastMid.x),
+        y: prevMid.y + (midClient.y - g.lastMid.y) };
+      const zoomed = pinchTransform(
+        viewRef.current, prevMid, g.lastDist, mid, dist);
+      applyView({
+        zoom: zoomed.zoom,
+        ...rubberBandOffset(zoomed, sizeRef.current, zoomed.zoom),
+      });
+      g.lastMid = midClient;
+      g.lastDist = dist;
+      g.samples.push({ t: now, x: midClient.x, y: midClient.y });
+      if (g.samples.length > 12) g.samples.shift();
       return;
     }
-    if (pointers.current.size === 1 && zoomRef.current > 1) {
-      const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
-      if (Math.abs(dx) + Math.abs(dy) > 2) moved.current = true;
-      setOffset((o) => clampOffset(o.x + dx, o.y + dy, zoomRef.current));
+    if (pointers.current.size === 1) {
+      // Total movement from touch-down, so a slow pan can never
+      // sneak under a per-event threshold and fire an ayah tap.
+      g.maxMove = Math.max(g.maxMove,
+        Math.hypot(e.clientX - g.startX, e.clientY - g.startY));
+      if (g.maxMove >= 8) cancelPendingTap();
+      if (viewRef.current.zoom > 1.01) {
+        e.preventDefault();
+        const dx = e.clientX - prev.x;
+        const dy = e.clientY - prev.y;
+        const cur = viewRef.current;
+        applyView({
+          zoom: cur.zoom,
+          ...rubberBandOffset(
+            { x: cur.x + dx, y: cur.y + dy }, sizeRef.current, cur.zoom),
+        });
+        g.samples.push({ t: now, x: e.clientX, y: e.clientY });
+        if (g.samples.length > 12) g.samples.shift();
+      }
+      // At zoom 1 the drag belongs to the reader's page turn.
     }
   };
-  const endPointer = (e: any) => {
+
+  const endPointer = (e: any, cancelled: boolean) => {
+    if (!pointers.current.has(e.pointerId)) return;
     pointers.current.delete(e.pointerId);
-    if (pointers.current.size < 2) pinch.current = null;
-    if (pointers.current.size === 0)
-      p.onGestureLock(zoomRef.current > 1.01);
+    try { hostRef.current?.releasePointerCapture?.(e.pointerId); }
+    catch { /* noop */ }
+    const g = gesture.current;
+    if (pointers.current.size === 1) {
+      // Pinch -> one finger: re-anchor the pan on the remaining
+      // finger so the page does not jump, keep the lock, and the
+      // eventual release can never count as a tap (hadPinch).
+      const [rest] = [...pointers.current.values()];
+      g.startX = rest.x;
+      g.startY = rest.y;
+      g.maxMove = Number.MAX_SAFE_INTEGER;
+      g.lastMid = null;
+      g.samples = [{ t: Date.now(), x: rest.x, y: rest.y }];
+      return;
+    }
+    if (pointers.current.size > 0) return;
+
+    const now = Date.now();
+    const duration = now - g.downAt;
+    const tapLike = !cancelled && !g.hadPinch &&
+      isTapGesture(g.maxMove, duration);
+
+    if (g.doubleCandidate && tapLike) {
+      g.doubleCandidate = false;
+      lastTapUp.current = null;
+      p.onControl();
+      const focal = localPoint(e.clientX, e.clientY);
+      const target: ViewTransform = viewRef.current.zoom > 1.01
+        ? { ...IDENTITY }
+        : { zoom: DOUBLE_TAP_ZOOM, ...clampOffset(
+            focalZoom(viewRef.current, focal, DOUBLE_TAP_ZOOM),
+            sizeRef.current, DOUBLE_TAP_ZOOM) };
+      animateTo(target, 280);
+      return;
+    }
+    g.doubleCandidate = false;
+
+    if (tapLike) {
+      lastTapUp.current = { t: now, x: e.clientX, y: e.clientY };
+      if (g.ayah) {
+        // Stamp now (pointerup precedes the reader's touch-end) so
+        // the centre-tap chrome toggle stays out of this, then hold
+        // the ayah briefly in case a second tap makes it a zoom.
+        p.onControl();
+        const { surah, ayah } = g.ayah;
+        cancelPendingTap();
+        pendingTap.current = setTimeout(() => {
+          pendingTap.current = null;
+          if (propsRef.current.interactive)
+            propsRef.current.onAyah(surah, ayah);
+        }, TAP_HOLD_MS);
+      }
+      settleOrFling({ x: 0, y: 0 });
+      return;
+    }
+
+    lastTapUp.current = null;
+    const vel = cancelled || g.hadPinch
+      ? { x: 0, y: 0 }
+      : velocityFromSamples(g.samples, now);
+    settleOrFling(vel);
   };
-  const onClick = (e: any) => {
-    if (!p.interactive) return;
-    if (moved.current) { moved.current = false; return; }
-    const poly = e.target?.closest?.('path.ayahPolygon');
-    if (!poly) return;
-    const s = Number(poly.getAttribute('surah'));
-    const a = Number(poly.getAttribute('ayah'));
-    if (s && a) { p.onControl(); p.onAyah(s, a); }
+
+  // --- Zoom pill ---------------------------------------------------------
+  const zoomBy = (delta: number) => {
+    cancelPendingTap();
+    const base = animRef.current &&
+        (animRef.current.kind === 'wheel' ||
+         animRef.current.kind === 'tween')
+        ? animRef.current.target : viewRef.current;
+    const zoom = clampZoom(base.zoom + delta);
+    const centre = { x: sizeRef.current.w / 2, y: sizeRef.current.h / 2 };
+    const target: ViewTransform = zoom <= SNAP_ZOOM && delta < 0
+      ? { ...IDENTITY }
+      : { zoom, ...clampOffset(
+          focalZoom(base, centre, zoom), sizeRef.current, zoom) };
+    animateTo(target, 240);
   };
-  const onWheel = (e: any) => {
-    if (!p.interactive || !markup) return;
-    applyZoom(zoomRef.current * Math.exp(-e.deltaY * 0.0015));
-  };
-  const onDoubleClick = (e: any) => {
-    if (!p.interactive) return;
-    if (e.target?.closest?.('path.ayahPolygon')) return;
-    p.onControl();
-    if (zoomRef.current > 1.01) resetZoom(); else applyZoom(2);
+  const resetZoom = () => {
+    cancelPendingTap();
+    animateTo({ ...IDENTITY }, 280);
   };
 
   if (Platform.OS !== 'web') return null;
 
+  // The transform in this style object is a constant identity: React
+  // diffs it against the previous render and never rewrites it, so
+  // the direct-DOM paints above survive label re-renders.
   const stage = React.createElement('div', {
     ref: hostRef,
     role: 'img',
@@ -168,13 +612,15 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
     style: {
       position: 'absolute', inset: 0, touchAction: 'none',
       userSelect: 'none', WebkitUserSelect: 'none',
-      transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})`,
+      transformOrigin: '0 0',
+      transform: 'translate3d(0px, 0px, 0) scale(1)',
       willChange: 'transform', opacity: markup ? 1 : 0,
       transition: 'opacity 180ms ease',
+      cursor: labelZoom > 1.01 ? 'grab' : 'default',
     },
     onPointerDown, onPointerMove,
-    onPointerUp: endPointer, onPointerCancel: endPointer,
-    onClick, onWheel, onDoubleClick,
+    onPointerUp: (e: any) => endPointer(e, false),
+    onPointerCancel: (e: any) => endPointer(e, true),
     dangerouslySetInnerHTML: { __html: markup ?? '' },
   });
 
@@ -189,9 +635,19 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
   );
 
   return (
-    <View style={{ flex: 1, overflow: 'hidden' }}
-      onLayout={(e) => setSize({ w: e.nativeEvent.layout.width,
-        h: e.nativeEvent.layout.height })}>
+    <View ref={containerRef as any}
+      style={{ flex: 1, overflow: 'hidden' }}
+      onLayout={(e) => {
+        sizeRef.current = { w: e.nativeEvent.layout.width,
+          h: e.nativeEvent.layout.height };
+        // Rotation/resize while zoomed: keep the page covering.
+        if (viewRef.current.zoom > 1.01 && !animRef.current) {
+          const cur = viewRef.current;
+          viewRef.current = { zoom: cur.zoom,
+            ...clampOffset(cur, sizeRef.current, cur.zoom) };
+          paint();
+        }
+      }}>
       {stage}
       {!markup && (
         <View pointerEvents="none" style={{ position: 'absolute', top: 0,
@@ -212,14 +668,14 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
           flexDirection: 'row', alignItems: 'center',
           backgroundColor: 'rgba(240,225,192,0.94)', borderRadius: 999,
           paddingHorizontal: 4, paddingVertical: 2, zIndex: 5 }}>
-          {zoomBtn('−', 'Zoom out', () => applyZoom(zoom - 0.35))}
+          {zoomBtn('−', 'Zoom out', () => zoomBy(-0.35))}
           <TouchableOpacity accessibilityLabel="Fit page to screen"
             onPressIn={p.onControl} onPress={resetZoom}
             style={{ minWidth: 48, alignItems: 'center', paddingVertical: 6 }}>
             <Text style={{ color: '#6E5518', fontSize: 12.5,
-              fontWeight: '800' }}>{Math.round(zoom * 100)}%</Text>
+              fontWeight: '800' }}>{Math.round(labelZoom * 100)}%</Text>
           </TouchableOpacity>
-          {zoomBtn('+', 'Zoom in', () => applyZoom(zoom + 0.35))}
+          {zoomBtn('+', 'Zoom in', () => zoomBy(0.35))}
         </View>
       )}
     </View>

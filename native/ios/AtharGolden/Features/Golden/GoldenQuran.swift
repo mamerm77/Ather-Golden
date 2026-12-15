@@ -346,6 +346,14 @@ public struct GoldenMushafView: View {
     /// An ayah tap cancels it, so tapping a verse anywhere on the
     /// printed page opens its menu instead of turning the leaf.
     @State private var pendingTapZoneTask: Task<Void, Never>?
+    /// The open printed page is pinching or zoomed past 1×
+    /// (reported by the leaf): the curl pan and tap zones are
+    /// disabled, so the leaf only turns at zoom 1.
+    @State private var zoomLocked = false
+    /// Bumped on every leaf change; leaves reset to zoom 1, so a
+    /// programmatic jump (index, accessibility) out of a zoomed
+    /// page never leaves the book locked or a leaf zoomed.
+    @State private var zoomResetToken = 0
 
     public init(surah: Int, opensAtCover: Bool = false,
                 onClose: (() -> Void)? = nil,
@@ -428,6 +436,7 @@ public struct GoldenMushafView: View {
                         return UIColor(pageColor)
                     }
                 },
+                zoomLocked: zoomLocked,
                 onTapZone: handleTapZone,
                 onLeafWillShow: leafWillShow,
                 onLeafDidShow: leafDidShow)
@@ -450,6 +459,11 @@ public struct GoldenMushafView: View {
         }
         .onDisappear { store.mushafReaderActive = false }
         .onChange(of: leaf) { _ in
+            // A new side is open: every leaf back to zoom 1 and
+            // the curl unlocked (a zoomed page cannot be turned
+            // by gesture, but the index/accessibility can jump).
+            zoomLocked = false
+            zoomResetToken += 1
             #if canImport(UIKit)
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             #endif
@@ -506,9 +520,11 @@ public struct GoldenMushafView: View {
             // The exact printed Madinah page (Quran Tayiba's 604
             // SVG pages, ayahPolygon hit areas, disk-cached and
             // prefetched) inside the same physical book leaf.
-            // Tapping an ayah opens its menu; if the artwork
-            // cannot be loaded the KFGQPC text page is the
-            // fallback, never a blank leaf.
+            // Tapping an ayah opens its menu; pinch/double-tap
+            // zooms the printed page (1–5×, pan while zoomed)
+            // and locks the curl until back at zoom 1. If the
+            // artwork cannot be loaded the KFGQPC text page is
+            // the fallback, never a blank leaf.
             TayibaMushafPageView(
                 pageNumber: candidatePage,
                 pageColor: pageColor,
@@ -517,7 +533,9 @@ public struct GoldenMushafView: View {
                 onTapAyah: { surah, ayah in
                     selectAyah(surah: surah, ayah: ayah,
                                page: candidatePage)
-                }) {
+                },
+                onZoomLockChange: { zoomLocked = $0 },
+                zoomResetToken: zoomResetToken) {
                 MushafPageContentView(
                     pageNumber: candidatePage,
                     data: pages[candidatePage],
@@ -670,6 +688,9 @@ public struct GoldenMushafView: View {
         case .titlePage:
             turnLeaf(zone == .right ? -1 : 1)  // on to Al-Fatihah
         case .mushaf:
+            // Zoomed (or pinching): taps belong to the page —
+            // ayah menu, pan, double-tap zoom — never a turn.
+            guard !zoomLocked else { return }
             // Single taps on the printed page belong first to the
             // ayah under the finger (ayahPolygon bridge). The
             // tap-zone action waits a beat; an ayah tap cancels
@@ -677,7 +698,10 @@ public struct GoldenMushafView: View {
             pendingTapZoneTask?.cancel()
             pendingTapZoneTask = Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 320_000_000)
-                guard !Task.isCancelled else { return }
+                // Re-check the lock: the tap that scheduled this
+                // may have been the first half of a double-tap
+                // zoom, in which case the leaf must not turn.
+                guard !Task.isCancelled, !zoomLocked else { return }
                 switch zone {
                 case .left: turnLeaf(1)
                 case .right: turnLeaf(-1)
@@ -1121,10 +1145,17 @@ private final class BookLeafHostingController: UIHostingController<AnyView> {
 /// - The controller's built-in tap-to-turn is disabled; tap
 ///   zones are handled here so centre taps can toggle chrome
 ///   and cover taps can open the book, without double turns.
+/// - **Zoom lock**: while the open printed page is pinching or
+///   zoomed past 1× (`zoomLocked`, reported by the leaf), the
+///   curl pan and the tap-zone recognizer are disabled — a leaf
+///   only turns at zoom 1, and panning a zoomed page can never
+///   curl it. Disabling the pan mid-gesture also cancels a curl
+///   the first pinch finger had started.
 private struct BookPageCurlView: UIViewControllerRepresentable {
     @Binding var leaf: BookLeaf
     let makeLeaf: (BookLeaf) -> AnyView
     let leafBackground: (BookLeaf) -> UIColor
+    let zoomLocked: Bool
     let onTapZone: (BookTapZone, CGFloat) -> Void
     let onLeafWillShow: (BookLeaf) -> Void
     let onLeafDidShow: (BookLeaf) -> Void
@@ -1155,7 +1186,8 @@ private struct BookPageCurlView: UIViewControllerRepresentable {
         tap.delaysTouchesEnded = false
         tap.delegate = context.coordinator
         pageViewController.view.addGestureRecognizer(tap)
-        context.coordinator.disableBuiltInTapToTurn()
+        context.coordinator.tapZoneRecognizer = tap
+        context.coordinator.applyZoomLock()
         return pageViewController
     }
 
@@ -1175,6 +1207,7 @@ private struct BookPageCurlView: UIViewControllerRepresentable {
         private var isAnimating = false
         private var pendingIndex: Int?
         private var tapTouchBeganAt: Date?
+        weak var tapZoneRecognizer: UITapGestureRecognizer?
 
         init(parent: BookPageCurlView) {
             self.parent = parent
@@ -1236,7 +1269,7 @@ private struct BookPageCurlView: UIViewControllerRepresentable {
             willTransitionTo pendingViewControllers: [UIViewController]
         ) {
             isAnimating = true
-            disableBuiltInTapToTurn()
+            applyZoomLock()
             if let index = (pendingViewControllers.first
                             as? BookLeafHostingController)?.leafIndex {
                 parent.onLeafWillShow(BookLeaf(index: index))
@@ -1250,7 +1283,7 @@ private struct BookPageCurlView: UIViewControllerRepresentable {
             transitionCompleted completed: Bool
         ) {
             isAnimating = false
-            disableBuiltInTapToTurn()
+            applyZoomLock()
             if let index = (pageViewController.viewControllers?.first
                             as? BookLeafHostingController)?.leafIndex {
                 if completed {
@@ -1272,7 +1305,7 @@ private struct BookPageCurlView: UIViewControllerRepresentable {
 
         func update(parent: BookPageCurlView) {
             self.parent = parent
-            disableBuiltInTapToTurn()
+            applyZoomLock()
             // Loaded page data / theme changes reach open leaves.
             for (index, controller) in cache {
                 controller.rootView = parent.makeLeaf(BookLeaf(index: index))
@@ -1317,15 +1350,27 @@ private struct BookPageCurlView: UIViewControllerRepresentable {
         // MARK: Tap zones
 
         /// The controller's own tap-to-turn would double-turn
-        /// against our zones; its pan (the curl swipe) stays.
-        func disableBuiltInTapToTurn() {
-            for recognizer in pageViewController?.gestureRecognizers ?? []
-            where recognizer is UITapGestureRecognizer {
-                recognizer.isEnabled = false
+        /// against our zones, so it stays disabled always. Its
+        /// pan (the curl swipe) and our tap zones live only at
+        /// zoom 1: while the leaf is pinching/zoomed both are
+        /// disabled, and disabling the pan mid-gesture cancels
+        /// any curl the first pinch finger had started.
+        /// Re-applied on every update and transition, as the
+        /// controller may re-add or re-enable its recognizers.
+        func applyZoomLock() {
+            for recognizer in pageViewController?.gestureRecognizers ?? [] {
+                recognizer.isEnabled =
+                    !(recognizer is UITapGestureRecognizer)
+                    && !parent.zoomLocked
             }
+            tapZoneRecognizer?.isEnabled = !parent.zoomLocked
         }
 
         @objc func handleTap(_ recognizer: UITapGestureRecognizer) {
+            // Zoomed: taps are the page's (ayah, pan, double-tap
+            // zoom), never a turn. The reader re-checks this
+            // before its delayed tap-zone action as well.
+            guard !parent.zoomLocked else { return }
             // A long-press on an ayah must not also land as a tap
             // zone when the finger lifts.
             if let began = tapTouchBeganAt,
@@ -1342,6 +1387,10 @@ private struct BookPageCurlView: UIViewControllerRepresentable {
             _ gestureRecognizer: UIGestureRecognizer,
             shouldReceive touch: UITouch
         ) -> Bool {
+            // The tap-zone recognizer is disabled while zoomed;
+            // this covers a touch already in flight when the
+            // zoom lock landed.
+            guard !parent.zoomLocked else { return false }
             tapTouchBeganAt = Date()
             return true
         }

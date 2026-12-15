@@ -2,6 +2,9 @@ package com.athargolden.app.screens
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.ViewConfiguration
@@ -174,78 +177,272 @@ class MadinahLeafCallbacks(
 )
 
 /**
- * WebView that lets the printed page receive ayah taps and pinch
- * zoom, but hands a horizontal finger drag to the book-flip logic
- * once it passes touch slop (cancelling the WebView gesture), so
- * the sheet follows the finger exactly as on the text leaf.
+ * Gate between the JS ayah/page click bridge and the reader.
+ *
+ * A click is held for the system double-tap window before it is
+ * delivered: if the finger comes down again inside that window
+ * (double-tap zoom), or the gesture turns into a pan, pinch or
+ * page flip, the held click is dropped instead of opening the
+ * ayah sheet / toggling chrome underneath the zoom. This is the
+ * unavoidable trade for double-tap zoom coexisting with tap-to-
+ * select: a genuine single tap lands ~320 ms after finger-up.
+ * Clicks submitted while a suppression window is open (the click
+ * Chromium fires after a pan/pinch/double-tap ends) are dropped
+ * outright. Delivery happens on the main thread.
+ */
+private class LeafClickGate {
+    private val handler = Handler(Looper.getMainLooper())
+    private val holdMs = ViewConfiguration.getDoubleTapTimeout().toLong() + 20L
+    private var pending: Runnable? = null
+    private var suppressUntilMs = 0L
+
+    @Synchronized
+    fun submit(action: () -> Unit) {
+        if (SystemClock.uptimeMillis() < suppressUntilMs) return
+        cancelPendingLocked()
+        val r = Runnable {
+            val fire = synchronized(this) {
+                pending = null
+                SystemClock.uptimeMillis() >= suppressUntilMs
+            }
+            if (fire) action()
+        }
+        pending = r
+        handler.postDelayed(r, holdMs)
+    }
+
+    /** Drop any held click and ignore clicks for [ms] from now. */
+    @Synchronized
+    fun suppressFor(ms: Long) {
+        cancelPendingLocked()
+        val until = SystemClock.uptimeMillis() + ms
+        if (until > suppressUntilMs) suppressUntilMs = until
+    }
+
+    @Synchronized
+    fun cancelPending() = cancelPendingLocked()
+
+    private fun cancelPendingLocked() {
+        pending?.let { handler.removeCallbacks(it) }
+        pending = null
+    }
+}
+
+/**
+ * WebView that lets the printed page receive ayah taps, pinch zoom
+ * and double-tap zoom, but hands a horizontal finger drag to the
+ * book-flip logic once it passes touch slop (cancelling the
+ * WebView gesture), so the sheet follows the finger exactly as on
+ * the text leaf.
+ *
+ * Gesture arbitration, decided from the tracked WebView scale:
+ *  - Zoomed in (scale > 1.01 x the page's base/overview scale):
+ *    every one-finger drag is a WebView pan, never a page flip.
+ *    Events go to super untouched, so Chromium owns pan bounds
+ *    and fling inertia (its internal flingScroll/computeScroll);
+ *    calling flingScroll ourselves on top of that would double
+ *    the inertia, so the velocity tracker here feeds only the
+ *    flip logic and click suppression.
+ *  - Pinch (2+ pointers) always belongs to the WebView, at any
+ *    scale; a flip already in progress is cancelled.
+ *  - At base scale, a single-finger horizontal-dominant drag past
+ *    slop flips the leaf; vertical/small movement stays with the
+ *    WebView (no scroll at overview, so effectively a tap).
+ *  - Double-tap is the WebView's own animated focal zoom toggle
+ *    (builtInZoomControls with the on-screen controls hidden):
+ *    smooth, centred on the tap, and it toggles back to overview.
+ *    We only detect it to suppress the ayah/page clicks of both
+ *    taps via [LeafClickGate]; zoomIn()/zoomOut() would zoom
+ *    around the centre instead of the tap, and a JS transform
+ *    would fight the pinch viewport scale, so neither is used.
+ *  - A click after movement past slop, a pinch, a flip or a
+ *    double-tap is suppressed in the gate, so panning/zooming
+ *    never selects the ayah under the finger on release.
  */
 @SuppressLint("ViewConstructor")
 private class MadinahWebView(
     context: Context,
+    private val clickGate: LeafClickGate,
     private val callbacks: () -> MadinahLeafCallbacks
 ) : WebView(context) {
-    private val slop = ViewConfiguration.get(context).scaledTouchSlop
+    private val config = ViewConfiguration.get(context)
+    private val slop = config.scaledTouchSlop
+    private val doubleTapSlop = config.scaledDoubleTapSlop
+    private val doubleTapTimeoutMs = ViewConfiguration.getDoubleTapTimeout().toLong()
+
+    // Tracked zoom. baseScale is the overview scale captured when a
+    // page finishes loading (not assumed to be exactly 1f: wide-
+    // viewport/overview fitting can rest slightly off 1).
+    private var baseScale = 1f
+    private var currentScale = 1f
+    private var awaitingBaseScale = true
+    private val isZoomed: Boolean
+        get() = currentScale > baseScale * 1.01f
+
     private var downX = 0f
     private var downY = 0f
-    private var dragging = false
+    private var draggingFlip = false
+    private var gestureMoved = false
+    private var gesturePinched = false
+    private var gestureDoubleTap = false
+    private var lastTapUpMs = 0L
+    private var lastTapX = 0f
+    private var lastTapY = 0f
     private var tracker: VelocityTracker? = null
 
+    override fun onScaleChanged(oldScale: Float, newScale: Float) {
+        super.onScaleChanged(oldScale, newScale)
+        currentScale = newScale
+    }
+
+    /** Page finished loading: its resting scale is the new base. */
+    @Suppress("DEPRECATION")
+    fun onPageLoaded() {
+        currentScale = scale
+        if (awaitingBaseScale) {
+            baseScale = currentScale
+            awaitingBaseScale = false
+        }
+    }
+
+    /**
+     * New leaf in this WebView: the loadData that follows resets
+     * the viewport scale/scroll in Chromium; reset our tracked
+     * state to match so the flip logic never thinks a fresh page
+     * is still zoomed, and drop any click held from the old page.
+     */
+    fun resetForNewPage() {
+        clickGate.cancelPending()
+        draggingFlip = false
+        gestureMoved = false
+        gesturePinched = false
+        gestureDoubleTap = false
+        lastTapUpMs = 0L
+        tracker?.recycle(); tracker = null
+        currentScale = baseScale
+        awaitingBaseScale = true
+    }
+
     @SuppressLint("ClickableViewAccessibility")
+    @Suppress("DEPRECATION")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                downX = event.x; downY = event.y; dragging = false
+                downX = event.x; downY = event.y
+                draggingFlip = false
+                gestureMoved = false
+                gesturePinched = false
+                // Belt and braces: resync with the live scale in
+                // case a zoom animation settled without us seeing
+                // the final onScaleChanged.
+                currentScale = scale
                 tracker?.recycle(); tracker = VelocityTracker.obtain()
                 tracker?.addMovement(event)
+                // The leaf owns its gestures; no ancestor (Compose
+                // interop included) should intercept mid-pan/flip.
+                parent?.requestDisallowInterceptTouchEvent(true)
+                val sinceTap = event.eventTime - lastTapUpMs
+                gestureDoubleTap = lastTapUpMs != 0L &&
+                    sinceTap in 0..doubleTapTimeoutMs &&
+                    abs(event.x - lastTapX) <= doubleTapSlop &&
+                    abs(event.y - lastTapY) <= doubleTapSlop
+                if (gestureDoubleTap) {
+                    // Second tap of a double-tap zoom: kill the
+                    // held first-tap click and the click this tap
+                    // will fire; the WebView zooms on its own.
+                    lastTapUpMs = 0L
+                    clickGate.suppressFor(doubleTapTimeoutMs + 300L)
+                }
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
                 // Pinch zoom belongs to the WebView; abandon any flip.
-                if (dragging) {
-                    dragging = false
+                gesturePinched = true
+                clickGate.suppressFor(400L)
+                tracker?.clear()
+                if (draggingFlip) {
+                    draggingFlip = false
                     callbacks().onDragCancel()
                 }
             }
             MotionEvent.ACTION_MOVE -> {
                 tracker?.addMovement(event)
-                if (!dragging && event.pointerCount == 1) {
-                    val dx = event.x - downX
-                    val dy = event.y - downY
-                    if (abs(dx) > slop && abs(dx) > abs(dy) * 1.4f) {
-                        dragging = true
-                        // Cancel the WebView's own gesture (no click,
-                        // no scroll) and start the physical turn.
-                        val cancel = MotionEvent.obtain(event).apply {
-                            action = MotionEvent.ACTION_CANCEL
-                        }
-                        super.onTouchEvent(cancel); cancel.recycle()
-                        callbacks().onDragStart()
-                        callbacks().onDrag(dx)
-                        return true
-                    }
+                if (event.pointerCount > 1) {
+                    gesturePinched = true
+                    return super.onTouchEvent(event)
                 }
-                if (dragging) {
-                    callbacks().onDrag(event.x - downX)
+                val dx = event.x - downX
+                val dy = event.y - downY
+                if (!gestureMoved &&
+                    (abs(dx) > slop || abs(dy) > slop)
+                ) {
+                    gestureMoved = true
+                    // A held click from a just-finished tap must
+                    // not fire mid-pan/mid-flip.
+                    clickGate.cancelPending()
+                }
+                if (draggingFlip) {
+                    callbacks().onDrag(dx)
                     return true
                 }
+                if (!isZoomed && !gesturePinched && !gestureDoubleTap &&
+                    abs(dx) > slop && abs(dx) > abs(dy) * 1.4f
+                ) {
+                    // Base scale, one finger, horizontal: flip.
+                    // Zoomed, this branch is unreachable and the
+                    // drag pans the page via super below.
+                    draggingFlip = true
+                    clickGate.suppressFor(400L)
+                    // Cancel the WebView's own gesture (no click,
+                    // no scroll) and start the physical turn.
+                    val cancel = MotionEvent.obtain(event).apply {
+                        action = MotionEvent.ACTION_CANCEL
+                    }
+                    super.onTouchEvent(cancel); cancel.recycle()
+                    callbacks().onDragStart()
+                    callbacks().onDrag(dx)
+                    return true
+                }
+                // Zoomed pan / vertical / sub-slop: WebView owns it.
+            }
+            MotionEvent.ACTION_POINTER_UP -> {
+                // One pinch finger lifted: the rest of this gesture
+                // is still a zoom gesture, never a flip (guarded by
+                // gesturePinched) and never a click.
+                gesturePinched = true
+                clickGate.suppressFor(400L)
+                tracker?.clear()
             }
             MotionEvent.ACTION_UP -> {
-                if (dragging) {
-                    dragging = false
-                    tracker?.addMovement(event)
+                tracker?.addMovement(event)
+                if (draggingFlip) {
+                    draggingFlip = false
                     tracker?.computeCurrentVelocity(1000)
                     callbacks().onDragEnd(tracker?.xVelocity ?: 0f)
                     tracker?.recycle(); tracker = null
                     return true
                 }
+                if (gestureMoved || gesturePinched || gestureDoubleTap) {
+                    // Chromium may still fire a JS click for this
+                    // release; the gate drops it. (A zoomed fling
+                    // needs no help: super below starts the
+                    // WebView's own inertia from this same UP.)
+                    clickGate.suppressFor(400L)
+                } else {
+                    // Clean single tap: remember it so a second tap
+                    // inside the window reads as double-tap zoom.
+                    lastTapUpMs = event.eventTime
+                    lastTapX = downX; lastTapY = downY
+                }
                 tracker?.recycle(); tracker = null
             }
             MotionEvent.ACTION_CANCEL -> {
-                if (dragging) {
-                    dragging = false
+                clickGate.suppressFor(400L)
+                tracker?.recycle(); tracker = null
+                if (draggingFlip) {
+                    draggingFlip = false
                     callbacks().onDragCancel()
                     return true
                 }
-                tracker?.recycle(); tracker = null
             }
         }
         return super.onTouchEvent(event)
@@ -253,19 +450,25 @@ private class MadinahWebView(
 }
 
 private class TayibaBridge(
+    private val clickGate: LeafClickGate,
     private val callbacks: () -> MadinahLeafCallbacks
 ) {
     @JavascriptInterface
     fun onAyah(surah: Int, ayah: Int, fraction: Double) {
-        // JavascriptInterface runs on a background thread; the
-        // reader posts state changes through Compose snapshot state,
-        // which is safe to write from any thread.
-        callbacks().onAyahTap(surah, ayah, fraction.toFloat())
+        // JavascriptInterface runs on a background thread; the gate
+        // holds the click for the double-tap window, drops it if
+        // the gesture was a pan/pinch/flip/double-tap, and delivers
+        // surviving taps on the main thread.
+        clickGate.submit {
+            callbacks().onAyahTap(surah, ayah, fraction.toFloat())
+        }
     }
 
     @JavascriptInterface
     fun onPageTap(fraction: Double) {
-        callbacks().onPageTap(fraction.toFloat())
+        clickGate.submit {
+            callbacks().onPageTap(fraction.toFloat())
+        }
     }
 }
 
@@ -359,6 +562,9 @@ fun MadinahSvgPage(
     // Latest callbacks for the long-lived WebView/bridge.
     val callbacksRef = remember { mutableStateOf(callbacks) }
     callbacksRef.value = callbacks
+    // One click gate per leaf, shared by its WebView (gesture
+    // arbitration) and its JS bridge (click delivery).
+    val clickGate = remember { LeafClickGate() }
 
     LaunchedEffect(page, reloadTick) {
         html = null; failed = false
@@ -385,7 +591,7 @@ fun MadinahSvgPage(
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
-                    MadinahWebView(ctx) { callbacksRef.value }.apply {
+                    MadinahWebView(ctx, clickGate) { callbacksRef.value }.apply {
                         setBackgroundColor(pageColor.toArgb())
                         settings.javaScriptEnabled = true
                         settings.builtInZoomControls = true
@@ -404,6 +610,14 @@ fun MadinahSvgPage(
                                 view: WebView?, request: WebResourceRequest?
                             ): Boolean = true // printed page never navigates
 
+                            override fun onPageFinished(
+                                view: WebView?, url: String?
+                            ) {
+                                // Resting scale of the fresh page is
+                                // the base the zoom test compares to.
+                                (view as? MadinahWebView)?.onPageLoaded()
+                            }
+
                             override fun onReceivedError(
                                 view: WebView?, request: WebResourceRequest?,
                                 error: WebResourceError?
@@ -414,7 +628,8 @@ fun MadinahSvgPage(
                             }
                         }
                         addJavascriptInterface(
-                            TayibaBridge { callbacksRef.value }, "TayibaBridge"
+                            TayibaBridge(clickGate) { callbacksRef.value },
+                            "TayibaBridge"
                         )
                         tag = page
                         loadDataWithBaseURL(
@@ -426,6 +641,9 @@ fun MadinahSvgPage(
                 update = { view ->
                     if (view.tag != page) {
                         view.tag = page
+                        // New page starts unzoomed: the reload resets
+                        // Chromium's scale/scroll, this resets ours.
+                        view.resetForNewPage()
                         view.loadDataWithBaseURL(
                             "https://cdn.quran.ws/", currentHtml,
                             "text/html", "UTF-8", null
@@ -449,5 +667,7 @@ fun MadinahSvgPage(
         }
         // failed: reader replaces this leaf with the KFGQPC fallback.
     }
-    DisposableEffect(page) { onDispose { } }
+    // Page change / leaf leaving composition: a click still held
+    // for the double-tap window belongs to the old page; drop it.
+    DisposableEffect(page) { onDispose { clickGate.cancelPending() } }
 }

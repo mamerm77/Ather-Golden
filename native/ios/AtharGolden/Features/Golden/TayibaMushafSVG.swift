@@ -186,6 +186,15 @@ public actor TayibaMushafPageStore {
 /// ayah's menu (JS bridge below); swiping still curls the leaf,
 /// and edge taps still turn — the reader delays its tap-zone
 /// action briefly so an ayah tap wins over a page turn.
+/// Pinching (1–5×), panning while zoomed, and double-tapping to
+/// toggle zoom are native `UIScrollView` zoom on the leaf (see
+/// `TayibaSVGWebView`); while zoomed or pinching the leaf reports
+/// `onZoomLockChange(true)` so the reader disables the page-curl
+/// pan and its tap zones — a leaf only turns at zoom 1, and an
+/// ayah tap still opens its menu at any zoom. Changing
+/// `zoomResetToken` (the reader does so on every leaf change)
+/// snaps the leaf back to zoom 1, so a programmatic jump out of
+/// a zoomed page never leaves the book locked.
 /// While the artwork loads a quiet skeleton holds the page; if it
 /// cannot be loaded (offline, never cached) the KFGQPC text page
 /// is shown instead, with a small retry pill for the printed page.
@@ -196,6 +205,11 @@ public struct TayibaMushafPageView<Fallback: View>: View {
     /// "surah:ayah" to highlight on the artwork, if any.
     public let selectedReference: String?
     public let onTapAyah: (Int, Int) -> Void
+    /// True while the printed page is pinching or zoomed past 1×:
+    /// the parent must not curl the leaf or fire tap-zone turns.
+    public let onZoomLockChange: (Bool) -> Void
+    /// Bump to reset this leaf to zoom 1 (e.g. on a leaf change).
+    public let zoomResetToken: Int
     @ViewBuilder public let fallback: () -> Fallback
 
     @State private var svg: String?
@@ -205,11 +219,15 @@ public struct TayibaMushafPageView<Fallback: View>: View {
     public init(pageNumber: Int, pageColor: Color,
                 selectedReference: String?,
                 onTapAyah: @escaping (Int, Int) -> Void,
+                onZoomLockChange: @escaping (Bool) -> Void = { _ in },
+                zoomResetToken: Int = 0,
                 @ViewBuilder fallback: @escaping () -> Fallback) {
         self.pageNumber = pageNumber
         self.pageColor = pageColor
         self.selectedReference = selectedReference
         self.onTapAyah = onTapAyah
+        self.onZoomLockChange = onZoomLockChange
+        self.zoomResetToken = zoomResetToken
         self.fallback = fallback
     }
 
@@ -221,7 +239,9 @@ public struct TayibaMushafPageView<Fallback: View>: View {
                 TayibaSVGWebView(
                     page: pageNumber, svg: svg,
                     selectedReference: selectedReference,
-                    onTapAyah: onTapAyah)
+                    onTapAyah: onTapAyah,
+                    onZoomLockChange: onZoomLockChange,
+                    zoomResetToken: zoomResetToken)
                 #else
                 fallback()
                 #endif
@@ -272,12 +292,53 @@ public struct TayibaMushafPageView<Fallback: View>: View {
 }
 
 #if canImport(UIKit)
-/// WKWebView rendering one sanitized printed page. The SVG is
-/// inlined (never loaded as a remote document), fit to the leaf
-/// with `preserveAspectRatio="xMidYMid meet"`, scrolling and
-/// zoom disabled so the page-curl pan owns every swipe. The only
-/// JavaScript is the bridge below: a click on `path.ayahPolygon`
-/// posts `{surah, ayah}` to Swift, and Swift can highlight the
+/// The zooming leaf: a plain `UIScrollView` whose one content
+/// view is the printed-page web view, sized exactly to the leaf.
+/// All zoom/pan physics are UIKit's — focal pinch, pan bounds,
+/// bounce and inertia — so the page moves like a photo, not like
+/// a web page. A bounds-size change (rotation, split view) sizes
+/// the content to the new leaf and reports it, so the coordinator
+/// can drop back to zoom 1 instead of leaving a stale transform
+/// on a differently-shaped page.
+private final class TayibaZoomScrollView: UIScrollView {
+    weak var contentView: UIView?
+    var onSizeChange: (() -> Void)?
+    private var lastBoundsSize: CGSize = .zero
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.size != lastBoundsSize,
+              bounds.width > 0, bounds.height > 0 else { return }
+        lastBoundsSize = bounds.size
+        // Setting `frame` under the zoom transform is undefined;
+        // flatten first, then size the content to the new leaf.
+        if zoomScale != 1 { setZoomScale(1, animated: false) }
+        contentOffset = .zero
+        contentView?.frame = CGRect(origin: .zero, size: bounds.size)
+        contentSize = bounds.size
+        onSizeChange?()
+    }
+}
+
+/// WKWebView rendering one sanitized printed page, hosted in a
+/// zooming `UIScrollView`. The SVG is inlined (never loaded as a
+/// remote document), fit to the leaf with
+/// `preserveAspectRatio="xMidYMid meet"`. The web view's own
+/// scrolling/zoom stays disabled and the viewport stays
+/// `user-scalable=no`: zoom is the outer scroll view's native
+/// 1–5× pinch (focal, `bouncesZoom`, pan inertia), plus a
+/// double-tap toggle that zooms to the tapped point or back to
+/// the full page. At zoom 1 the outer pan recognizer is disabled
+/// so a one-finger swipe belongs to the page-curl; the moment a
+/// pinch begins or the scale passes 1.01 the leaf reports
+/// `onZoomLockChange(true)` and the reader disables the curl pan
+/// and tap zones until the page settles back at zoom 1 — a leaf
+/// only turns unzoomed, and panning a zoomed page can never curl
+/// it. The only JavaScript is the bridge below: a click on
+/// `path.ayahPolygon` posts `{surah, ayah}` to Swift (held for
+/// the double-tap window, and cancelled by a double-tap or
+/// pinch, so zooming never also opens an ayah menu; a plain tap
+/// still opens it at any zoom), and Swift can highlight the
 /// selected/playing ayah by toggling a class on its polygons.
 /// Pages 1–2 (the ornate opening spread) are cropped to the ink:
 /// their declared viewBox is mostly empty, so — as in Tayiba —
@@ -287,10 +348,16 @@ private struct TayibaSVGWebView: UIViewRepresentable {
     let svg: String
     let selectedReference: String?
     let onTapAyah: (Int, Int) -> Void
+    let onZoomLockChange: (Bool) -> Void
+    let zoomResetToken: Int
 
-    func makeCoordinator() -> Coordinator { Coordinator(onTapAyah: onTapAyah) }
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onTapAyah: onTapAyah,
+                    onZoomLockChange: onZoomLockChange,
+                    zoomResetToken: zoomResetToken)
+    }
 
-    func makeUIView(context: Context) -> WKWebView {
+    func makeUIView(context: Context) -> TayibaZoomScrollView {
         let config = WKWebViewConfiguration()
         config.userContentController.add(context.coordinator,
                                          name: "tayibaAyah")
@@ -300,20 +367,71 @@ private struct TayibaSVGWebView: UIViewRepresentable {
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.isOpaque = false
         webView.backgroundColor = .clear
+        // The outer scroll view owns every gesture; WebKit must
+        // not scroll or zoom the document underneath it.
         webView.scrollView.isScrollEnabled = false
         webView.scrollView.bounces = false
         webView.scrollView.panGestureRecognizer.isEnabled = false
         webView.scrollView.pinchGestureRecognizer?.isEnabled = false
-        webView.accessibilityLabel =
-            "Mushaf al-Madinah, printed page \(page). Tap an ayah for its menu."
+
+        let scrollView = TayibaZoomScrollView()
+        scrollView.isOpaque = false
+        scrollView.backgroundColor = .clear
+        scrollView.minimumZoomScale = 1
+        scrollView.maximumZoomScale = 5
+        scrollView.bouncesZoom = true
+        scrollView.bounces = true
+        scrollView.decelerationRate = .normal
+        scrollView.showsHorizontalScrollIndicator = false
+        scrollView.showsVerticalScrollIndicator = false
+        scrollView.contentInsetAdjustmentBehavior = .never
+        // Snappy ayah taps: don't hold touches back while the
+        // scroll view decides whether this is a pan. A real pan
+        // (zoomed only — the pan recognizer is disabled at
+        // zoom 1) still cancels the touch in the web view.
+        scrollView.delaysContentTouches = false
+        scrollView.canCancelContentTouches = true
+        scrollView.delegate = context.coordinator
+        // At zoom 1 a swipe curls the leaf; panning exists only
+        // once zoomed (the coordinator toggles this with scale).
+        scrollView.panGestureRecognizer.isEnabled = false
+        // Let a pinch start even if the curl pan already claimed
+        // the first finger; the zoom lock then cancels the curl.
+        scrollView.pinchGestureRecognizer?.delegate = context.coordinator
+        scrollView.addSubview(webView)
+        scrollView.contentView = webView
+        scrollView.onSizeChange = { [weak coordinator = context.coordinator] in
+            coordinator?.handleSizeChange()
+        }
+
+        let doubleTap = UITapGestureRecognizer(
+            target: context.coordinator,
+            action: #selector(Coordinator.handleDoubleTap(_:)))
+        doubleTap.numberOfTapsRequired = 2
+        // The second tap is a zoom, never an ayah click: cancel
+        // its touch in the web view so no JS click is generated.
+        doubleTap.cancelsTouchesInView = true
+        doubleTap.delegate = context.coordinator
+        scrollView.addGestureRecognizer(doubleTap)
+
         context.coordinator.webView = webView
+        context.coordinator.scrollView = scrollView
         context.coordinator.load(page: page, svg: svg,
                                  selected: selectedReference, in: webView)
-        return webView
+        return scrollView
     }
 
-    func updateUIView(_ webView: WKWebView, context: Context) {
+    func updateUIView(_ scrollView: TayibaZoomScrollView,
+                      context: Context) {
         context.coordinator.onTapAyah = onTapAyah
+        context.coordinator.onZoomLockChange = onZoomLockChange
+        if context.coordinator.lastZoomResetToken != zoomResetToken {
+            context.coordinator.lastZoomResetToken = zoomResetToken
+            // The book moved to another leaf: this page goes back
+            // to zoom 1 so it can never be returned to locked.
+            context.coordinator.resetZoom(notifyAsync: true)
+        }
+        guard let webView = context.coordinator.webView else { return }
         if context.coordinator.loadedPage != page
             || context.coordinator.loadedSVGHash != svg.hashValue {
             context.coordinator.load(page: page, svg: svg,
@@ -324,29 +442,62 @@ private struct TayibaSVGWebView: UIViewRepresentable {
         }
     }
 
-    static func dismantleUIView(_ webView: WKWebView,
+    static func dismantleUIView(_ scrollView: TayibaZoomScrollView,
                                 coordinator: Coordinator) {
-        webView.configuration.userContentController
+        coordinator.cancelPendingAyah()
+        // Never leave the book locked by a leaf that went away.
+        coordinator.resetZoom(notifyAsync: true)
+        coordinator.webView?.configuration.userContentController
             .removeScriptMessageHandler(forName: "tayibaAyah")
-        webView.stopLoading()
+        coordinator.webView?.stopLoading()
+        scrollView.onSizeChange = nil
+        scrollView.delegate = nil
     }
 
-    final class Coordinator: NSObject, WKScriptMessageHandler {
+    final class Coordinator: NSObject, WKScriptMessageHandler,
+                             UIScrollViewDelegate,
+                             UIGestureRecognizerDelegate {
         var onTapAyah: (Int, Int) -> Void
+        var onZoomLockChange: (Bool) -> Void
+        var lastZoomResetToken: Int
         weak var webView: WKWebView?
+        weak var scrollView: TayibaZoomScrollView?
         var loadedPage: Int?
         var loadedSVGHash: Int?
         var selectedReference: String?
 
-        init(onTapAyah: @escaping (Int, Int) -> Void) {
+        /// Pinching or zoomed past 1×: the parent must not curl.
+        private var isZoomLocked = false
+        private var isPinching = false
+        /// Invalidates a pending settle check when a new gesture
+        /// or reset supersedes it.
+        private var settleGeneration = 0
+        /// An ayah tap held for the double-tap window.
+        private var pendingAyah: DispatchWorkItem?
+        /// Ayah clicks arriving just after a double-tap are the
+        /// zoom's second tap leaking through, not a selection.
+        private var suppressAyahUntil: Date?
+
+        init(onTapAyah: @escaping (Int, Int) -> Void,
+             onZoomLockChange: @escaping (Bool) -> Void,
+             zoomResetToken: Int) {
             self.onTapAyah = onTapAyah
+            self.onZoomLockChange = onZoomLockChange
+            self.lastZoomResetToken = zoomResetToken
         }
+
+        // MARK: Page loading / highlight (unchanged bridge)
 
         func load(page: Int, svg: String, selected: String?,
                   in webView: WKWebView) {
             loadedPage = page
             loadedSVGHash = svg.hashValue
             selectedReference = selected
+            // A new printed page always opens at zoom 1.
+            resetZoom(notifyAsync: true)
+            webView.accessibilityLabel =
+                "Mushaf al-Madinah, printed page \(page). "
+                + "Tap an ayah for its menu. Pinch or double-tap to zoom."
             webView.loadHTMLString(
                 Self.html(page: page, svg: svg, selected: selected),
                 baseURL: nil)
@@ -365,13 +516,209 @@ private struct TayibaSVGWebView: UIViewRepresentable {
             didReceive message: WKScriptMessage
         ) {
             guard message.name == "tayibaAyah",
+                  !isPinching,
+                  suppressAyahUntil.map({ Date() >= $0 }) ?? true,
                   let body = message.body as? [String: Any],
                   let surah = (body["surah"] as? NSNumber)?.intValue,
                   let ayah = (body["ayah"] as? NSNumber)?.intValue,
                   (1...114).contains(surah), ayah >= 1 else { return }
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            onTapAyah(surah, ayah)
+            // Hold the menu for the double-tap window (the same
+            // beat the reader already waits before a tap-zone
+            // turn): if this tap turns out to be the first half
+            // of a double-tap zoom, the zoom cancels it.
+            cancelPendingAyah()
+            let work = DispatchWorkItem { [weak self] in
+                guard let self else { return }
+                self.pendingAyah = nil
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                self.onTapAyah(surah, ayah)
+            }
+            pendingAyah = work
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.32, execute: work)
         }
+
+        func cancelPendingAyah() {
+            pendingAyah?.cancel()
+            pendingAyah = nil
+        }
+
+        // MARK: Zoom lock (page-curl arbitration)
+
+        /// Report lock changes to the reader. Gesture-driven
+        /// changes notify immediately so the curl pan is disabled
+        /// before it can move; changes from inside a SwiftUI
+        /// update/layout notify on the next runloop, and only if
+        /// the state still holds by then.
+        private func setZoomLocked(_ locked: Bool,
+                                   notifyAsync: Bool = false) {
+            guard isZoomLocked != locked else {
+                refreshPanEnabled()
+                return
+            }
+            isZoomLocked = locked
+            refreshPanEnabled()
+            if notifyAsync {
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.isZoomLocked == locked else { return }
+                    self.onZoomLockChange(locked)
+                }
+            } else {
+                onZoomLockChange(locked)
+            }
+        }
+
+        /// Panning exists only while zoomed; at zoom 1 the
+        /// one-finger swipe is the page-curl's alone.
+        private func refreshPanEnabled() {
+            scrollView?.panGestureRecognizer.isEnabled =
+                isZoomLocked && (scrollView?.zoomScale ?? 1) > 1.01
+        }
+
+        /// Back to the full page, unlocked. Used on page change,
+        /// leaf change, rotation and dismantle.
+        func resetZoom(notifyAsync: Bool) {
+            settleGeneration += 1
+            isPinching = false
+            cancelPendingAyah()
+            if let scrollView {
+                if scrollView.zoomScale != 1 {
+                    scrollView.setZoomScale(1, animated: false)
+                }
+                if scrollView.contentOffset != .zero {
+                    scrollView.contentOffset = .zero
+                }
+            }
+            setZoomLocked(false, notifyAsync: notifyAsync)
+            refreshPanEnabled()
+            refreshRasterScale()
+        }
+
+        func handleSizeChange() {
+            // Rotation / resize: the scroll view already flattened
+            // and re-sized the content; just drop the lock.
+            resetZoom(notifyAsync: true)
+        }
+
+        /// After an animated zoom (double-tap, or the bounce back
+        /// to 1×) settles: unlock if we landed at the full page,
+        /// and ask WebKit's layers to rasterise at the zoomed
+        /// scale so the vector page stays crisp.
+        private func scheduleSettleCheck() {
+            settleGeneration += 1
+            let generation = settleGeneration
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                [weak self] in
+                guard let self, generation == self.settleGeneration,
+                      let scrollView = self.scrollView else { return }
+                if scrollView.zoomScale <= 1.01 {
+                    if scrollView.zoomScale != 1 {
+                        scrollView.setZoomScale(1, animated: false)
+                    }
+                    if scrollView.contentOffset != .zero {
+                        scrollView.contentOffset = .zero
+                    }
+                    self.setZoomLocked(false)
+                }
+                self.refreshPanEnabled()
+                self.refreshRasterScale()
+            }
+        }
+
+        private func refreshRasterScale() {
+            guard let webView else { return }
+            let displayScale = webView.traitCollection.displayScale
+            guard displayScale > 0 else { return }
+            let scale = displayScale
+                * max(1, scrollView?.zoomScale ?? 1)
+            func apply(_ layer: CALayer) {
+                layer.contentsScale = scale
+                layer.sublayers?.forEach(apply)
+            }
+            apply(webView.layer)
+        }
+
+        // MARK: UIScrollViewDelegate (native pinch / pan)
+
+        func viewForZooming(in scrollView: UIScrollView) -> UIView? {
+            webView
+        }
+
+        func scrollViewWillBeginZooming(_ scrollView: UIScrollView,
+                                        with view: UIView?) {
+            isPinching = true
+            settleGeneration += 1
+            cancelPendingAyah()
+            // Lock before the scale even moves: disabling the
+            // curl pan now cancels any curl the first finger
+            // had started.
+            setZoomLocked(true)
+        }
+
+        func scrollViewDidZoom(_ scrollView: UIScrollView) {
+            if scrollView.zoomScale > 1.01 {
+                setZoomLocked(true)
+            }
+            refreshPanEnabled()
+        }
+
+        func scrollViewDidEndZooming(_ scrollView: UIScrollView,
+                                     with view: UIView?,
+                                     atScale scale: CGFloat) {
+            isPinching = false
+            if scrollView.zoomScale <= 1.01 {
+                // Bounce/settle back to the full page, then the
+                // settle check unlocks the curl.
+                if scrollView.zoomScale != 1 {
+                    scrollView.setZoomScale(1, animated: true)
+                }
+                scheduleSettleCheck()
+            } else {
+                setZoomLocked(true)
+                refreshRasterScale()
+            }
+            refreshPanEnabled()
+        }
+
+        // MARK: Double-tap toggle
+
+        @objc func handleDoubleTap(_ recognizer: UITapGestureRecognizer) {
+            guard recognizer.state == .ended,
+                  let scrollView, let webView else { return }
+            cancelPendingAyah()
+            suppressAyahUntil = Date().addingTimeInterval(0.45)
+            if scrollView.zoomScale > 1.01 {
+                // Stay locked until the shrink settles at 1×.
+                setZoomLocked(true)
+                scrollView.setZoomScale(1, animated: true)
+            } else {
+                // Zoom to the tapped point (2.5× reads a line
+                // comfortably; pinch takes it to 5×).
+                let target: CGFloat = 2.5
+                let point = recognizer.location(in: webView)
+                let size = CGSize(
+                    width: scrollView.bounds.width / target,
+                    height: scrollView.bounds.height / target)
+                let rect = CGRect(
+                    x: point.x - size.width / 2,
+                    y: point.y - size.height / 2,
+                    width: size.width, height: size.height)
+                setZoomLocked(true)
+                scrollView.zoom(to: rect, animated: true)
+            }
+            scheduleSettleCheck()
+        }
+
+        /// Pinch and double-tap must recognise alongside the
+        /// book's tap-zone recognizer (and a curl pan the first
+        /// finger may have started); the zoom lock, not gesture
+        /// failure, is what stops the leaf turning. The reader
+        /// re-checks the lock before any delayed tap-zone turn.
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldRecognizeSimultaneouslyWith
+                otherGestureRecognizer: UIGestureRecognizer
+        ) -> Bool { true }
 
         private static func html(page: Int, svg: String,
                                  selected: String?) -> String {
