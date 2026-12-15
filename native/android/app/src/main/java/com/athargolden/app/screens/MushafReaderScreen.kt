@@ -803,7 +803,7 @@ fun GoldenMushafScreen(
                 store.isBookmarked(first.surahNumber, first.numberInSurah)
             Row(
                 Modifier.fillMaxWidth().statusBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, top = 10.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
@@ -930,7 +930,7 @@ fun GoldenMushafScreen(
                 ((store.khatmahPage - 1).toFloat() / 604f).coerceIn(0f, 1f)
             Column(
                 Modifier.statusBarsPadding()
-                    .padding(start = 28.dp, end = 28.dp, top = 62.dp)
+                    .padding(start = 28.dp, end = 28.dp, top = 50.dp)
                     .widthIn(max = 420.dp)
                     .fillMaxWidth()
                     .shadow(3.dp, RoundedCornerShape(50))
@@ -978,7 +978,7 @@ fun GoldenMushafScreen(
                 Modifier.statusBarsPadding()
                     .padding(
                         end = 16.dp,
-                        top = if (khatmahActive) 112.dp else 62.dp)
+                        top = if (khatmahActive) 95.dp else 50.dp)
                     .shadow(3.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(pillBg)
                     .border(1.dp, pillBorder, RoundedCornerShape(50))
@@ -1008,7 +1008,7 @@ fun GoldenMushafScreen(
         ) {
             Row(
                 Modifier.navigationBarsPadding()
-                    .padding(horizontal = 28.dp, vertical = 24.dp)
+                    .padding(horizontal = 28.dp, vertical = 2.dp)
                     .height(36.dp)
                     .shadow(3.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(pillBg)
@@ -1053,7 +1053,7 @@ fun GoldenMushafScreen(
         ) {
             Box(
                 Modifier.navigationBarsPadding()
-                    .padding(bottom = 24.dp)
+                    .padding(bottom = 2.dp)
                     .shadow(3.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(pillBg)
                     .border(1.dp, pillBorder, RoundedCornerShape(50))
@@ -1083,7 +1083,7 @@ fun GoldenMushafScreen(
             Box(
                 Modifier.align(Alignment.BottomStart)
                     .navigationBarsPadding()
-                    .padding(start = 16.dp, bottom = 20.dp)
+                    .padding(start = 16.dp, bottom = 4.dp)
                     .clip(RoundedCornerShape(50))
                     .background(Color.Black.copy(alpha = 0.42f))
                     .border(
@@ -1105,7 +1105,7 @@ fun GoldenMushafScreen(
                 Box(
                     Modifier.align(Alignment.BottomEnd)
                         .navigationBarsPadding()
-                        .padding(end = 16.dp, bottom = 20.dp)
+                        .padding(end = 16.dp, bottom = 4.dp)
                         .clip(RoundedCornerShape(50))
                         .background(Color.Black.copy(alpha = 0.42f))
                         .border(
@@ -1137,7 +1137,7 @@ fun GoldenMushafScreen(
             exit = fadeOut() + slideOutVertically { it },
             modifier = Modifier.align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 84.dp)
+                .padding(bottom = 44.dp)
         ) {
             Row(
                 Modifier.shadow(4.dp, RoundedCornerShape(50))
@@ -1710,7 +1710,7 @@ private fun LeafContent(
             )
             Box(
                 Modifier.align(Alignment.BottomCenter)
-                    .padding(bottom = 118.dp)
+                    .padding(bottom = 92.dp)
                     .clip(RoundedCornerShape(50))
                     .background(PillBeige)
                     .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))

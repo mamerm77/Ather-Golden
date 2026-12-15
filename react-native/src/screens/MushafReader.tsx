@@ -1388,12 +1388,13 @@ export function MushafPage() {
       {edgeZone('left')}
       {edgeZone('right')}
 
-      {/* Top pills: bookmark+Juz' · grid · surah name (kept layout).
-          Translucent overlay, auto-hides; no layout reserved. */}
+      {/* Top pills at the extreme top (6pt gap): bookmark+Juz' ·
+          grid · surah name. Translucent overlay, auto-hides;
+          no layout reserved. Khatmah/clock sit just below. */}
       <Animated.View pointerEvents={barsVisible ? 'auto' : 'none'}
         accessibilityElementsHidden={!barsVisible}
         importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
-        style={{ position: 'absolute', top: 44, left: 14, right: 14,
+        style={{ position: 'absolute', top: 6, left: 14, right: 14,
           flexDirection: 'row', alignItems: 'center', gap: 6, zIndex: 40,
           opacity: barsAnim,
           transform: [{ translateY: barsTopSlide }] }}>
@@ -1453,7 +1454,7 @@ export function MushafPage() {
             accessibilityElementsHidden={!barsVisible}
             importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
             style={{ position: 'absolute',
-              top: 88, left: 0, right: 0, zIndex: 39,
+              top: 50, left: 0, right: 0, zIndex: 39,
               alignItems: 'center', paddingHorizontal: 24,
               opacity: barsAnim,
               transform: [{ translateY: barsTopSlide }] }}>
@@ -1495,12 +1496,13 @@ export function MushafPage() {
         );
       })()}
 
-      {/* Foot page pill — odd pages right, even pages left (book
-          spread). Translucent overlay, auto-hides with the bars. */}
+      {/* Foot page pill at the extreme bottom (6pt gap) — odd
+          pages right, even pages left (book spread), zoom pill
+          centred between it and Tabs. Auto-hides with the bars. */}
       <Animated.View pointerEvents="none"
         accessibilityElementsHidden={!barsVisible}
         importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
-        style={{ position: 'absolute', bottom: 30, zIndex: 40,
+        style={{ position: 'absolute', bottom: 6, zIndex: 40,
           opacity: barsAnim,
           transform: [{ translateY: barsBottomSlide }],
           ...((isPrinted(pos) ? pos % 2 === 1 : pos !== BACK_COVER_LEAF)
@@ -1523,7 +1525,7 @@ export function MushafPage() {
       <Animated.View pointerEvents={barsVisible ? 'auto' : 'none'}
         accessibilityElementsHidden={!barsVisible}
         importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
-        style={{ position: 'absolute', bottom: 30, zIndex: 40,
+        style={{ position: 'absolute', bottom: 6, zIndex: 40,
           opacity: barsAnim,
           transform: [{ translateY: barsBottomSlide }],
           ...((isPrinted(pos) ? pos % 2 === 1 : pos !== BACK_COVER_LEAF)
@@ -1537,13 +1539,15 @@ export function MushafPage() {
         </TouchableOpacity>
       </Animated.View>
 
-      {/* Toolbar: shown/hidden together with the bars. */}
+      {/* Toolbar just above the extreme-bottom footer row,
+          shown/hidden together with the bars. */}
       {chrome && (
         <Animated.View pointerEvents={barsVisible ? 'auto' : 'none'}
           accessibilityElementsHidden={!barsVisible}
           importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
           style={{ position: 'absolute', left: 14, right: 14,
-            bottom: 72, zIndex: 45, opacity: barsAnim,
+            bottom: 46, zIndex: 45, opacity: barsAnim,
+            flexDirection: 'column-reverse',
             transform: [{ translateY: barsBottomSlide }] }}>
           <View style={{ flexDirection: 'row',
             backgroundColor: 'rgba(255,255,255,0.92)',
@@ -1835,7 +1839,7 @@ export function Cover() {
       {/* Minimal way back to the tabs — the cover never strands you. */}
       <TouchableOpacity accessibilityLabel="Close cover — back to tabs"
         onPress={() => go('Tools')} disabled={opening} activeOpacity={0.85}
-        style={{ position: 'absolute', top: 48, left: 18, height: 42,
+        style={{ position: 'absolute', top: 10, left: 18, height: 42,
           borderRadius: 21, flexDirection: 'row', alignItems: 'center',
           gap: 6, paddingHorizontal: 14, borderWidth: 1,
           borderColor: 'rgba(232,199,102,0.55)',
@@ -1845,7 +1849,7 @@ export function Cover() {
       </TouchableOpacity>
       <TouchableOpacity accessibilityLabel="ATHAR Daily Home"
         onPress={() => go('Home')} disabled={opening} activeOpacity={0.85}
-        style={{ position: 'absolute', top: 48, right: 18, height: 42,
+        style={{ position: 'absolute', top: 10, right: 18, height: 42,
           borderRadius: 21, flexDirection: 'row', alignItems: 'center',
           gap: 6, paddingHorizontal: 14, borderWidth: 1,
           borderColor: 'rgba(232,199,102,0.55)',
@@ -1854,7 +1858,7 @@ export function Cover() {
           ⌂ Home</Text>
       </TouchableOpacity>
       {/* Quiet foot actions inside the gilt frame. */}
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 40,
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 10,
         alignItems: 'center', gap: 10 }} pointerEvents="box-none">
         <Text numberOfLines={2} style={{ color: 'rgba(232,199,102,0.85)',
           fontSize: 12.5, lineHeight: 17, fontWeight: '600',

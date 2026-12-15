@@ -895,13 +895,14 @@ public struct GoldenMushafView: View {
             Spacer()
         }
         .padding(.horizontal, 14)
-        .padding(.top, 8)
+        .padding(.top, 2)
     }
 
     /// Header/footer info bars as semi-transparent overlays
     /// floating OVER the full-screen page: they reserve no
     /// layout space (the leaf underneath is always edge to
-    /// edge), sit only a few points inside the safe area so
+    /// edge), sit at the extreme top/bottom of the safe area
+    /// (2pt gap) so
     /// Dynamic Island / home indicator never collide, and —
     /// when auto-hide is on — start hidden on reader entry,
     /// appear on a centre tap or edge swipe, and fade/slide
@@ -925,7 +926,7 @@ public struct GoldenMushafView: View {
                             Spacer(minLength: 0)
                             GoldenReaderClockPill()
                         }
-                        .padding(.top, 8)
+                        .padding(.top, 6)
                         .opacity(0.92)
                     }
                     .transition(.move(edge: .top)
@@ -955,7 +956,7 @@ public struct GoldenMushafView: View {
                 if chrome {
                     VStack(spacing: 0) {
                         toolbar
-                            .padding(.bottom, 10)
+                            .padding(.bottom, 6)
                         footRow
                     }
                     .transition(.move(edge: .bottom)
@@ -979,8 +980,8 @@ public struct GoldenMushafView: View {
             // paddings are the bars' whole margin. The page
             // underneath ignores the safe area completely.
             .padding(.horizontal, 12)
-            .padding(.top, 6)
-            .padding(.bottom, 8)
+            .padding(.top, 2)
+            .padding(.bottom, 2)
             .frame(width: geo.size.width, height: geo.size.height)
         }
     }
@@ -1080,8 +1081,8 @@ public struct GoldenMushafView: View {
         }
     }
 
-    /// Tap-toggled white toolbar pill, centred above the foot
-    /// pill (preview bottom 84 = foot 48 + 24 + 12 gap).
+    /// Tap-toggled white toolbar pill, centred just above the
+    /// extreme-bottom foot row (6pt gap).
     private var toolbar: some View {
         HStack {
             Spacer()
