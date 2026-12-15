@@ -5,11 +5,11 @@ import {
   QuietFooter, H, P, Muted, Ar, Btn, Row, BROWN,
 } from '../components/ui';
 import { AZKAR_SETS, RABBANA, HADITH } from '../data/content';
-import { TAYIBA_NAMES } from '../data/tayiba';
 import { useApp } from '../store/AppContext';
 import { RADIUS } from '../theme/themes';
 import { fetchPrayer } from '../services/api';
 import { SAVED_DUBAI_TIMINGS, dueAzkarSetId } from '../services/prayerTime';
+import { MisbahaV3, NamesV3 } from './video3';
 
 /**
  * Dhikr = remember now (blueprint §4.5). Four-band hub: due-now set first,
@@ -135,45 +135,9 @@ export function AzkarSet({ params }: any) {
   );
 }
 
-const PHRASES = ['Astaghfirullah', 'SubhanAllah', 'Alhamdulillah', 'Allahu Akbar'];
+/** Tasbih (video3): the Misbaha hub, opened on the requested dhikr. */
 export function Tasbih({ params }: any) {
-  const { s, update, theme } = useApp();
-  const [c, setC] = useState(0);
-  const [dhikr, setDhikr] = useState(params?.dhikr || 'Astaghfirullah');
-  const goal = 100;
-  return (
-    <Screen title="Tasbih & Istighfar" context="Intention first · exact count kept · counts private">
-      <Row>
-        {PHRASES.map((d) => (
-          <Btn key={d} ghost={dhikr !== d} label={d}
-            onPress={() => { setDhikr(d); setC(0); }} />
-        ))}
-      </Row>
-      <TouchableOpacity accessibilityLabel={`Count ${dhikr}`}
-        onPress={() => {
-          setC(c + 1);
-          if (dhikr === 'Astaghfirullah') update({ istighfar: s.istighfar + 1 });
-        }}
-        style={{ alignItems: 'center', marginVertical: 18 }}>
-        <View style={{ width: 248, height: 248, borderRadius: 124, backgroundColor: theme.frame,
-          borderWidth: 2, borderColor: theme.gold, alignItems: 'center', justifyContent: 'center',
-          padding: 20 }}>
-          <Text style={{ color: theme.gold, fontSize: 64, lineHeight: 72, fontWeight: '800' }}>{c}</Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>{dhikr}</Text>
-          <Text style={{ color: '#C8D8CC', fontSize: 12.5, marginTop: 4 }}>
-            tap the orb · goal {goal} is a guide, not a judgement
-          </Text>
-        </View>
-      </TouchableOpacity>
-      <View style={{ height: 3, backgroundColor: theme.border, borderRadius: 2, marginVertical: 8 }}>
-        <View style={{ height: 3, borderRadius: 2, backgroundColor: theme.gold,
-          width: `${Math.min(100, (c / goal) * 100)}%` }} />
-      </View>
-      <P>Lifetime istighfar: {s.istighfar.toLocaleString()} — hidden in share
-        cards by default. Walking, focus and car modes are native surfaces.</P>
-      <Btn ghost label="Reset this session" onPress={() => setC(0)} />
-    </Screen>
-  );
+  return <MisbahaV3 initialDhikr={params?.dhikr} />;
 }
 
 export function Rabbana() {
@@ -193,34 +157,8 @@ export function Rabbana() {
   );
 }
 
-export function Names() {
-  const { theme } = useApp();
-  const [q, setQ] = useState('');
-  const list = TAYIBA_NAMES.filter((n) =>
-    !q || n.tr.toLowerCase().includes(q.toLowerCase()) ||
-    n.en.toLowerCase().includes(q.toLowerCase()) || n.ar.includes(q.trim()));
-  return (
-    <Screen title="99 Names of Allah" context="Arabic · transliteration · meaning — search any of them">
-      <TextInput value={q} onChangeText={setQ} placeholder="Search name…"
-        placeholderTextColor={theme.muted} accessibilityLabel="Search names"
-        style={{ backgroundColor: theme.card, borderColor: theme.border, borderWidth: 1,
-          borderRadius: RADIUS.input, padding: 14, minHeight: 52, color: theme.text, fontSize: 15.5 }} />
-      {list.map((n) => (
-        <Card key={n.n}>
-          <Row>
-            <Text style={{ color: BROWN, fontWeight: '800', width: 34 }}>{n.n}</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: '800', fontSize: 15.5, color: '#111' }}>{n.tr}</Text>
-              <Muted>{n.en}</Muted>
-            </View>
-            <Ar size={26}>{n.ar}</Ar>
-          </Row>
-        </Card>
-      ))}
-      {list.length === 0 && <Card><P>No name matches “{q}”.</P></Card>}
-    </Screen>
-  );
-}
+/** 99 Names (video3): grid, expand detail, share, Dorar source label. */
+export function Names() { return <NamesV3 />; }
 
 export function Hadith() {
   const { theme } = useApp();

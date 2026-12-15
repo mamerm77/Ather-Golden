@@ -188,7 +188,7 @@ public struct GoldenToolsView: View {
                              subtitle: "Anchored to \(store.city) prayer times")
                     }
                     Divider()
-                    NavigationLink { TasbihView() } label: {
+                    NavigationLink { GoldenMisbahaView() } label: {
                         GRow(icon: "circle.circle", title: "Misbaha",
                              subtitle: "Istighfar lifetime \(store.istighfarLifetime)")
                     }
@@ -408,17 +408,17 @@ public struct GoldenToolsView: View {
             .buttonStyle(.plain)
             GCard {
                 VStack(spacing: 2) {
-                    NavigationLink { TasbihView() } label: {
+                    NavigationLink { GoldenMisbahaView() } label: {
                         GRow(icon: "circle.dotted", title: "Misbaha",
                              subtitle: "Calm counter with presets")
                     }
                     Divider()
-                    NavigationLink { IslamicEventsView() } label: {
+                    NavigationLink { GoldenIslamicCalendarView() } label: {
                         GRow(icon: "calendar", title: "Islamic calendar",
                              subtitle: "Hijri dates and blessed days")
                     }
                     Divider()
-                    NavigationLink { NamesView() } label: {
+                    NavigationLink { GoldenNames99View() } label: {
                         GRow(icon: "sparkles", title: "99 Names",
                              subtitle: "Reflect, name by name")
                     }
@@ -426,6 +426,39 @@ public struct GoldenToolsView: View {
                     NavigationLink { SeerahView() } label: {
                         GRow(icon: "moon.stars", title: "Seerah & stories",
                              subtitle: "Sourced, gentle reading")
+                    }
+                    Divider()
+                    NavigationLink { GoldenToolsExploreView() } label: {
+                        GRow(icon: "square.grid.2x2",
+                             title: "Explore all tools",
+                             subtitle: "Competition, badges, Qaida, Kids & more")
+                    }
+                    Divider()
+                    NavigationLink { GoldenCompetitionView() } label: {
+                        GRow(icon: "trophy", title: "Dhikr competition",
+                             subtitle: "Simulated sample boards")
+                    }
+                    Divider()
+                    NavigationLink { GoldenProgress3View() } label: {
+                        GRow(icon: "rosette",
+                             title: "Progress & badges",
+                             subtitle: "Levels, 75 badges, statistics")
+                    }
+                    Divider()
+                    NavigationLink { GoldenQaida17View() } label: {
+                        GRow(icon: "textformat.abc", title: "Qaida",
+                             subtitle: "17 lessons to reading Arabic")
+                    }
+                    Divider()
+                    NavigationLink { GoldenQuranKidsView() } label: {
+                        GRow(icon: "star.circle", title: "Quran Kids",
+                             subtitle: "10 worlds, XP, parents area")
+                    }
+                    Divider()
+                    NavigationLink { GoldenRamadanMakeupView() } label: {
+                        GRow(icon: "moon.stars",
+                             title: "Ramadan make-up",
+                             subtitle: "Owed and made-up fasts by year")
                     }
                 }
             }
@@ -451,7 +484,7 @@ public struct GoldenToolsView: View {
                              subtitle: "Hisn, hadith, ruqyah, loved ones")
                     }
                     Divider()
-                    NavigationLink { ZakatView() } label: {
+                    NavigationLink { GoldenZakatView() } label: {
                         GRow(icon: "hand.raised", title: "Zakat calculator",
                              subtitle: "Private, on-device")
                     }
@@ -504,12 +537,12 @@ public struct ExploreModeOverlayView: View {
                             GoldenSearchView()
                         }
                         tile("circle.dotted", "Misbaha",
-                             "Calm counter with presets") {
-                            TasbihView()
+                             "Beads, loops, daily goal") {
+                            GoldenMisbahaView()
                         }
                         tile("sparkles", "99 Names",
-                             "Reflect, name by name") {
-                            NamesView()
+                             "Expand and share each Name") {
+                            GoldenNames99View()
                         }
                         tile("moon.stars", "Ramadan",
                              "Countdown and preparation") {

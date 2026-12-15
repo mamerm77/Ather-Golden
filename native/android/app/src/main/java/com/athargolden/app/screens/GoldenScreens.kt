@@ -492,6 +492,16 @@ fun GoldenToolsScreen(store: AppStore, nav: Navigator) {
         GoldenRow("✿", "Themes", "25 Quran Tayiba themes plus System") {
             nav.go("tayibaThemes")
         }
+        GoldenRow("▦", "Explore all tools",
+            "Competition, badges, Qaida, Kids & more") { nav.go("toolsExplore") }
+        GoldenRow("♛", "Dhikr competition",
+            "Simulated sample boards") { nav.go("competition") }
+        GoldenRow("✿", "Progress & badges",
+            "Levels, 75 badges, statistics") { nav.go("progress3") }
+        GoldenRow("★", "Quran Kids",
+            "10 worlds, XP, parents area") { nav.go("kids") }
+        GoldenRow("☾", "Ramadan make-up",
+            "Owed and made-up fasts by year") { nav.go("ramadanMakeup") }
         GoldenRow("✦", "More tools",
             "Hadith, hifz, family, journal and every extra") { nav.go("moreTools") }
     }
@@ -539,6 +549,12 @@ fun MoreToolsScreen(store: AppStore, nav: Navigator) {
             Triple("▦", "Downloads & storage", "downloads"),
             Triple("✦", "Share studio", "shareStudio"),
             Triple("✦", "Guide", "guide"),
+            Triple("▦", "Explore all tools", "toolsExplore"),
+            Triple("♛", "Dhikr competition (simulated)", "competition"),
+            Triple("✿", "Progress & 75 badges", "progress3"),
+            Triple("⚙", "Misbaha settings", "misbahaSettings"),
+            Triple("☾", "Ramadan make-up years", "ramadanMakeup"),
+            Triple("★", "Quran Kids — 10 worlds", "kids"),
             Triple("✦", "Sources & review", "sources")
         ).forEach { (icon, title, route) ->
             GoldenRow(icon, title) { nav.go(route) }

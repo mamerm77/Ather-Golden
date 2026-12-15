@@ -10,7 +10,10 @@ implementing developers. **Updated:** 15 December 2026 with Mohammed's
 copies carousel and Add-copy flow, §0.5 — and Mohammed's **Video 2**
 (353 s) — Explore two-page spreads, reader view modes, vertical scroll,
 zoom/tajweed zoom, Listen/Watch player, reciters, playlists, Books,
-Media Library, Notifications hadith actions and Tools, §0.6.
+Media Library, Notifications hadith actions and Tools, §0.6 — and **Video 3** (561 s)
+— Misbaha/competition/statistics/wird, Islamic Calendar, Progress
+Levels (75 badges), Names of Allah, Zakat, Ramadan Make-up, Qaida
+Nooraniyah and Quran for Kids, §0.7.
 **Status:** specification, not a
 claim of completion. The gap matrix in §18 states what is actually built.
 
@@ -23,6 +26,7 @@ claim of completion. The gap matrix in §18 states what is actually built.
 | Mohammed's Golden Quran screen recording, 277 s (4:37), 384×832, frames `/tmp/gq2/f001–f069.jpg` at ≈4 s intervals (f069 ≈4:32 is the screen-recorder app, excluded) | Every screen, element and state tagged **[V]** below, cited as `f### ~m:ss` | A 4 s sampling misses taps, menus that open and close between frames, and any screen never visited. Frame times are approximate (±4 s). |
 | **Mohammed's Video 1, 197 s (3:17), 2026-12-15** | Every screen, element and state tagged **[V1]** below, cited by elapsed seconds (`V1 34–78 s`); full timeline in §0.5 | Only what the timeline shows is observed. Labels read uncertainly are kept uncertain (`play?`, `Warsh?`, truncated copy names) and must not be expanded by guesswork. **Privacy: any notifications visible in Video 1 are excluded from this evidence — not transcribed, not described, and not used for any specification point.** |
 | **Mohammed's Video 2, 353 s (5:53), 2026-12-15** | Every screen, element and state tagged **[V2]** below; timed segments cited by elapsed seconds (`V2 21–45 s`), later segments cited in observed order where no exact timestamp was supplied; full timeline in §0.6 | Only the named screens/controls are observed. Exact timestamps are known only for 21–45 s, 48–57 s and 75–96 s; do not invent times for the remaining segments. **Privacy: personal/system notifications are excluded from this evidence — not transcribed, not described, and not used for any specification point. The app's own Notifications hadith feed (§11) is product UI and is specified.** |
+| **Mohammed's Video 3, 561 s (9:21), 2026-12-15** | Every screen, element and state tagged **[V3]** below; full timeline in §0.7 (frames at 1/5 s + targeted 1 s frames, timestamps ±5 s) | **Privacy: competition participants' names, share-sheet contacts and personal/system notifications are excluded — not transcribed, not described.** Leaderboard/badge/kids-currency mechanics are recorded as observed behaviour and flagged against §0.4, not endorsed for build. |
 | `docs/VIDEO-FEATURES.md` (audit of the same recording at 1 frame/2 s, 139 frames) | Finer timestamps, the ✅/🟡/⛔/❓ status audit of preview + native, the 144-feature registry audit | Statuses were true when written; §18 re-states them against the later Mohammed-directed changes. |
 | `docs/05-golden-quran-deep-dive.md` (App Store listing study, id852497554, v17.1.10) | Listing-claimed scope tagged **[L]**: riwayat, catalogue sizes, linguistics, mutashabihat, kids/Qaida, Hajj/Umrah, widgets/Watch | A listing claim evidences that it is *claimed*, not its quality, licensing or exact UI. Nothing [L]-only is described here as observed UI. |
 | Current Quran Tayiba code (`react-native/` preview, `native/` SwiftUI + Compose) and Mohammed's directions of 2026-12-15 | Everything tagged **[T]** (Tayiba current) and **[M]** (Mohammed-directed divergence) | Native is structurally checked only on the Linux build machine; neither platform is compile-verified here (iOS needs Mac/Xcode, Android needs Android Studio/JDK 17 + SDK 35). |
@@ -39,7 +43,8 @@ access to his phone.
 - **[V]** observed in the 277 s recording frames · **[V1]** observed in
   Mohammed's Video 1 (197 s, 2026-12-15), cited by elapsed seconds ·
   **[V2]** observed in Mohammed's Video 2 (353 s, 2026-12-15), cited by
-  elapsed seconds where supplied, otherwise by observed order ·
+  elapsed seconds where supplied, otherwise by observed order · **[V3]** observed in
+  Mohammed's Video 3 (561 s, 2026-12-15), cited by elapsed seconds (§0.7) ·
   **[L]** listing claim ·
   **[T]** Tayiba current behaviour · **[M]** Mohammed-directed ·
   **[P]** proposed where unobserved.
@@ -148,6 +153,167 @@ Download all, the Notifications hadith card's dorar.net source with
 Copy Text / Copy Image and Open-to-in-app-web, and Tools Today's
 Worship (Athkar/Khatmah), prayer strip and Qibla & Mosques LIVE are all
 confirmed live (§9, §10.1, §11, §12).
+
+### 0.7 Video 3 (561 s, Mohammed, 2026-12-15) — observed timeline [V3]
+
+Privacy note: **personal data in Video 3 is excluded** — competition
+participants' names, share-sheet contacts, and any personal/system
+notifications are not transcribed or described; the leaderboard is
+specified by structure only. Method: frames extracted at 1 frame/5 s
+(112 frames, `/tmp/gq3/f_0001–f_0112.jpg`, frame *n* ≈ (*n*−1)×5 s) plus
+targeted 1 s frames at transitions; timestamps below are ±5 s unless a
+targeted frame pins them. Everything is **[V3] observed** unless marked
+*uncertain* (read unclearly or inferred from sequence) or *not observed*.
+Original-content rule (§21) applies throughout: behaviour/layout transfer,
+artwork, badge names/art, lesson audio, name meanings and copy do not.
+
+| Time | Observed [V3] | Not established / gap |
+|---|---|---|
+| **0–35 s** | **Misbaha counter** counting one dhikr (Arabic + transliteration + gloss line): bead ring fills brown bead-by-bead clockwise from top, centre count `of 33`, stat pills (Loops / Total count / shine-days / trophy `n/100`), dhikr chips row, three small round controls, “Tap anywhere to count”. At 33 the ring resets to 0 and Loops increments; second loop completes ≈34 s | Exact function of the three small controls (reset / vibrate? / sound? — icons only); whether tap-anywhere includes chips/header; long-press behaviour |
+| **35–55 s** | **Completion screen**: large brown circled tick, “Masha'Allah / You completed the tasbih” + dhikr name, stats row (33/33 Completed count · 1 min Time · 1 Days of Shine), **Share progress level** (system share sheet with text summary), **Continue tasbih** (back to counter at 0, Loops 2, Total 66), **Back to list** link. This is *tasbih-target* completion — the daily goal (100) was not yet reached, so a distinct daily-goal completion state is **not observed** | Whether Back to list = Dhikr & Tasbeeh list (not tapped); share image vs text-only (text seen); daily-goal-reached celebration, if any |
+| **55–75 s** | Chip switching between dhikrs (each keeps its own count/loops; trophy pill keeps rising toward daily goal); chips scroll horizontally, selected chip brown | Chip order source (list order presumed); whether switching mid-loop preserves partial count — counts seen preserved per dhikr |
+| **75–95 s** | **Dhikr & Tasbeeh list** (list icon in Misbaha header): search field “Search for a dhikr…”, **Tasbeeh** section, rows = name + `Target: n` with pencil + brown count badge (current count); five preset dhikrs (targets 33/33/33/100/33); **+ Add New Dhikr** brown button. **Add New Dhikr** form: Dhikr text field (example placeholder), Target stepper (default 33), Daily reminder toggle (on), Reminder time selector “After Fajr prayer”, “Next reminder” time line, Save (top-right, disabled-looking until text entered *uncertain*) | Search filtering behaviour (not typed in); pencil target-edit sheet (not opened — form presumed shared with Add); save validation, duplicate handling, delete/reorder of presets vs customs |
+| **95–150 s** | **Misbaha Settings** (gear) top card links: Tasbih Competition · Progress Levels · Tasbih Statistics · Today's Wird · My Custom Tasbehas. **Tasbih Competition** sheet (Close pill): trophy header + tagline, segmented **Individuals · Cities · Countries**; Individuals adds scope chips **My city · My country · Global**; period chips **Today · Week · Month · All time**; podium (2-1-3 blocks, crown on 1st, avatar initial/flag, points), ranked rows from 4 (rank, avatar, name, city/country subline, points), pinned own row (default display name “Reciter”, **Edit**, own rank, own points); Cities rows show participant counts, Countries likewise; brief loading spinner on tab switch. **Edit** opens dialog “Add your name to appear on the board” with name field + Cancel/Save (≈148 s) | Points formula (1 point per count *uncertain* — own points equalled own total); identity/account model, opt-in/out, city detection, anti-abuse; name validation/moderation; **programme conflict: §0.4 refuses leaderboards — build decision for Mohammed, do not silently clone** |
+| **150–180 s** | **Progress Levels (Misbaha)**: Tasbih Competition card (reopens competition), “1-day shine / Longest: 1-day shine” card, **Daily goal** stepper (100 → 250 → 300 seen) with progress bar + “87 of n today”, **Badges 0/11** 3-column grid: greyed medallion + lock, name, tier (Bronze/Silver/Gold/Platinum/Diamond), progress `87 / threshold` (100…100,000 count badges; 3-day and 7-day dhikr badges; 2 further badges below fold) | Daily-goal step size (100→250→300 is not a constant step — presets or hold-to-repeat *uncertain*); badge unlock celebration; shine-day definition (goal met? any count?) |
+| **180–200 s** | **Tasbih Statistics**: three stat cards (Total tasbih · Days of Shine · Today), **Weekly activity** bar chart (Sat–Fri, “This week”, one tall day), **Top dhikrs** ranked 1–3 with counts, **Recent log** rows with ×counts. **Today's Wird**: Hijri date line, ring % + “You completed n% of today's wird / n dhikrs left”, per-dhikr rows with `count/target` + mini progress bar, footer note “Complete your daily wird to earn a shine reward!”. **My Custom Tasbehas**: “Manage custom tasbehas and limits”, chips (Custom tasbehas 0 · Total 0 tasbehas), empty state icon + “No custom tasbehas yet”, **+ Add new tasbeha** (opens the Add New Dhikr form, incl. reminder-time menu: After Fajr/Dhuhr/Asr/Maghrib/Isha prayer · Custom time, ≈200 s) | Wird % formula (did not reconcile simply from row counts — do not guess); wird composition/editability; statistics ranges beyond week; custom-tasbeha limit value; custom-time picker |
+| **200–265 s** | **Misbaha Settings** full scroll — *General*: Vibrate on each tasbih, Tap sound, Keep screen on, Dhikr reminders (toggles; states changed during video). *Counter*: Counter step stepper (1), **Ascending/Descending** segmented, Auto reset on target toggle + caption. *Sound*: Sound type menu (Light tick · Soft tick · Click), Completion sound menu (Strong vibration · Takbeer · Beep · None), Vibrate on completion toggle. *Data*: **Export data** (share sheet; text summary: title, date, per-dhikr counts, total), **Delete all records** (red) | Delete confirmation/undo (not tapped); descending-mode semantics at 0; counter-step range; export format beyond share text (file type not observed); reminder scheduling/permission flow |
+| **265–285 s** | Back on Misbaha (count resumes, trophy now `89/300` after goal change), then **Islamic Calendar**: title, “6 Rajab 1448 · Dec 15, 2026”, year `1448`, **NEXT UP** card (White days 13–15 Rajab, Gregorian range, “in 7 days”), **Remind me a day before each event** toggle (on), month sections (Rajab → Sha'ban → Ramadan → Shawwal → Dhu'l-Qi'dah → Dhu'l-Hijjah → Muharram → … → Jumada II, i.e. full Hijri year from current month) each with event rows: icon, name, Hijri + Gregorian dates, right-aligned countdown (“in n days”) or “Ended”. Events seen: White days (13–15) every month, Ramadan begins, Last ten nights · Laylat al-Qadr (21–29, odd-nights caption), Eid al-Fitr, Six days of Shawwal, Ten days of Dhul-Hijjah, Day of Arafah, Eid al-Adha, Day of Ashura (partially). Footer: dates are estimates from Hijri settings; actual observance follows moon sighting | Event-row tap destination (none tapped); per-event reminder vs the single global toggle; notification permission/time-of-day; Hijri adjustment interaction with §13.8 |
+| **285–315 s** | **Muslim Tools → Explore** grid (see 0.7.8), then **Progress Levels (global)**: “4 of 75 badges / Your collection”, 5% ring, **Rare** medallion, Day streak + Total reading cards, badge categories in 3-column grids with per-category `earned/total`: **Tilawah Time 0/10** (minute thresholds 10…30,000), **Reading Streak 0/7** (3…100 days), **Daily Wird 0/4**, a dhikr/adhkar category (rememberer/fortress/collector badges; header not captured), **Tasbeeh 0/11** (same 11 as Misbaha badges, incl. Month/Hundred-Days), **Special 0/9** (explorer/marathon/Fajr-light/night/Ramadan badges); earned badges render gold with earned date, locked grey + lock + progress. Scroll ends inside Special — further categories, if any, **not observed** (visible categories sum to <75) | Remaining categories/badge names to reach 75; which 4 badges were earned (2 seen gold); badge detail tap; tier/rarity rules; streak-shame policy vs §0.4 |
+| **315–340 s** | **Names of Allah**: 3-column grid of 99 cards (Arabic name, English gloss, number, chevron; ordering/numbering is the app's own — first row is not the conventional opening names, so reproduce only from a licensed/sourced list, never transcribe the grid). Tap expands a full-width card inline under its row: Arabic, gloss, transliteration, one-line meaning, share icon; share sends Arabic + gloss + meaning as text. Source line **dorar.net** visible at list foot | Full 99 ordering/meanings (content — source and licence, §21); collapse behaviour, search (none seen), audio (none seen) |
+| **340–385 s** | **Zakat Calculator**: back + trash (reset) header, **Simple · Advanced** segmented, currency AED. *Simple*: Currency & metal prices card (gold/silver per gram, “Live prices, updated 59 minutes ago. Tap a price to enter your own”, Edit expands editable gold-24K and silver price fields + refresh icon); Assets — Cash & bank balances, Gold (grams) with karat chips **24K · 22K · 21K · 18K**; Liabilities — Debts & bills due; Summary — Net zakatable wealth, Nisab value, “Your wealth is below the nisab — no zakat is due” state, scholar disclaimer; sticky footer **Zakat due (2.5%)**. *Advanced*: per-karat gold rows (24/22/21/18K grams, each with derived price-per-gram field; caption: leave a purity's price empty to use 24K price adjusted for purity), Silver grams, Business goods & inventory, Investments & shares, Money owed to you, Liabilities, **Nisab standard** toggle **Gold (85 g) · Silver (595 g)**, Summary (Total assets · Liabilities · Net · Nisab value + below-nisab state + disclaimer) | Non-zero calculation path (all inputs stayed 0 — above-nisab state, rounding, currency switching not observed); price-feed source/refresh cadence; trash reset confirmation; hawl/date tracking (none seen); fiqh positions need scholarly sign-off, not cloning |
+| **385–420 s** | **Ramadan Make-up**: year chips **1447 AH · 1446 AH · 1445 AH · 1444…** (horizontal scroll), green banner “No make-up fasts due — well done!”, day rows “Ramadan n” + Gregorian date + green **Fasted** pill (all days, all years scrolled). Tap a day → bottom sheet: “Ramadan n” + date + close ✕, three options with icons/descriptions — **Fasted** (“You fasted this day”, selected tick), **Missed** (“Not fasted; to be made up later”), **Made up** (“Not fasted at the time, since made up”) | Missed/made-up pill colours and banner count state (never set in video); future-Ramadan (1447) days pre-marked Fasted — default-state logic *uncertain*; reminders for make-up fasts (none seen) |
+| **420–480 s** | **Qaida Nooraniyah** (Tools → Golden Quran for Kids): hub with % ring, “n of 17 lessons completed”, “Learn to read the Quran step by step”, Current lesson line, three grouped sections (moving letters; sukoon & madd; shaddah & stopping — Arabic group titles), lesson rows 1–17 (Arabic title + English subtitle; completed = brown tick, current = number + **Start** pill, locked = grey + lock). Lesson page: “Lesson n” header, Arabic title + English subtitle, **Listen** pill, **Lesson goal** card, **How to practice** card, **Sheikh's recitation** player (play/pause, progress, elapsed/total — L1 1:30, L2 7:01, waveform icon), card grids (3-col; single letters with names in L1; two-joined then three-joined compounds in L2). Tap a card → modal: large word, speaker button, “Listen, then read it aloud, slowly and clearly”. Bottom **I have completed this lesson** → hub updates (1/17 6% → 2/17 12%, next lesson unlocks) with a **“Lesson complete!”** modal (seal icon, lesson Arabic title, Continue) over the hub ≈449 s | Confetti was **not captured** in sampled frames around either completion — do not claim it; per-card audio source/licence; Listen-pill scope (whole lesson vs first card); completion gating (self-declared button seen — no quiz); lessons 3–17 interiors |
+| **480–561 s** | **Quran for Kids**: header (back, title, parents icon), stats row (stars · coins? · flame, all 0), **Level 1** XP bar (0 XP), **10 worlds** as pastel cards in a vertical scroll — Arabic world title + English subtitle + star count (`0/24`, `0/15`, `0/12`…), dotted path of nodes (current node = play button, rest locked with Arabic node labels): letters, letter-shapes, harakat, tanween, sukoon/qalqalah, shaddah, madd, word-city, Quranic words, short surahs (*world names read from cards/parents list; exact English titles partly uncertain*). Lesson flow: top progress bar + `+XP` counter + ✕; intro card (letter title, big letter, example word, **Listen again**); **Continue**; “Listen and choose the correct letter” (Arabic prompt, big speaker button, 2×2 letter choices); wrong → orange banner “Almost! Try again”, correct → green banner “Well done!” + Continue, choice fills green; XP counter rises (+5/+15/+25). Back on map, **parents gate**: people icon → “Grown-ups only! Solve to enter” multiplication + numeric keypad + Enter → **For Parents** sheet: Lessons done `0/51`, First-try accuracy, Day streak, Worlds finished `0/10`, This Week chart, Worlds list with star progress, **Reset all progress**. Ends back on Tools Explore (Qaida “Lesson 3 of 17”, Quran for Kids “Lesson 1 of 51”) | Why parents stats still show 0/51 and map 0 XP after the lesson (exited before final completion? sync lag? — *uncertain*, do not claim persistence behaviour); coins currency vs §0.4 virtual-currency refusal; audio voice/licence; worlds 2–10 interiors; reset confirmation; child-safety/privacy model |
+
+#### 0.7.1 Misbaha counter — elements & states [V3]
+
+Header: back chevron · “Misbaha” · list icon (→ Dhikr & Tasbeeh) · gear
+(→ Misbaha Settings). Title block: Arabic dhikr (large, brown),
+transliteration, gloss. Stat pills row: `n Loops` · `n Total count` ·
+shine icon + days · trophy icon + `today/goal`. Chips row: horizontal
+scroll, selected brown/white text, others white. Bead ring: ~33 pearl
+beads on cream disc, counted beads turn brown from the top clockwise, a
+small marker bead at top; centre: huge count, `of target` pill beneath.
+Below: three small round icon controls (*uncertain*: reset / vibration /
+sound) and “Tap anywhere to count”. Behaviour: tap anywhere increments
+(count, total, trophy numerator together); reaching target resets centre
+to 0, Loops +1, ring clears — *except* the completion screen intervened
+on the second loop in the video; whether completion fires every loop,
+every *n* loops, or once per dhikr per day is **not established** (first
+loop at ≈20 s did not show it). Mini-player + tab bar remain visible
+throughout Misbaha and all Tools sub-screens in V3 (except Kids lesson
+and competition sheet, which are full-screen).
+
+#### 0.7.2 Dhikr list, add/edit, reminders [V3]
+
+List rows show live per-dhikr count badge (0 after a completed/reset
+dhikr, partial counts otherwise) and `Target: n ✎`. Add form fields as in
+the timeline; reminder menu offers after-each-prayer (Fajr…Isha) plus
+Custom time, with computed “Next reminder” clock time under the selector
+— so reminders bind to the app's prayer times for the user's location
+(location source not shown). Custom dhikrs created here are the same
+objects as My Custom Tasbehas (Add-new-tasbeha opens this form);
+whether a custom dhikr joins the chips row, Today's Wird and statistics
+is **not observed** (none was saved in V3).
+
+#### 0.7.3 Competition, progress, statistics, wird [V3]
+
+Competition is a modal sheet (Close pill, no tab bar) reachable from
+Misbaha Settings and from Misbaha Progress Levels. Podium blocks are
+tinted gold/silver/bronze with rank numerals; rows below are white cards.
+Own row is pinned to the sheet foot across tabs/periods with Edit-name.
+Cities/Countries aggregate points + participant counts; Individuals scope
+chips (My city/My country/Global) disappear on Cities/Countries.
+**Build note:** this is a public leaderboard with display names and
+locations — it conflicts with §0.4(2) (no leaderboards) and needs
+Mohammed's explicit decision plus a privacy/opt-in design before any
+equivalent is built; the spec records behaviour only.
+Misbaha Progress Levels and global Progress Levels are **different
+screens with the same title**: the former is tasbeeh-scoped (shine, daily
+goal, 11 badges), the latter app-wide (75 badges, streak, reading time).
+Today's Wird rows mirror the five preset dhikrs with targets; completed
+dhikrs showed `0/33` (post-reset count), so wird progress is *not* simply
+lifetime-today counts — formula **uncertain**, capture needed (§20).
+
+#### 0.7.4 Misbaha Settings [V3]
+
+Order: link card (Competition/Progress/Statistics/Wird/Custom) →
+General → Counter → Sound → Data, as itemised in the timeline. Toggles
+are brown when on. Menus are anchored popovers with a tick on the current
+value. Export produces a plain-text summary via the system share sheet
+(title, date, per-dhikr lines, total). Delete-all-records is red text
+with trash icon; its confirmation, scope (counts only vs customs/
+reminders/competition identity) and undo are **not observed**.
+
+#### 0.7.5 Islamic Calendar [V3]
+
+Single scrolling list, no month-grid view seen. “Next up” duplicates the
+nearest future event; countdowns are whole days; past events in the
+Hijri-year cycle remain listed as “Ended” (grey). One global
+remind-a-day-before toggle (on in video). Dates carry the moon-sighting
+estimate disclaimer. Event set is fasting-centred (white days monthly,
+Ramadan arc, Shawwal six, Dhul-Hijjah ten/Arafah/Eids, Ashura); whether
+other events (e.g. Isra/Mi'raj, Mawlid) exist lower in months not
+scrolled past is **not established**.
+
+#### 0.7.6 Names of Allah, Zakat, Ramadan Make-up [V3]
+
+Names grid is RTL-ordered within rows (*uncertain* — numbers increase
+right-to-left in several rows); expanded card inserts inline pushing
+rows down; only one expansion seen at a time. Meaning text is one line;
+source credited to dorar.net at the foot — Tayiba must source/licence its
+own list and meanings (§21), including verifying the 99-name selection
+and ordering with a scholarly reviewer.
+Zakat: Simple is a subset of Advanced (same prices/liabilities/summary
+grammar); karat chips in Simple revalue the single gold weight, Advanced
+takes per-karat weights + optional per-karat prices. Nisab value shown
+matched the silver standard (595 g × silver price) before the Advanced
+toggle was touched, suggesting silver is the default standard
+(*uncertain* — confirm on capture). Sticky due-footer is always visible.
+Ramadan Make-up: years descend from the upcoming Ramadan; every day
+defaults to (or was already) Fasted, including future 1447 days — treat
+default-state and banner logic as **uncertain**; day sheet is the only
+editor seen; no notes, no make-up date recording, no reminders seen.
+
+#### 0.7.7 Qaida Nooraniyah & Quran for Kids [V3]
+
+Qaida hub groups: 17 lessons under three Arabic group headings
+(1–6 moving letters, 7–12 sukoon/madd area, 13–17 shaddah/stopping —
+boundaries read from scroll, *partly uncertain*). Lesson interiors are
+reference + listen + self-declared completion, not quizzes; card modal
+plays the card's audio (speaker button) with a read-aloud prompt.
+Sheikh's-recitation audio is per-lesson with seek bar; reciter identity/
+licence not shown — original/licensed audio required (§21).
+Kids: 51 lessons across 10 worlds (parents sheet + Tools card agree);
+world star totals differ per world (24/15/12…). Lesson grammar seen:
+intro-listen → choose-the-letter (4 options, retry-until-correct, no
+fail state, XP per correct answer, progress bar). Parents area is
+math-gated, shows accuracy/streak/worlds/week chart and a destructive
+reset. **Build notes:** stars/coins/XP/streak mechanics and any child
+data collection need Mohammed's decision against §0.4(2) and a
+child-privacy design; behaviour is recorded, not endorsed.
+
+#### 0.7.8 Tools — Explore grid [V3]
+
+Below the Tools header/prayer-and-chart area (partly off-screen in V3),
+**Explore** is a 2-column card grid with live subtitles: Misbaha
+(count + shine), Islamic Calendar (Hijri day + “Ramadan begins · in n
+days”), Progress Levels (“4 of 75”), Names of Allah (“99”), Zakat
+(“Zakat Calculator”), Ramadan Make-up (“Missed”), Hajj & Umrah Guides
+(“Journey”), Reward by Sharing (“Invite friends”); then **Golden Quran
+for Kids** section: Qaida Nooraniyah (“Lesson n of 17”), Quran for Kids
+(“Lesson n of 51”). Card subtitles update with state (Misbaha count,
+Qaida lesson advanced during V3). Hajj & Umrah Guides and Reward by
+Sharing were **not opened** in V3 — interiors remain [L]/not observed.
+
+Consequences for earlier sections: Misbaha/Athkar depth (§14), Tools
+(§12), Progress Levels (§13.6) and the listing-only kids/Qaida scope
+(§17.2) are now **[V3] observed** for the surfaces above; Islamic
+Calendar, Names of Allah, Zakat Calculator, Ramadan Make-up, Qaida
+Nooraniyah and Quran for Kids move from [L] to observed-structure with
+content/licence gates intact. Competition/leaderboard, badge/streak and
+kids-currency mechanics are observed behaviour that **conflicts with
+§0.4** and must not be built without Mohammed's explicit ruling.
 
 ---
 

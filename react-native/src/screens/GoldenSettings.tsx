@@ -13,9 +13,9 @@ import { THEMES } from '../theme/themes';
 import { MUSHAFS } from '../data/content';
 import { useApp } from '../store/AppContext';
 import {
-  NOTIFICATION_KINDS, notificationsOnCount, PROGRESS_LEVELS, progressLevel,
+  NOTIFICATION_KINDS, notificationsOnCount,
 } from '../data/batchLogic';
-import { ATHKAR_SETS } from '../data/golden';
+import { ProgressBadges } from './video3';
 
 /** Share the app: native share sheet, clipboard fallback on web.
  *  No store link is invented — the native listing link joins the
@@ -319,38 +319,9 @@ export function NotificationsSettings() {
   );
 }
 
-/** Progress Levels (5.1): descriptive, changes as the journey grows.
- *  No streaks, no leaderboards, nothing to lose. */
-export function ProgressLevels() {
-  const { s, theme } = useApp();
-  const pagesRead = new Set(Object.values(s.readingLog ?? {}).flat()).size;
-  const athkarDone = ATHKAR_SETS.filter((set) => set.id !== 'favorites').reduce(
-    (a, set) => a + Math.min(s.athkarDone[set.id] || 0, set.items.length), 0);
-  const current = progressLevel(pagesRead, athkarDone);
-  return (
-    <Screen title="Progress Levels"
-      context="As it changes — a description of the journey, never a score">
-      <Card style={{ alignItems: 'center', paddingVertical: 24 }}>
-        <Text style={{ fontSize: 26, fontWeight: '800', color: theme.text }}>
-          {current.name}
-        </Text>
-        <Muted style={{ textAlign: 'center' }}>{current.detail}</Muted>
-        <Muted style={{ textAlign: 'center' }}>
-          From your record on this device: {pagesRead} Mushaf pages read ·{' '}
-          {athkarDone} athkar phrases completed.
-        </Muted>
-      </Card>
-      {PROGRESS_LEVELS.map((level, i) => (
-        <ListRow key={level.name}
-          glyph={i === current.index ? '●' : i < current.index ? '✓' : '○'}
-          label={level.name} value={i === current.index ? 'You are here' : undefined} />
-      ))}
-      <Muted style={{ marginTop: 8 }}>Levels only ever describe; a quiet
-        week takes nothing away. There are no streaks to break and no
-        leaderboard to climb — worship is never a numbers game.</Muted>
-    </Screen>
-  );
-}
+/** Progress Levels (video3): levels + 75 badges in categories,
+ *  descriptive only — video3.tsx. */
+export function ProgressLevels() { return <ProgressBadges />; }
 
 /** Credits & sources (5.11): real attributions for what the app
  *  actually uses, with licence-verification flags kept honest. */

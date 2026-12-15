@@ -12,6 +12,7 @@ import {
 } from '../data/batchLogic';
 import { PRAYER_CITIES, prayerCity } from '../data/imuslim360';
 import { qiblaBearing } from '../services/api';
+import { MisbahaV3 } from './video3';
 
 /** Star toggle shared by hub search results and the counter. */
 function StarButton({ item }: { item: { ar: string; tr: string; count: number; src: string } }) {
@@ -238,39 +239,11 @@ export function AthkarCounter({ params }: any) {
   );
 }
 
-/** Misbaha: free counter, private total. */
-export function Misbaha() {
-  const { s, update } = useApp();
-  const [c, setC] = useState(0);
-  const phrases = ['SubhanAllah', 'Alhamdulillah', 'Allahu Akbar', 'Astaghfirullah'];
-  const [phrase, setPhrase] = useState(phrases[0]);
-  return (
-    <Screen title="Misbaha" context="A quiet counter — counts stay private, never shared">
-      <Row>
-        {phrases.map((p) => (
-          <Chip key={p} label={p} selected={phrase === p}
-            onPress={() => { setPhrase(p); setC(0); }} />
-        ))}
-      </Row>
-      <View style={{ alignItems: 'center', marginVertical: 20 }}>
-        <TouchableOpacity accessibilityLabel={`Count ${phrase}`}
-          onPress={() => { setC(c + 1); update({ misbaha: s.misbaha + 1 }); bumpDaily(s, update, 'misbaha'); }}
-          style={[{ width: 230, height: 230, borderRadius: 115, backgroundColor: BROWN,
-            alignItems: 'center', justifyContent: 'center', padding: 20 }, shadow]}>
-          <Text style={{ color: '#FFF', fontSize: 66, lineHeight: 72, fontWeight: '800' }}>{c}</Text>
-          <Text style={{ color: '#F3E2C2', fontWeight: '700' }}>{phrase}</Text>
-        </TouchableOpacity>
-      </View>
-      <ProgressBar pct={((c % 33) / 33) * 100} />
-      <P style={{ textAlign: 'center' }}>
-        {c % 33}/33 this round · lifetime {s.misbaha.toLocaleString()}
-      </P>
-      <Row style={{ justifyContent: 'center' }}>
-        <Btn ghost label="Reset session" onPress={() => setC(0)} />
-      </Row>
-    </Screen>
-  );
-}
+/** Misbaha (video3): beads, tap-anywhere, loops/total, trophy,
+ *  daily-goal sheet, dhikr list/search/targets/custom, settings,
+ *  simulated competition, progress/badges, statistics, wird —
+ *  implemented in video3.tsx, enhanced in place. */
+export function Misbaha() { return <MisbahaV3 />; }
 
 /** Khatmah: empty state / summary. */
 export function KhatmahHome() {

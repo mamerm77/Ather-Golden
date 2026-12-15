@@ -12,11 +12,6 @@ import {
   TAYIBA_CITIES, TAYIBA_DUAS, TAYIBA_NAMES, TAYIBA_RECITERS,
   TAYIBA_TAFSIRS, TAYIBA_THEMES, TAYIBA_TRANSLATIONS,
 } from '../data/tayiba';
-import { LESSONS } from '../services/tayiba/qaida';
-import {
-  HIJRI_MONTHS, eventOn, hijriMonthDays, hijriParts, shiftMonth,
-  todayUTC, upcoming,
-} from '../services/tayiba/hijri';
 import {
   dayKey, khatm, pagesInLastDays,
 } from '../services/tayiba/progress';
@@ -24,6 +19,7 @@ import { nearby, type Kind, type Place } from '../services/tayiba/overpass';
 import { ayahAudioUrl, fetchAyahText } from '../services/mushafPage';
 import { useApp, type MemoPassage } from '../store/AppContext';
 import { QURAN_FONT } from '../theme/themes';
+import { QaidaV3, QaidaLessonV3, CalendarV3 } from './video3';
 
 /**
  * Quran Tayiba merged surfaces, inside the Golden Books/Audio/Alerts/
@@ -208,117 +204,16 @@ export function Memorise() {
   );
 }
 
-/* ---------------- Qaida ------------------------------------------- */
-export function Qaida() {
-  return (
-    <Screen title="Qaida"
-      context="Beginner Arabic reading, in the spirit of a Noorani Qaida — letters to the words of Al-Fatihah">
-      {LESSONS.map((l, i) => (
-        <ListRow key={l.title} glyph={String(i + 1)} label={l.title}
-          value={`${l.tiles.length} tiles`} route="QaidaLesson"
-          params={{ i }} />
-      ))}
-      <Muted style={{ marginTop: 10 }}>Original lesson text from Quran
-        Tayiba. Read right to left, slowly, out loud.</Muted>
-    </Screen>
-  );
-}
-
+/* ---------------- Qaida (video3: 17 lessons, locks, goal, practice
+ * cards, completion confetti; Quran Kids 10 worlds) ---------------- */
+export function Qaida() { return <QaidaV3 />; }
 export function QaidaLesson({ params }: any) {
-  const lesson = LESSONS[params?.i ?? 0] ?? LESSONS[0];
-  const cols = lesson.columns ?? 4;
-  return (
-    <Screen title={lesson.title} context={lesson.intro}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap',
-        marginHorizontal: -4 }}>
-        {lesson.tiles.map((t, i) => (
-          <View key={i} style={{ width: `${100 / cols}%`, padding: 4 }}>
-            <View style={{ backgroundColor: '#FFFDF4', borderRadius: 16,
-              borderWidth: 1, borderColor: '#EAD9AC', minHeight: 84,
-              alignItems: 'center', justifyContent: 'center', padding: 8 }}>
-              <Text style={{ fontFamily: QURAN_FONT, fontSize: 34,
-                lineHeight: 52, color: '#1A1508', writingDirection: 'rtl',
-                textAlign: 'center' }}>{t.ar}</Text>
-              {!!t.tr && <Muted style={{ textAlign: 'center' }}>{t.tr}</Muted>}
-            </View>
-          </View>
-        ))}
-      </View>
-    </Screen>
-  );
+  return <QaidaLessonV3 params={params} />;
 }
 
-/* ---------------- Hijri calendar ---------------------------------- */
-export function Hijri() {
-  const [anchor, setAnchor] = useState(() => todayUTC(new Date()));
-  const days = useMemo(() => hijriMonthDays(anchor), [anchor]);
-  const head = hijriParts(days[0]);
-  const today = dayKey();
-  const events = useMemo(() => upcoming(todayUTC(new Date())), []);
-  const firstDow = days[0].getUTCDay();
-  return (
-    <Screen title="Hijri Calendar"
-      context="Umm al-Qura calendar — moon-sighting may shift a day locally">
-      <Card>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Btn ghost label="‹ Prev" onPress={() =>
-            setAnchor(shiftMonth(days, -1))} />
-          <Text style={{ fontSize: 18, fontWeight: '800', color: '#111' }}>
-            {HIJRI_MONTHS[head.month - 1]} {head.year} AH
-          </Text>
-          <Btn ghost label="Next ›" onPress={() =>
-            setAnchor(shiftMonth(days, 1))} />
-        </Row>
-        <Row style={{ marginTop: 10 }}>
-          {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
-            <Text key={d} style={{ width: '14.28%', textAlign: 'center',
-              fontWeight: '800', color: '#6E6E73', fontSize: 12 }}>{d}</Text>
-          ))}
-        </Row>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          {Array.from({ length: firstDow }, (_, i) => (
-            <View key={`blank-${i}`} style={{ width: '14.28%', height: 52 }} />
-          ))}
-          {days.map((d) => {
-            const h = hijriParts(d);
-            const ev = eventOn(h);
-            const isToday = dayKey(d) === today;
-            return (
-              <View key={d.toISOString()} style={{ width: '14.28%',
-                height: 52, alignItems: 'center', justifyContent: 'center',
-                borderRadius: 12,
-                backgroundColor: isToday ? '#FBF3DC' : 'transparent',
-                borderWidth: isToday ? 1.5 : 0, borderColor: BROWN }}>
-                <Text style={{ fontWeight: '800', fontSize: 15,
-                  color: isToday ? BROWN : '#111' }}>{h.day}</Text>
-                <Text style={{ fontSize: 10, color: '#9A9AA0' }}>
-                  {d.getUTCDate()}/{d.getUTCMonth() + 1}
-                </Text>
-                {!!ev && <View style={{ width: 6, height: 6, borderRadius: 3,
-                  backgroundColor: BROWN, marginTop: 2 }} />}
-              </View>
-            );
-          })}
-        </View>
-        {days.filter((d) => eventOn(hijriParts(d))).map((d) => {
-          const h = hijriParts(d); const ev = eventOn(h)!;
-          return (
-            <Muted key={ev.name} style={{ marginTop: 6 }}>
-              ● {h.day} {HIJRI_MONTHS[h.month - 1]} — {ev.name}
-              {ev.note ? ` · ${ev.note}` : ''}
-            </Muted>
-          );
-        })}
-      </Card>
-      <SectionTitle>Upcoming</SectionTitle>
-      {events.slice(0, 8).map((e) => (
-        <ListRow key={`${e.name}-${e.date.toISOString()}`} glyph="☾"
-          label={e.name}
-          value={`${e.hijri.day} ${HIJRI_MONTHS[e.hijri.month - 1]} ${e.hijri.year} · ${e.date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`} />
-      ))}
-    </Screen>
-  );
-}
+/* ---------------- Islamic calendar (video3: events, white days,
+ * Ramadan/Eid, remind toggles) ------------------------------------ */
+export function Hijri() { return <CalendarV3 />; }
 
 /* ---------------- Nearby mosques & halal -------------------------- */
 export function Nearby() {

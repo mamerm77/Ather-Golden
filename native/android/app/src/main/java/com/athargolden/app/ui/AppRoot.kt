@@ -137,6 +137,17 @@ import com.athargolden.app.screens.TayibaQaidaScreen
 import com.athargolden.app.screens.TayibaThemesScreen
 import com.athargolden.app.screens.TrackerScreen
 import com.athargolden.app.screens.ZakatScreen
+import com.athargolden.app.screens.GoldenCompetitionScreen
+import com.athargolden.app.screens.GoldenIslamicCalendarScreen
+import com.athargolden.app.screens.GoldenMisbahaScreen
+import com.athargolden.app.screens.GoldenMisbahaSettingsScreen
+import com.athargolden.app.screens.GoldenNames99Screen
+import com.athargolden.app.screens.GoldenProgress3Screen
+import com.athargolden.app.screens.GoldenQaida17Screen
+import com.athargolden.app.screens.GoldenQuranKidsScreen
+import com.athargolden.app.screens.GoldenRamadanMakeupScreen
+import com.athargolden.app.screens.GoldenToolsExploreScreen
+import com.athargolden.app.screens.GoldenZakatScreen
 import com.athargolden.app.data.ContentData
 import com.athargolden.app.theme.LocalTokens
 
@@ -427,6 +438,12 @@ private fun DestinationScreen(
         "audioList" -> GoldenAudioListScreen(store, nav)
         "statistics" -> GoldenStatisticsScreen(store, nav)
         "progressLevels" -> GoldenProgressLevelsScreen(store, nav)
+        // Video3 gaps
+        "misbahaSettings" -> GoldenMisbahaSettingsScreen(store, nav)
+        "competition" -> GoldenCompetitionScreen(store, nav)
+        "progress3" -> GoldenProgress3Screen(store, nav)
+        "toolsExplore" -> GoldenToolsExploreScreen(store, nav)
+        "ramadanMakeup" -> GoldenRamadanMakeupScreen(store, nav)
         "credits" -> GoldenCreditsScreen(store, nav)
         "shareApp" -> GoldenShareAppScreen(store, nav)
         "contact" -> GoldenContactScreen(store, nav)
@@ -435,9 +452,9 @@ private fun DestinationScreen(
         // Quran Tayiba merge (Tools/Books)
         "tayibaThemes" -> TayibaThemesScreen(store, nav)
         "memorise" -> TayibaMemoriseScreen(store, nav)
-        "qaida" -> TayibaQaidaScreen(store, nav)
+        "qaida" -> GoldenQaida17Screen(store, nav)
         "duas" -> TayibaDuasScreen(store, nav)
-        "hijri" -> TayibaHijriScreen(store, nav)
+        "hijri" -> GoldenIslamicCalendarScreen(store, nav)
         "nearby" -> TayibaNearbyScreen(store, nav)
         "studyReader", "readerSettings" -> ReaderScreen(
             store, nav, store.lastSurah, store.selectedEditionId, store.lastAyah
@@ -451,11 +468,11 @@ private fun DestinationScreen(
         "guide" -> GuideScreen(nav)
         "hadith" -> HadithScreen()
         "seerah" -> SeerahScreen(nav)
-        "kids" -> KidsScreen(nav)
+        "kids" -> GoldenQuranKidsScreen(store, nav)
         "academy" -> AcademyScreen(nav)
         "eLibrary" -> ELibraryScreen()
-        "events" -> EventsScreen(store)
-        "zakat" -> ZakatScreen()
+        "events" -> GoldenIslamicCalendarScreen(store, nav)
+        "zakat" -> GoldenZakatScreen(store, nav)
         "giving" -> GivingScreen(store, nav)
         "surahIndex" -> GoldenSurahIndexScreen(store, nav)
         "mushafLibrary" -> MushafLibraryScreen(store, nav)
@@ -470,10 +487,10 @@ private fun DestinationScreen(
             "Evening Adhkar", ContentData.eveningAdhkar, store, "evening")
         "adhkarAfterSalah" -> AdhkarSetScreen(
             "After-Salah Azkar", ContentData.afterSalahAdhkar, store, "after-salah")
-        "tasbih" -> TasbihScreen(store, nav)
+        "tasbih" -> GoldenMisbahaScreen(store, nav)
         "istighfar" -> IstighfarScreen(store, nav)
         "hisn" -> HisnScreen(nav)
-        "names" -> TayibaNamesScreen()
+        "names" -> GoldenNames99Screen(store, nav)
         "rabbana" -> RabbanaScreen()
         "moments" -> MomentsScreen(nav)
         "ruqyah" -> RuqyahScreen(store, nav)

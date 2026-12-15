@@ -12,6 +12,7 @@ import {
   PRAYER_CITIES, adhanPrefKey, prayerCity,
 } from '../data/imuslim360';
 import { useApp } from '../store/AppContext';
+import { RamadanV3 } from './video3';
 
 /**
  * Prayer = when, where, which direction (blueprint §4.4). Four-band hub:
@@ -242,31 +243,6 @@ export function Fajr() {
   );
 }
 
-export function Ramadan() {
-  const { go } = useApp();
-  return (
-    <Screen title="Ramadan" context="Countdown · suhoor/iftar · fast & taraweeh · last ten nights">
-      <MihrabArch variant="band">
-        <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800' }}>
-          Ramadan expected ~8 February 2027 (UAE)
-        </Text>
-        <Text style={{ color: '#C8D8CC', marginTop: 4 }}>
-          Freeze target 5 February 2027. In season this card rises on Home;
-          out of season it rests here — seasonal displaces, never accumulates.
-        </Text>
-      </MihrabArch>
-      <Band n={1} title="Prepare" />
-      <ListRow glyph="☰" label="Khatmah plan for the month" value="Juz-aligned" route="Khatmah" />
-      <ListRow glyph="◐" label="Suhoor alarm" value="Fajr Alarm" route="Fajr" />
-      <ListRow glyph="✓" label="Make-up fasts" value="Tracker" route="Tracker" />
-      <ListRow glyph="✦" label="Giving & zakat" value="Me" route="Zakat" />
-      <Card>
-        <H style={{ marginTop: 0 }}>In the month</H>
-        <P>Imsakiyah, suhoor/iftar countdowns, taraweeh and Laylat al-Qadr
-          duas, and an Eid countdown — wired to the same prayer engine and
-          wird in the native app.</P>
-        <Btn label="Open Prayer" onPress={() => go('Prayer')} />
-      </Card>
-    </Screen>
-  );
-}
+/** Ramadan (video3): countdown + make-up tracker by year with
+ *  fasted/missed/made-up edit sheet — video3.tsx. */
+export function Ramadan() { return <RamadanV3 />; }

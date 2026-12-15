@@ -7,6 +7,7 @@ import {
 import { useApp } from '../store/AppContext';
 import { FOUNDATIONS, CALM, SEERAH } from '../data/content';
 import { themeById, RADIUS } from '../theme/themes';
+import { ZakatV3 } from './video3';
 
 /**
  * Me = my record, my people, my settings (blueprint §4.6) — relationship
@@ -123,37 +124,9 @@ export function Khatmah() {
   );
 }
 
-export function Zakat() {
-  const { theme } = useApp();
-  const [cash, setCash] = useState('100000');
-  const [gold, setGold] = useState('0');
-  const [debts, setDebts] = useState('0');
-  const total = Math.max(0, (+cash || 0) + (+gold || 0) - (+debts || 0));
-  const due = total * 0.025;
-  const field = (label: string, v: string, f: (x: string) => void) => (
-    <Card key={label}>
-      <P>{label}</P>
-      <TextInput value={v} onChangeText={f} keyboardType="numeric"
-        accessibilityLabel={label}
-        style={{ borderWidth: 1, borderColor: theme.border, borderRadius: RADIUS.input,
-          backgroundColor: theme.sheet, padding: 12, fontSize: 18, color: theme.text }} />
-    </Card>
-  );
-  return (
-    <Screen title="Zakat Calculator" context="2.5% · nisab gold 85g / silver 595g · assumptions shown · not a fatwa">
-      {field('Cash & savings (AED)', cash, setCash)}
-      {field('Gold, silver & business assets (AED)', gold, setGold)}
-      {field('Debts owed (AED)', debts, setDebts)}
-      <Card>
-        <H style={{ marginTop: 0 }}>
-          Zakat due: AED {due.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-        </H>
-        <Muted>Assumes a full hawl above nisab on the net amount. Edge cases
-          and zakat-eligible giving require scholarly review.</Muted>
-      </Card>
-    </Screen>
-  );
-}
+/** Zakat (video3): simple/advanced, manual/sample prices, karat,
+ *  gold/silver nisab, summary — video3.tsx. */
+export function Zakat() { return <ZakatV3 />; }
 
 export function Calm() {
   return (
