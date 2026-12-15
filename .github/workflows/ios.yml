@@ -2,9 +2,11 @@ name: iOS build (unsigned)
 on: { workflow_dispatch: {}, push: { branches: [main], paths: ['native/ios/**','.github/workflows/ios.yml'] } }
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Materialize assets
+        run: python3 scripts/ci-materialize-assets.py
       - run: brew install xcodegen
       - name: Generate Xcode project
         working-directory: native/ios
@@ -18,4 +20,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: quran-tayiba-ios-unsigned
+          if-no-files-found: error
           path: quran-tayiba-ios-unsigned-app.zip
