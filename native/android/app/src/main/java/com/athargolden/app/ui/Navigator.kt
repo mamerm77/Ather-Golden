@@ -9,117 +9,72 @@ import com.athargolden.app.model.FeatureHome
 import com.athargolden.app.model.ReaderMode
 
 /**
- * Exactly five tabs, forever (blueprint 3.1): Home · Quran · Dhikr ·
- * Prayer · Me. Design packs live in Me -> Look & Feel; the feature
- * registry is internal QA only. Neither is a tab.
+ * Golden tab bar (Mohammed's screen recording): exactly five tabs —
+ * Books · Audio · Alerts · Tools · Quran, Quran rightmost and the
+ * cold-start tab. ATHAR extras live inside Tools/Books so the Golden
+ * flow is never broken. Settings = gear pill, search = magnifier pill.
  */
 enum class Tab(val label: String, val symbol: String) {
-    HOME("Home", "⌂"),
-    QURAN("Quran", "۞"),
-    DHIKR("Dhikr", "◉"),
-    PRAYER("Prayer", "☾"),
-    ME("Me", "✿");
+    BOOKS("Books", "▦"), AUDIO("Audio", "♪"), ALERTS("Alerts", "◔"),
+    TOOLS("Tools", "✦"), QURAN("Quran", "۞");
 
     companion object {
         fun forHome(home: FeatureHome): Tab? = when (home) {
-            FeatureHome.HOME -> HOME
             FeatureHome.QURAN -> QURAN
-            FeatureHome.DHIKR -> DHIKR
-            FeatureHome.PRAYER -> PRAYER
-            FeatureHome.ME -> ME
+            FeatureHome.HOME, FeatureHome.DHIKR,
+            FeatureHome.PRAYER, FeatureHome.ME -> TOOLS
             FeatureHome.CONTEXTUAL -> null
         }
     }
 }
 
-/**
- * Typed state navigation with an independent, preserved stack per tab.
- * Depth rule: daily worship at most 2 taps from cold start, any feature
- * at most 3 pushes from its tab root; sheets and mode switches do not
- * add depth. A cross-tab door switches to the canonical tab and pushes
- * there; a modal task opened from Home (wird reader, due azkar,
- * istighfar) stays on the Home stack so completion returns Home.
- */
+/** Typed navigation, independent preserved stack per tab. */
 class Navigator {
-    var tab by mutableStateOf(Tab.HOME)
+    var tab by mutableStateOf(Tab.QURAN)
         private set
-
     private val stacks = mutableStateMapOf<Tab, List<Route>>().apply {
         Tab.values().forEach { put(it, emptyList()) }
     }
-
     val current: Route? get() = stacks[tab]?.lastOrNull()
     val depth: Int get() = stacks[tab]?.size ?: 0
 
     sealed class Route {
         data class Destination(val key: String) : Route()
         data class Reader(
-            val surah: Int,
-            val ayah: Int = 1,
+            val surah: Int, val ayah: Int = 1,
             val editionId: String = "hafs-madani",
             val mode: ReaderMode = ReaderMode.MUSHAF
         ) : Route()
-
         data class Mushaf(val editionId: String) : Route()
+        data class Page(val page: Int, val editionId: String = "hafs-madani") : Route()
         data class Search(val query: String = "") : Route()
-
-        /** Debug builds only; never reachable in production. */
         object InternalQa : Route()
         object Onboarding : Route()
     }
 
-    private fun push(route: Route) {
-        stacks[tab] = (stacks[tab] ?: emptyList()) + route
-    }
-
-    /** Switching tabs preserves each stack; re-tapping a tab pops to root. */
-    fun selectTab(t: Tab) {
-        if (t == tab) {
-            stacks[t] = emptyList()
-        } else {
-            tab = t
-        }
-    }
-
-    fun go(key: String) {
-        push(Route.Destination(key))
-    }
-
-    /** Door into another tab's canonical home. */
-    fun goIn(t: Tab, key: String) {
-        tab = t
-        push(Route.Destination(key))
-    }
-
-    fun openSearch(query: String = "") {
-        push(Route.Search(query))
-    }
+    private fun push(route: Route) { stacks[tab] = (stacks[tab] ?: emptyList()) + route }
+    fun selectTab(t: Tab) { if (t == tab) stacks[t] = emptyList() else tab = t }
+    fun go(key: String) = push(Route.Destination(key))
+    fun goIn(t: Tab, key: String) { tab = t; push(Route.Destination(key)) }
+    fun openSearch(query: String = "") = push(Route.Search(query))
 
     fun openReader(
-        surah: Int,
-        editionId: String = "hafs-madani",
-        ayah: Int = 1,
-        mode: ReaderMode = ReaderMode.MUSHAF,
-        modalFromHome: Boolean = false
+        surah: Int, editionId: String = "hafs-madani", ayah: Int = 1,
+        mode: ReaderMode = ReaderMode.MUSHAF, modalFromHome: Boolean = false
     ) {
         if (!modalFromHome) tab = Tab.QURAN
         push(Route.Reader(surah, ayah, editionId, mode))
     }
 
-    fun openMushaf(editionId: String) {
-        tab = Tab.QURAN
-        push(Route.Mushaf(editionId))
+    fun openMushaf(editionId: String) { tab = Tab.QURAN; push(Route.Mushaf(editionId)) }
+    fun openPage(page: Int, editionId: String = "hafs-madani") {
+        tab = Tab.QURAN; push(Route.Page(page.coerceIn(1, 604), editionId))
     }
 
-    /**
-     * Opens a placed feature at its canonical home. Placeholder/gated
-     * features are absent from production: this returns false and does
-     * not navigate. Internal QA passes [internal] in debug builds only.
-     */
+    /** Placeholder/gated features are absent from production. */
     fun openFeature(placed: PlacedFeature, internal: Boolean = false): Boolean {
         if (!placed.productionVisible && !internal) return false
-        val target = Tab.forHome(placed.home)
-        if (target != null) tab = target
+        Tab.forHome(placed.home)?.let { tab = it }
         when (placed.route) {
             "readerHome" -> push(Route.Reader(1, 1))
             "search" -> push(Route.Search())
@@ -129,141 +84,99 @@ class Navigator {
         return true
     }
 
-    fun openInternalQa() {
-        push(Route.InternalQa)
-    }
-
-    fun openOnboarding() {
-        push(Route.Onboarding)
-    }
-
+    fun openInternalQa() = push(Route.InternalQa)
+    fun openOnboarding() = push(Route.Onboarding)
     fun back(): Boolean {
         val stack = stacks[tab] ?: return false
         if (stack.isEmpty()) return false
-        stacks[tab] = stack.dropLast(1)
-        return true
+        stacks[tab] = stack.dropLast(1); return true
     }
+    fun popToRoot(t: Tab = tab) { stacks[t] = emptyList() }
 
-    fun popToRoot(t: Tab = tab) {
-        stacks[t] = emptyList()
-    }
-
-    /**
-     * Stable deep-link registry shared with widgets/notifications:
-     * athar://quran/reader?surah=18&ayah=1 · athar://prayer ·
-     * athar://dhikr/counter · athar://dhikr/adhkar?set=morning ·
-     * athar://me/look-and-feel · athar://search?q=zakat
-     * Lands on the exact task in its canonical tab, stack built beneath.
-     */
+    /** Deep links; legacy home/dhikr/prayer/me land inside Tools. */
     fun handleDeepLink(uri: String?): Boolean {
         if (uri.isNullOrBlank() || !uri.startsWith("athar://")) return false
         val rest = uri.removePrefix("athar://")
         val path = rest.substringBefore('?').trim('/')
-        val params = rest.substringAfter('?', "")
-            .split('&').filter { it.contains('=') }
+        val params = rest.substringAfter('?', "").split('&')
+            .filter { it.contains('=') }
             .associate { it.substringBefore('=') to it.substringAfter('=') }
         fun land(t: Tab, route: Route? = null) {
-            tab = t
-            stacks[t] = if (route == null) emptyList() else listOf(route)
+            tab = t; stacks[t] = if (route == null) emptyList() else listOf(route)
         }
         when (path) {
-            "home", "" -> land(Tab.HOME)
-            "quran" -> land(Tab.QURAN)
-            "quran/reader" -> land(
-                Tab.QURAN,
-                Route.Reader(
-                    surah = params["surah"]?.toIntOrNull()?.coerceIn(1, 114) ?: 1,
-                    ayah = params["ayah"]?.toIntOrNull()?.coerceAtLeast(1) ?: 1,
-                    editionId = params["edition"] ?: "hafs-madani"
-                )
-            )
-            "quran/mushaf" -> land(
-                Tab.QURAN,
-                Route.Mushaf(params["edition"] ?: "hafs-madani")
-            )
-            "dhikr" -> land(Tab.DHIKR)
-            "dhikr/counter" -> land(Tab.DHIKR, Route.Destination("tasbih"))
-            "dhikr/adhkar" -> land(
-                Tab.DHIKR,
-                Route.Destination(
-                    when (params["set"]) {
-                        "evening" -> "adhkarEvening"
-                        "after-salah" -> "adhkarAfterSalah"
-                        else -> "adhkarMorning"
-                    }
-                )
-            )
-            "prayer" -> land(Tab.PRAYER)
-            "prayer/qibla" -> land(Tab.PRAYER, Route.Destination("qibla"))
-            "me" -> land(Tab.ME)
-            "me/look-and-feel" -> land(Tab.ME, Route.Destination("lookAndFeel"))
-            "search" -> land(Tab.HOME, Route.Search(params["q"] ?: ""))
+            "quran", "" -> land(Tab.QURAN)
+            "quran/reader" -> land(Tab.QURAN, Route.Reader(
+                surah = params["surah"]?.toIntOrNull()?.coerceIn(1, 114) ?: 1,
+                ayah = params["ayah"]?.toIntOrNull()?.coerceAtLeast(1) ?: 1,
+                editionId = params["edition"] ?: "hafs-madani"))
+            "quran/mushaf" -> land(Tab.QURAN, Route.Mushaf(params["edition"] ?: "hafs-madani"))
+            "quran/page" -> land(Tab.QURAN,
+                Route.Page(params["page"]?.toIntOrNull()?.coerceIn(1, 604) ?: 1))
+            "books" -> land(Tab.BOOKS)
+            "audio" -> land(Tab.AUDIO)
+            "alerts" -> land(Tab.ALERTS)
+            "tools", "home" -> land(Tab.TOOLS)
+            "dhikr" -> land(Tab.TOOLS, Route.Destination("athkar"))
+            "dhikr/counter" -> land(Tab.TOOLS, Route.Destination("tasbih"))
+            "dhikr/adhkar" -> land(Tab.TOOLS, Route.Destination(when (params["set"]) {
+                "evening" -> "adhkarEvening"; "after-salah" -> "adhkarAfterSalah"
+                else -> "adhkarMorning" }))
+            "prayer" -> land(Tab.TOOLS, Route.Destination("prayerHome"))
+            "prayer/qibla" -> land(Tab.TOOLS, Route.Destination("qibla"))
+            "me", "settings" -> land(Tab.TOOLS, Route.Destination("settings"))
+            "me/look-and-feel" -> land(Tab.TOOLS, Route.Destination("appearance"))
+            "search" -> land(Tab.QURAN, Route.Search(params["q"] ?: ""))
             else -> return false
         }
         return true
     }
 }
 
-/** Human title for the emerald header; route keys never leak to the user. */
+private val TITLES = mapOf(
+    "settings" to "Settings", "appearance" to "Mushaf Appearance",
+    "lookAndFeel" to "Mushaf Appearance", "readingSettings" to "Reading",
+    "notificationSettings" to "Notifications", "athkar" to "Athkar",
+    "athkarMorning" to "Morning Athkar", "adhkarMorning" to "Morning Athkar",
+    "athkarEvening" to "Evening Athkar", "adhkarEvening" to "Evening Athkar",
+    "athkarSleep" to "Sleep Athkar", "athkarAfter" to "After-Salah Athkar",
+    "adhkarAfterSalah" to "After-Salah Athkar", "athkarAwrad" to "Awrad",
+    "athkarFavorites" to "Favourite Athkar", "hisn" to "Hisn al-Muslim",
+    "khatmah" to "Khatmah", "khatmahCreate" to "New Khatmah",
+    "khatmahDetails" to "Khatmah Details", "qibla" to "Qibla & Mosques",
+    "addCopy" to "Add Quran Copy", "bookCategory" to "Library",
+    "audioList" to "Audio", "statistics" to "Statistics",
+    "prayerHome" to "Prayer Times", "mushafLibrary" to "My Quran Copies",
+    "surahIndex" to "Contents", "bookmarks" to "Bookmarks",
+    "tasbih" to "Misbaha", "istighfar" to "Istighfar", "hadith" to "Hadith",
+    "names" to "99 Names", "rabbana" to "40 Rabbana Duas",
+    "personalDuas" to "Personal Duas", "customAthkar" to "Custom Athkar",
+    "calm" to "Calm", "tracker" to "Prayer Tracker", "ramadan" to "Ramadan",
+    "fajr" to "Fajr Alarm", "adhan" to "Adhan", "masjidMode" to "Masjid Mode",
+    "places" to "Mosques & Halal", "events" to "Islamic Events",
+    "zakat" to "Zakat", "giving" to "Giving", "ayahDeck" to "Ayah Deck",
+    "dailyAyah" to "Daily Ayah", "dailyArchive" to "Past Days",
+    "ayahHeart" to "Ayah for My Heart", "dailyPlan" to "Daily Plan",
+    "blessed" to "Daily Plan", "academy" to "Learn", "seerah" to "Seerah",
+    "kids" to "Kids & Qaida", "eLibrary" to "E-Library", "ruqyah" to "Ruqyah",
+    "guide" to "Guide", "hifz" to "Hifz", "study" to "Study",
+    "catalogues" to "Catalogues", "playlists" to "Playlists",
+    "journal" to "Journal", "legacy" to "Legacy Letters",
+    "companion" to "Companion", "family" to "Family & Majlis",
+    "progress" to "Progress", "downloads" to "Downloads & Storage",
+    "shareStudio" to "Share Studio", "moments" to "Duas for Moments",
+    "readerSettings" to "Study Reader", "studyReader" to "Study Reader",
+    "moreTools" to "More from ATHAR"
+)
+
+/** Human title for the top bar; route keys never leak to the user. */
 fun routeTitle(route: Navigator.Route?, tab: Tab): String = when (route) {
     null -> tab.label
-    is Navigator.Route.Reader -> "Reader"
-    is Navigator.Route.Mushaf -> "Mushaf"
+    is Navigator.Route.Reader -> "Quran"
+    is Navigator.Route.Mushaf -> "Quran"
+    is Navigator.Route.Page -> "Page ${route.page}"
     is Navigator.Route.Search -> "Search"
     is Navigator.Route.InternalQa -> "Internal QA"
     is Navigator.Route.Onboarding -> "Welcome"
-    is Navigator.Route.Destination -> when (route.key) {
-        "lookAndFeel" -> "Look & Feel"
-        "settings" -> "Settings"
-        "mushafLibrary" -> "Mushaf Library"
-        "adhkarMorning" -> "Morning Adhkar"
-        "adhkarEvening" -> "Evening Adhkar"
-        "adhkarAfterSalah" -> "After-Salah Azkar"
-        "tasbih" -> "Tasbih"
-        "istighfar" -> "Istighfar"
-        "hisn" -> "Hisn al-Muslim"
-        "hadith" -> "Hadith"
-        "names" -> "99 Names"
-        "rabbana" -> "40 Rabbana Duas"
-        "personalDuas" -> "Personal Duas"
-        "customAthkar" -> "Custom Athkar"
-        "calm" -> "Calm"
-        "qibla" -> "Qibla"
-        "tracker" -> "Prayer Tracker"
-        "ramadan" -> "Ramadan"
-        "fajr" -> "Fajr Alarm"
-        "adhan" -> "Adhan"
-        "masjidMode" -> "Masjid Mode"
-        "places" -> "Mosques & Halal"
-        "events" -> "Islamic Events"
-        "zakat" -> "Zakat"
-        "giving" -> "Giving"
-        "khatmah" -> "Khatmah & Wird"
-        "ayahDeck" -> "Ayah Deck"
-        "dailyAyah" -> "Daily Ayah"
-        "dailyArchive" -> "Past Days"
-        "ayahHeart" -> "Ayah for My Heart"
-        "dailyPlan", "blessed" -> "Daily Plan"
-        "academy" -> "Learn"
-        "seerah" -> "Seerah"
-        "kids" -> "Kids & Qaida"
-        "eLibrary" -> "E-Library"
-        "ruqyah" -> "Ruqyah"
-        "guide" -> "Guide"
-        "hifz" -> "Hifz"
-        "study" -> "Study"
-        "catalogues" -> "Catalogues"
-        "playlists" -> "Playlists"
-        "bookmarks" -> "Bookmarks"
-        "journal" -> "Journal"
-        "legacy" -> "Legacy Letters"
-        "companion" -> "Companion"
-        "family" -> "Family & Majlis"
-        "progress" -> "Progress"
-        "downloads" -> "Downloads & Storage"
-        "shareStudio" -> "Share Studio"
-        "moments" -> "Duas for Moments"
-        "readerSettings" -> "Reader Settings"
-        else -> tab.label
-    }
+    is Navigator.Route.Destination -> TITLES[route.key] ?: tab.label
 }

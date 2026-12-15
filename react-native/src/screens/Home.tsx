@@ -6,6 +6,8 @@ import {
 } from '../components/ui';
 import { useApp } from '../store/AppContext';
 import { fetchPrayer, fetchDailyAyah } from '../services/api';
+import { DAY_ORDER, SAVED_DUBAI_TIMINGS, nextPrayer, dueAzkarSetId } from '../services/prayerTime';
+import { SURAHS } from '../data/surahs';
 import { AZKAR_SETS } from '../data/content';
 
 /**
@@ -16,29 +18,6 @@ import { AZKAR_SETS } from '../data/content';
  * Arch = prayer; cream = the ayah only; everything else lives on sand.
  * Designs and the Feature Index deliberately have no door here.
  */
-const ORDER = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
-const FALLBACK = { Fajr: '05:33', Sunrise: '06:53', Dhuhr: '12:16', Asr: '15:14', Maghrib: '17:34', Isha: '18:54' };
-
-function nextPrayer(t: Record<string, string>) {
-  const now = new Date();
-  const mins = now.getHours() * 60 + now.getMinutes();
-  for (const name of ORDER) {
-    const [h, m] = (t[name] || '00:00').split(':').map(Number);
-    if (h * 60 + m > mins) return { name, time: t[name], tomorrow: false };
-  }
-  return { name: 'Fajr', time: t.Fajr, tomorrow: true };
-}
-/** Due-now set follows the day: morning after Fajr, evening after Asr. */
-function dueSet(t: Record<string, string>) {
-  const now = new Date();
-  const mins = now.getHours() * 60 + now.getMinutes();
-  const at = (k: string) => { const [h, m] = (t[k] || '00:00').split(':').map(Number); return h * 60 + m; };
-  if (mins >= at('Fajr') && mins < at('Dhuhr')) return AZKAR_SETS.find((s) => s.id === 'morning')!;
-  if (mins >= at('Asr') && mins < at('Isha')) return AZKAR_SETS.find((s) => s.id === 'evening')!;
-  if (mins >= at('Isha') || mins < at('Fajr')) return AZKAR_SETS.find((s) => s.id === 'sleep')!;
-  return AZKAR_SETS.find((s) => s.id === 'after-salah')!;
-}
-
 function SpineStep({ n, label, children }: any) {
   const { theme } = useApp();
   return (
@@ -62,9 +41,20 @@ export default function Home() {
     fetchPrayer().then(setPrayer).catch(() => setFailed(true));
     fetchDailyAyah().then(setAyah).catch(() => {});
   }, []);
-  const t: Record<string, string> = prayer?.timings || FALLBACK;
-  const next = nextPrayer(t);
-  const due = dueSet(t);
+  // Honest states: loading shows no times at all; saved times appear
+  // only after a failed fetch and are labelled saved, never live.
+  const t: Record<string, string> | null =
+    prayer?.timings ?? (failed ? SAVED_DUBAI_TIMINGS : null);
+  const next = t ? nextPrayer(t) : null;
+  const due = t
+    ? AZKAR_SETS.find((x) => x.id === dueAzkarSetId(t)) ?? AZKAR_SETS[0]
+    : null;
+  // Real wird progress: ayahs read up to last-read / 6,236 total.
+  const lastAyah = Number((s.lastRead.match(/:(\d+)\s*$/) || [])[1] || 1);
+  const ayahsBefore = SURAHS.filter((x) => x.n < (s.lastSurah || 1))
+    .reduce((sum, x) => sum + x.ayahs, 0);
+  const wirdPct = Math.min(100, Math.max(0,
+    ((ayahsBefore + lastAyah) / 6236) * 100));
   const hijri = prayer
     ? `${prayer.date.hijri.day} ${prayer.date.hijri.month.en} ${prayer.date.hijri.year} AH`
     : 'Hijri date loading';
@@ -80,27 +70,45 @@ export default function Home() {
       <SpineStep n={1} label="PRAYER">
         <TouchableOpacity onPress={() => go('Prayer')} accessibilityLabel="Open Prayer">
           <MihrabArch variant="hero">
-            <Badge label={next.tomorrow ? 'NEXT PRAYER · TOMORROW' : 'NEXT PRAYER · DUBAI'} />
-            <Text style={{ color: '#FFFFFF', fontSize: 34, lineHeight: 40, fontWeight: '800', marginTop: 10 }}>
-              {next.name}{' '}
-              <Text style={{ color: theme.gold }}>{next.time}</Text>
-            </Text>
-            <Text style={{ color: '#C8D8CC', marginTop: 4 }}>
-              Fajr {t.Fajr} · {hijri}
-            </Text>
-            <Row style={{ marginTop: 10 }}>
-              {ORDER.map((k) => (
-                <Text key={k} style={{ color: k === next.name ? theme.gold : '#FFFFFF',
-                  fontWeight: k === next.name ? '800' : '500', marginRight: 14, marginTop: 4 }}>
-                  {k} {t[k]}
+            {t && next ? (
+              <>
+                <Badge center onDark label={failed
+                  ? 'SAVED DUBAI TIMES · NOT LIVE'
+                  : next.tomorrow ? 'NEXT PRAYER · TOMORROW · DUBAI' : 'NEXT PRAYER · DUBAI'} />
+                <Text style={{ color: '#FFFFFF', fontSize: 34, lineHeight: 40, fontWeight: '800',
+                  marginTop: 10, textAlign: 'center' }}>
+                  {next.name}{' '}
+                  <Text style={{ color: theme.gold }}>{next.time}</Text>
                 </Text>
-              ))}
-            </Row>
-            <Muted style={{ color: '#9FB8A8' }}>
-              {failed
-                ? 'Live times unavailable in this preview — showing saved Dubai times. Native app calculates on device.'
-                : 'Source: Aladhan, UAE method. Tap for times, Qibla and tracker.'}
-            </Muted>
+                <Text style={{ color: '#C8D8CC', marginTop: 4, textAlign: 'center' }}>
+                  Fajr {t.Fajr} · {hijri}
+                </Text>
+                <Row style={{ marginTop: 10, justifyContent: 'center' }}>
+                  {DAY_ORDER.map((k) => (
+                    <Text key={k} style={{ color: k === next.name ? theme.gold : '#FFFFFF',
+                      fontWeight: k === next.name ? '800' : '500', marginHorizontal: 7, marginTop: 4 }}>
+                      {k} {t[k]}
+                    </Text>
+                  ))}
+                </Row>
+                <Muted style={{ color: '#9FB8A8', textAlign: 'center' }}>
+                  {failed
+                    ? 'Live times unavailable — these are saved Dubai times, not live. Native app calculates on device.'
+                    : 'Source: Aladhan, UAE method · Dubai time. Tap for times, Qibla and tracker.'}
+                </Muted>
+              </>
+            ) : (
+              <>
+                <Badge center onDark label="PRAYER · DUBAI" />
+                <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '700',
+                  marginTop: 12, textAlign: 'center' }}>
+                  Loading prayer times…
+                </Text>
+                <Muted style={{ color: '#9FB8A8', textAlign: 'center' }}>
+                  Live Dubai times from Aladhan, UAE method.
+                </Muted>
+              </>
+            )}
           </MihrabArch>
         </TouchableOpacity>
       </SpineStep>
@@ -108,12 +116,22 @@ export default function Home() {
       {/* 2 · Azkar due now */}
       <SpineStep n={2} label="AZKAR DUE NOW">
         <Card>
-          <H style={{ marginTop: 0 }}>{due.title}</H>
-          <P>{due.when} · {due.items.length} phrases · count inline, exact place kept if interrupted.</P>
-          <Row>
-            <Btn label={`Begin ${due.title}`} onPress={() => go('AzkarSet', { id: due.id })} />
-            <Btn ghost label="All azkar" onPress={() => go('Dhikr')} />
-          </Row>
+          {due ? (
+            <>
+              <H style={{ marginTop: 0 }}>{due.title}</H>
+              <P>{due.when} · {due.items.length} phrases · count inline, exact place kept if interrupted.</P>
+              <Row>
+                <Btn label={`Begin ${due.title}`} onPress={() => go('AzkarSet', { id: due.id })} />
+                <Btn ghost label="All azkar" onPress={() => go('Dhikr')} />
+              </Row>
+            </>
+          ) : (
+            <>
+              <H style={{ marginTop: 0 }}>Azkar due now</H>
+              <P>Loading Dubai prayer times to see which set is due…</P>
+              <Btn ghost label="All azkar" onPress={() => go('Dhikr')} />
+            </>
+          )}
         </Card>
       </SpineStep>
 
@@ -121,9 +139,9 @@ export default function Home() {
       <SpineStep n={3} label="TODAY'S WIRD">
         <Card>
           <H style={{ marginTop: 0 }}>Continue where you left off</H>
-          <P>Last read: {s.lastRead}. One Resume, honest credit, missed days extend — never a debt.</P>
+          <P>Last read: {s.lastRead} · {wirdPct.toFixed(1)}% of the Quran read. One Resume, honest credit, missed days extend — never a debt.</P>
           <View style={{ height: 3, backgroundColor: theme.border, borderRadius: 2, marginVertical: 12 }}>
-            <View style={{ height: 3, width: '38%', backgroundColor: theme.gold, borderRadius: 2 }} />
+            <View style={{ height: 3, width: `${wirdPct}%`, backgroundColor: theme.gold, borderRadius: 2 }} />
           </View>
           <Row>
             <Btn label="Resume wird" onPress={() => go('Reader', { surah: s.lastSurah || 1 })} />
@@ -178,7 +196,7 @@ export default function Home() {
       <H>Continue</H>
       <ListRow glyph="∩" label="Qibla" value="258.2° from Dubai" route="Qibla" />
       <ListRow glyph="▤" label="Quran library" value={s.lastRead} route="Quran" />
-      <ListRow glyph="◉" label="Dhikr & dua" value={due.title} route="Dhikr" />
+      <ListRow glyph="◉" label="Dhikr & dua" value={due?.title ?? 'Loading…'} route="Dhikr" />
       <ListRow glyph="☾" label="Ramadan" value="Expected ~8 Feb 2027" route="Ramadan" />
 
       <QuietFooter>

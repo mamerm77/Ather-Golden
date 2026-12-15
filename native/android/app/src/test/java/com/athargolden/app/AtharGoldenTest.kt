@@ -94,7 +94,7 @@ class AtharGoldenTest {
     @Test
     fun fiveTabsAndLaunchPacks() {
         assertEquals(
-            listOf("Home", "Quran", "Dhikr", "Prayer", "Me"),
+            listOf("Books", "Audio", "Alerts", "Tools", "Quran"),
             Tab.values().map { it.label }
         )
         assertEquals(17, ThemeCatalog.all.size)
@@ -104,9 +104,9 @@ class AtharGoldenTest {
             "golden",
             ThemeCatalog.productionPack("athkar-blue").id
         )
-        // Three fields: sand daily, cream scripture only.
+        // Golden flow: grey ground, cream scripture only.
         val golden = ThemeCatalog.all.first().light
-        assertEquals(0xFFF3EAD3, golden.page.value.toLong() and 0xFFFFFFFF)
+        assertEquals(0xFFF2F2F4, golden.page.value.toLong() and 0xFFFFFFFF)
         assertEquals(0xFFFBF3DC, golden.mushafPage.value.toLong() and 0xFFFFFFFF)
     }
 
@@ -119,7 +119,7 @@ class AtharGoldenTest {
         assertEquals(18, route.surah)
         assertEquals(1, route.ayah)
         assertTrue(nav.handleDeepLink("athar://me/look-and-feel"))
-        assertEquals(Tab.ME, nav.tab)
+        assertEquals(Tab.TOOLS, nav.tab)
         assertTrue(!nav.handleDeepLink("https://example.com"))
     }
 

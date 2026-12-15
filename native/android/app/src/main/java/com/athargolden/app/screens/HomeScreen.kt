@@ -86,9 +86,11 @@ fun HomeScreen(store: AppStore, nav: Navigator) {
         }.onFailure { error = it.message ?: "Network error" }
     }
 
-    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-    val isFriday = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
-    val dueSet = if (hour in 4..11) "morning" else if (hour >= 15) "evening" else "after-salah"
+    // Due set from Dubai prayer boundaries/timezone, not device clock.
+    val dueSetFromDay = prayerDay?.dueAzkarSetId()
+        ?: PrayerDay.dueAzkarSetIdDubaiClock()
+    val isFriday = (prayerDay?.calendar() ?: Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Dubai"))).get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
+    val dueSet = dueSetFromDay
     val dueTitle = when (dueSet) {
         "morning" -> "Morning adhkar"
         "evening" -> "Evening adhkar"
@@ -148,9 +150,9 @@ fun HomeScreen(store: AppStore, nav: Navigator) {
                         last !in store.excusedToday
                     ) {
                         PrimaryButton("Mark $last prayed") { store.markPrayed(last) }
-                        SecondaryButton("Prayer times", onDark = true) { nav.selectTab(Tab.PRAYER) }
+                        SecondaryButton("Prayer times", onDark = true) { nav.selectTab(Tab.TOOLS) }
                     } else {
-                        PrimaryButton("Prayer times") { nav.selectTab(Tab.PRAYER) }
+                        PrimaryButton("Prayer times") { nav.selectTab(Tab.TOOLS) }
                     }
                 } else if (error != null) {
                     Text(
@@ -170,7 +172,7 @@ fun HomeScreen(store: AppStore, nav: Navigator) {
             }
 
             if (inRamadan) {
-                AtharCard(onClick = { nav.goIn(Tab.PRAYER, "ramadan") }) {
+                AtharCard(onClick = { nav.goIn(Tab.TOOLS, "ramadan") }) {
                     Text(
                         "Ramadan", color = t.text,
                         style = MaterialTheme.typography.titleMedium
@@ -285,7 +287,7 @@ fun HomeScreen(store: AppStore, nav: Navigator) {
             }
 
             // 5 · Tracker strip — neutral ink, excused honoured.
-            AtharCard(onClick = { nav.goIn(Tab.PRAYER, "tracker") }) {
+            AtharCard(onClick = { nav.goIn(Tab.TOOLS, "tracker") }) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -361,10 +363,10 @@ fun HomeScreen(store: AppStore, nav: Navigator) {
                         nav.go("guide")
                     },
                     CoreTileItem("Zakat", "Calculator, assumptions shown", "◈") {
-                        nav.goIn(Tab.ME, "zakat")
+                        nav.goIn(Tab.TOOLS, "zakat")
                     },
                     CoreTileItem("Giving", "Sadaqa & private ledger", "♥") {
-                        nav.goIn(Tab.ME, "giving")
+                        nav.goIn(Tab.TOOLS, "giving")
                     }
                 )
             )
@@ -394,18 +396,18 @@ fun HomeScreen(store: AppStore, nav: Navigator) {
             TileRow("E-library", "Reviewed long-form reading") { nav.go("eLibrary") }
 
             SectionTitle("Give & explore")
-            TileRow("Zakat calculator", "2.5% above nisab") { nav.goIn(Tab.ME, "zakat") }
+            TileRow("Zakat calculator", "2.5% above nisab") { nav.goIn(Tab.TOOLS, "zakat") }
             TileRow("Sadaqa & giving ledger", "Give quietly, record privately") {
-                nav.goIn(Tab.ME, "giving")
+                nav.goIn(Tab.TOOLS, "giving")
             }
             TileRow("Mosques & halal", "Nearby prayer spaces and halal food") {
-                nav.goIn(Tab.PRAYER, "places")
+                nav.goIn(Tab.TOOLS, "places")
             }
             TileRow("Islamic events", "Hijri calendar and sacred days") {
                 nav.go("events")
             }
             TileRow("Family circle", "Shared khatmah, majlis, dua for one another") {
-                nav.goIn(Tab.ME, "family")
+                nav.goIn(Tab.TOOLS, "family")
             }
         },
         footer = {

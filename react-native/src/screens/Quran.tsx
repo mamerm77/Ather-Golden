@@ -157,7 +157,7 @@ export function Reader({ params }: any) {
               <Btn ghost label={s.bookmarks.includes(key) ? '★ Bookmarked' : '☆ Bookmark'}
                 onPress={() => update({
                   bookmarks: s.bookmarks.includes(key)
-                    ? s.bookmarks.filter((b) => b !== key)
+                    ? s.bookmarks.filter((b: string) => b !== key)
                     : [...s.bookmarks, key],
                 })} />
               <Btn ghost label="+ Playlist"

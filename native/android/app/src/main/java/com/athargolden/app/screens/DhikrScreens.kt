@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.athargolden.app.data.AppStore
 import com.athargolden.app.data.ContentData
 import com.athargolden.app.model.DhikrItem
+import com.athargolden.app.model.PrayerDay
 import com.athargolden.app.theme.LocalTokens
 import com.athargolden.app.ui.ArabicText
 import com.athargolden.app.ui.AtharCard
@@ -68,13 +69,11 @@ import java.util.Locale
 @Composable
 fun DhikrHubScreen(store: AppStore, nav: Navigator) {
     val t = LocalTokens.current
-    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-    val dueTitle = if (hour in 4..11) {
-        "Morning adhkar"
-    } else if (hour >= 15) {
-        "Evening adhkar"
-    } else {
-        "After-salah azkar"
+    // Dubai clock (labelled default place), never the device clock.
+    val dueTitle = when (PrayerDay.dueAzkarSetIdDubaiClock()) {
+        "morning" -> "Morning adhkar"
+        "evening" -> "Evening adhkar"
+        else -> "After-salah azkar"
     }
     val dueRoute = when (dueTitle) {
         "Morning adhkar" -> "adhkarMorning"
@@ -153,16 +152,16 @@ fun DhikrHubScreen(store: AppStore, nav: Navigator) {
                 nav.go("customAthkar")
             }
             TileRow("Pray for someone", "Family, majlis and dua wall") {
-                nav.goIn(Tab.ME, "family")
+                nav.goIn(Tab.TOOLS, "family")
             }
 
             SectionTitle("Learn & calm")
             TileRow("99 Names", "Ar-Rahman, Ar-Rahim…") { nav.go("names") }
             TileRow("Hadith", "9 collections, authenticity-labelled") {
-                nav.goIn(Tab.HOME, "hadith")
+                nav.goIn(Tab.TOOLS, "hadith")
             }
             TileRow("Calm", "Breathing, meditation, sleep") { nav.go("calm") }
-            TileRow("Journal", "Tonight's reflection") { nav.goIn(Tab.ME, "journal") }
+            TileRow("Journal", "Tonight's reflection") { nav.goIn(Tab.TOOLS, "journal") }
         },
         footer = {
             QuietFooter(

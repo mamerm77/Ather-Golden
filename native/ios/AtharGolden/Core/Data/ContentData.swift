@@ -44,6 +44,10 @@ public enum ContentData {
         DhikrItem(arabic: "الْحَمْدُ لِلَّهِ", transliteration: "Alhamdulillah", meaning: "All praise is Allah's.", target: 33, source: "After-salah adhkar (Muslim)"),
         DhikrItem(arabic: "اللَّهُ أَكْبَرُ", transliteration: "Allahu akbar", meaning: "Allah is the Greatest.", target: 33, source: "After-salah adhkar (Muslim)"),
     ]
+    public static let sleepAdhkar: [DhikrItem] = [
+        DhikrItem(arabic: "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا", transliteration: "Bismika Allahumma amutu wa ahya", meaning: "In Your name, O Allah, I die and I live.", target: 1, source: "Hisn al-Muslim — before sleeping (Bukhari)"),
+        DhikrItem(arabic: "اللَّهُمَّ قِنِي عَذَابَكَ يَوْمَ تَبْعَثُ عِبَادَكَ", transliteration: "Allahumma qini 'adhabaka yawma tab'athu 'ibadak", meaning: "O Allah, shield me from Your punishment on the Day You resurrect Your servants.", target: 3, source: "Hisn al-Muslim — before sleeping (Abu Dawud, Tirmidhi)"),
+    ]
     public static let tasbihPresets: [DhikrItem] = [
         DhikrItem(arabic: "أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ وَأَتُوبُ إِلَيْهِ", transliteration: "Astaghfirullahal-'azim wa atubu ilayh", meaning: "I seek the forgiveness of Allah the Magnificent and repent to Him.", target: 100, source: "Istighfar (Abu Dawud, Tirmidhi)"),
         DhikrItem(arabic: "لَا إِلَهَ إِلَّا اللَّهُ", transliteration: "La ilaha illallah", meaning: "None worthy of worship but Allah.", target: 100, source: "Tahlil"),

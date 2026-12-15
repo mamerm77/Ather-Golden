@@ -5,6 +5,7 @@ import {
   H, P, Muted, Btn, Row, Badge,
 } from '../components/ui';
 import { fetchPrayer, QIBLA_DUBAI } from '../services/api';
+import { DAY_ORDER, SAVED_DUBAI_TIMINGS, nextPrayer } from '../services/prayerTime';
 import { useApp } from '../store/AppContext';
 
 /**
@@ -12,48 +13,55 @@ import { useApp } from '../store/AppContext';
  * next-prayer arch hero (mark current) → core grid → grouped times/method
  * → quiet provenance footer. The arch belongs to prayer and Qibla only.
  */
-const ORDER = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
-const FALLBACK = { Fajr: '05:33', Sunrise: '06:53', Dhuhr: '12:16', Asr: '15:14', Maghrib: '17:34', Isha: '18:54' };
-
-function nextPrayer(t: Record<string, string>) {
-  const now = new Date();
-  const mins = now.getHours() * 60 + now.getMinutes();
-  for (const name of ORDER) {
-    const [h, m] = (t[name] || '00:00').split(':').map(Number);
-    if (h * 60 + m > mins) return { name, time: t[name] };
-  }
-  return { name: 'Fajr', time: t.Fajr };
-}
-
 export function Prayer() {
   const { go, theme, s, update } = useApp();
   const [d, setD] = useState<any>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => { fetchPrayer().then(setD).catch(() => setFailed(true)); }, []);
-  const t: Record<string, string> = d?.timings || FALLBACK;
-  const next = nextPrayer(t);
+  // Loading shows no times; saved times only after failure, labelled.
+  const t: Record<string, string> | null =
+    d?.timings ?? (failed ? SAVED_DUBAI_TIMINGS : null);
+  const next = t ? nextPrayer(t) : null;
   const hijri = d
     ? `${d.date.hijri.day} ${d.date.hijri.month.en} ${d.date.hijri.year} AH`
     : 'Hijri date loading';
-  const markable = next.name !== 'Sunrise' ? next.name : 'Fajr';
+  const markable = next?.name ?? null; // Sunrise is never next/markable
 
   return (
     <Screen title="Prayer" context={`Dubai · UAE method · ${hijri}`}>
       <Band n={1} title="Next prayer" hint="Mark it here; the day continues on Home." />
       <MihrabArch variant="hero">
-        <Badge label="NEXT PRAYER · DUBAI" />
-        <Text style={{ color: '#FFFFFF', fontSize: 34, lineHeight: 40, fontWeight: '800', marginTop: 10 }}>
-          {next.name} <Text style={{ color: theme.gold }}>{next.time}</Text>
-        </Text>
-        <Text style={{ color: '#C8D8CC', marginTop: 4 }}>
-          {failed ? 'Saved Dubai times (live fetch unavailable in preview)' : 'Aladhan · UAE method'}
-        </Text>
-        <Row style={{ marginTop: 10 }}>
-          <Btn label={s.prayed[markable] ? `${markable} marked ✓` : `Mark ${markable} prayed`}
-            onPress={() => update({ prayed: { ...s.prayed, [markable]: !s.prayed[markable] } })} />
-          <Btn ghost label="After-salah azkar"
-            onPress={() => go('AzkarSet', { id: 'after-salah' })} />
-        </Row>
+        {next && markable ? (
+          <>
+            <Badge center onDark label={failed ? 'SAVED DUBAI TIMES · NOT LIVE'
+              : next.tomorrow ? 'NEXT PRAYER · TOMORROW · DUBAI' : 'NEXT PRAYER · DUBAI'} />
+            <Text style={{ color: '#FFFFFF', fontSize: 34, lineHeight: 40, fontWeight: '800',
+              marginTop: 10, textAlign: 'center' }}>
+              {next.name} <Text style={{ color: theme.gold }}>{next.time}</Text>
+            </Text>
+            <Text style={{ color: '#C8D8CC', marginTop: 4, textAlign: 'center' }}>
+              {failed ? 'Saved Dubai times — not live (fetch unavailable)'
+                : 'Aladhan · UAE method · Dubai time'}
+            </Text>
+            <Row style={{ marginTop: 10, justifyContent: 'center' }}>
+              <Btn label={s.prayed[markable] ? `${markable} marked ✓` : `Mark ${markable} prayed`}
+                onPress={() => update({ prayed: { ...s.prayed, [markable]: !s.prayed[markable] } })} />
+              <Btn ghost onDark label="After-salah azkar"
+                onPress={() => go('AzkarSet', { id: 'after-salah' })} />
+            </Row>
+          </>
+        ) : (
+          <>
+            <Badge center onDark label="PRAYER · DUBAI" />
+            <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '700',
+              marginTop: 12, textAlign: 'center' }}>
+              Loading prayer times…
+            </Text>
+            <Text style={{ color: '#C8D8CC', marginTop: 4, textAlign: 'center' }}>
+              Live Dubai times from Aladhan, UAE method.
+            </Text>
+          </>
+        )}
       </MihrabArch>
 
       <Band n={2} title="Direction, alarm, season" />
@@ -67,19 +75,25 @@ export function Prayer() {
       </CoreGrid>
 
       <Band n={3} title="Today's times" hint="One engine everywhere in the native app: method, Asr, high latitude, city." />
-      {ORDER.map((k) => (
+      {t && next ? DAY_ORDER.map((k) => (
         <Card key={k} style={k === next.name
           ? { borderColor: theme.gold, borderWidth: 2, paddingVertical: 12 }
           : { paddingVertical: 12 }}>
           <Row>
             <Text style={{ fontWeight: '800', fontSize: 17, color: theme.text, flex: 1 }}>
-              {k}{k === next.name ? '  · next' : ''}
+              {k}{k === next.name ? '  · next' : k === 'Sunrise' ? '  · boundary' : ''}
             </Text>
             {!!s.prayed[k] && <Badge label="PRAYED ✓" />}
             <Text style={{ fontSize: 17, color: theme.text, marginLeft: 12 }}>{t[k]}</Text>
           </Row>
         </Card>
-      ))}
+      )) : (
+        <Card><P>Loading today's Dubai times…</P></Card>
+      )}
+      {failed && (
+        <Muted>Times above are saved Dubai times, shown because the live
+          fetch failed — they are not live.</Muted>
+      )}
       <Card>
         <H style={{ marginTop: 0 }}>Forbidden prayer windows</H>
         <P>After Fajr until sunrise + 15 minutes · at the zenith · after Asr

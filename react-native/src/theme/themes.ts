@@ -7,7 +7,7 @@
  * Golden is a design language, not a palette swap (blueprint §2). Three
  * fields, one job each:
  *   emerald depth  frame / header / prayer hero / orientation ("act here")
- *   warm sand      page #F3EAD3, card #FBF6E9 — daily life: Home, hubs,
+ *   warm sand      page #F3EAD3, card #FFFFFF — daily life: Home, hubs,
  *                  lists, azkar chrome, settings
  *   Mushaf cream   #FBF3DC — SCRIPTURE ONLY: reader page, ayah cards,
  *                  Hisn/dua text, share cards. Never a page ground:
@@ -44,12 +44,15 @@ export type ThemePack = {
   bg: string; surface: string; accent: string; mushafBg: string;
 };
 
+// Golden Quran design language (Mohammed's screen recording, 2026-12-15):
+// light grey ground, white rounded cards, brown/bronze primary, black bold
+// titles, gold/brown iconography. Cream is reserved for the Mushaf page.
 export const GOLDEN = {
-  frame: '#04382B', deep: '#064E3B', page: '#F3EAD3', card: '#FBF6E9',
-  sheet: '#FBF7EE', mushaf: '#FBF3DC', mushafText: '#1A1A14',
-  primary: '#0E7A4A', primaryPressed: '#0B6B45', onPrimary: '#FFFFFF',
-  gold: '#C9A227', goldText: '#755C08', text: '#1E2A24', muted: '#5F7267',
-  border: '#E7D9AE', mushafBorder: '#EFE3CC',
+  frame: '#8A5A12', deep: '#111111', page: '#F2F2F4', card: '#FFFFFF',
+  sheet: '#FFFFFF', mushaf: '#FDF6E0', mushafText: '#1A1A14',
+  primary: '#8A5A12', primaryPressed: '#744A0E', onPrimary: '#FFFFFF',
+  gold: '#C29A3B', goldText: '#8A5A12', text: '#111111', muted: '#6E6E73',
+  border: '#E6E6EA', mushafBorder: '#E8D9AE',
 } as const;
 
 /** Radius family (§2.6): sheet 24, card 20, tile 18, button 16, input 14. */

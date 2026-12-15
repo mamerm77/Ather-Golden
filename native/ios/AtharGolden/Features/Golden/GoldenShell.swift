@@ -1,0 +1,105 @@
+import SwiftUI
+
+/// The recording's five tabs, left → right:
+/// Books · Audio · Alerts · Tools · Quran (Quran rightmost).
+/// ATHAR's extra features live inside Tools and Books so this flow
+/// is never broken (see GoldenToolsView / GoldenBooksView).
+public enum GoldenTab: Int, CaseIterable, Identifiable {
+    case books = 0, audio = 1, alerts = 2, tools = 3, quran = 4
+    public var id: Int { rawValue }
+    public var title: String {
+        switch self {
+        case .books: return "Books"
+        case .audio: return "Audio"
+        case .alerts: return "Alerts"
+        case .tools: return "Tools"
+        case .quran: return "Quran"
+        }
+    }
+    public var icon: String {
+        switch self {
+        case .books: return "books.vertical"
+        case .audio: return "headphones"
+        case .alerts: return "bell"
+        case .tools: return "square.grid.2x2"
+        case .quran: return "book.closed"
+        }
+    }
+    public var selectedIcon: String {
+        switch self {
+        case .books: return "books.vertical.fill"
+        case .audio: return "headphones"
+        case .alerts: return "bell.fill"
+        case .tools: return "square.grid.2x2.fill"
+        case .quran: return "book.closed.fill"
+        }
+    }
+}
+
+/// App shell: one preserved NavigationStack per tab under a floating
+/// white pill tab bar (selected tab = brown filled pill). Stacks stay
+/// alive on switch, exactly like a system TabView.
+public struct GoldenShellView: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.agTokens) private var t
+    public init() {}
+
+    private var selected: GoldenTab { GoldenTab(rawValue: store.selectedTab) ?? .quran }
+
+    public var body: some View {
+        ZStack(alignment: .bottom) {
+            tabStack(.books) { GoldenBooksView() }
+            tabStack(.audio) { GoldenAudioView() }
+            tabStack(.alerts) { GoldenAlertsView() }
+            tabStack(.tools) { GoldenToolsView() }
+            tabStack(.quran) { GoldenQuranHomeView() }
+            floatingTabBar
+        }
+        .background(t.pageColor.ignoresSafeArea())
+    }
+
+    @ViewBuilder
+    private func tabStack<Content: View>(_ tab: GoldenTab,
+                                         @ViewBuilder content: () -> Content) -> some View {
+        NavigationStack { content() }
+            .opacity(selected == tab ? 1 : 0)
+            .allowsHitTesting(selected == tab)
+            .accessibilityHidden(selected != tab)
+            .zIndex(selected == tab ? 1 : 0)
+    }
+
+    /// Floating pill tab bar from the recording: white capsule,
+    /// soft shadow, brown filled pill behind the selected tab.
+    private var floatingTabBar: some View {
+        HStack(spacing: 2) {
+            ForEach(GoldenTab.allCases) { tab in
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        store.selectedTab = tab.rawValue
+                    }
+                } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: selected == tab ? tab.selectedIcon : tab.icon)
+                            .font(.system(size: 19, weight: .medium))
+                        Text(tab.title).font(.system(size: 11, weight: .semibold))
+                    }
+                    .foregroundColor(selected == tab ? t.onPrimaryColor : t.mutedColor)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .background(selected == tab ? t.primaryColor : Color.clear)
+                    .clipShape(Capsule())
+                    .contentShape(Capsule())
+                }
+                .accessibilityLabel(tab.title)
+                .accessibilityAddTraits(selected == tab ? [.isSelected] : [])
+            }
+        }
+        .padding(6)
+        .background(t.cardColor)
+        .clipShape(Capsule())
+        .overlay(Capsule().stroke(t.borderColor, lineWidth: 1))
+        .shadow(color: .black.opacity(0.14), radius: 18, y: 6)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 10)
+        .zIndex(2)
+    }
+}

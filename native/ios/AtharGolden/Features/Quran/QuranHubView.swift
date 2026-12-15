@@ -99,7 +99,7 @@ public struct QuranHubView: View {
         let n = ContentData.mushafEditions.filter(\.isLicensedForProduction).count
         return "\(n) editions ready · position saved"
     }
-    private var wirdProgress: Double { store.wirdDoneToday ? 1 : 0.35 }
+    private var wirdProgress: Double { store.wirdProgress }
 }
 
 /// Surah index (blueprint §4.3 step 2): calm list, gold-ringed medallion,

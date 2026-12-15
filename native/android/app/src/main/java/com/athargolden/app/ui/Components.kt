@@ -49,10 +49,10 @@ import com.athargolden.app.theme.LocalTokens
 import com.athargolden.app.theme.OrnamentLevel
 
 /**
- * Golden components (blueprint sections 2 and 5). The mihrab arch is
- * rationed to exactly three places — prayer hero/Qibla, reader surah
- * heading + daily-ayah band, completion/empty states. Cream is
- * scripture only; sand is daily life; gold is significance.
+ * Golden components (screen recording): white rounded cards on light
+ * grey, black bold titles, bronze-brown primary, gold/brown icons.
+ * Cream is scripture only; the arch/ornate band is rationed to the
+ * Mushaf surah heading, Qibla and completion states.
  */
 
 // MARK: Mihrab arch geometry (original vector shape, RTL-safe: symmetric)
@@ -98,9 +98,10 @@ fun PrayerArchPanel(
         modifier = modifier
             .fillMaxWidth()
             .clip(MihrabArchShape)
-            .background(Brush.verticalGradient(listOf(t.frameDeep, t.header)))
+            .background(t.card)
+            .border(1.dp, t.border, RoundedCornerShape(AtharRadii.card.dp))
             .border(1.dp, t.gold.copy(alpha = 0.55f), MihrabArchShape)
-            .padding(horizontal = 24.dp, vertical = 28.dp)
+            .padding(start = 28.dp, end = 28.dp, top = 56.dp, bottom = 24.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -122,7 +123,7 @@ fun ArchBand(
         modifier = modifier
             .fillMaxWidth()
             .clip(ArchBandShape)
-            .background(if (scripture) t.mushafPage else t.header)
+            .background(if (scripture) t.mushafPage else t.card)
             .border(1.dp, t.gold.copy(alpha = 0.6f), ArchBandShape)
             .padding(horizontal = 20.dp, vertical = 18.dp)
     ) {
@@ -238,10 +239,10 @@ fun ScreenColumn(content: @Composable () -> Unit) {
             .background(t.page)
             .verticalScroll(rememberScrollState())
             .padding(
-                horizontal = AtharSpacing.inlinePadding.dp,
+                horizontal = 16.dp,
                 vertical = 16.dp
             )
-            .padding(bottom = AtharSpacing.hubBottomPadding.dp),
+            .padding(bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) { content() }
 }
@@ -280,10 +281,7 @@ fun QuietFooter(offlineLine: String, onSearch: () -> Unit) {
     )
 }
 
-/**
- * Screen title band (L3 functional calm): emerald, white title, no arch,
- * no gold body text. The arch is never spent here.
- */
+/** Screen title card: white, black bold title (Golden flow). */
 @Composable
 fun HeroCard(title: String, subtitle: String, content: @Composable () -> Unit = {}) {
     val t = LocalTokens.current
@@ -291,14 +289,15 @@ fun HeroCard(title: String, subtitle: String, content: @Composable () -> Unit = 
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(AtharRadii.card.dp))
-            .background(Brush.verticalGradient(listOf(t.frameDeep, t.header)))
+            .background(t.card)
+            .border(1.dp, t.border, RoundedCornerShape(AtharRadii.card.dp))
             .padding(horizontal = 20.dp, vertical = 18.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, color = t.onHeader, style = MaterialTheme.typography.headlineMedium)
+            Text(title, color = t.text, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             if (subtitle.isNotBlank()) {
                 Text(
-                    subtitle, color = t.onHeader.copy(alpha = 0.82f),
+                    subtitle, color = t.muted,
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -529,8 +528,8 @@ fun PrimaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Un
         colors = ButtonDefaults.buttonColors(
             containerColor = t.primary, contentColor = t.onPrimary
         ),
-        shape = RoundedCornerShape(AtharRadii.button.dp)
-    ) { Text(text, fontWeight = FontWeight.SemiBold) }
+        shape = RoundedCornerShape(50)
+    ) { Text(text, fontWeight = FontWeight.Bold) }
 }
 
 @Composable
@@ -544,7 +543,7 @@ fun SecondaryButton(
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp),
-        shape = RoundedCornerShape(AtharRadii.button.dp),
+        shape = RoundedCornerShape(50),
         border = androidx.compose.foundation.BorderStroke(1.dp, t.gold.copy(alpha = 0.7f))
     ) {
         Text(
@@ -554,7 +553,7 @@ fun SecondaryButton(
     }
 }
 
-/** Selected chip: emerald fill + check, never colour alone. */
+/** Selected chip: bronze-brown fill + check, never colour alone. */
 @Composable
 fun SelectionChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val t = LocalTokens.current

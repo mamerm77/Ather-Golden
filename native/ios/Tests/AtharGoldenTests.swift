@@ -43,17 +43,20 @@ final class AtharGoldenTests: XCTestCase {
         XCTAssertTrue(FeatureRegistry.searchProduction("dreams").isEmpty)
     }
 
-    /// Blueprint §2.3: sand daily ground, cream reserved for scripture;
-    /// five launch packs, Golden main (Designs is Me → Look & Feel).
+    /// Recording palette (2026-12-15): light grey ground, white
+    /// cards, brown/bronze primary, cream reserved for the Mushaf
+    /// page, navy/gold cover frame; five launch packs, Golden main.
     func testGoldenThreeFieldTokens() {
         let golden = ThemeCatalog.pack(id: "golden").light
-        XCTAssertEqual(golden.page, "#F3EAD3")        // warm sand, daily life
-        XCTAssertEqual(golden.card, "#FBF6E9")
+        XCTAssertEqual(golden.page, "#F2F2F4")        // light grey ground
+        XCTAssertEqual(golden.card, "#FFFFFF")        // white rounded cards
+        XCTAssertEqual(golden.primary, "#8A5A12")     // brown / bronze
+        XCTAssertEqual(golden.text, "#111111")        // black bold titles
         XCTAssertEqual(golden.mushafPage, "#FBF3DC")  // cream, scripture only
-        XCTAssertEqual(golden.frameDeep, "#04382B")   // emerald frame
-        XCTAssertEqual(golden.frame, "#064E3B")
+        XCTAssertEqual(golden.frameDeep, "#0D1A38")   // navy cover
+        XCTAssertEqual(golden.frame, "#14264C")
         XCTAssertEqual(golden.gold, "#C9A227")
-        XCTAssertEqual(golden.goldText, "#755C08")
+        XCTAssertEqual(golden.goldText, "#8A5A12")
         XCTAssertNotEqual(golden.page, golden.mushafPage)
         for pack in ThemeCatalog.all {
             XCTAssertNotEqual(pack.light.page, "#FBF3DC",
@@ -91,6 +94,13 @@ final class AtharGoldenTests: XCTestCase {
                                       "Asr": "15:45", "Maghrib": "18:04", "Isha": "19:30"])
         XCTAssertNotNil(day.nextPrayer())
         XCTAssertEqual(day.forbiddenWindows.count, 3)
+    }
+    /// Recording tab order: Books · Audio · Alerts · Tools · Quran.
+    func testGoldenTabOrder() {
+        XCTAssertEqual(GoldenTab.allCases.map(\.title),
+                       ["Books", "Audio", "Alerts", "Tools", "Quran"])
+        XCTAssertEqual(GoldenTab.quran.rawValue, 4)
+        XCTAssertEqual(AppStore().selectedTab, GoldenTab.quran.rawValue)
     }
     func testFeatureSearch() {
         XCTAssertFalse(FeatureCatalog.search("zakat").isEmpty)

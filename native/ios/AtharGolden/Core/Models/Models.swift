@@ -7,29 +7,55 @@ public struct PrayerDay: Codable, Equatable {
     public var hijriMonth: String
     public var hijriYear: String
     public var gregorianReadable: String
+    /// IANA timezone of the labelled place (Aladhan meta.timezone).
+    /// "Now" is always read in this zone, never the device clock, so a
+    /// traveller sees the selected city's next prayer correctly.
+    public var timeZoneID: String
     public init(timings: [String: String] = [:], hijriDay: String = "", hijriMonth: String = "",
-                hijriYear: String = "", gregorianReadable: String = "") {
+                hijriYear: String = "", gregorianReadable: String = "",
+                timeZoneID: String = "Asia/Dubai") {
         self.timings = timings; self.hijriDay = hijriDay; self.hijriMonth = hijriMonth
         self.hijriYear = hijriYear; self.gregorianReadable = gregorianReadable
+        self.timeZoneID = timeZoneID
+    }
+    public var calendar: Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: timeZoneID) ?? .current
+        return cal
+    }
+    /// Minutes since midnight in the place's timezone.
+    public func minutesNow(from now: Date = Date()) -> Int {
+        let c = calendar.dateComponents([.hour, .minute], from: now)
+        return (c.hour ?? 0) * 60 + (c.minute ?? 0)
+    }
+    public func timingMinutes(_ name: String) -> Int? {
+        guard let raw = timings[name] else { return nil }
+        let parts = raw.split(separator: " ").first?
+            .split(separator: ":").compactMap { Int($0) } ?? []
+        return parts.count >= 2 ? parts[0] * 60 + parts[1] : nil
     }
     public static let orderedNames = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"]
     /// Next prayer (name, date) from "HH:mm" strings; wraps to tomorrow's Fajr.
+    /// Sunrise is a boundary marker, never the next prayer.
     public func nextPrayer(from now: Date = Date()) -> (name: String, date: Date)? {
-        let cal = Calendar.current
+        let cal = calendar
         for name in Self.orderedNames where name != "Sunrise" {
-            guard let raw = timings[name], let d = Self.dateToday(raw, cal: cal) else { continue }
+            guard let raw = timings[name],
+                  let d = Self.dateToday(raw, cal: cal, reference: now) else { continue }
             if d > now { return (name, d) }
         }
-        if let raw = timings["Fajr"], let d = Self.dateToday(raw, cal: cal) {
+        if let raw = timings["Fajr"],
+           let d = Self.dateToday(raw, cal: cal, reference: now) {
             return ("Fajr", cal.date(byAdding: .day, value: 1, to: d) ?? d)
         }
         return nil
     }
-    public static func dateToday(_ hhmm: String, cal: Calendar = .current) -> Date? {
+    public static func dateToday(_ hhmm: String, cal: Calendar = .current,
+                                 reference: Date = Date()) -> Date? {
         let clean = hhmm.split(separator: " ").first.map(String.init) ?? hhmm
         let parts = clean.split(separator: ":").compactMap { Int($0) }
         guard parts.count >= 2 else { return nil }
-        return cal.date(bySettingHour: parts[0], minute: parts[1], second: 0, of: Date())
+        return cal.date(bySettingHour: parts[0], minute: parts[1], second: 0, of: reference)
     }
     /// Forbidden periods (Deen): sunrise +~15m, zawal before Dhuhr, sunset −~15m.
     public var forbiddenWindows: [(label: String, range: String)] {

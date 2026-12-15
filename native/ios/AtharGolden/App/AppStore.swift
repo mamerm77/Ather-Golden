@@ -53,10 +53,11 @@ public final class AppStore: ObservableObject {
     @Published public var hideCountsOnShare: Bool { didSet { save(hideCountsOnShare, "hideCounts") } }
     @Published public var onboarded: Bool { didSet { save(onboarded, "onboarded") } }
 
-    // Blueprint shell state (2026-12-15): five tabs, daily spine, QA gate.
-    /// Selected tab (0 Home · 1 Quran · 2 Dhikr · 3 Prayer · 4 Me).
-    /// Cross-tab doors switch the canonical tab; stacks are preserved.
-    @Published public var selectedTab: Int = 0
+    // Golden shell state (2026-12-15 recording): five tabs, QA gate.
+    /// Selected tab (0 Books · 1 Audio · 2 Alerts · 3 Tools · 4 Quran).
+    /// Quran is rightmost and opens first, as recorded. ATHAR extras
+    /// live inside Tools/Books. Stacks are preserved on switch.
+    @Published public var selectedTab: Int = GoldenTab.quran.rawValue
     /// Internal QA flag: reveals placeholder labelling + feature index.
     /// Off in production; toggled only in Me → About → Internal QA.
     @Published public var qaModeEnabled: Bool { didSet { save(qaModeEnabled, "qaMode") } }
@@ -118,10 +119,34 @@ public final class AppStore: ObservableObject {
     /// Due adhkar set for the current hour (daily spine, blueprint §4.2):
     /// morning before noon, evening from Asr-time afternoon, else after salah.
     public var dueAdhkarTitle: String {
-        let h = Calendar.current.component(.hour, from: Date())
-        if h < 12 { return "Morning adhkar" }
-        if h >= 15 { return "Evening adhkar" }
+        // Anchored to the labelled place's prayer boundaries in its
+        // timezone — never the device clock (audit 2026-12-15).
+        if let day = prayerDay,
+           let fajr = day.timingMinutes("Fajr"), let dhuhr = day.timingMinutes("Dhuhr"),
+           let asr = day.timingMinutes("Asr"), let isha = day.timingMinutes("Isha") {
+            let mins = day.minutesNow()
+            if mins >= fajr && mins < dhuhr { return "Morning adhkar" }
+            if mins >= asr && mins < isha { return "Evening adhkar" }
+            if mins >= isha || mins < fajr { return "Before sleeping" }
+            return "After salah"
+        }
+        // No times yet: Dubai-clock hour bands (default place), not device.
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Dubai") ?? .current
+        let h = cal.component(.hour, from: Date())
+        if h >= 4 && h < 12 { return "Morning adhkar" }
+        if h >= 15 && h < 20 { return "Evening adhkar" }
+        if h >= 20 || h < 4 { return "Before sleeping" }
         return "After salah"
+    }
+    /// Real wird progress: ayahs before last-read surah / 6,236.
+    /// Never a hard-coded fraction.
+    public var wirdProgress: Double {
+        if wirdDoneToday { return 1 }
+        let before = SurahCatalog.all
+            .filter { $0.number < lastSurah }
+            .reduce(0) { $0 + $1.ayahCount }
+        return min(1, max(0, Double(before) / 6236.0))
     }
     public func markPrayerToday(_ name: String, prayed: Bool) {
         var day = prayerTracker[todayKey] ?? [:]

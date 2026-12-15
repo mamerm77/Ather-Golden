@@ -1,34 +1,64 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
 import { AppProvider, useApp, TABS, Tab } from './src/store/AppContext';
-import { PreviewBanner } from './src/components/ui';
+import { PreviewBanner, BROWN } from './src/components/ui';
+import { MushafPage, Cover, Search } from './src/screens/GoldenQuran';
+import { Books, BookCategory, AudioScreen, Alerts } from './src/screens/GoldenLibrary';
+import { Tools, Stats } from './src/screens/GoldenTools';
+import {
+  Athkar, AthkarCounter, Misbaha, KhatmahHome, KhatmahCreate,
+  KhatmahDetails, QiblaMosques,
+} from './src/screens/GoldenWorship';
+import {
+  SettingsHome, Appearance, ReadingSettings, NotificationsSettings,
+} from './src/screens/GoldenSettings';
 import Home from './src/screens/Home';
-import { Quran, Reader, Mushaf, Deck, Catalogue } from './src/screens/Quran';
+import { Reader, Mushaf, Deck, Catalogue } from './src/screens/Quran';
 import { Dhikr, AzkarSet, Tasbih, Rabbana, Names, Hadith, Personal } from './src/screens/Dhikr';
 import { Prayer, Qibla, Fajr, Ramadan } from './src/screens/Prayer';
-import { Me, Tracker, Khatmah, Zakat, Calm, Foundations, Sadaqa, Settings } from './src/screens/Me';
+import { Me, Tracker, Zakat, Calm, Foundations, Sadaqa } from './src/screens/Me';
 import Designs from './src/screens/Designs';
 import { Index, Feature } from './src/screens/FeatureIndex';
 
 /**
- * Web preview shell. Exactly five tabs, forever (blueprint §3.1):
- * Home · Quran · Dhikr · Prayer · Me.
- * Designs is a setting (Me → Look & Feel → Design Packs), not a tab.
- * The Feature Index is internal QA only — its route exists for review and
- * is entered from one labelled door in Me; it is not product navigation.
- * No emoji chrome: one geometric glyph family, gold dot = selected.
- * Native SwiftUI/Kotlin is the product; this preview makes no parity claim.
+ * Golden Quran flow shell (screen recording, 2026-12-15): floating pill tab
+ * bar — Books · Audio · Alerts · Tools · Quran (Quran rightmost) — on a
+ * light grey ground. ATHAR extras live inside Tools/Books. Labelled web
+ * preview; native SwiftUI/Kotlin is the product, no parity claim.
  */
 const TAB_GLYPHS: Record<Tab, string> = {
-  Home: '⌂', Quran: '▤', Dhikr: '◉', Prayer: '∩', Me: '○',
+  Books: '▤', Audio: '♪', Alerts: '✦', Tools: '⚒', Quran: '❋',
 };
 
 function Shell() {
-  const { route, theme, tab, setTab } = useApp();
+  const { route, tab, setTab } = useApp();
   const screen = () => {
     switch (route.name) {
-      case 'Quran': return <Quran />;
+      // Golden flow roots
+      case 'Quran': return <MushafPage />;
+      case 'Cover': return <Cover />;
+      case 'Search': return <Search params={route.params} />;
+      case 'Books': return <Books />;
+      case 'BookCategory': return <BookCategory params={route.params} />;
+      case 'Audio': return <AudioScreen />;
+      case 'Alerts': return <Alerts />;
+      case 'Tools': return <Tools />;
+      case 'Stats': return <Stats />;
+      case 'Athkar': return <Athkar />;
+      case 'AthkarCounter': return <AthkarCounter params={route.params} />;
+      case 'Misbaha': return <Misbaha />;
+      case 'Khatmah': return <KhatmahHome />;
+      case 'KhatmahCreate': return <KhatmahCreate />;
+      case 'KhatmahDetails': return <KhatmahDetails />;
+      case 'QiblaMosques': return <QiblaMosques />;
+      case 'Settings': return <SettingsHome />;
+      case 'Appearance': return <Appearance />;
+      case 'ReadingSettings': return <ReadingSettings />;
+      case 'NotificationsSettings': return <NotificationsSettings />;
+      // ATHAR extras (inside Tools/Books)
+      case 'Home': return <Home />;
       case 'Reader': return <Reader params={route.params} />;
       case 'Mushaf': return <Mushaf params={route.params} />;
       case 'Deck': return <Deck />;
@@ -46,54 +76,70 @@ function Shell() {
       case 'Ramadan': return <Ramadan />;
       case 'Me': return <Me />;
       case 'Tracker': return <Tracker />;
-      case 'Khatmah': return <Khatmah />;
       case 'Zakat': return <Zakat />;
       case 'Calm': return <Calm />;
       case 'Foundations': return <Foundations />;
       case 'Sadaqa': return <Sadaqa />;
-      case 'Settings': return <Settings />;
-      // Me → Look & Feel → Design Packs (never a tab).
       case 'LookFeel':
       case 'Designs': return <Designs />;
-      // Internal QA only (never a tab, never a product door).
+      // Internal QA only — not product navigation.
       case 'Index': return <Index />;
       case 'Feature': return <Feature params={route.params} />;
-      default: return <Home />;
+      default: return <MushafPage />;
     }
   };
   return (
-    <View style={{ flex: 1, backgroundColor: theme.page }}>
-      <StatusBar style="light" />
-      <View style={{ flex: 1 }}>{screen()}</View>
-      <PreviewBanner />
-      <View style={{ flexDirection: 'row', backgroundColor: theme.deep,
-        borderTopWidth: 1, borderTopColor: theme.gold,
-        paddingTop: 8, paddingBottom: 22 }}>
-        {TABS.map((name) => {
-          const selected = tab === name;
-          return (
-            <TouchableOpacity key={name} onPress={() => setTab(name)}
-              accessibilityLabel={`${name} tab`} accessibilityState={{ selected }}
-              style={{ flex: 1, alignItems: 'center', minHeight: 48 }}>
-              <Text style={{ fontSize: 19, lineHeight: 22,
-                color: selected ? theme.gold : '#C8D8CC', fontWeight: '800' }}>
-                {TAB_GLYPHS[name]}
-              </Text>
-              <Text style={{ fontSize: 11.5, lineHeight: 14,
-                color: selected ? '#FFFFFF' : '#C8D8CC',
-                fontWeight: selected ? '800' : '600' }}>
-                {name}
-              </Text>
-              <View style={{ width: 5, height: 5, borderRadius: 3, marginTop: 3,
-                backgroundColor: selected ? theme.gold : 'transparent' }} />
-            </TouchableOpacity>
-          );
-        })}
+    <View style={{ flex: 1, backgroundColor: '#F2F2F4', alignItems: 'center' }}>
+      <StatusBar style="dark" />
+      <View style={{ flex: 1, width: '100%', maxWidth: 560 }}>{screen()}</View>
+      {/* Floating pill tab bar + preview label, over the page foot. */}
+      <View style={{ position: 'absolute', bottom: 14, width: '100%', maxWidth: 560,
+        paddingHorizontal: 16, alignItems: 'center' }} pointerEvents="box-none">
+        <PreviewBanner />
+        <View style={{ flexDirection: 'row', width: '100%', backgroundColor: '#FFFFFF',
+          borderRadius: 999, padding: 6, marginTop: 4,
+          shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 18,
+          shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
+          {TABS.map((name) => {
+            const selected = tab === name;
+            return (
+              <TouchableOpacity key={name} onPress={() => setTab(name)}
+                accessibilityLabel={`${name} tab`} accessibilityState={{ selected }}
+                style={{ flex: 1, alignItems: 'center', minHeight: 54,
+                  justifyContent: 'center', borderRadius: 999,
+                  backgroundColor: selected ? '#FBF3DC' : 'transparent' }}>
+                <Text style={{ fontSize: 20, lineHeight: 23, fontWeight: '800',
+                  color: selected ? BROWN : '#8E8E93' }}>{TAB_GLYPHS[name]}</Text>
+                <Text style={{ fontSize: 11.5, lineHeight: 14,
+                  color: selected ? BROWN : '#8E8E93',
+                  fontWeight: selected ? '800' : '600' }}>{name}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </View>
     </View>
   );
 }
+
 export default function App() {
+  // Amiri Quran from CDN (OFL) so Uthmani annotation marks render instead
+  // of missing-glyph boxes. Hold first paint until loaded; on error,
+  // proceed with system fonts. (Prior audit fix — keep.)
+  const [fontsLoaded, fontError] = useFonts({
+    AmiriQuran: { uri: 'https://fonts.gstatic.com/s/amiriquran/v19/_Xmo-Hk0rD6DbUL4_vH8Zq5t.ttf' },
+  });
+  if (!fontsLoaded && !fontError) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#F2F2F4', alignItems: 'center',
+        justifyContent: 'center' }}>
+        <Text style={{ color: BROWN, fontSize: 17, fontWeight: '800' }}>ATHAR Golden…</Text>
+        <Text style={{ color: '#6E6E73', fontSize: 12, marginTop: 6 }}>
+          Web preview — native app in development
+        </Text>
+      </View>
+    );
+  }
   return (
     <AppProvider>
       <Shell />

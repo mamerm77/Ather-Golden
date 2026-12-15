@@ -91,7 +91,7 @@ public struct HomeView: View {
             }
             .padding(.bottom, 6)
         }
-        .padding(.horizontal, 20).padding(.bottom, 16)
+        .padding(.horizontal, 28).padding(.bottom, 16)
         .frame(maxWidth: .infinity)
         .background(t.frameGradient)
         .clipShape(MihrabArchShape())
@@ -146,6 +146,7 @@ public struct HomeView: View {
         switch store.dueAdhkarTitle {
         case "Evening adhkar": return ContentData.eveningAdhkar
         case "After salah": return ContentData.afterSalahAdhkar
+        case "Before sleeping": return ContentData.sleepAdhkar
         default: return ContentData.morningAdhkar
         }
     }
@@ -161,7 +162,7 @@ public struct HomeView: View {
                             .font(GoldenType.secondary).foregroundColor(t.primaryColor)
                     }
                 }
-                GoldProgressRule(progress: store.wirdDoneToday ? 1 : 0.35)
+                GoldProgressRule(progress: store.wirdProgress)
                 NavigationLink { ReaderView(surah: store.lastSurah) } label: {
                     Label(store.wirdDoneToday ? "Read more" : "Resume reading",
                           systemImage: "book.closed")

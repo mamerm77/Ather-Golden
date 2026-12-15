@@ -33,6 +33,8 @@ public enum AladhanService {
         struct DataBox: Decodable {
             let timings: [String: String]
             let date: DateBox
+            let meta: Meta?
+            struct Meta: Decodable { let timezone: String? }
         }
         struct DateBox: Decodable {
             struct Hijri: Decodable {
@@ -53,7 +55,8 @@ public enum AladhanService {
         let r = try JSONDecoder().decode(Response.self, from: data)
         return PrayerDay(timings: r.data.timings, hijriDay: r.data.date.hijri.day,
                          hijriMonth: r.data.date.hijri.month.en, hijriYear: r.data.date.hijri.year,
-                         gregorianReadable: r.data.date.gregorian.readable)
+                         gregorianReadable: r.data.date.gregorian.readable,
+                         timeZoneID: r.data.meta?.timezone ?? "Asia/Dubai")
     }
     public static func timings(latitude: Double, longitude: Double, method: Int) async throws -> PrayerDay {
         var c = URLComponents(string: "https://api.aladhan.com/v1/timings")!
@@ -64,7 +67,8 @@ public enum AladhanService {
         let r = try JSONDecoder().decode(Response.self, from: data)
         return PrayerDay(timings: r.data.timings, hijriDay: r.data.date.hijri.day,
                          hijriMonth: r.data.date.hijri.month.en, hijriYear: r.data.date.hijri.year,
-                         gregorianReadable: r.data.date.gregorian.readable)
+                         gregorianReadable: r.data.date.gregorian.readable,
+                         timeZoneID: r.data.meta?.timezone ?? "Asia/Dubai")
     }
     /// Qibla bearing/distance from Aladhan (fallback: local great-circle below).
     public static func qibla(latitude: Double, longitude: Double) async throws -> (bearing: Double, distanceKm: Double) {
@@ -194,7 +198,7 @@ public enum NotificationService {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: PrayerDay.orderedNames.map { "ag.prayer.\($0)" })
         for name in PrayerDay.orderedNames where name != "Sunrise" {
-            guard let raw = day.timings[name], let date = PrayerDay.dateToday(raw), date > Date() else { continue }
+            guard let raw = day.timings[name], let date = PrayerDay.dateToday(raw, cal: day.calendar), date > Date() else { continue }
             let content = UNMutableNotificationContent()
             content.title = "\(name) prayer"
             content.body = "It is time for \(name)."

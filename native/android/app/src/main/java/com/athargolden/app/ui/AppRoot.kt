@@ -1,20 +1,21 @@
 package com.athargolden.app.ui
 
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,7 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -31,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.athargolden.app.BuildConfig
 import com.athargolden.app.data.AppStore
-import com.athargolden.app.data.ContentData
+import com.athargolden.app.data.SurahCatalog
 import com.athargolden.app.screens.AcademyScreen
 import com.athargolden.app.screens.AdhanScreen
 import com.athargolden.app.screens.AdhkarSetScreen
@@ -44,30 +46,47 @@ import com.athargolden.app.screens.CompanionScreen
 import com.athargolden.app.screens.CustomAthkarScreen
 import com.athargolden.app.screens.DailyArchiveScreen
 import com.athargolden.app.screens.DailyPlanScreen
-import com.athargolden.app.screens.DhikrHubScreen
 import com.athargolden.app.screens.DownloadsScreen
 import com.athargolden.app.screens.ELibraryScreen
 import com.athargolden.app.screens.EventsScreen
 import com.athargolden.app.screens.FajrAlarmScreen
 import com.athargolden.app.screens.FamilyScreen
 import com.athargolden.app.screens.GivingScreen
+import com.athargolden.app.screens.GoldenAddCopyScreen
+import com.athargolden.app.screens.GoldenAlertsScreen
+import com.athargolden.app.screens.GoldenAppearanceScreen
+import com.athargolden.app.screens.GoldenAthkarCounterScreen
+import com.athargolden.app.screens.GoldenAthkarScreen
+import com.athargolden.app.screens.GoldenAudioListScreen
+import com.athargolden.app.screens.GoldenAudioScreen
+import com.athargolden.app.screens.GoldenBookCategoryScreen
+import com.athargolden.app.screens.GoldenBooksScreen
+import com.athargolden.app.screens.GoldenKhatmahCreateScreen
+import com.athargolden.app.screens.GoldenKhatmahDetailsScreen
+import com.athargolden.app.screens.GoldenKhatmahScreen
+import com.athargolden.app.screens.GoldenLanguageScreen
+import com.athargolden.app.screens.GoldenMushafScreen
+import com.athargolden.app.screens.GoldenNotificationsScreen
+import com.athargolden.app.screens.GoldenQiblaScreen
+import com.athargolden.app.screens.GoldenQuranScreen
+import com.athargolden.app.screens.GoldenReadingScreen
+import com.athargolden.app.screens.GoldenSearchScreen
+import com.athargolden.app.screens.GoldenSettingsScreen
+import com.athargolden.app.screens.GoldenStatisticsScreen
+import com.athargolden.app.screens.GoldenToolsScreen
 import com.athargolden.app.screens.GuideScreen
 import com.athargolden.app.screens.HadithScreen
 import com.athargolden.app.screens.HifzScreen
 import com.athargolden.app.screens.HisnScreen
-import com.athargolden.app.screens.HomeScreen
 import com.athargolden.app.screens.InternalQaScreen
 import com.athargolden.app.screens.IstighfarScreen
 import com.athargolden.app.screens.JournalScreen
-import com.athargolden.app.screens.KhatmahScreen
 import com.athargolden.app.screens.KidsScreen
 import com.athargolden.app.screens.LegacyScreen
 import com.athargolden.app.screens.LookAndFeelScreen
 import com.athargolden.app.screens.MasjidModeScreen
-import com.athargolden.app.screens.MeHubScreen
 import com.athargolden.app.screens.MomentsScreen
 import com.athargolden.app.screens.MushafLibraryScreen
-import com.athargolden.app.screens.MushafScreen
 import com.athargolden.app.screens.NamesScreen
 import com.athargolden.app.screens.OnboardingScreen
 import com.athargolden.app.screens.PersonalDuasScreen
@@ -75,15 +94,12 @@ import com.athargolden.app.screens.PlacesScreen
 import com.athargolden.app.screens.PlaylistsScreen
 import com.athargolden.app.screens.PrayerHubScreen
 import com.athargolden.app.screens.ProgressScreen
-import com.athargolden.app.screens.QiblaScreen
-import com.athargolden.app.screens.QuranHubScreen
 import com.athargolden.app.screens.RabbanaScreen
 import com.athargolden.app.screens.RamadanScreen
 import com.athargolden.app.screens.ReaderScreen
+import com.athargolden.app.screens.MoreToolsScreen
 import com.athargolden.app.screens.RuqyahScreen
-import com.athargolden.app.screens.SearchEverythingScreen
 import com.athargolden.app.screens.SeerahScreen
-import com.athargolden.app.screens.SettingsScreen
 import com.athargolden.app.screens.ShareStudioScreen
 import com.athargolden.app.screens.SourcesScreen
 import com.athargolden.app.screens.StudyScreen
@@ -91,18 +107,20 @@ import com.athargolden.app.screens.SurahIndexScreen
 import com.athargolden.app.screens.TasbihScreen
 import com.athargolden.app.screens.TrackerScreen
 import com.athargolden.app.screens.ZakatScreen
+import com.athargolden.app.data.ContentData
 import com.athargolden.app.theme.LocalTokens
 
 /**
- * Root shell: emerald header, routed content, exactly five tabs.
- * First launch runs the 7-step onboarding with no tab bar and no
- * account wall. Design packs live in Me → Look & Feel; the feature
- * registry is reachable only in debug builds (long-press Me tab).
+ * Golden shell (screen recording): light grey ground, top-left white
+ * gear+search pill, top-right share/swap pill, bottom floating white
+ * pill tab bar — Books · Audio · Alerts · Tools · Quran (rightmost).
+ * The Mushaf reader is full-screen with its own chrome pills.
  */
 @Composable
 fun AppRoot(store: AppStore, deepLink: String? = null) {
     val nav = remember { Navigator() }
     val t = LocalTokens.current
+    val context = LocalContext.current
 
     LaunchedEffect(deepLink) {
         if (store.onboarded) nav.handleDeepLink(deepLink)
@@ -110,176 +128,203 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
     BackHandler(enabled = nav.current != null) { nav.back() }
 
     if (!store.onboarded && nav.current !is Navigator.Route.Onboarding) {
-        Column(modifier = Modifier.fillMaxSize().background(t.page)) {
+        Column(Modifier.fillMaxSize().background(t.page)) {
             OnboardingScreen(store, nav)
         }
         return
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(t.page)) {
-        // Emerald header: gold أثر on Home only; labelled back/search.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(t.header)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (nav.current != null) {
-                Text(
-                    "‹ Back", color = t.onHeader, fontWeight = FontWeight.SemiBold,
-                    fontSize = 16.sp,
-                    modifier = Modifier
-                        .clickable(role = Role.Button) { nav.back() }
-                        .padding(end = 14.dp, top = 6.dp, bottom = 6.dp)
-                        .semantics { contentDescription = "Back" }
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                if (nav.tab == Tab.HOME && nav.current == null) {
-                    Text(
-                        "أثر  ATHAR Golden", color = t.gold,
-                        fontSize = 20.sp, fontWeight = FontWeight.Bold
-                    )
-                } else {
-                    Text(
-                        routeTitle(nav.current, nav.tab), color = t.onHeader,
-                        fontSize = 20.sp, fontWeight = FontWeight.Bold
-                    )
-                }
-                Text(
-                    contextLine(store, nav),
-                    color = t.onHeader.copy(alpha = 0.82f), fontSize = 13.sp
-                )
-            }
-            Text(
-                "⌕", color = t.onHeader, fontSize = 26.sp,
-                modifier = Modifier
-                    .clickable(role = Role.Button) { nav.openSearch() }
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-                    .semantics { contentDescription = "Search everything" }
-            )
-        }
+    val route = nav.current
+    val immersive = route is Navigator.Route.Reader ||
+        route is Navigator.Route.Mushaf || route is Navigator.Route.Page
 
-        Box(modifier = Modifier.weight(1f)) {
-            when (val route = nav.current) {
-                null -> TabRoot(store, nav)
-                is Navigator.Route.Reader -> ReaderScreen(
-                    store, nav, route.surah, route.editionId,
-                    route.ayah, route.mode
-                )
-                is Navigator.Route.Mushaf -> MushafScreen(store, nav, route.editionId)
-                is Navigator.Route.Search ->
-                    SearchEverythingScreen(store, nav, route.query)
-                is Navigator.Route.InternalQa ->
-                    if (BuildConfig.DEBUG) {
-                        InternalQaScreen(store, nav)
+    Box(Modifier.fillMaxSize().background(t.page)) {
+        Column(Modifier.fillMaxSize()) {
+            if (!immersive) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (route != null) {
+                        ChromePill("‹ Back", "Back") { nav.back() }
+                        Spacer(Modifier.width(10.dp))
+                        Text(routeTitle(route, nav.tab), color = t.text,
+                            fontWeight = FontWeight.Bold, fontSize = 19.sp,
+                            modifier = Modifier.weight(1f))
                     } else {
-                        TabRoot(store, nav)
+                        // Gear + search pill (left).
+                        Row(
+                            Modifier.shadow(3.dp, RoundedCornerShape(50))
+                                .clip(RoundedCornerShape(50)).background(t.card)
+                                .border(1.dp, t.border, RoundedCornerShape(50))
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TopIcon("⚙", "Settings") { nav.go("settings") }
+                            Box(Modifier.width(1.dp).heightIn(min = 22.dp)
+                                .background(t.border))
+                            TopIcon("⌕", "Search") { nav.openSearch() }
+                        }
+                        Spacer(Modifier.weight(1f))
                     }
-                is Navigator.Route.Onboarding -> OnboardingScreen(store, nav)
-                is Navigator.Route.Destination ->
-                    DestinationScreen(store, nav, route.key)
+                    // Share / swap pill (right).
+                    Row(
+                        Modifier.shadow(3.dp, RoundedCornerShape(50))
+                            .clip(RoundedCornerShape(50)).background(t.card)
+                            .border(1.dp, t.border, RoundedCornerShape(50))
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TopIcon("⇪", "Share") {
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT,
+                                    "ATHAR Golden — Quran, athkar, prayer and khatmah.")
+                            }
+                            context.startActivity(Intent.createChooser(intent, "Share"))
+                        }
+                        Box(Modifier.width(1.dp).heightIn(min = 22.dp)
+                            .background(t.border))
+                        TopIcon("⇄", "Swap Quran copy") {
+                            nav.goIn(Tab.BOOKS, "addCopy")
+                        }
+                    }
+                }
+            }
+
+            Box(Modifier.weight(1f)) {
+                when (route) {
+                    null -> TabRoot(store, nav)
+                    is Navigator.Route.Reader -> GoldenMushafScreen(
+                        store, nav,
+                        startPage = SurahCatalog.all
+                            .firstOrNull { it.number == route.surah }?.startPage ?: 1,
+                        editionId = route.editionId
+                    )
+                    is Navigator.Route.Mushaf -> GoldenMushafScreen(
+                        store, nav,
+                        startPage = store.mushafPositions[route.editionId] ?: 1,
+                        editionId = route.editionId
+                    )
+                    is Navigator.Route.Page -> GoldenMushafScreen(
+                        store, nav, startPage = route.page, editionId = route.editionId
+                    )
+                    is Navigator.Route.Search ->
+                        GoldenSearchScreen(store, nav, route.query)
+                    is Navigator.Route.InternalQa ->
+                        if (BuildConfig.DEBUG) InternalQaScreen(store, nav)
+                        else TabRoot(store, nav)
+                    is Navigator.Route.Onboarding -> OnboardingScreen(store, nav)
+                    is Navigator.Route.Destination ->
+                        DestinationScreen(store, nav, route.key)
+                }
             }
         }
 
-        // Opaque tab bar, hairline top, gold dot under the selected tab.
-        NavigationBar(
-            containerColor = t.card,
-            modifier = Modifier.border(0.5.dp, t.border)
-        ) {
-            Tab.values().forEach { tab ->
-                val selected = nav.tab == tab
-                NavigationBarItem(
-                    selected = selected,
-                    onClick = { nav.selectTab(tab) },
-                    icon = {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(tab.symbol, fontSize = 19.sp)
-                            Box(
-                                modifier = Modifier
-                                    .size(5.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (selected) t.gold else Color.Transparent
-                                    )
+        if (!immersive) {
+            // Bottom floating pill tab bar; Quran rightmost.
+            Row(
+                Modifier.align(Alignment.BottomCenter)
+                    .padding(horizontal = 14.dp, vertical = 14.dp)
+                    .fillMaxWidth()
+                    .shadow(8.dp, RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(50)).background(t.card)
+                    .border(1.dp, t.border, RoundedCornerShape(50))
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Tab.values().forEach { tab ->
+                    val selected = nav.tab == tab
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(50))
+                            .background(
+                                if (selected) t.primary.copy(alpha = 0.12f)
+                                else t.card
                             )
-                        }
-                    },
-                    label = {
-                        Text(
-                            tab.label, fontSize = 11.5.sp,
-                            fontWeight = if (selected) {
-                                FontWeight.Bold
-                            } else {
-                                FontWeight.Normal
-                            }
-                        )
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = t.primary,
-                        selectedTextColor = t.primary,
-                        unselectedIconColor = t.muted,
-                        unselectedTextColor = t.muted,
-                        indicatorColor = t.surface
-                    )
+                            .clickable(role = Role.Tab) { nav.selectTab(tab) }
+                            .semantics { contentDescription = tab.label }
+                            .padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(tab.symbol, fontSize = 20.sp,
+                            color = if (selected) t.primary else t.muted,
+                            fontWeight = FontWeight.Bold)
+                        Text(tab.label, fontSize = 11.sp,
+                            color = if (selected) t.primary else t.muted,
+                            fontWeight = if (selected) FontWeight.Bold
+                            else FontWeight.Normal)
+                    }
+                }
+            }
+            if (BuildConfig.DEBUG && nav.tab == Tab.TOOLS && route == null) {
+                Text(
+                    "Internal QA (debug)", color = t.muted, fontSize = 12.sp,
+                    modifier = Modifier.align(Alignment.BottomEnd)
+                        .padding(end = 22.dp, bottom = 92.dp)
+                        .clickable(role = Role.Button) { nav.openInternalQa() }
+                        .padding(8.dp)
                 )
             }
         }
+    }
+}
 
-        // Debug-only door to the internal QA registry; absent in production.
-    if (BuildConfig.DEBUG && nav.tab == Tab.ME && nav.current == null) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(t.page)
-                .padding(horizontal = 20.dp, vertical = 4.dp),
-            contentAlignment = Alignment.CenterEnd
-        ) {
-            Text(
-                "Internal QA (debug)", color = t.muted, fontSize = 12.sp,
-                modifier = Modifier
-                    .clickable(role = Role.Button) { nav.openInternalQa() }
-                    .padding(8.dp)
-            )
-        }
-    }
-    }
+@Composable
+private fun TopIcon(symbol: String, description: String, onClick: () -> Unit) {
+    val t = LocalTokens.current
+    Text(
+        symbol, color = t.primary, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+        modifier = Modifier.clip(RoundedCornerShape(50))
+            .clickable(role = Role.Button) { onClick() }
+            .semantics { contentDescription = description }
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    )
 }
 
 @Composable
 private fun TabRoot(store: AppStore, nav: Navigator) {
     when (nav.tab) {
-        Tab.HOME -> HomeScreen(store, nav)
-        Tab.QURAN -> QuranHubScreen(store, nav)
-        Tab.DHIKR -> DhikrHubScreen(store, nav)
-        Tab.PRAYER -> PrayerHubScreen(store, nav)
-        Tab.ME -> MeHubScreen(store, nav)
+        Tab.BOOKS -> GoldenBooksScreen(store, nav)
+        Tab.AUDIO -> GoldenAudioScreen(store, nav)
+        Tab.ALERTS -> GoldenAlertsScreen(store, nav)
+        Tab.TOOLS -> GoldenToolsScreen(store, nav)
+        Tab.QURAN -> GoldenQuranScreen(store, nav)
     }
 }
 
-private fun contextLine(store: AppStore, nav: Navigator): String =
-    when (nav.tab) {
-        Tab.HOME -> "${store.cityName} · your day in order"
-        Tab.QURAN -> {
-            val edition = ContentData.mushafEditions
-                .firstOrNull { it.id == store.selectedEditionId }
-            "${edition?.name ?: "Hafs"} · ${store.lastSurah}:${store.lastAyah}"
-        }
-        Tab.DHIKR -> "Remember now · sourced texts"
-        Tab.PRAYER -> "${store.cityName} · method ${store.methodId}"
-        Tab.ME -> "Private on this device · guest"
-    }
-
 /**
- * Canonical destination router. Every key is a designed screen;
- * placeholder/gated features have no production route and fall back
- * to the current tab root rather than a generic detail screen.
+ * Destination router. Golden routes first; every ATHAR extra keeps its
+ * designed screen, reached from Tools/Books/search. Placeholder/gated
+ * features have no production route and fall back to the tab root.
  */
 @Composable
 private fun DestinationScreen(store: AppStore, nav: Navigator, key: String) {
     when (key) {
-        // Home / learn / give / explore
+        // Golden settings & flow
+        "settings" -> GoldenSettingsScreen(store, nav)
+        "appearance" -> GoldenAppearanceScreen(store, nav)
+        "readingSettings" -> GoldenReadingScreen(store, nav)
+        "notificationSettings" -> GoldenNotificationsScreen(store, nav)
+        "languageSettings" -> GoldenLanguageScreen(store, nav)
+        "athkar" -> GoldenAthkarScreen(store, nav)
+        "athkarMorning", "athkarEvening", "athkarSleep",
+        "athkarAfter", "athkarAwrad", "athkarFavorites" ->
+            GoldenAthkarCounterScreen(store, nav, key)
+        "khatmah" -> GoldenKhatmahScreen(store, nav)
+        "khatmahCreate" -> GoldenKhatmahCreateScreen(store, nav)
+        "khatmahDetails" -> GoldenKhatmahDetailsScreen(store, nav)
+        "qibla" -> GoldenQiblaScreen(store, nav)
+        "addCopy" -> GoldenAddCopyScreen(store, nav)
+        "bookCategory" -> GoldenBookCategoryScreen(store, nav)
+        "audioList" -> GoldenAudioListScreen(store, nav)
+        "statistics" -> GoldenStatisticsScreen(store, nav)
+        "moreTools" -> MoreToolsScreen(store, nav)
+        "studyReader", "readerSettings" -> ReaderScreen(
+            store, nav, store.lastSurah, store.selectedEditionId, store.lastAyah
+        )
+
+        // ATHAR extras (Tools / Books)
         "dailyPlan", "blessed" -> DailyPlanScreen(nav)
         "dailyAyah", "dailyArchive" -> DailyArchiveScreen(store, nav)
         "ayahHeart" -> AyahHeartScreen(store, nav)
@@ -293,30 +338,19 @@ private fun DestinationScreen(store: AppStore, nav: Navigator, key: String) {
         "events" -> EventsScreen(store)
         "zakat" -> ZakatScreen()
         "giving" -> GivingScreen(store, nav)
-
-        // Quran
         "surahIndex" -> SurahIndexScreen(store, nav)
         "mushafLibrary" -> MushafLibraryScreen(store, nav)
         "bookmarks" -> BookmarksScreen(store, nav)
-        "khatmah" -> KhatmahScreen(store, nav)
         "hifz" -> HifzScreen(store, nav)
         "study" -> StudyScreen(store, nav)
         "catalogues" -> CataloguesScreen(store)
         "playlists" -> PlaylistsScreen(store, nav)
-        "readerSettings" -> ReaderScreen(
-            store, nav, store.lastSurah, store.selectedEditionId, store.lastAyah
-        )
-
-        // Dhikr
         "adhkarMorning" -> AdhkarSetScreen(
-            "Morning Adhkar", ContentData.morningAdhkar, store, "morning"
-        )
+            "Morning Adhkar", ContentData.morningAdhkar, store, "morning")
         "adhkarEvening" -> AdhkarSetScreen(
-            "Evening Adhkar", ContentData.eveningAdhkar, store, "evening"
-        )
+            "Evening Adhkar", ContentData.eveningAdhkar, store, "evening")
         "adhkarAfterSalah" -> AdhkarSetScreen(
-            "After-Salah Azkar", ContentData.afterSalahAdhkar, store, "after-salah"
-        )
+            "After-Salah Azkar", ContentData.afterSalahAdhkar, store, "after-salah")
         "tasbih" -> TasbihScreen(store, nav)
         "istighfar" -> IstighfarScreen(store, nav)
         "hisn" -> HisnScreen(nav)
@@ -327,18 +361,13 @@ private fun DestinationScreen(store: AppStore, nav: Navigator, key: String) {
         "personalDuas" -> PersonalDuasScreen(store)
         "customAthkar" -> CustomAthkarScreen(store)
         "calm" -> CalmScreen()
-
-        // Prayer
         "prayerHome" -> PrayerHubScreen(store, nav)
-        "qibla" -> QiblaScreen(store)
         "tracker" -> TrackerScreen(store)
         "ramadan" -> RamadanScreen(store, nav)
         "fajr" -> FajrAlarmScreen(store)
         "adhan" -> AdhanScreen(store, nav)
         "masjidMode" -> MasjidModeScreen(store)
         "places" -> PlacesScreen(store)
-
-        // Me
         "progress" -> ProgressScreen(store)
         "family" -> FamilyScreen(store, nav)
         "legacy" -> LegacyScreen(store)
@@ -346,11 +375,8 @@ private fun DestinationScreen(store: AppStore, nav: Navigator, key: String) {
         "companion" -> CompanionScreen(store)
         "downloads" -> DownloadsScreen(store, nav)
         "lookAndFeel" -> LookAndFeelScreen(store)
-        "settings" -> SettingsScreen(store, nav)
         "shareStudio" -> ShareStudioScreen(store)
         "sources" -> SourcesScreen()
-
-        // Absent from production (gated/unlicensed): no teaser screen.
         else -> TabRoot(store, nav)
     }
 }

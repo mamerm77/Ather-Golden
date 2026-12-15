@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// ATHAR Golden — fully native SwiftUI (blueprint §0.1: native-first,
-/// permanently; React Native is a labelled web preview, never the app).
-/// Golden design is the main design; packs live in Me → Look & Feel.
-/// Original branding and artwork throughout; no copied assets.
+/// ATHAR Golden — fully native SwiftUI. Design/flow follow Mohammed's
+/// Golden Quran screen recording (2026-12-15): Books · Audio · Alerts
+/// · Tools · Quran floating pill tabs, grey ground, white cards,
+/// brown primary. ATHAR extras live inside Tools/Books. Original
+/// branding and artwork throughout; no copied assets or text.
 @main
 public struct AtharGoldenApp: App {
     @StateObject private var theme = ThemeManager()
@@ -29,63 +30,46 @@ public struct AtharGoldenApp: App {
     }
 }
 
-/// Stable route registry (blueprint §4.7), shared in spirit with Kotlin:
-/// athar://home · athar://quran/reader?surah=18&ayah=1 · athar://dhikr ·
-/// athar://prayer · athar://me/look-feel. Deep links, widgets and
-/// notifications land on the exact task in its canonical tab — never on
-/// marketing, onboarding or a paywall. Gated routes land on the nearest hub.
+/// Stable route registry, shared in spirit with Kotlin:
+/// athar://quran/reader?surah=18 · athar://books · athar://audio ·
+/// athar://alerts · athar://tools (dhikr/prayer/me land in Tools,
+/// where ATHAR extras live). Deep links land on the exact task in
+/// its canonical tab — never on marketing, onboarding or a paywall.
 public enum AppRoute {
     public static func handle(_ url: URL, store: AppStore) {
         guard url.scheme == "athar" else { return }
         switch url.host {
         case "quran":
-            store.selectedTab = 1
+            store.selectedTab = GoldenTab.quran.rawValue
             if let surah = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                 .queryItems?.first(where: { $0.name == "surah" })?.value,
                let n = Int(surah), (1...114).contains(n) {
                 store.lastSurah = n
             }
-        case "dhikr": store.selectedTab = 2
-        case "prayer": store.selectedTab = 3
-        case "me": store.selectedTab = 4
-        default: store.selectedTab = 0
+        case "books": store.selectedTab = GoldenTab.books.rawValue
+        case "audio": store.selectedTab = GoldenTab.audio.rawValue
+        case "alerts": store.selectedTab = GoldenTab.alerts.rawValue
+        case "tools", "dhikr", "prayer", "me", "home":
+            store.selectedTab = GoldenTab.tools.rawValue
+        default: store.selectedTab = GoldenTab.quran.rawValue
         }
     }
 }
 
-/// Exactly five tabs, forever (blueprint §3.1): Home · Quran · Dhikr ·
-/// Prayer · Me. Designs is a setting (Me → Look & Feel); the Feature Index
-/// is internal QA only. Independent stack per tab, preserved on switch.
+/// Exactly five tabs, as recorded: Books · Audio · Alerts · Tools ·
+/// Quran (rightmost), in a floating pill bar. See GoldenShellView.
 public struct RootTabView: View {
     @EnvironmentObject private var store: AppStore
-    @Environment(\.agTokens) private var t
     public init() {}
     public var body: some View {
-        TabView(selection: $store.selectedTab) {
-            NavigationStack { HomeView() }
-                .tabItem { Label("Home", systemImage: "house") }
-                .tag(0)
-            NavigationStack { QuranHubView() }
-                .tabItem { Label("Quran", systemImage: "book.closed") }
-                .tag(1)
-            NavigationStack { DhikrHubView() }
-                .tabItem { Label("Dhikr", systemImage: "circle.circle") }
-                .tag(2)
-            NavigationStack { PrayerHubView() }
-                .tabItem { Label("Prayer", systemImage: "clock") }
-                .tag(3)
-            NavigationStack { MeHubView() }
-                .tabItem { Label("Me", systemImage: "person.crop.circle") }
-                .tag(4)
-        }
-        .tint(t.primaryColor)
-        .sheet(isPresented: .constant(!store.onboarded)) {
-            OnboardingView().interactiveDismissDisabled()
-        }
+        GoldenShellView()
+            .sheet(isPresented: .constant(!store.onboarded)) {
+                OnboardingView().interactiveDismissDisabled()
+            }
     }
 }
 
-/// Onboarding → Home in seven steps (blueprint §4.1): no account wall,
+/// Onboarding → Quran in seven steps: no account wall,
 /// explainer before every permission, every step skippable, replayable
 /// from Settings without reset. Denied location = labelled preset, never
 /// silent wrong times; denied notifications = countdown + settings card.
@@ -161,7 +145,7 @@ public struct OnboardingView: View {
         case 6:
             store.intentionToday = intention
             store.onboarded = true
-            store.selectedTab = 2
+            store.selectedTab = GoldenTab.quran.rawValue
             dismiss()
         default:
             advance()
@@ -196,8 +180,8 @@ public struct OnboardingView: View {
             Text("أثر").font(.system(size: 64, weight: .semibold))
                 .foregroundColor(t.goldTextColor)
             Text("ATHAR Golden").font(GoldenType.title).foregroundColor(t.textColor)
-            Text("A trace that remains. Quran, prayer, dhikr and calm in one "
-                 + "place — organised by your day, from Fajr to sleep.")
+            Text("A trace that remains. Quran, athkar, prayer, audio and "
+                 + "books in one calm place.")
                 .foregroundColor(t.mutedColor)
             SourceNote("No ads, no tracking, no account. Sacred content is free forever.")
         }
@@ -264,7 +248,7 @@ public struct OnboardingView: View {
     private var lookStep: some View {
         VStack(alignment: .leading, spacing: 16) {
             SectionTitle("Look, companion, edition",
-                         subtitle: "Golden is the main design; change anytime in Me → Look & Feel")
+                         subtitle: "Golden is the main design; change anytime in Settings → Design packs")
             Picker("Look", selection: $look) {
                 ForEach(["Golden", "Light", "Night"], id: \.self) { Text($0).tag($0) }
             }.pickerStyle(.segmented)
@@ -296,8 +280,8 @@ public struct OnboardingView: View {
                         .multilineTextAlignment(.center)
                 }
             }
-            Text("Fajr → morning adhkar → wird → daily ayah → istighfar. "
-                 + "That spine is your Home.")
+            Text("Quran first, then Tools for athkar and prayer, Books "
+                 + "for your library. That is the whole flow.")
                 .font(GoldenType.caption).foregroundColor(t.mutedColor)
         }
     }

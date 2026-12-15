@@ -101,6 +101,7 @@ public struct DhikrHubView: View {
         switch store.dueAdhkarTitle {
         case "Evening adhkar": return ContentData.eveningAdhkar
         case "After salah": return ContentData.afterSalahAdhkar
+        case "Before sleeping": return ContentData.sleepAdhkar
         default: return ContentData.morningAdhkar
         }
     }

@@ -121,7 +121,7 @@ fun MeHubScreen(store: AppStore, nav: Navigator) {
                 nav.go("companion")
             }
             TileRow("Istighfar journey", "Lifetime ${store.istighfarLifetime}") {
-                nav.goIn(Tab.DHIKR, "istighfar")
+                nav.goIn(Tab.TOOLS, "istighfar")
             }
 
             SectionTitle("App")
@@ -129,7 +129,7 @@ fun MeHubScreen(store: AppStore, nav: Navigator) {
                 nav.go("settings")
             }
             TileRow("Guide", "Sourced help, never an AI Imam") {
-                nav.goIn(Tab.HOME, "guide")
+                nav.goIn(Tab.TOOLS, "guide")
             }
             TileRow("Share studio", "Ayah cards, counts hidden by default") {
                 nav.go("shareStudio")
@@ -370,7 +370,7 @@ fun SettingsScreen(store: AppStore, nav: Navigator) {
                     )
                 }
                 TileRow("Adhan & muezzin library", "Voices and reminders") {
-                    nav.goIn(Tab.PRAYER, "adhan")
+                    nav.goIn(Tab.TOOLS, "adhan")
                 }
             }
         }

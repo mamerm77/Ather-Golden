@@ -20,6 +20,7 @@ public struct AGCard<Content: View>: View {
             .overlay(RoundedRectangle(cornerRadius: GoldenRadius.card)
                 .stroke(t.borderColor, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: GoldenRadius.card))
+            .shadow(color: .black.opacity(0.05), radius: 10, y: 3)
     }
 }
 
@@ -345,7 +346,7 @@ public struct CounterOrb: View {
 
 // MARK: - Scaffold & buttons
 
-/// Every screen: sand daily field, emerald header band, 20pt inline padding,
+/// Every screen: light grey field (#F2F2F4), white cards, 20pt inline padding,
 /// section rhythm, bottom padding clear of the tab bar. Scripture screens
 /// pass `scripture: true` for the cream field instead.
 public struct ScreenScaffold<Content: View>: View {
@@ -362,21 +363,20 @@ public struct ScreenScaffold<Content: View>: View {
             VStack(alignment: .leading, spacing: GoldenSpace.bandGap) { content }
                 .padding(.horizontal, GoldenSpace.inline)
                 .padding(.top, 16)
-                .padding(.bottom, 40)
+                .padding(.bottom, 110) // clear of the floating pill tab bar
                 .frame(maxWidth: 640)
                 .frame(maxWidth: .infinity)
         }
         .background((scripture ? t.mushafPageColor : t.pageColor).ignoresSafeArea())
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(t.frameColor, for: .navigationBar)
+        .toolbarBackground(t.pageColor, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
     }
 }
 
 public extension View {
-    /// The one primary action per screen: 56pt, emerald, full width.
+    /// The one primary action per screen: 54pt brown pill, full width.
     func agPrimaryButton() -> some View { modifier(AGPrimaryButton()) }
     /// Secondary action: sand card, gold hairline.
     func agSecondaryButton() -> some View { modifier(AGSecondaryButton()) }
@@ -386,10 +386,10 @@ private struct AGPrimaryButton: ViewModifier {
     @Environment(\.agTokens) private var t
     func body(content: Content) -> some View {
         content.font(.headline).foregroundColor(t.onPrimaryColor)
-            .frame(maxWidth: .infinity, minHeight: 56)
+            .frame(maxWidth: .infinity, minHeight: 54)
             .background(t.primaryColor)
-            .clipShape(RoundedRectangle(cornerRadius: GoldenRadius.button))
-            .contentShape(RoundedRectangle(cornerRadius: GoldenRadius.button))
+            .clipShape(Capsule())
+            .contentShape(Capsule())
     }
 }
 

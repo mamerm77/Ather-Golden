@@ -78,15 +78,15 @@ fun SearchEverythingScreen(store: AppStore, nav: Navigator, initialQuery: String
         )
         if (query.isBlank()) {
             SectionTitle("Quick doors")
-            TileRow("Zakat calculator", "Me · Giving") { nav.goIn(Tab.ME, "zakat") }
+            TileRow("Zakat calculator", "Me · Giving") { nav.goIn(Tab.TOOLS, "zakat") }
             TileRow("Surah Al-Kahf", "Quran · 18") {
                 nav.openReader(18, store.selectedEditionId)
             }
             TileRow("Morning adhkar", "Dhikr · due now") {
-                nav.goIn(Tab.DHIKR, "adhkarMorning")
+                nav.goIn(Tab.TOOLS, "adhkarMorning")
             }
             TileRow("Look & Feel", "Me · design packs") {
-                nav.goIn(Tab.ME, "lookAndFeel")
+                nav.goIn(Tab.TOOLS, "lookAndFeel")
             }
         }
         if (features.isNotEmpty()) {
@@ -131,8 +131,8 @@ fun OnboardingScreen(store: AppStore, nav: Navigator) {
     fun finish(beginIstighfar: Boolean) {
         store.setOnboarded(true)
         nav.back() // pop the replay route if present; no-op on first run
-        nav.popToRoot(Tab.HOME)
-        nav.selectTab(Tab.HOME)
+        nav.popToRoot(Tab.QURAN)
+        nav.selectTab(Tab.QURAN)
         if (beginIstighfar) nav.go("istighfar")
     }
 
@@ -358,14 +358,14 @@ fun IstighfarScreen(store: AppStore, nav: Navigator) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SecondaryButton("+33") { store.addIstighfar(33) }
                 SecondaryButton("+100") { store.addIstighfar(100) }
-                SecondaryButton("Counter") { nav.goIn(Tab.DHIKR, "tasbih") }
+                SecondaryButton("Counter") { nav.goIn(Tab.TOOLS, "tasbih") }
             }
         }
         TileRow("Companion studio", "Name and style your companion") {
-            nav.goIn(Tab.ME, "companion")
+            nav.goIn(Tab.TOOLS, "companion")
         }
         TileRow("Share card (hide counts)", "Sincerity-first sharing") {
-            nav.goIn(Tab.ME, "shareStudio")
+            nav.goIn(Tab.TOOLS, "shareStudio")
         }
     }
 }
@@ -440,7 +440,7 @@ fun KhatmahScreen(store: AppStore, nav: Navigator) {
             )
         }
         TileRow("Family khatmah", "Read together, privately") {
-            nav.goIn(Tab.ME, "family")
+            nav.goIn(Tab.TOOLS, "family")
         }
     }
 }
@@ -854,7 +854,7 @@ fun RuqyahScreen(store: AppStore, nav: Navigator) {
             nav.openReader(112, store.selectedEditionId, 1)
         }
         TileRow("Morning & evening adhkar", "Counted sets with sources") {
-            nav.goIn(Tab.DHIKR, "adhkarMorning")
+            nav.goIn(Tab.TOOLS, "adhkarMorning")
         }
         SourceNote(
             "Ruqyah is presented as worship with references, never as " +
@@ -902,10 +902,10 @@ fun MomentsScreen(nav: Navigator) {
             }
         }
         TileRow("Hisn al-Muslim", "132 chapters by moment") {
-            nav.goIn(Tab.DHIKR, "hisn")
+            nav.goIn(Tab.TOOLS, "hisn")
         }
         TileRow("Personal duas", "Your own words, private") {
-            nav.goIn(Tab.DHIKR, "personalDuas")
+            nav.goIn(Tab.TOOLS, "personalDuas")
         }
     }
 }
@@ -935,7 +935,7 @@ fun HifzScreen(store: AppStore, nav: Navigator) {
                         com.athargolden.app.model.ReaderMode.MEMORISE
                     )
                 }
-                SecondaryButton("Ayah deck") { nav.goIn(Tab.HOME, "ayahDeck") }
+                SecondaryButton("Ayah deck") { nav.goIn(Tab.TOOLS, "ayahDeck") }
             }
         }
         SourceNote(
@@ -1272,7 +1272,7 @@ fun DailyPlanScreen(nav: Navigator) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PrimaryButton("Read Al-Kahf") { nav.openReader(18) }
             SecondaryButton("Read Al-Mulk") { nav.openReader(67) }
-            SecondaryButton("Events") { nav.goIn(Tab.PRAYER, "events") }
+            SecondaryButton("Events") { nav.goIn(Tab.TOOLS, "events") }
         }
     }
 }

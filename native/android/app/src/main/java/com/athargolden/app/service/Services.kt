@@ -72,7 +72,9 @@ object PrayerService {
             hijriDay = hijri?.optString("day") ?: "",
             hijriMonth = hijriMonth,
             hijriYear = hijri?.optString("year") ?: "",
-            gregorianReadable = dateJson?.optString("readable") ?: ""
+            gregorianReadable = dateJson?.optString("readable") ?: "",
+            timeZoneId = data.optJSONObject("meta")?.optString("timezone")
+                ?.takeIf { it.isNotBlank() } ?: "Asia/Dubai"
         )
     }
 
@@ -145,6 +147,34 @@ object QuranService {
                 audioUrl = audios[it.numberInSurah] ?: ""
             )
         }
+    }
+
+    data class MushafPageData(
+        val page: Int, val ayahs: List<Ayah>, val surahNumber: Int,
+        val surahEnglish: String, val surahArabic: String,
+        val juz: Int, val hizbQuarter: Int
+    )
+
+    /** One Madani Mushaf page (1..604) of live Uthmani text. */
+    suspend fun fetchPage(page: Int): MushafPageData {
+        val p = page.coerceIn(1, 604)
+        val url = "https://api.alquran.cloud/v1/page/$p/quran-uthmani"
+        val data = ApiClient.getJson(url).getJSONObject("data")
+        val arr = data.optJSONArray("ayahs")
+        val ayahs = mutableListOf<Ayah>()
+        var surahNo = 1; var surahEn = ""; var surahAr = ""; var juz = 1; var hizbQ = 1
+        if (arr != null) for (i in 0 until arr.length()) {
+            val a = arr.getJSONObject(i)
+            ayahs.add(Ayah(a.optInt("number"), a.optInt("numberInSurah"), a.optString("text")))
+            if (i == 0) {
+                val surah = a.optJSONObject("surah")
+                surahNo = surah?.optInt("number") ?: 1
+                surahEn = surah?.optString("englishName") ?: ""
+                surahAr = surah?.optString("name") ?: ""
+                juz = a.optInt("juz", 1); hizbQ = a.optInt("hizbQuarter", 1)
+            }
+        }
+        return MushafPageData(p, ayahs, surahNo, surahEn, surahAr, juz, hizbQ)
     }
 
     /** Single ayah by reference, e.g. "2:255". */

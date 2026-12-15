@@ -527,7 +527,7 @@ public struct EngagementView: View {
             AGCard {
                 VStack(alignment: .leading, spacing: 10) {
                     SectionTitle("Time with the Quran", subtitle: "Your record, not a competition")
-                    ProgressRing(progress: store.wirdDoneToday ? 1 : 0.35,
+                    ProgressRing(progress: store.wirdProgress,
                                  label: store.wirdDoneToday ? "Wird ✓" : "Wird")
                         .frame(maxWidth: .infinity)
                     Text("Istighfar lifetime: \(store.istighfarLifetime) · Bookmarks: \(store.bookmarks.count) · Fasts: \(store.fastingDays.count)")

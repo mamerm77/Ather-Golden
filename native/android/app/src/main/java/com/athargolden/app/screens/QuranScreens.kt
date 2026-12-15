@@ -155,9 +155,9 @@ fun QuranHubScreen(store: AppStore, nav: Navigator) {
             TileRow("Bookmarks", "${store.bookmarks.size} saved ayahs") {
                 nav.go("bookmarks")
             }
-            TileRow("Ayah deck", "Flip, reflect, return") { nav.goIn(Tab.HOME, "ayahDeck") }
+            TileRow("Ayah deck", "Flip, reflect, return") { nav.goIn(Tab.TOOLS, "ayahDeck") }
             TileRow("Daily ayah archive", "Past days, kept") {
-                nav.goIn(Tab.HOME, "dailyArchive")
+                nav.goIn(Tab.TOOLS, "dailyArchive")
             }
 
             SectionTitle("Study & memorise")
@@ -175,10 +175,10 @@ fun QuranHubScreen(store: AppStore, nav: Navigator) {
 
             SectionTitle("Learn")
             TileRow("Academy & Qaida", "Letters, pathways, foundations") {
-                nav.goIn(Tab.HOME, "academy")
+                nav.goIn(Tab.TOOLS, "academy")
             }
             TileRow("Kids Mushaf & stories", "Gentle, safeguarding-reviewed") {
-                nav.goIn(Tab.HOME, "kids")
+                nav.goIn(Tab.TOOLS, "kids")
             }
         },
         footer = {
@@ -722,7 +722,7 @@ fun ReaderScreen(
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                                 SecondaryButton("Write in journal") {
-                                    nav.goIn(Tab.ME, "journal")
+                                    nav.goIn(Tab.TOOLS, "journal")
                                 }
                             }
                             else -> {

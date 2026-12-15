@@ -16,11 +16,10 @@ import androidx.compose.ui.unit.sp
 /**
  * Golden design language (blueprint section 2, approved 2026-12-15).
  *
- * Three fields, never blurred: emerald depth for orientation/frame,
- * warm sand #F3EAD3 for daily life, Mushaf cream #FBF3DC for scripture
- * ONLY. Gold #C9A227 means significance (medallions, selected state,
- * completion, large numerals) — never body text; small gold text uses
- * #755C08. The mihrab arch appears only on the prayer hero/Qibla, the
+ * Three fields, never blurred: light grey #F2F2F4 ground, white rounded cards, black bold
+ * titles, bronze-brown primary ~#8A5A12, gold/brown icons (recording
+ * of 2026-12-15). Mushaf cream #FBF3DC is scripture ONLY (audit fix:
+ * no cream chrome); navy/gold reserved for original cover artwork. The mihrab arch appears only on the prayer hero/Qibla, the
  * reader surah heading/daily-ayah band, and completion states.
  *
  * Golden is the main design. Five launch packs are selectable in
@@ -100,29 +99,38 @@ private fun light(
 object ThemeCatalog {
     val all: List<ThemePack> = listOf(
         ThemePack("golden", "Golden", "ATHAR Golden — MAIN DESIGN",
-            "Sand for daily life, cream for scripture, emerald frame, gold for significance.", true,
-            light(0xFFF3EAD3, 0xFFFBF6E9, 0xFF064E3B, 0xFF0E7A4A, 0xFFC9A227, 0xFF1E2A24, 0xFF5F7267, 0xFFE7D9AE, card = 0xFFFBF6E9),
+            "Light grey ground, white cards, bronze-brown primary, cream for scripture only.", true,
+            ThemeTokens(
+                page = c(0xFFF2F2F4), surface = c(0xFFFFFFFF), card = c(0xFFFFFFFF),
+                header = c(0xFFFFFFFF), primary = c(0xFF8A5A12), onPrimary = Color.White,
+                accent = c(0xFFB8860B), gold = c(0xFFC9A227), goldText = c(0xFF8A5A12),
+                text = c(0xFF111111), muted = c(0xFF6B6B70), border = c(0xFFE4E4E7),
+                mushafPage = c(0xFFFBF3DC), mushafText = c(0xFF1A1A14),
+                frameDeep = c(0xFF14264A), sheet = c(0xFFFFFFFF),
+                primaryPressed = c(0xFF6E470D), onHeader = c(0xFF111111),
+                hairlineCream = c(0xFFEFE3CC)
+            ),
             darkVariant(), isLaunchPack = true),
         ThemePack("emerald-majeed", "Emerald Majeed", "Quran Majeed",
             "Fresh emerald, mint cards, friendly.", false,
-            light(0xFFF3F9F1, 0xFFE6F4EA, 0xFF064E3B, 0xFF0E7A4A, 0xFFC9A227, 0xFF14231B, 0xFF3D5546, 0xFFD3E4D6, isLaunchPack = true),
-            darkVariant()),
+            light(0xFFF3F9F1, 0xFFE6F4EA, 0xFF064E3B, 0xFF0E7A4A, 0xFFC9A227, 0xFF14231B, 0xFF3D5546, 0xFFD3E4D6),
+            darkVariant(), isLaunchPack = true),
         ThemePack("athar-emerald", "ATHAR Emerald", "ATHAR",
             "Calm prototype identity evolved: deep emerald, sand warmth.", false,
-            light(0xFFE6F4EA, 0xFFF4FBF6, 0xFF04382B, 0xFF0B6B45, 0xFFC9A227, 0xFF14231B, 0xFF5F7267, 0xFFCBE6D4, isLaunchPack = true),
-            darkVariant()),
+            light(0xFFE6F4EA, 0xFFF4FBF6, 0xFF04382B, 0xFF0B6B45, 0xFFC9A227, 0xFF14231B, 0xFF5F7267, 0xFFCBE6D4),
+            darkVariant(), isLaunchPack = true),
         ThemePack("athkar-blue", "Athkar Blue", "Athkar",
             "Bright sky blue, calligraphic, simple.", false,
             light(0xFFE1F5FE, 0xFFF2FAFE, 0xFF0B5FA5, 0xFF1B9BD8, 0xFF0B5FA5, 0xFF0C2B3E, 0xFF5E7A8C, 0xFFB3E5FC),
             darkVariant(0xFF06131D, 0xFF0D2233, 0xFF083A63, 0xFF1B9BD8, 0xFF4FC3F7)),
         ThemePack("deen-black", "Deen Black", "Deen",
             "Minimal monochrome, high contrast.", false,
-            light(0xFFFFFFFF, 0xFFF5F5F5, 0xFF0A0A0A, 0xFF0A0A0A, 0xFFC9A227, 0xFF0A0A0A, 0xFF5A5A5A, 0xFFE2E2E2, isLaunchPack = true),
-            darkVariant(0xFF0A0A0A, 0xFF1C1C1E, 0xFF000000, 0xFFFFFFFF, 0xFFC9A227)),
+            light(0xFFFFFFFF, 0xFFF5F5F5, 0xFF0A0A0A, 0xFF0A0A0A, 0xFFC9A227, 0xFF0A0A0A, 0xFF5A5A5A, 0xFFE2E2E2),
+            darkVariant(0xFF0A0A0A, 0xFF1C1C1E, 0xFF000000, 0xFFFFFFFF, 0xFFC9A227), isLaunchPack = true),
         ThemePack("nihayet-night", "NihAyet Night", "NihAyet",
             "Mihrab-arch quiet: deep green, gold, cream.", false,
-            light(0xFFF7F3E3, 0xFFFFFDF4, 0xFF07332A, 0xFF0E7A4A, 0xFFC9A227, 0xFF17352C, 0xFF5F7267, 0xFFDCD2AC, isLaunchPack = true),
-            darkVariant(0xFF0E2A23, 0xFF1A4436, 0xFF081B15, 0xFFC9A227, 0xFFE8C766)),
+            light(0xFFF7F3E3, 0xFFFFFDF4, 0xFF07332A, 0xFF0E7A4A, 0xFFC9A227, 0xFF17352C, 0xFF5F7267, 0xFFDCD2AC),
+            darkVariant(0xFF0E2A23, 0xFF1A4436, 0xFF081B15, 0xFFC9A227, 0xFFE8C766), isLaunchPack = true),
         ThemePack("huzur-calm", "Huzur Calm", "Huzur",
             "Soft sage and sand, spacious, sleep-friendly.", false,
             light(0xFFF4EFE6, 0xFFFBF8F1, 0xFF2E4A38, 0xFF4A7C59, 0xFF7FA98C, 0xFF22301F, 0xFF71806E, 0xFFDCE6DA, 0xFFB9975B),

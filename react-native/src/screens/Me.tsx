@@ -195,7 +195,7 @@ export function Sadaqa() {
       <Card>
         <H style={{ marginTop: 0 }}>Private giving ledger</H>
         {s.ledger.length === 0 && <Muted>No gifts logged yet. This ledger never leaves your device.</Muted>}
-        {s.ledger.map((l, i) => <P key={i}>{l.label}: AED {l.amount.toLocaleString()}</P>)}
+        {s.ledger.map((l: any, i: number) => <P key={i}>{l.label}: AED {l.amount.toLocaleString()}</P>)}
         <TextInput value={amt} onChangeText={setAmt} placeholder="Amount (AED)"
           keyboardType="numeric" accessibilityLabel="Gift amount"
           placeholderTextColor={theme.muted}

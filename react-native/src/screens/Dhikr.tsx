@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import {
   Screen, Card, ScriptureCard, MihrabArch, Band, CoreGrid, Tile, ListRow,
@@ -7,6 +7,8 @@ import {
 import { AZKAR_SETS, RABBANA, NAMES, HADITH } from '../data/content';
 import { useApp } from '../store/AppContext';
 import { RADIUS } from '../theme/themes';
+import { fetchPrayer } from '../services/api';
+import { SAVED_DUBAI_TIMINGS, dueAzkarSetId } from '../services/prayerTime';
 
 /**
  * Dhikr = remember now (blueprint §4.5). Four-band hub: due-now set first,
@@ -14,24 +16,38 @@ import { RADIUS } from '../theme/themes';
  * chrome stays on sand. Counter keeps the exact count through interruption
  * and never auto-completes.
  */
-function dueSetId() {
-  const h = new Date().getHours();
-  if (h >= 4 && h < 12) return 'morning';
-  if (h >= 15 && h < 20) return 'evening';
-  if (h >= 20 || h < 4) return 'sleep';
-  return 'after-salah';
-}
 
 export function Dhikr() {
   const { go } = useApp();
-  const due = AZKAR_SETS.find((s) => s.id === dueSetId()) ?? AZKAR_SETS[0];
+  // Due set is anchored to Dubai prayer boundaries in Dubai time —
+  // never the viewer's device clock. Loading shows no guessed set;
+  // saved times after a failed fetch are labelled as saved.
+  const [timings, setTimings] = useState<Record<string, string> | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    fetchPrayer().then((d) => setTimings(d.timings))
+      .catch(() => { setFailed(true); setTimings(SAVED_DUBAI_TIMINGS); });
+  }, []);
+  const due = timings
+    ? AZKAR_SETS.find((x) => x.id === dueAzkarSetId(timings)) ?? AZKAR_SETS[0]
+    : null;
   return (
     <Screen title="Dhikr & Dua" context="Due now first · simplified listing and counting">
       <Band n={1} title="Due now" hint="The set for this part of the day, one tap in." />
       <Card>
-        <H style={{ marginTop: 0 }}>{due.title}</H>
-        <P>{due.when} · {due.items.length} phrases · tap the card to count, place kept exactly.</P>
-        <Btn label={`Begin ${due.title}`} onPress={() => go('AzkarSet', { id: due.id })} />
+        {due ? (
+          <>
+            <H style={{ marginTop: 0 }}>{due.title}</H>
+            <P>{due.when} · {due.items.length} phrases · tap the card to count, place kept exactly.</P>
+            {failed && <Muted>Based on saved Dubai times — live fetch unavailable.</Muted>}
+            <Btn label={`Begin ${due.title}`} onPress={() => go('AzkarSet', { id: due.id })} />
+          </>
+        ) : (
+          <>
+            <H style={{ marginTop: 0 }}>Due now</H>
+            <P>Loading Dubai prayer times to see which set is due…</P>
+          </>
+        )}
       </Card>
 
       <Band n={2} title="Remember" />

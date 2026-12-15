@@ -89,7 +89,7 @@ public struct PrayerHubView: View {
             if let day = store.prayerDay, let next = day.nextPrayer(from: now) {
                 Text("Next prayer").font(GoldenType.caption)
                     .foregroundColor(t.onPrimaryColor.opacity(0.8))
-                    .padding(.top, 40)
+                    .padding(.top, 56)
                 Text(next.name)
                     .font(.system(size: 40, weight: .bold, design: .rounded))
                     .foregroundColor(t.onPrimaryColor)
@@ -134,7 +134,7 @@ public struct PrayerHubView: View {
                 Text(store.prayerError ?? "Loading prayer times…")
                     .foregroundColor(t.onPrimaryColor.opacity(0.85))
                     .multilineTextAlignment(.center)
-                    .padding(.top, 40)
+                    .padding(.top, 56)
                 Button("Retry") { Task { await store.refreshPrayer() } }
                     .foregroundColor(t.goldColor)
                 Text("Showing the labelled preset place until times load — never silently wrong.")
@@ -143,7 +143,7 @@ public struct PrayerHubView: View {
                     .multilineTextAlignment(.center)
             }
         }
-        .padding(.horizontal, 22).padding(.bottom, 20)
+        .padding(.horizontal, 28).padding(.bottom, 20)
         .frame(maxWidth: .infinity)
         .background(t.frameGradient)
         .clipShape(MihrabArchShape())
@@ -155,7 +155,7 @@ public struct PrayerHubView: View {
         var current: String? = nil
         for name in PrayerDay.orderedNames where name != "Sunrise" {
             if let raw = day.timings[name],
-               let d = PrayerDay.dateToday(raw), d <= now {
+               let d = PrayerDay.dateToday(raw, cal: day.calendar, reference: now), d <= now {
                 current = name
             }
         }

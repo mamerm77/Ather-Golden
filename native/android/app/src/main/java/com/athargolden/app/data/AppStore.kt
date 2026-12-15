@@ -117,6 +117,29 @@ class AppStore(context: Context) {
     var hideCountsOnShare by mutableStateOf(prefs.getBoolean("hideCounts", true)); private set
     var azkarDoneKey by mutableStateOf(prefs.getString("azkarDoneKey", "") ?: ""); private set
     var wirdDoneDate by mutableStateOf(prefs.getString("wirdDoneDate", "") ?: ""); private set
+    // Golden-flow preferences (appearance/reading/notifications/khatmah/
+    // athkar favourites/downloads) as persisted flag + choice maps.
+    val goldenFlags = mutableStateMapOf<String, Boolean>().apply {
+        prefs.getStringSet("goldenFlags", emptySet())!!.forEach { e ->
+            val i = e.indexOf('='); if (i > 0) put(e.substring(0, i), e.substring(i + 1) == "1")
+        }
+    }
+    val goldenChoices = mutableStateMapOf<String, String>().apply {
+        prefs.getStringSet("goldenChoices", emptySet())!!.forEach { e ->
+            val i = e.indexOf('='); if (i > 0) put(e.substring(0, i), e.substring(i + 1))
+        }
+    }
+    fun flag(key: String, default: Boolean = false): Boolean = goldenFlags[key] ?: default
+    fun setFlag(key: String, v: Boolean) {
+        goldenFlags[key] = v
+        put { putStringSet("goldenFlags", goldenFlags.entries.map { "${it.key}=${if (it.value) 1 else 0}" }.toSet()) }
+    }
+    fun choice(key: String, default: String = ""): String = goldenChoices[key] ?: default
+    fun setChoice(key: String, v: String) {
+        goldenChoices[key] = v
+        put { putStringSet("goldenChoices", goldenChoices.entries.map { "${it.key}=${it.value}" }.toSet()) }
+    }
+
     var excusedToday = mutableStateListOf<String>().apply {
         addAll(prefs.getStringSet("excusedToday", emptySet())!!)
     }

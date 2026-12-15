@@ -234,7 +234,7 @@ fun PrayerHubScreen(store: AppStore, nav: Navigator) {
                 nav.go("masjidMode")
             }
             TileRow("Daily plan & blessed times", "Friday Kahf, Mulk rhythm") {
-                nav.goIn(Tab.HOME, "dailyPlan")
+                nav.goIn(Tab.TOOLS, "dailyPlan")
             }
             TileRow("Calculation method", "Method, Asr school, Hijri adjustment") {
                 showMethod = true
@@ -562,7 +562,7 @@ fun RamadanScreen(store: AppStore, nav: Navigator) {
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PrimaryButton("Khatmah planner") { nav.goIn(Tab.QURAN, "khatmah") }
-                SecondaryButton("Prayer times") { nav.selectTab(Tab.PRAYER) }
+                SecondaryButton("Prayer times") { nav.selectTab(Tab.TOOLS) }
             }
         }
         SectionTitle("Fast tracker (30 days)")
@@ -587,14 +587,14 @@ fun RamadanScreen(store: AppStore, nav: Navigator) {
             )
         }
         TileRow("Taraweeh & last ten nights", "Laylat al-Qadr seeking plan") {
-            nav.goIn(Tab.HOME, "dailyPlan")
+            nav.goIn(Tab.TOOLS, "dailyPlan")
         }
         TileRow("Make-up fasts", "Recorded in the tracker") { nav.go("tracker") }
         TileRow("Zakat in Ramadan", "Calculator with assumptions shown") {
-            nav.goIn(Tab.ME, "zakat")
+            nav.goIn(Tab.TOOLS, "zakat")
         }
         TileRow("Giving in Ramadan", "Sadaqa and private ledger") {
-            nav.goIn(Tab.ME, "giving")
+            nav.goIn(Tab.TOOLS, "giving")
         }
     }
 }
