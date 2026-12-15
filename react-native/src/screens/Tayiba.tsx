@@ -20,6 +20,9 @@ import { ayahAudioUrl, fetchAyahText } from '../services/mushafPage';
 import { useApp, type MemoPassage } from '../store/AppContext';
 import { QURAN_FONT } from '../theme/themes';
 import { QaidaV3, QaidaLessonV3, CalendarV3 } from './video3';
+import {
+  EXTRA_TRANSLATIONS, EXTRA_RECITERS, EXTRA_TAFSIRS,
+} from '../data/libraryData';
 
 /**
  * Quran Tayiba merged surfaces, inside the Golden Books/Audio/Alerts/
@@ -572,9 +575,16 @@ export function Translations() {
           value={current === t.id ? '● Current' : t.direction.toUpperCase()}
           onPress={() => setPref('translationId', t.id)} />
       ))}
-      <Muted style={{ marginTop: 8 }}>Texts stream from AlQuran Cloud in
-        this preview; licensed, source-badged editions ship in the native
-        app.</Muted>
+      <SectionTitle>Catalogue loaded ({EXTRA_TRANSLATIONS.length} more)</SectionTitle>
+      {EXTRA_TRANSLATIONS.map((t) => (
+        <ListRow key={`${t.language}-${t.author}`} glyph="文"
+          label={`${t.language} — ${t.author}`}
+          value="Catalogue loaded · stream verification pending" />
+      ))}
+      <Muted style={{ marginTop: 8 }}>Selectable texts above stream
+        from AlQuran Cloud in this preview. Catalogue rows are real
+        editions loaded for browsing; they become selectable only
+        after stream/licence verification — never silently broken.</Muted>
     </Screen>
   );
 }
@@ -606,8 +616,14 @@ export function TafsirPicker() {
             onPress={() => setPref('tafsirId', t.id)} />
         </Card>
       ))}
-      <Muted>Every tafsir carries its source and scholarly-review badge
-        in the native app.</Muted>
+      <SectionTitle>Catalogue loaded ({EXTRA_TAFSIRS.length} more)</SectionTitle>
+      {EXTRA_TAFSIRS.map((t) => (
+        <ListRow key={t.name} glyph="▤" label={t.name}
+          value={`${t.about} · full text licence pending`} />
+      ))}
+      <Muted>Selectable tafsirs above stream a sourced sample.
+        Catalogue rows are loaded metadata; full texts arrive with
+        licensed, scholarly-reviewed imports.</Muted>
     </Screen>
   );
 }
@@ -618,8 +634,15 @@ export function Reciters() {
     <Screen title="Reciters"
       context="Choose your reciter — saved on device, used by reader and Audio">
       <ReciterList />
-      <Muted style={{ marginTop: 10 }}>Reciter catalogue is licensed in the
-        native app; choosing here sets the preview preference.</Muted>
+      <SectionTitle>Catalogue loaded ({EXTRA_RECITERS.length} more)</SectionTitle>
+      {EXTRA_RECITERS.map((r) => (
+        <ListRow key={`${r.name}-${r.style}`} glyph="♪" label={r.name}
+          value={`${r.style} · catalogue loaded · audio licence pending`} />
+      ))}
+      <Muted style={{ marginTop: 10 }}>Selectable reciters above set
+        the preview preference and stream in the reader. Catalogue
+        rows are real reciters loaded for browsing; their audio
+        becomes selectable after licence/stream verification.</Muted>
     </Screen>
   );
 }

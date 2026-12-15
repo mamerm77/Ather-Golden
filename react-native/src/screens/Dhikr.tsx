@@ -2,12 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import {
   Screen, Card, ScriptureCard, MihrabArch, Band, CoreGrid, Tile, ListRow,
-  QuietFooter, H, P, Muted, Ar, Btn, Row, BROWN,
+  QuietFooter, H, P, Muted, Ar, Btn, Row, BROWN, Chip, Badge,
 } from '../components/ui';
 import { AZKAR_SETS, RABBANA, HADITH } from '../data/content';
 import { useApp } from '../store/AppContext';
 import { RADIUS } from '../theme/themes';
 import { fetchPrayer } from '../services/api';
+import { SURAHS } from '../data/surahs';
+import { fetchAyahText } from '../services/mushafPage';
 import { SAVED_DUBAI_TIMINGS, dueAzkarSetId } from '../services/prayerTime';
 import { MisbahaV3, NamesV3 } from './video3';
 
@@ -141,18 +143,55 @@ export function Tasbih({ params }: any) {
 }
 
 export function Rabbana() {
-  const { theme } = useApp();
+  const { theme, s, update, go } = useApp();
+  const [open, setOpen] = useState<number | null>(null);
+  const [texts, setTexts] = useState<Record<number, string>>({});
+  const [q, setQ] = useState('');
+  const list = RABBANA.filter((d) => !q.trim()
+    || d.title.toLowerCase().includes(q.trim().toLowerCase())
+    || d.ref.includes(q.trim()));
+  const load = (d: typeof RABBANA[number]) => {
+    setOpen(open === d.n ? null : d.n);
+    if (texts[d.n]) return;
+    const [sn, an] = d.ref.split(':').map(Number);
+    const global = SURAHS.slice(0, sn - 1).reduce((a, x) => a + x.ayahs, 0) + an;
+    setTexts((v) => ({ ...v, [d.n]: 'Loading Arabic and meaning…' }));
+    Promise.all([fetchAyahText(global, 'quran-uthmani'),
+      fetchAyahText(global, String(s.prefs.translationId || 'en.sahih'))])
+      .then(([ar, tr]) => setTexts((v) => ({ ...v, [d.n]: `${ar}\n${tr}` })))
+      .catch(() => setTexts((v) => ({ ...v,
+        [d.n]: 'Could not load — check connection, or read it in the Mushaf.' })));
+  };
   return (
-    <Screen title="40 Rabbana Duas" context="Quranic Rabbana supplications · sourced text on cream">
-      {RABBANA.slice(0, 10).map((d) => (
+    <Screen title="40 Rabbana Duas"
+      context="40 distinct Quranic Rabbana supplications — tap one to load its Arabic and meaning">
+      <TextInput value={q} onChangeText={setQ}
+        placeholder="Search title or reference, e.g. patience or 2:201…"
+        placeholderTextColor={theme.muted} accessibilityLabel="Search Rabbana duas"
+        style={{ backgroundColor: theme.card, borderColor: theme.border, borderWidth: 1,
+          borderRadius: RADIUS.input, padding: 14, minHeight: 52, color: theme.text, fontSize: 15.5 }} />
+      <Muted>{list.length} of 40 loaded</Muted>
+      {list.map((d) => (
         <ScriptureCard key={d.n} frame="half">
-          <Ar onCream size={26}>{d.ar}</Ar>
-          <P style={{ color: theme.mushafText, marginTop: 6 }}>{d.tr}</P>
+          <Badge label={`QURAN ${d.ref}`} />
+          <H style={{ marginTop: 6 }}>{d.n}. {d.title}</H>
+          {open === d.n && (texts[d.n] || '').split('\n').map((line, i) => i === 0
+            ? <Ar key={i} onCream size={26}>{line}</Ar>
+            : <P key={i} style={{ color: theme.mushafText, marginTop: 6 }}>{line}</P>)}
+          <Row style={{ marginTop: 6 }}>
+            <Btn ghost label={open === d.n ? 'Hide' : 'Load Arabic & meaning'}
+              onPress={() => load(d)} />
+            <Btn ghost label="Read in Mushaf" onPress={() => {
+              const sn = Number(d.ref.split(':')[0]);
+              update({ mushafPositions: { ...s.mushafPositions,
+                [s.editionId]: SURAHS[sn - 1].page } });
+              go('Quran');
+            }} />
+          </Row>
           <Muted>{d.src}</Muted>
         </ScriptureCard>
       ))}
-      <Muted>Showing 10 of 40 in this preview — the full corpus is licensed
-        and source-verified before it ships in the native app.</Muted>
+      {list.length === 0 && <Card><P>No Rabbana dua matches “{q}”.</P></Card>}
     </Screen>
   );
 }
@@ -162,14 +201,39 @@ export function Names() { return <NamesV3 />; }
 
 export function Hadith() {
   const { theme } = useApp();
+  const [q, setQ] = useState('');
+  const [collection, setCollection] = useState('All');
+  const collections = ['All', ...new Set(HADITH.map((h) => h.collection))];
+  const list = HADITH.filter((h) =>
+    (collection === 'All' || h.collection === collection)
+    && (!q.trim() || `${h.text} ${h.src} ${h.collection}`
+      .toLowerCase().includes(q.trim().toLowerCase())));
   return (
-    <Screen title="Hadith" context="Grading shown per hadith · collections licensed in the native app">
-      {HADITH.map((h, i) => (
-        <ScriptureCard key={i} frame="half">
-          <P style={{ color: theme.mushafText }}>{h.text}</P>
+    <Screen title="Hadith"
+      context={`${HADITH.length} sourced hadith loaded · grading shown per hadith · full collections in Books`}>
+      <TextInput value={q} onChangeText={setQ}
+        placeholder="Search hadith, source or collection…"
+        placeholderTextColor={theme.muted} accessibilityLabel="Search hadith"
+        style={{ backgroundColor: theme.card, borderColor: theme.border, borderWidth: 1,
+          borderRadius: RADIUS.input, padding: 14, minHeight: 52, color: theme.text, fontSize: 15.5 }} />
+      <Row style={{ flexWrap: 'wrap' }}>
+        {collections.map((c) => (
+          <Chip key={c} label={c} selected={collection === c}
+            onPress={() => setCollection(c)} />
+        ))}
+      </Row>
+      <Muted>{list.length} shown</Muted>
+      {list.map((h, i) => (
+        <ScriptureCard key={`${h.src}-${i}`} frame="half">
+          <Badge label={`${h.grade.toUpperCase()} · ${h.collection.toUpperCase()}`} />
+          <Ar onCream size={24} style={{ marginTop: 8 }}>{h.ar}</Ar>
+          <P style={{ color: theme.mushafText, marginTop: 6 }}>{h.text}</P>
           <Muted>{h.src}</Muted>
         </ScriptureCard>
       ))}
+      {list.length === 0 && <Card><P>No hadith matches. Try “intentions” or “Bukhari”.</P></Card>}
+      <ListRow glyph="▤" label="Hadith collections in Books"
+        value="12 collections" route="BookCategory" params={{ id: 'hadith' }} />
     </Screen>
   );
 }

@@ -18,7 +18,12 @@ import {
 } from './video2';
 import { PRESET_PLAYLISTS } from '../components/goldenGaps';
 import { SURAHS, surahDisplayName } from '../data/surahs';
-import { TAYIBA_RECITERS } from '../data/tayiba';
+import { TAYIBA_RECITERS, TAYIBA_TRANSLATIONS } from '../data/tayiba';
+import {
+  LIBRARY_BOOKS, booksInCategory, searchBooks, ACCESS_LABEL,
+  EXTRA_TRANSLATIONS, type LibraryBook,
+} from '../data/libraryData';
+import { HADITH } from '../data/content';
 
 const shadow = { shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 10,
   shadowOffset: { width: 0, height: 3 }, elevation: 2 } as const;
@@ -30,11 +35,20 @@ function Shelf({ children }: any) {
   );
 }
 
+const categoryCount = (id: string) => id === 'prints' ? MUSHAFS.length
+  : id === 'translations'
+    ? TAYIBA_TRANSLATIONS.length + EXTRA_TRANSLATIONS.length
+    : booksInCategory(id).length;
+const totalBooks = MUSHAFS.length + TAYIBA_TRANSLATIONS.length
+  + EXTRA_TRANSLATIONS.length + LIBRARY_BOOKS.length;
+
 /** Books tab: Library — copies, downloaded, suggested, categories. */
 export function Books() {
   const { s, update, go, theme, setPref } = useApp();
   const [msg, setMsg] = useState('');
   const [adding, setAdding] = useState(false);
+  const [bookQuery, setBookQuery] = useState('');
+  const [openBook, setOpenBook] = useState<string | null>(null);
   const addCopy = () => setAdding(true);
   return (<>
     <Screen title="Library" context="Your Quran copies and books — Quran Tayiba study extras live here too">
@@ -162,9 +176,31 @@ export function Books() {
         </>
       )}
 
+      <SectionTitle>Search all books</SectionTitle>
+      <TextInput value={bookQuery} onChangeText={setBookQuery}
+        placeholder={`Search ${totalBooks} loaded books, authors, topics…`}
+        placeholderTextColor="#9A9AA0" accessibilityLabel="Search all books"
+        style={[{ backgroundColor: theme.card, borderRadius: 999,
+          paddingHorizontal: 18, minHeight: 52, color: theme.text,
+          fontSize: 15.5, marginVertical: 6 }, shadow]} />
+      {!!bookQuery.trim() && searchBooks(bookQuery).slice(0, 20).map((b) => (
+        <ListRow key={b.id} glyph="▤" label={b.title}
+          value={`${b.author} · ${ACCESS_LABEL[b.access]}`}
+          route="BookCategory" params={{ id: b.category }} />
+      ))}
+      {!!bookQuery.trim() && searchBooks(bookQuery).length === 0 && (
+        <Card><P>No book matches “{bookQuery.trim()}” in the loaded
+          catalogue. Try “tafsir”, “Bukhari” or “grammar”.</P></Card>
+      )}
+      <Muted>{totalBooks} books and editions loaded in the catalogue
+        below. “Catalogue loaded” means real metadata is here and the
+        full text awaits a licensed import — nothing is faked as
+        downloaded.</Muted>
+
       <SectionTitle>Categories</SectionTitle>
       {BOOK_CATEGORIES.map((c) => (
-        <ListRow key={c.id} glyph={c.glyph} label={c.name} value={`${c.count} books`}
+        <ListRow key={c.id} glyph={c.glyph} label={c.name}
+          value={`${categoryCount(c.id)} books loaded`}
           route="BookCategory" params={{ id: c.id }} />
       ))}
 
@@ -180,7 +216,7 @@ export function Books() {
       <ListRow glyph="♪" label="Reciters" value="Choose reciter" route="Reciters" />
       <ListRow glyph="☰" label="All Features" value="144 + Tayiba" route="Directory" />
       <Muted style={{ marginTop: 10 }}>Counts are preview catalogue sizes.
-        Licensed texts ship in the native app; unlicensed entries stay absent.</Muted>
+        Full texts marked licence-pending await licensed import; metadata above is loaded now.</Muted>
     </Screen>
     {adding && (
       <AddCopySheet onClose={() => setAdding(false)}
@@ -192,30 +228,81 @@ export function Books() {
 }
 
 export function BookCategory({ params }: any) {
-  const { go } = useApp();
+  const { go, theme } = useApp();
   const cat = BOOK_CATEGORIES.find((c) => c.id === params?.id) ?? BOOK_CATEGORIES[0];
-  const samples = SUGGESTED_BOOKS.filter(() => true).slice(0, 4);
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
+  const books = booksInCategory(cat.id).filter((b) => !q.trim()
+    || `${b.title} ${b.author} ${b.about}`.toLowerCase()
+      .includes(q.trim().toLowerCase()));
+  const detail = (b: LibraryBook) => open === b.id && (
+    <Card>
+      <Badge label={ACCESS_LABEL[b.access].toUpperCase()} />
+      <P style={{ marginTop: 8 }}>{b.about}</P>
+      <Muted>{b.author} · {b.era} · {b.language}</Muted>
+      <SectionTitle>Contents</SectionTitle>
+      {b.contents.map((c) => <P key={c}>• {c}</P>)}
+      <Btn label={b.access === 'catalogue'
+        ? 'Open related screen' : 'Open in app'}
+        onPress={() => go(b.route)} />
+      {b.access === 'catalogue' && (
+        <Muted>Full text is not bundled yet — it arrives with a
+          licensed, source-verified import. The catalogue record above
+          is loaded now so the shelf is real, not empty.</Muted>
+      )}
+    </Card>
+  );
   return (
-    <Screen title={cat.name} context={`${cat.count} books in the licensed catalogue`}>
+    <Screen title={cat.name}
+      context={`${categoryCount(cat.id)} books loaded in this category`}>
       <View style={{ alignItems: 'center', marginVertical: 10 }}>
         <BookCover title={cat.name} color={cat.color} width={130}
           photoreal={cat.id === 'prints'} />
       </View>
       {cat.id === 'prints' ? (
         MUSHAFS.map((m) => (
-          <ListRow key={m.id} glyph="▤" label={m.name} value={m.riwayah} route="Cover" />
+          <ListRow key={m.id} glyph="▤" label={m.name}
+            value={`${m.riwayah} · ${m.pages} pages · ${m.note}`}
+            route="Cover" />
         ))
+      ) : cat.id === 'translations' ? (
+        <>
+          <SectionTitle>Selectable now ({TAYIBA_TRANSLATIONS.length})</SectionTitle>
+          {TAYIBA_TRANSLATIONS.map((t) => (
+            <ListRow key={t.id} glyph="◈"
+              label={`${t.language} — ${t.author}`}
+              value="Streams in reader · tap to choose" route="Translations" />
+          ))}
+          <SectionTitle>Catalogue loaded ({EXTRA_TRANSLATIONS.length})</SectionTitle>
+          {EXTRA_TRANSLATIONS.map((t) => (
+            <ListRow key={`${t.language}-${t.author}`} glyph="◈"
+              label={`${t.language} — ${t.author}`}
+              value="Catalogue loaded · stream verification pending" />
+          ))}
+        </>
       ) : (
-        samples.map((b) => (
-          <ListRow key={b.title} glyph={cat.glyph} label={b.title} value={b.meta}
-            onPress={() => go(b.route)} />
-        ))
+        <>
+          <TextInput value={q} onChangeText={setQ}
+            placeholder={`Search ${cat.name}…`}
+            placeholderTextColor="#9A9AA0"
+            accessibilityLabel={`Search ${cat.name}`}
+            style={[{ backgroundColor: theme.card, borderRadius: 999,
+              paddingHorizontal: 18, minHeight: 52, color: theme.text,
+              fontSize: 15.5, marginVertical: 6 }, shadow]} />
+          <Muted>{books.length} shown</Muted>
+          {books.map((b) => (
+            <View key={b.id}>
+              <ListRow glyph={cat.glyph} label={b.title}
+                value={`${b.author} · ${b.era} · ${ACCESS_LABEL[b.access]}`}
+                onPress={() => setOpen(open === b.id ? null : b.id)} />
+              {detail(b)}
+            </View>
+          ))}
+          {books.length === 0 && (
+            <Card><P>No {cat.name.toLowerCase()} book matches “{q}”.</P></Card>
+          )}
+        </>
       )}
-      <Card>
-        <P>Full {cat.name.toLowerCase()} texts are licensed and
-          source-badged in the native app. This preview shows the shelf and
-          flow only — no copied text is bundled.</P>
-      </Card>
     </Screen>
   );
 }
@@ -446,22 +533,28 @@ export function AudioScreen() {
 }
 
 /** Alerts tab: hadith cards with Arabic, source, Share / Open. */
+const ALERT_FEED = [...ALERT_HADITH,
+  ...HADITH.slice(5, 17).map((h, i) => ({
+    id: `hx${i + 6}`, ar: h.ar, text: h.text, src: h.src,
+    grade: h.grade, surah: 1,
+  }))];
+
 export function Alerts() {
   const { s, update, go, theme } = useApp();
   const [shared, setShared] = useState('');
   const [status, setStatus] = useState<Record<string, string>>({});
   const [webOpen, setWebOpen] = useState<string | null>(null);
-  const share = (h: typeof ALERT_HADITH[number]) => {
+  const share = (h: typeof ALERT_FEED[number]) => {
     Share.share({ message: `${h.text}\n— ${h.src}` }).catch(() => {});
     setShared(h.id);
   };
   return (
     <Screen title="Notifications" context="Hadith feed — sourced, graded, never noisy">
       <Row>
-        <Chip label={`${ALERT_HADITH.length - s.alertsRead.length} unread`} selected />
+        <Chip label={`${Math.max(0, ALERT_FEED.length - s.alertsRead.length)} unread · ${ALERT_FEED.length} loaded`} selected />
         <Chip label="Notification settings" onPress={() => go('NotificationsSettings')} />
       </Row>
-      {ALERT_HADITH.map((h) => {
+      {ALERT_FEED.map((h) => {
         const read = s.alertsRead.includes(h.id);
         return (
           <Card key={h.id} style={read ? { opacity: 0.72 } : undefined}>
