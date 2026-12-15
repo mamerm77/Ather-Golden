@@ -164,7 +164,8 @@ export default function Home() {
             <P style={{ color: theme.mushafText }}>Loading today's ayah…</P>
           )}
           <Row>
-            <Btn label="Read in context" onPress={() => go('Quran')} />
+            <Btn label="Read in context" onPress={() =>
+              ayah?.surah ? go('Reader', { surah: ayah.surah }) : go('Quran')} />
             <Btn ghost label="Ayah Deck" onPress={() => go('Deck')} />
           </Row>
         </ScriptureCard>
