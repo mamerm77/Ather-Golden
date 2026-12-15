@@ -61,7 +61,7 @@ export default function Home() {
   const prayedCount = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'].filter((p) => s.prayed[p]).length;
 
   return (
-    <Screen title="Quran Tayiba" context={`${hijri} · Dubai · UAE method`}>
+    <Screen title="Home" context={`ATHAR daily home · ${hijri} · Dubai · UAE method`}>
       <P style={{ color: theme.muted }}>
         Today, in order — Fajr, azkar, wird, ayah, istighfar.
       </P>
@@ -198,6 +198,9 @@ export default function Home() {
       <ListRow glyph="▤" label="Quran library" value={s.lastRead} route="Quran" />
       <ListRow glyph="◉" label="Dhikr & dua" value={due?.title ?? 'Loading…'} route="Dhikr" />
       <ListRow glyph="☾" label="Ramadan" value="Expected ~8 Feb 2027" route="Ramadan" />
+      <ListRow glyph="⚒" label="Tools" value="Athkar · Khatmah · Qibla" route="Tools" />
+      <ListRow glyph="☰" label="All Features" value="144 + Tayiba doors" route="Directory" />
+      <ListRow glyph="⚙" label="Settings" value="Account · Mushaf · alerts" route="Settings" />
 
       <QuietFooter>
         <Muted>Golden design: emerald orients, sand is daily life, cream is

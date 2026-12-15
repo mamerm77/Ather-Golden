@@ -23,13 +23,15 @@ public enum GoldenSpec {
     public static let ink = "#111111"
     public static let muted = "#6E6E73"
     public static let hairline = "#E5E5EA"
-    public static let mushafCream = "#FBF3DC"  // scripture page only
+    public static let mushafCream = "#FFF9EA"  // scripture page only
     public static let coverNavy = "#14264C"
     public static let coverNavyDeep = "#0D1A38"
     public static let tabBarClearance: CGFloat = 104
     /// Beige ground of the reader's top/bottom pills (page-8
     /// reference: warm beige pills, not white, over the cream page).
-    public static let pillBeige = "#F3EAD3"
+    public static let pillBeige = "#F0E1C0"
+    /// Ink on the beige reader pills (preview PILL_TEXT).
+    public static let pillInk = "#6E5518"
 }
 
 /// Settings → Appearance page-colour customisation, shared by the
@@ -39,7 +41,7 @@ public enum GoldenSpec {
 public enum MushafAppearance {
     public static let pageColourKey = "ag.golden.pageColour"
     public static let pageColours: [(name: String, hex: String)] = [
-        ("Cream", "#FBF3DC"), ("White", "#FFFFFF"), ("Sand", "#F3EAD3"),
+        ("Cream", "#FFF9EA"), ("White", "#FFFFFF"), ("Sand", "#F3EAD3"),
         ("Mint", "#E6F4EA"), ("Night", "#141A12"), ("Sepia", "#EFE0C8"),
     ]
     public static func pageColor(named name: String) -> Color {
@@ -426,8 +428,12 @@ public struct OrnateQuranCover: View {
     private var photoCover: some View {
         GeometryReader { geo in
             let aspect: CGFloat = coverEdition.aspect
-            let boardW = min(geo.size.width, geo.size.height * aspect)
-            let boardH = boardW / aspect
+            // Full-bleed (the closed book) fills the display edge
+            // to edge and crops, exactly as the preview/Android;
+            // thumbnails keep the whole board in frame.
+            let boardW = fullBleed ? geo.size.width
+                : min(geo.size.width, geo.size.height * aspect)
+            let boardH = fullBleed ? geo.size.height : boardW / aspect
             ZStack(alignment: .topLeading) {
                 backdrop(width: geo.size.width, height: geo.size.height)
                 ZStack {
@@ -452,14 +458,14 @@ public struct OrnateQuranCover: View {
                 }
                 .frame(width: boardW, height: boardH)
                 .clipShape(RoundedRectangle(
-                    cornerRadius: fullBleed ? 6 : cornerRadius))
+                    cornerRadius: fullBleed ? 0 : cornerRadius))
                 .overlay(RoundedRectangle(
                     cornerRadius: fullBleed ? 6 : cornerRadius)
                     .strokeBorder(Color(hex: GoldenSpec.gold).opacity(0.35),
                                   lineWidth: 1))
-                .shadow(color: .black.opacity(0.55),
-                        radius: fullBleed ? 24 : (compact ? 6 : 14),
-                        x: compact ? 2 : 4, y: fullBleed ? 12 : 6)
+                .shadow(color: .black.opacity(fullBleed ? 0 : 0.55),
+                        radius: fullBleed ? 0 : (compact ? 6 : 14),
+                        x: compact ? 2 : 4, y: fullBleed ? 0 : 6)
                 .offset(x: (geo.size.width - boardW) / 2,
                         y: (geo.size.height - boardH) / 2)
             }

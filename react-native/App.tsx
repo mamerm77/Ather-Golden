@@ -24,9 +24,10 @@ import { Me, Tracker, Zakat, Calm, Foundations, Sadaqa } from './src/screens/Me'
 import Designs from './src/screens/Designs';
 import {
   Memorise, Qaida, QaidaLesson, Hijri, Nearby, Bookmarks, Progress,
-  TayibaThemes, TayibaDuas, Translations, TafsirPicker,
+  TayibaThemes, TayibaDuas, Translations, TafsirPicker, Reciters,
 } from './src/screens/Tayiba';
 import { Index, Feature } from './src/screens/FeatureIndex';
+import { Directory } from './src/screens/Directory';
 
 /**
  * Quran Tayiba shell: Golden Quran flow (screen recording, 2026-12-15)
@@ -102,6 +103,8 @@ function Shell() {
       case 'TayibaDuas': return <TayibaDuas />;
       case 'Translations': return <Translations />;
       case 'TafsirPicker': return <TafsirPicker />;
+      case 'Reciters': return <Reciters />;
+      case 'Directory': return <Directory />;
       // Internal QA only — not product navigation.
       case 'Index': return <Index />;
       case 'Feature': return <Feature params={route.params} />;
@@ -123,7 +126,7 @@ function Shell() {
         maxWidth: immersive ? undefined : 560 }}>{screen()}</View>
       {/* Floating pill tab bar + preview label, over the page foot. */}
       {!immersive && (
-      <View style={{ position: 'absolute', bottom: 14, width: '100%', maxWidth: 560,
+      <View style={{ position: 'absolute', bottom: 18, width: '100%', maxWidth: 560,
         paddingHorizontal: 16, alignItems: 'center' }} pointerEvents="box-none">
         <PreviewBanner />
         <View style={{ flexDirection: 'row', width: '100%', backgroundColor: '#FFFFFF',
@@ -140,7 +143,7 @@ function Shell() {
                   backgroundColor: selected ? '#FBF3DC' : 'transparent' }}>
                 <Text style={{ fontSize: 20, lineHeight: 23, fontWeight: '800',
                   color: selected ? BROWN : '#8E8E93' }}>{TAB_GLYPHS[name]}</Text>
-                <Text style={{ fontSize: 11.5, lineHeight: 14,
+                <Text numberOfLines={1} style={{ fontSize: 11.5, lineHeight: 14,
                   color: selected ? BROWN : '#8E8E93',
                   fontWeight: selected ? '800' : '600' }}>{name}</Text>
               </TouchableOpacity>

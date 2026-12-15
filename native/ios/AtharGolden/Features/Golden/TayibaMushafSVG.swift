@@ -263,7 +263,7 @@ public struct TayibaMushafPageView<Fallback: View>: View {
                             .shadow(color: .black.opacity(0.12),
                                     radius: 8, y: 3)
                     }
-                    .padding(.bottom, 72)
+                    .padding(.bottom, 12)
                 }
             } else {
                 VStack(spacing: 12) {

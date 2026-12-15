@@ -13,9 +13,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.LibraryBooks
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -82,6 +92,7 @@ import com.athargolden.app.screens.GuideScreen
 import com.athargolden.app.screens.HadithScreen
 import com.athargolden.app.screens.HifzScreen
 import com.athargolden.app.screens.HisnScreen
+import com.athargolden.app.screens.HomeScreen
 import com.athargolden.app.screens.InternalQaScreen
 import com.athargolden.app.screens.IstighfarScreen
 import com.athargolden.app.screens.JournalScreen
@@ -162,7 +173,10 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
     }
 
     if (!store.onboarded && nav.current !is Navigator.Route.Onboarding) {
-        Column(Modifier.fillMaxSize().background(t.page)) {
+        Column(
+            Modifier.fillMaxSize().background(t.page)
+                .statusBarsPadding().navigationBarsPadding()
+        ) {
             OnboardingScreen(store, nav)
         }
         return
@@ -179,7 +193,8 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
         Column(Modifier.fillMaxSize()) {
             if (!immersive) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                    Modifier.fillMaxWidth().statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (route != null) {
@@ -265,7 +280,8 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
             // Bottom floating pill tab bar; Quran rightmost.
             Row(
                 Modifier.align(Alignment.BottomCenter)
-                    .padding(horizontal = 14.dp, vertical = 14.dp)
+                    .navigationBarsPadding()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
                     .fillMaxWidth()
                     .shadow(8.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(t.card)
@@ -279,7 +295,7 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
                     Column(
                         Modifier.weight(1f).clip(RoundedCornerShape(50))
                             .background(
-                                if (selected) t.primary.copy(alpha = 0.12f)
+                                if (selected) androidx.compose.ui.graphics.Color(0xFFFBF3DC)
                                 else t.card
                             )
                             .clickable(role = Role.Tab) {
@@ -291,14 +307,29 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
                                 }
                                 nav.selectTab(tab)
                             }
-                            .semantics { contentDescription = tab.label }
+                            .semantics {
+                                contentDescription =
+                                    if (selected) "${tab.label}, selected"
+                                    else tab.label
+                            }
                             .padding(vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(tab.symbol, fontSize = 20.sp,
-                            color = if (selected) t.primary else t.muted,
-                            fontWeight = FontWeight.Bold)
-                        Text(tab.label, fontSize = 11.sp,
+                        // Real icon + label on every tab, always both
+                        // visible (never icon-only, never label-only).
+                        Icon(
+                            imageVector = when (tab) {
+                                Tab.BOOKS -> Icons.Filled.LibraryBooks
+                                Tab.AUDIO -> Icons.Filled.Headphones
+                                Tab.ALERTS -> Icons.Filled.Notifications
+                                Tab.TOOLS -> Icons.Filled.GridView
+                                Tab.QURAN -> Icons.Filled.MenuBook
+                            },
+                            contentDescription = null,
+                            tint = if (selected) t.primary else t.muted,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Text(tab.label, fontSize = 11.sp, maxLines = 1,
                             color = if (selected) t.primary else t.muted,
                             fontWeight = if (selected) FontWeight.Bold
                             else FontWeight.Normal)
@@ -356,6 +387,9 @@ private fun DestinationScreen(
     quranLeafState: MutableState<Int>
 ) {
     when (key) {
+        // ATHAR daily home, reached from the Home door atop Tools
+        // (and the athar://home deep link). Its own doors are kept.
+        "home" -> HomeScreen(store, nav)
         // Golden settings & flow
         "settings" -> GoldenSettingsScreen(store, nav)
         "appearance" -> GoldenAppearanceScreen(store, nav)

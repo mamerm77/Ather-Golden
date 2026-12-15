@@ -92,7 +92,8 @@ export function Appearance() {
               onPress={() => setPref('mushafTint', c)}
               style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: c,
                 borderWidth: s.prefs.mushafTint === c ? 3 : 1,
-                borderColor: s.prefs.mushafTint === c ? BROWN : '#D8D8DC', marginRight: 12 }} />
+                borderColor: s.prefs.mushafTint === c ? BROWN : '#D8D8DC',
+                marginRight: 10, marginVertical: 4 }} />
           ))}
         </Row>
         <Muted>Cream is for scripture; night page keeps contrast in the native app.</Muted>
@@ -139,13 +140,13 @@ export function Appearance() {
               style={{ flexDirection: 'row', alignItems: 'center',
                 paddingVertical: 11, minHeight: 52,
                 borderBottomWidth: 1, borderBottomColor: '#F0E9D8' }}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '800', fontSize: 15.5,
+              <View style={{ flex: 1, paddingRight: 10 }}>
+                <Text numberOfLines={2} style={{ fontWeight: '800', fontSize: 15.5,
                   color: '#111' }}>{m.name}</Text>
                 <Muted>{m.riwayah} · {m.pages} pages · saved page {s.mushafPositions?.[m.id] || 1}</Muted>
               </View>
-              <Text style={{ color: current ? BROWN : '#9A9AA0',
-                fontWeight: '800', fontSize: 13 }}>
+              <Text numberOfLines={1} style={{ color: current ? BROWN : '#9A9AA0',
+                fontWeight: '800', fontSize: 13, flexShrink: 0 }}>
                 {current ? '● Current' : 'Use'}
               </Text>
             </TouchableOpacity>
@@ -164,7 +165,7 @@ export function Appearance() {
         <Muted>The exact Madinah Mushaf face, used for every Quran
           word in the app. The face itself is fixed — customise its
           size here; edition and page colour above.</Muted>
-        <Row style={{ justifyContent: 'space-between', marginTop: 8 }}>
+        <Row style={{ justifyContent: 'space-between', marginTop: 8, flexWrap: 'nowrap' }}>
           <Btn ghost label="A−" onPress={() => setPref('fontSize', Math.max(22, fontSize - 2))} />
           <Text style={{ fontSize: 18, fontWeight: '800', color: '#111' }}>{fontSize} pt</Text>
           <Btn ghost label="A+" onPress={() => setPref('fontSize', Math.min(44, fontSize + 2))} />

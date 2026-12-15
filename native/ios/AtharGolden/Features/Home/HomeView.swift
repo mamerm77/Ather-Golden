@@ -80,9 +80,9 @@ public struct HomeView: View {
                 Button("Retry") { Task { await store.refreshPrayer() } }
                     .foregroundColor(t.goldColor)
             }
-            Button {
-                store.selectedTab = 3
-            } label: {
+            // Home is pushed inside Tools, so switching tabs would
+            // go nowhere; push the prayer hub in this stack instead.
+            NavigationLink { PrayerHubView() } label: {
                 Label("Open Prayer", systemImage: "clock")
                     .font(.headline).foregroundColor(t.frameDeepColor)
                     .frame(maxWidth: .infinity, minHeight: 50)

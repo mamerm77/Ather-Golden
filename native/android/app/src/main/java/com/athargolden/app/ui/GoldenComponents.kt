@@ -66,7 +66,7 @@ import kotlin.math.sin
 @Composable
 fun GoldenTitle(text: String, modifier: Modifier = Modifier) {
     val t = LocalTokens.current
-    Text(text, color = t.text, fontSize = 26.sp, fontWeight = FontWeight.Bold,
+    Text(text, color = t.text, fontSize = 30.sp, fontWeight = FontWeight.Bold,
         modifier = modifier.padding(top = 6.dp))
 }
 
@@ -74,7 +74,7 @@ fun GoldenTitle(text: String, modifier: Modifier = Modifier) {
 fun GoldenSection(text: String, action: String = "", onAction: () -> Unit = {}) {
     val t = LocalTokens.current
     Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, color = t.text, fontSize = 19.sp, fontWeight = FontWeight.Bold,
+        Text(text, color = t.text, fontSize = 20.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f))
         if (action.isNotBlank()) Text(action, color = t.primary, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clickable(role = Role.Button) { onAction() }.padding(6.dp))
@@ -92,7 +92,7 @@ fun WhiteCard(
         .clip(RoundedCornerShape(20.dp)).background(t.card)
         .border(1.dp, t.border, RoundedCornerShape(20.dp))
     if (onClick != null) m = m.clickable(role = Role.Button) { onClick() }
-    Box(m.padding(16.dp)) {
+    Box(m.padding(18.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
     }
 }

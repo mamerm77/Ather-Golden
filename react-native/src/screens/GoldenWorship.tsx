@@ -23,13 +23,16 @@ export function Athkar() {
             <TouchableOpacity key={set.id} accessibilityLabel={set.title}
               onPress={() => go('AthkarCounter', { id: set.id })}
               style={[{ width: '48%', backgroundColor: '#FFF', borderRadius: 20,
-                padding: 16, margin: '1%', minHeight: 128 }, shadow]}>
+                padding: 16, margin: '1%', minHeight: 142 }, shadow]}>
               <Text style={{ fontSize: 26, color: BROWN, fontWeight: '800' }}>{set.glyph}</Text>
-              <Text style={{ fontSize: 16.5, fontWeight: '800', color: '#111', marginTop: 8 }}>
+              <Text numberOfLines={2} style={{ fontSize: 16.5, lineHeight: 21,
+                fontWeight: '800', color: '#111', marginTop: 8 }}>
                 {set.title}
               </Text>
-              <Text style={{ fontFamily: QURAN_FONT, fontSize: 19, color: '#6E6E73' }}>{set.ar}</Text>
-              <Muted>{set.when} · {done}/{set.items.length} done</Muted>
+              <Text numberOfLines={1} style={{ fontFamily: QURAN_FONT,
+                fontSize: 19, lineHeight: 30, color: '#6E6E73',
+                writingDirection: 'rtl', textAlign: 'left' }}>{set.ar}</Text>
+              <Muted numberOfLines={2}>{set.when} · {done}/{set.items.length} done</Muted>
               <ProgressBar pct={(done / set.items.length) * 100} height={5} />
             </TouchableOpacity>
           );
@@ -83,9 +86,9 @@ export function AthkarCounter({ params }: any) {
             Tools holds the next due step.
           </Muted>
         </Card>
-        <Row>
-          <Btn label="Back to Tools" onPress={() => go('Tools')} />
-          <Btn ghost label="Repeat set" onPress={() => { setI(0); setC(0); setDone(false); }} />
+        <Row style={{ flexWrap: 'nowrap' }}>
+          <Btn label="Back to Tools" onPress={() => go('Tools')} style={{ flex: 1 }} />
+          <Btn ghost label="Repeat set" onPress={() => { setI(0); setC(0); setDone(false); }} style={{ flex: 1 }} />
           <Btn ghost label="All athkar" onPress={() => go('Athkar')} />
         </Row>
       </Screen>
@@ -113,13 +116,15 @@ export function AthkarCounter({ params }: any) {
           </Text>
         </TouchableOpacity>
       </View>
-      <Row style={{ justifyContent: 'center' }}>
-        <Btn ghost label="Restart set" onPress={() => { setI(0); setC(0); }} />
+      <Row style={{ justifyContent: 'center', flexWrap: 'nowrap' }}>
+        <Btn ghost label="Restart set" onPress={() => { setI(0); setC(0); }}
+          style={{ flex: 1, paddingHorizontal: 8 }} />
         <Btn ghost label="Skip phrase" onPress={() => {
           if (i >= set.items.length - 1) setDone(true);
           else { setI(i + 1); setC(0); }
-        }} />
-        <Btn ghost label="All athkar" onPress={() => go('Athkar')} />
+        }} style={{ flex: 1, paddingHorizontal: 8 }} />
+        <Btn ghost label="All athkar" onPress={() => go('Athkar')}
+          style={{ flex: 1, paddingHorizontal: 8 }} />
       </Row>
     </Screen>
   );
@@ -267,16 +272,22 @@ export function KhatmahDetails() {
           update({ mushafPositions: { ...s.mushafPositions, [s.editionId]: k.currentPage } });
           go('Quran');
         }} />
-      <Row>
-        <Btn ghost label="Mark today's wird done" onPress={() => advance(per)} />
-        <Btn ghost label="+ Add 1 page" onPress={() => advance(1)} />
-        <Btn ghost label="+ Add 5 pages" onPress={() => advance(5)} />
+      <Row style={{ flexWrap: 'nowrap' }}>
+        <Btn ghost label="Mark today's wird done" onPress={() => advance(per)}
+          style={{ flex: 1.4, paddingHorizontal: 8 }} />
+        <Btn ghost label="+1 page" onPress={() => advance(1)}
+          style={{ flex: 1, paddingHorizontal: 8 }} />
+        <Btn ghost label="+5 pages" onPress={() => advance(5)}
+          style={{ flex: 1, paddingHorizontal: 8 }} />
       </Row>
-      <Row>
-        <Btn ghost label="Restart khatmah" onPress={() =>
-          update({ khatmah: { ...k, currentPage: k.startPage } })} />
-        <Btn ghost label="New khatmah" onPress={() => go('KhatmahCreate')} />
-        <Btn ghost label="End khatmah" onPress={() => update({ khatmah: null })} />
+      <Row style={{ flexWrap: 'nowrap' }}>
+        <Btn ghost label="Restart" onPress={() =>
+          update({ khatmah: { ...k, currentPage: k.startPage } })}
+          style={{ flex: 1, paddingHorizontal: 8 }} />
+        <Btn ghost label="New khatmah" onPress={() => go('KhatmahCreate')}
+          style={{ flex: 1, paddingHorizontal: 8 }} />
+        <Btn ghost label="End khatmah" onPress={() => update({ khatmah: null })}
+          style={{ flex: 1, paddingHorizontal: 8 }} />
       </Row>
       {k.currentPage >= 604 && (
         <Card style={{ alignItems: 'center' }}>
@@ -339,7 +350,7 @@ export function QiblaMosques() {
         ))}
         <View style={{ position: 'absolute', top: 10, left: 10, backgroundColor: 'rgba(255,255,255,0.92)',
           borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
-          <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#111' }}>
+          <Text numberOfLines={1} style={{ fontSize: 11.5, fontWeight: '800', color: '#111' }}>
             SATELLITE · {city.toUpperCase()} (preview map)
           </Text>
         </View>

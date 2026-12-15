@@ -346,6 +346,13 @@ fun GoldenToolsScreen(store: AppStore, nav: Navigator) {
     val wirdDone = store.wirdDoneDate == todayKey
     ScreenColumn {
         GoldenTitle("Tools")
+        // Home door first: ATHAR's daily home (prayer hero, due
+        // adhkar, wird, ayah of the day) is one tap from Tools,
+        // never buried. All doors below are unchanged.
+        GoldenRow("⌂", "Home",
+            "ATHAR daily home — prayer, adhkar, wird & ayah of the day") {
+            nav.go("home")
+        }
         GoldenSection("Today's Worship")
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.weight(1f)) {
@@ -448,6 +455,7 @@ fun MoreToolsScreen(store: AppStore, nav: Navigator) {
     ScreenColumn {
         GoldenTitle("More tools")
         listOf(
+            Triple("⌂", "Home — ATHAR daily home", "home"),
             Triple("☾", "Prayer times & tracker", "prayerHome"),
             Triple("◉", "Istighfar journey", "istighfar"),
             Triple("✿", "99 Names", "names"),

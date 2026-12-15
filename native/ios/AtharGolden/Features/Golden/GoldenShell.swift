@@ -37,7 +37,7 @@ public enum GoldenTab: Int, CaseIterable, Identifiable {
 }
 
 /// App shell: one preserved NavigationStack per tab under a floating
-/// white pill tab bar (selected tab = brown filled pill). Stacks stay
+/// white pill tab bar (selected tab = cream pill, brown ink). Stacks stay
 /// alive on switch, exactly like a system TabView.
 public struct GoldenShellView: View {
     @EnvironmentObject private var store: AppStore
@@ -79,7 +79,8 @@ public struct GoldenShellView: View {
     }
 
     /// Floating pill tab bar from the recording: white capsule,
-    /// soft shadow, brown filled pill behind the selected tab.
+    /// soft shadow, cream pill behind the selected tab (preview:
+    /// #FBF3DC ground, brown glyph + label, 54pt tall, bottom 14).
     private var floatingTabBar: some View {
         HStack(spacing: 2) {
             ForEach(GoldenTab.allCases) { tab in
@@ -92,14 +93,19 @@ public struct GoldenShellView: View {
                         store.selectedTab = tab.rawValue
                     }
                 } label: {
+                    // Icon + label on every tab, always both visible.
                     VStack(spacing: 3) {
                         Image(systemName: selected == tab ? tab.selectedIcon : tab.icon)
                             .font(.system(size: 19, weight: .medium))
-                        Text(tab.title).font(.system(size: 11, weight: .semibold))
+                            .frame(height: 22)
+                        Text(tab.title)
+                            .font(.system(size: 11, weight: .semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
-                    .foregroundColor(selected == tab ? t.onPrimaryColor : t.mutedColor)
+                    .foregroundColor(selected == tab ? t.primaryColor : t.mutedColor)
                     .frame(maxWidth: .infinity, minHeight: 54)
-                    .background(selected == tab ? t.primaryColor : Color.clear)
+                    .background(selected == tab ? Color(hex: "#FBF3DC") : Color.clear)
                     .clipShape(Capsule())
                     .contentShape(Capsule())
                 }
@@ -113,7 +119,7 @@ public struct GoldenShellView: View {
         .overlay(Capsule().stroke(t.borderColor, lineWidth: 1))
         .shadow(color: .black.opacity(0.14), radius: 18, y: 6)
         .padding(.horizontal, 16)
-        .padding(.bottom, 10)
+        .padding(.bottom, 14)
         .zIndex(2)
     }
 }

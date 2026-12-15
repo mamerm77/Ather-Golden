@@ -42,7 +42,7 @@ export function Books() {
             <CoverArt width={118} sub={m.name} />
             <Text numberOfLines={2} style={{ fontSize: 13, fontWeight: '800',
               color: '#111', marginTop: 7 }}>{m.name}</Text>
-            <Muted>{m.id === s.editionId ? '● Current · ' : ''}{m.riwayah}</Muted>
+            <Muted numberOfLines={2}>{m.id === s.editionId ? '● Current · ' : ''}{m.riwayah}</Muted>
           </TouchableOpacity>
         ))}
         <TouchableOpacity onPress={addCopy} accessibilityLabel="Add new Quran copy"
@@ -79,7 +79,7 @@ export function Books() {
               photoreal={b.route === 'Cover'} />
             <Text numberOfLines={2} style={{ fontSize: 12.5, fontWeight: '700',
               color: '#111', marginTop: 6 }}>{b.title}</Text>
-            <Muted>{b.meta}</Muted>
+            <Muted numberOfLines={2}>{b.meta}</Muted>
           </TouchableOpacity>
         ))}
       </Shelf>
@@ -99,6 +99,8 @@ export function Books() {
       <ListRow glyph="ا" label="Qaida" value="Letters to Al-Fatihah" route="Qaida" />
       <ListRow glyph="◈" label="Ayah Deck" value="One ayah at a time" route="Deck" />
       <ListRow glyph="✎" label="Foundations & Learn" value="Learn" route="Foundations" />
+      <ListRow glyph="♪" label="Reciters" value="Choose reciter" route="Reciters" />
+      <ListRow glyph="☰" label="All Features" value="144 + Tayiba" route="Directory" />
       <Muted style={{ marginTop: 10 }}>Counts are preview catalogue sizes.
         Licensed texts ship in the native app; unlicensed entries stay absent.</Muted>
     </Screen>
@@ -180,6 +182,7 @@ export function AudioScreen() {
         <Btn label="Open Quran reader audio" onPress={() => go('Reader', { surah: s.lastSurah || 1 })} />
       </Card>
 
+      <ListRow glyph="♪" label="Reciters" value="Choose reciter" route="Reciters" />
       <SectionTitle>Playlists</SectionTitle>
       {s.playlists.map((pl: any) => (
         <Card key={pl.name}>
@@ -221,12 +224,14 @@ export function AudioScreen() {
                     {playing === key ? '❚❚' : '▶'}
                   </Text>
                 </TouchableOpacity>
-                <View style={{ flex: 1, marginLeft: 13 }}>
-                  <Text style={{ fontWeight: '800', fontSize: 15.5, color: '#111' }}>{r.name}</Text>
+                <View style={{ flex: 1, marginLeft: 13, paddingRight: 6 }}>
+                  <Text numberOfLines={2} style={{ fontWeight: '800', fontSize: 15.5, color: '#111' }}>{r.name}</Text>
                   <Muted>{r.meta}</Muted>
                 </View>
                 <TouchableOpacity accessibilityLabel={`Open ${r.name} in reader`}
-                  onPress={() => go('Reader', { surah: r.surah })}>
+                  onPress={() => go('Reader', { surah: r.surah })}
+                  style={{ width: 36, height: 48, alignItems: 'center',
+                    justifyContent: 'center', flexShrink: 0 }}>
                   <Text style={{ color: '#B9B9BE', fontSize: 20 }}>›</Text>
                 </TouchableOpacity>
               </View>
@@ -260,7 +265,9 @@ export function Alerts() {
           <Card key={h.id} style={read ? { opacity: 0.72 } : undefined}>
             <Row>
               <Badge label={read ? 'READ' : 'NEW'} />
-              <Text style={{ marginLeft: 'auto', color: BROWN, fontWeight: '800', fontSize: 12.5 }}>
+              <Text numberOfLines={1} style={{ marginLeft: 'auto', color: BROWN,
+                fontWeight: '800', fontSize: 12.5, flexShrink: 1,
+                paddingLeft: 10, textAlign: 'right' }}>
                 {h.grade}
               </Text>
             </Row>

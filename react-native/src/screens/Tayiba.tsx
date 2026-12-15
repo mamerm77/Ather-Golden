@@ -717,7 +717,19 @@ export function TafsirPicker() {
   );
 }
 
-/** Reciter catalogue (Tayiba) — used by Books/Audio doors. */
+/** Reciters screen (Tayiba) — door from Audio, Books and Directory. */
+export function Reciters() {
+  return (
+    <Screen title="Reciters"
+      context="Choose your reciter — saved on device, used by reader and Audio">
+      <ReciterList />
+      <Muted style={{ marginTop: 10 }}>Reciter catalogue is licensed in the
+        native app; choosing here sets the preview preference.</Muted>
+    </Screen>
+  );
+}
+
+/** Reciter catalogue rows (Tayiba). */
 export function ReciterList() {
   const { s, setPref, go } = useApp();
   const current = String(s.prefs.reciterId || 'ar.alafasy');

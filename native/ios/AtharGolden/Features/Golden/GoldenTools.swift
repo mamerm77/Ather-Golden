@@ -12,6 +12,7 @@ public struct GoldenToolsView: View {
 
     public var body: some View {
         GScreen("Tools", subtitle: "Worship, prayer and daily companions") {
+            homeDoor
             hijriPrayerStrip
             todaysWorship
             qiblaMosques
@@ -21,6 +22,38 @@ public struct GoldenToolsView: View {
             atharExtras
         }
         .task { if store.prayerDay == nil { await store.refreshPrayer() } }
+    }
+
+    // MARK: Home door (ATHAR daily home, first in Tools)
+
+    /// ATHAR's daily home — prayer hero, due adhkar, wird, ayah of
+    /// the day — is the first door in Tools, never buried at the
+    /// bottom. Every door below is unchanged.
+    private var homeDoor: some View {
+        NavigationLink { HomeView() } label: {
+            GCard {
+                HStack(spacing: 14) {
+                    Image(systemName: "house.fill")
+                        .font(.title3).foregroundColor(t.primaryColor)
+                        .frame(width: 44, height: 44)
+                        .background(t.primaryColor.opacity(0.10))
+                        .clipShape(Circle())
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Home")
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundColor(t.textColor)
+                        Text("ATHAR daily home — prayer, adhkar, wird & ayah of the day")
+                            .font(.footnote).foregroundColor(t.mutedColor)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundColor(t.mutedColor)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Home, ATHAR daily home")
     }
 
     // MARK: Hijri / prayer strip (place-timezone, audit fixes kept)
@@ -315,11 +348,8 @@ public struct GoldenToolsView: View {
             GSectionTitle("More in Quran Tayiba")
             GCard {
                 VStack(spacing: 2) {
-                    NavigationLink { HomeView() } label: {
-                        GRow(icon: "house", title: "Daily spine",
-                             subtitle: "Fajr to sleep, organised by your day")
-                    }
-                    Divider()
+                    // Home lives at the top of Tools (homeDoor);
+                    // it is not duplicated down here.
                     NavigationLink { PrayerHubView() } label: {
                         GRow(icon: "clock", title: "Prayer hub",
                              subtitle: "Times, qada, Fajr alarm, halal finder")

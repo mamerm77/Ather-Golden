@@ -319,7 +319,7 @@ function BookmarkRibbon({ bookmarked, notchColor, onPress, onPressIn }: {
         : 'Ribbon marker — tap to bookmark this page'}
       accessibilityState={{ selected: bookmarked }}
       onPressIn={onPressIn} onPress={onPress} activeOpacity={0.85}
-      style={{ position: 'absolute', top: 0, right: 21, width: 19,
+      style={{ position: 'absolute', top: 0, right: 3, width: 13,
         height: h, zIndex: 35, backgroundColor: bookmarked ? '#8E2F3C' : '#A85A63',
         borderLeftWidth: 1.5, borderRightWidth: 1.5,
         borderColor: '#E8C766', shadowColor: '#000', shadowOpacity: 0.28,
@@ -345,8 +345,8 @@ function TitleLeafFace({ editionName, riwayah, chromeInset }: {
   const { width, height } = useWindowDimensions();
   return (
     <View style={{ flex: 1, backgroundColor: '#0C1626', overflow: 'hidden',
-      padding: 18, paddingTop: chromeInset ? 112 : 18,
-      paddingBottom: chromeInset ? 78 : 18 }}>
+      padding: 18, paddingTop: chromeInset ? 118 : 18,
+      paddingBottom: chromeInset ? 104 : 18 }}>
       {/* Inside cover: the cover photograph zoom-cropped, blurred and
           darkened into navy endpaper under the cream title card. */}
       <PhotorealCover fill width={width} height={height}
@@ -414,7 +414,7 @@ function BackInsideFace({ editionName, riwayah, interactive, control,
   const { width, height } = useWindowDimensions();
   return (
     <View style={{ flex: 1, backgroundColor: '#0C1626', overflow: 'hidden',
-      padding: 18, paddingTop: 112, paddingBottom: 78 }}>
+      padding: 18, paddingTop: 118, paddingBottom: 104 }}>
       <PhotorealCover fill width={width} height={height}
         variant="endpaper" />
       <View style={{ position: 'absolute', top: 10, left: 10, right: 10,
@@ -515,6 +515,7 @@ function PageFace(p: PageFaceProps) {
   // artwork, and any artwork failure falls back — labelled — to the
   // KFGQPC Uthmanic Hafs text rendering below.
   const [svgFailed, setSvgFailed] = useState(false);
+  const { width: winW, height: winH } = useWindowDimensions();
   const useSvg = isPrinted(pos) && p.editionId === 'hafs' &&
     Platform.OS === 'web' && !svgFailed;
   if (pos === TITLE_LEAF)
@@ -556,19 +557,29 @@ function PageFace(p: PageFaceProps) {
     );
   };
 
+  // Printed art is 345x550: size it to the full page width (capped by
+  // height) in an exact-aspect box so the top pills and foot pill hug
+  // the page instead of floating over letterbox blank. Fallback text
+  // keeps its own padding, clear of both bars.
+  const artW = Math.max(240, Math.min(winW - 20, (winH - 254) * 345 / 550));
   return (
     <View style={{ flex: 1, backgroundColor: PAGE_CREAM, overflow: 'hidden',
-      paddingHorizontal: 15, paddingTop: 112, paddingBottom: 76 }}>
+      paddingHorizontal: useSvg ? 4 : 15,
+      paddingTop: useSvg ? 114 : 124,
+      paddingBottom: useSvg ? 20 : 108 }}>
       {/* Hairline gilt frame inset, as on the printed page. */}
       <View pointerEvents="none" style={{ position: 'absolute', top: 6,
         left: 6, right: 6, bottom: 6, borderWidth: 1,
         borderColor: '#EAD9AC', borderRadius: 20 }} />
       {useSvg ? (
+        <View style={{ width: artW, aspectRatio: 345 / 550,
+          alignSelf: 'center' }}>
         <MadinahSvgPage page={pos} interactive={interactive}
           selectedRef={p.selectedRef} playingRef={p.playingRef}
           onAyah={p.onAyahRef} onControl={p.control}
           onGestureLock={p.onGestureLock}
           onError={() => setSvgFailed(true)} />
+        </View>
       ) : (<>
       {isPrinted(pos) && (
         <Text style={{ textAlign: 'center', color: '#8A6414', fontSize: 11.5,
@@ -748,7 +759,7 @@ export function MushafPage() {
   // holds a Madinah line of text. At 390x844: pitch 42, font 30.
   // The Appearance font-size option scales the face from there.
   const prefScale = (Number(s.prefs.fontSize) || 30) / 30;
-  const textAreaH = Math.max(height - 204, 450); // pills + foot ornament
+  const textAreaH = Math.max(height - 248, 450); // pills + foot pill
   const fillPitch = Math.floor(textAreaH / 15);
   const fontSize = Math.round(Math.min(38, Math.max(20,
     Math.min(width * 0.082, fillPitch / 1.42) * prefScale)));
@@ -1102,10 +1113,10 @@ export function MushafPage() {
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center',
         minHeight: 52, borderRadius: 999,
         backgroundColor: active ? '#FBF3DC' : 'transparent' }}>
-      <Text style={{ fontSize: 20, color: active ? BROWN : '#3A2E12',
-        fontWeight: '700' }}>{glyph}</Text>
-      <Text style={{ fontSize: 10, color: active ? BROWN : '#6E6E73',
-        fontWeight: '700' }}>{label}</Text>
+      <Text style={{ fontSize: 19, lineHeight: 22,
+        color: active ? BROWN : '#3A2E12', fontWeight: '700' }}>{glyph}</Text>
+      <Text numberOfLines={1} style={{ fontSize: 9.5, lineHeight: 12,
+        color: active ? BROWN : '#6E6E73', fontWeight: '700' }}>{label}</Text>
     </TouchableOpacity>
   );
 
@@ -1121,7 +1132,7 @@ export function MushafPage() {
           if (Date.now() < suppressUntil.current) return;
           turn(dir);
         }}
-        style={{ position: 'absolute', top: 124, bottom: 96, [side]: 0,
+        style={{ position: 'absolute', top: 112, bottom: 112, [side]: 0,
           width: 46, zIndex: 30, alignItems: 'center',
           justifyContent: 'center' }}>
         {chrome && available && (
@@ -1145,8 +1156,8 @@ export function MushafPage() {
       onTouchStart={onTouchStart} onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd} onTouchCancel={onTouchCancel}>
       {/* The book block: page leaf inset between its edge stacks. */}
-      <View style={{ position: 'absolute', top: 8, bottom: 8, left: 12,
-        right: 12, shadowColor: '#4A3408', shadowOpacity: 0.4,
+      <View style={{ position: 'absolute', top: 8, bottom: 8, left: 6,
+        right: 6, shadowColor: '#4A3408', shadowOpacity: 0.4,
         shadowRadius: 16, shadowOffset: { width: 0, height: 6 },
         elevation: 10, backgroundColor: PAGE_CREAM }}>
         {/* Revealed leaf underneath while turning. */}
@@ -1218,46 +1229,53 @@ export function MushafPage() {
       {edgeZone('right')}
 
       {/* Top pills: bookmark+Juz' · grid · surah name (kept layout). */}
-      <View style={{ position: 'absolute', top: 42, left: 28, right: 28,
-        flexDirection: 'row', alignItems: 'center', zIndex: 40 }}>
+      <View style={{ position: 'absolute', top: 48, left: 14, right: 14,
+        flexDirection: 'row', alignItems: 'center', gap: 8, zIndex: 40 }}>
         <TouchableOpacity accessibilityLabel={`Juz ${juz}. Bookmark this page`}
           onPressIn={control}
           onPress={() => { if (isPrinted(pos)) toggleBookmark(pageBookmarkKey); }}
-          style={pillStyle}>
-          <BookmarkIcon filled={pageBookmarked} size={19} />
-          <Text style={[pillText, { marginLeft: 9 }]}>Juz’ {juz}</Text>
+          style={[pillStyle, { minHeight: 52, paddingHorizontal: 14,
+            flexShrink: 0 }]}>
+          <BookmarkIcon filled={pageBookmarked} size={16} />
+          <Text numberOfLines={1}
+            style={[pillText, { marginLeft: 7, fontSize: 15.5 }]}>Juz’ {juz}</Text>
         </TouchableOpacity>
         <View style={{ flex: 1 }} />
         <TouchableOpacity accessibilityLabel={playing ? 'Pause recitation' : 'Play page recitation'}
           onPressIn={control}
           onPress={() => { if (playing) stopAudio();
             else { const a = ayahs?.[0]; if (a) playAyah(a.number, true); } }}
-          style={[pillStyle, { width: 58, height: 58, borderRadius: 29,
-            paddingHorizontal: 0, justifyContent: 'center', marginRight: -14,
-            zIndex: 2, opacity: isPrinted(pos) ? 1 : 0.45 }]}>
+          style={[pillStyle, { width: 52, height: 52, minHeight: 52,
+            borderRadius: 26, paddingHorizontal: 0, justifyContent: 'center',
+            flexShrink: 0, opacity: isPrinted(pos) ? 1 : 0.45 }]}>
           <Text style={{ color: PILL_TEXT, fontSize: 19, fontWeight: '800' }}>
             {playing ? '❚❚' : '▶'}</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityLabel="Surah index"
           onPressIn={control} onPress={() => go('SurahIndex')}
-          style={[pillStyle, { width: 58, height: 58, borderRadius: 29, paddingHorizontal: 0, justifyContent: 'center', marginRight: -16, zIndex: 1 }]}>
+          style={[pillStyle, { width: 52, height: 52, minHeight: 52,
+            borderRadius: 26, paddingHorizontal: 0, justifyContent: 'center',
+            flexShrink: 0 }]}>
           <GridIcon />
         </TouchableOpacity>
         <TouchableOpacity accessibilityLabel={`${surahDisplayName(surahN)} — open surah index`}
           onPressIn={control} onPress={() => go('SurahIndex')}
-          style={[pillStyle, { paddingHorizontal: 18 }]}>
-          <Text style={{ color: PILL_TEXT, fontSize: 13, marginRight: 7 }}>‹</Text>
-          <Text style={pillText}>{surahDisplayName(surahN)}</Text>
+          style={[pillStyle, { minHeight: 52, paddingHorizontal: 14,
+            flexShrink: 1, minWidth: 0 }]}>
+          <Text style={{ color: PILL_TEXT, fontSize: 13, marginRight: 6 }}>‹</Text>
+          <Text numberOfLines={1} ellipsizeMode="tail"
+            style={[pillText, { fontSize: 15.5, flexShrink: 1 }]}>
+            {surahDisplayName(surahN)}</Text>
         </TouchableOpacity>
       </View>
 
       {/* Foot page pill — odd pages right, even pages left (book spread). */}
-      <View pointerEvents="none" style={{ position: 'absolute', bottom: 24,
+      <View pointerEvents="none" style={{ position: 'absolute', bottom: 56,
         zIndex: 40,
         ...((isPrinted(pos) ? pos % 2 === 1 : pos !== BACK_COVER_LEAF)
-          ? { right: 34 } : { left: 34 }) }}>
-        <View style={[pillStyle, { minHeight: 48, paddingHorizontal: 14,
-          gap: 8 }]}>
+          ? { right: 16 } : { left: 16 }) }}>
+        <View style={[pillStyle, { minHeight: 44, paddingHorizontal: 12,
+          gap: 7 }]}>
           <Diamond size={6} filled={false} />
           <View style={{ borderWidth: 1.4, borderColor: GOLD, borderRadius: 10,
             paddingHorizontal: 12, paddingVertical: 3 }}>
@@ -1267,10 +1285,22 @@ export function MushafPage() {
         </View>
       </View>
 
+      {/* Persistent exit: tabs are hidden in the reader, so a labelled
+          Home/Tabs pill always sits opposite the foot page pill. */}
+      <TouchableOpacity accessibilityLabel="Exit reader — back to tabs and Home"
+        onPressIn={control} onPress={() => go('Tools')}
+        style={[pillStyle, { position: 'absolute', bottom: 56, zIndex: 40,
+          minHeight: 44, paddingHorizontal: 14, gap: 6,
+          ...((isPrinted(pos) ? pos % 2 === 1 : pos !== BACK_COVER_LEAF)
+            ? { left: 16 } : { right: 16 }) }]}>
+        <Text style={{ color: PILL_TEXT, fontSize: 17, fontWeight: '800' }}>⌂</Text>
+        <Text style={[pillText, { fontSize: 14 }]}>Tabs</Text>
+      </TouchableOpacity>
+
       {/* Tap-toggled toolbar. */}
       {chrome && (
-        <View style={{ position: 'absolute', left: 30, right: 30,
-          bottom: 84, zIndex: 45 }}>
+        <View style={{ position: 'absolute', left: 14, right: 14,
+          bottom: 112, zIndex: 45 }}>
           <View style={{ flexDirection: 'row', backgroundColor: '#FFFFFF',
             borderRadius: 999, padding: 5, shadowColor: '#000',
             shadowOpacity: 0.16, shadowRadius: 18,
@@ -1290,9 +1320,9 @@ export function MushafPage() {
             }).catch(() => {}))}
             {toolBtn('⇄', 'Cover', () => go('Cover'))}
           </View>
-          <Text style={{ textAlign: 'center', color: '#6E5518', fontSize: 11,
-            marginTop: 7, fontWeight: '600' }}>
-            {PREVIEW_LABEL} · Printed page: Mushaf al-Madinah SVG (KFQC Hafs, quran-ws) · tap an ayah · pinch to zoom · drag left to right for next page
+          <Text numberOfLines={1} style={{ textAlign: 'center',
+            color: '#6E5518', fontSize: 11, marginTop: 7, fontWeight: '600' }}>
+            Web preview · tap an ayah · pinch to zoom · drag for next page
           </Text>
         </View>
       )}
@@ -1362,7 +1392,7 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
         style={{ flex: 1 }} />
       <View style={{ backgroundColor: '#FFFDF4', borderTopLeftRadius: 26,
         borderTopRightRadius: 26, paddingHorizontal: 20, paddingTop: 12,
-        paddingBottom: 30, shadowColor: '#000', shadowOpacity: 0.2,
+        paddingBottom: 34, shadowColor: '#000', shadowOpacity: 0.2,
         shadowRadius: 24, shadowOffset: { width: 0, height: -6 }, elevation: 12 }}>
         <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3,
           backgroundColor: '#E3D5AE', marginBottom: 12 }} />
@@ -1560,26 +1590,36 @@ export function Cover() {
       {/* Minimal way back to the tabs — the cover never strands you. */}
       <TouchableOpacity accessibilityLabel="Close cover — back to tabs"
         onPress={() => go('Tools')} disabled={opening} activeOpacity={0.85}
-        style={{ position: 'absolute', top: 46, left: 22, width: 42,
-          height: 42, borderRadius: 21, alignItems: 'center',
-          justifyContent: 'center', borderWidth: 1,
+        style={{ position: 'absolute', top: 48, left: 18, height: 42,
+          borderRadius: 21, flexDirection: 'row', alignItems: 'center',
+          gap: 6, paddingHorizontal: 14, borderWidth: 1,
           borderColor: 'rgba(232,199,102,0.55)',
           backgroundColor: 'rgba(14,24,48,0.55)' }}>
-        <Text style={{ color: '#E8C766', fontSize: 17, fontWeight: '700' }}>
-          ✕</Text>
+        <Text style={{ color: '#E8C766', fontSize: 15, fontWeight: '800' }}>
+          ✕ Tabs</Text>
+      </TouchableOpacity>
+      <TouchableOpacity accessibilityLabel="ATHAR Daily Home"
+        onPress={() => go('Home')} disabled={opening} activeOpacity={0.85}
+        style={{ position: 'absolute', top: 48, right: 18, height: 42,
+          borderRadius: 21, flexDirection: 'row', alignItems: 'center',
+          gap: 6, paddingHorizontal: 14, borderWidth: 1,
+          borderColor: 'rgba(232,199,102,0.55)',
+          backgroundColor: 'rgba(14,24,48,0.55)' }}>
+        <Text style={{ color: '#E8C766', fontSize: 15, fontWeight: '800' }}>
+          ⌂ Home</Text>
       </TouchableOpacity>
       {/* Quiet foot actions inside the gilt frame. */}
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 34,
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 40,
         alignItems: 'center', gap: 10 }} pointerEvents="box-none">
-        <Text style={{ color: 'rgba(232,199,102,0.85)', fontSize: 12.5,
-          fontWeight: '600', textAlign: 'center' }}>
+        <Text numberOfLines={2} style={{ color: 'rgba(232,199,102,0.85)',
+          fontSize: 12.5, lineHeight: 17, fontWeight: '600',
+          textAlign: 'center', paddingHorizontal: 28 }}>
           Quran Tayiba · {edition.name} · {edition.riwayah} · tap the cover to open
         </Text>
-        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap',
-          justifyContent: 'center', paddingHorizontal: 20 }}>
-          {footAction(`Continue reading · page ${page}`,
-            () => startOpen(page))}
-          {footAction('Start from Al-Fatihah', () => startOpen(1))}
+        <View style={{ flexDirection: 'row', gap: 10,
+          justifyContent: 'center', paddingHorizontal: 16 }}>
+          {footAction(`Continue · page ${page}`, () => startOpen(page))}
+          {footAction('Al-Fatihah', () => startOpen(1))}
         </View>
       </View>
 
@@ -1703,8 +1743,9 @@ export function SurahIndex() {
           {x.ayahs} ayahs · page {Math.min(604, x.page)}
         </Text>
       </View>
-      <Text style={{ fontFamily: QURAN_FONT, fontSize: 25, color: INK,
-        writingDirection: 'rtl' }}>{SURAH_AR[x.n - 1]}</Text>
+      <Text numberOfLines={1} style={{ fontFamily: QURAN_FONT,
+        fontSize: 25, color: INK, writingDirection: 'rtl',
+        flexShrink: 1, marginLeft: 8 }}>{SURAH_AR[x.n - 1]}</Text>
     </TouchableOpacity>
   );
   const card = (x: (typeof SURAHS)[number]) => (
@@ -1713,8 +1754,9 @@ export function SurahIndex() {
       style={{ width: '31.5%', backgroundColor: '#FFFDF4', borderRadius: 16,
         paddingVertical: 14, paddingHorizontal: 6, margin: '0.9%',
         alignItems: 'center' }}>
-      <Text style={{ fontFamily: QURAN_FONT, fontSize: 24, color: INK,
-        writingDirection: 'rtl' }}>{SURAH_AR[x.n - 1]}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{
+        fontFamily: QURAN_FONT, fontSize: 24, color: INK,
+        writingDirection: 'rtl', maxWidth: '100%' }}>{SURAH_AR[x.n - 1]}</Text>
       <Text numberOfLines={1} style={{ fontWeight: '800', fontSize: 12.5,
         color: INK, marginTop: 4 }}>{x.n}. {surahDisplayName(x.n)}</Text>
       <Text style={{ color: '#9A8655', fontSize: 11 }}>
@@ -1725,10 +1767,13 @@ export function SurahIndex() {
 
   return (
     <View style={{ flex: 1, backgroundColor: PAGE_CREAM }}>
-      <View style={{ paddingTop: 54, paddingHorizontal: 16 }}>
+      <View style={{ paddingTop: 48, paddingHorizontal: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <TouchableOpacity accessibilityLabel="Back to Mushaf"
-            onPress={() => (canGoBack ? back() : go('Quran'))} style={pillStyle}>
+            onPress={() => (canGoBack ? back() : go('Quran'))}
+            style={[pillStyle, { width: 44, height: 44, minHeight: 44,
+              borderRadius: 22, paddingHorizontal: 0,
+              justifyContent: 'center', flexShrink: 0 }]}>
             <Text style={{ color: PILL_TEXT, fontSize: 17, fontWeight: '800' }}>‹</Text>
           </TouchableOpacity>
           <Text style={{ flex: 1, fontSize: 21, fontWeight: '800', color: INK }}>
@@ -1757,7 +1802,7 @@ export function SurahIndex() {
             marginTop: 14, borderWidth: 1, borderColor: '#EAD9AC' }} />
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16,
-        paddingTop: 8, paddingBottom: 110 }}>
+        paddingTop: 8, paddingBottom: 140 }}>
         {sections.map((sec) => (
           <View key={sec.juz}>
             <View style={{ flexDirection: 'row', alignItems: 'center',

@@ -14,9 +14,11 @@ import com.athargolden.app.model.ReaderMode
  * cold-start tab. Extras live inside Tools/Books so the Golden
  * flow is never broken. Settings = gear pill, search = magnifier pill.
  */
-enum class Tab(val label: String, val symbol: String) {
-    BOOKS("Books", "▦"), AUDIO("Audio", "♪"), ALERTS("Alerts", "◔"),
-    TOOLS("Tools", "✦"), QURAN("Quran", "۞");
+enum class Tab(val label: String) {
+    // Icons are real Material icons, mapped in AppRoot's tab bar;
+    // every tab always shows icon + label together.
+    BOOKS("Books"), AUDIO("Audio"), ALERTS("Alerts"),
+    TOOLS("Tools"), QURAN("Quran");
 
     companion object {
         fun forHome(home: FeatureHome): Tab? = when (home) {
@@ -118,7 +120,10 @@ class Navigator {
             "books" -> land(Tab.BOOKS)
             "audio" -> land(Tab.AUDIO)
             "alerts" -> land(Tab.ALERTS)
-            "tools", "home" -> land(Tab.TOOLS)
+            "tools" -> land(Tab.TOOLS)
+            // ATHAR daily home lives inside Tools (Home door at the
+            // top of Tools); the deep link lands on Home itself.
+            "home" -> land(Tab.TOOLS, Route.Destination("home"))
             "dhikr" -> land(Tab.TOOLS, Route.Destination("athkar"))
             "dhikr/counter" -> land(Tab.TOOLS, Route.Destination("tasbih"))
             "dhikr/adhkar" -> land(Tab.TOOLS, Route.Destination(when (params["set"]) {
@@ -151,6 +156,7 @@ class Navigator {
 }
 
 private val TITLES = mapOf(
+    "home" to "Home",
     "settings" to "Settings", "appearance" to "Mushaf Appearance",
     "lookAndFeel" to "Mushaf Appearance", "readingSettings" to "Reading",
     "notificationSettings" to "Notifications", "athkar" to "Athkar",

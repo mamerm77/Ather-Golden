@@ -67,7 +67,8 @@ export function Search({ params }: any) {
           <TouchableOpacity key={m} onPress={() => setMode(m)} accessibilityLabel={`${m} search`}
             style={{ flex: 1, borderRadius: 999, paddingVertical: 10, alignItems: 'center',
               backgroundColor: mode === m ? BROWN : 'transparent' }}>
-            <Text style={{ fontWeight: '800', color: mode === m ? '#FFF' : '#111' }}>{m}</Text>
+            <Text numberOfLines={1} style={{ fontWeight: '800', fontSize: 14.5,
+              color: mode === m ? '#FFF' : '#111' }}>{m}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -185,11 +186,13 @@ export function Search({ params }: any) {
                   justifyContent: 'center' }}>
                   <Text style={{ color: BROWN, fontWeight: '800' }}>{x.n}</Text>
                 </View>
-                <View style={{ flex: 1, marginLeft: 12 }}>
-                  <Text style={{ fontWeight: '800', fontSize: 16, color: '#111' }}>{x.name}</Text>
-                  <Muted>{x.ayahs} ayahs · Juz’ {x.juz} · page {x.page}</Muted>
+                <View style={{ flex: 1, marginLeft: 12, paddingRight: 8 }}>
+                  <Text numberOfLines={1} style={{ fontWeight: '800', fontSize: 16, color: '#111' }}>{x.name}</Text>
+                  <Muted numberOfLines={1}>{x.ayahs} ayahs · Juz’ {x.juz} · page {x.page}</Muted>
                 </View>
-                <Text style={{ fontFamily: QURAN_FONT, fontSize: 26, color: '#111' }}>
+                <Text numberOfLines={1} style={{ fontFamily: QURAN_FONT,
+                  fontSize: 26, color: '#111', writingDirection: 'rtl',
+                  flexShrink: 1 }}>
                   {SURAH_AR[x.n - 1]}
                 </Text>
               </TouchableOpacity>

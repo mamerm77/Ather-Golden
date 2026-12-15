@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -59,6 +60,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -168,9 +170,9 @@ private val DeskColor = Color(0xFF241B12)
 
 /** Beige reader furniture (reference page 8): warm beige pills with
  *  a gold rule and dark-brown text, over the cream page. */
-private val PillBeige = Color(0xFFF6ECD2)
+private val PillBeige = Color(0xFFF0E1C0)
 private val PillBeigeBorder = Color(0xFFD9C08A)
-private val PillInk = Color(0xFF4A3510)
+private val PillInk = Color(0xFF6E5518)
 
 /**
  * Turn progress for a finger drag of [dxPx]: the sheet's fore-edge
@@ -646,31 +648,36 @@ fun GoldenMushafScreen(
             ) { turnPage(-1) }
         }
 
-        // ---- Top pills: left bookmark+Juz' · centre grid · right surah
-        // Scripture leaves only — the cover/title/end/back leaves of
-        // the physical book carry no Juz'/surah furniture.
+        // ---- Top info bar (preview layout, always visible on
+        // scripture leaves; centre tap toggles only the toolbar):
+        // left bookmark + "Juz' N" pill, then the overlapping
+        // play / contents-grid circles tucked into the surah-name
+        // pill on the right. 58dp beige pills, 17sp bold ink.
         AnimatedVisibility(
-            visible = chrome && onScripture,
+            visible = onScripture,
             enter = fadeIn() + slideInVertically { -it },
             exit = fadeOut() + slideOutVertically { -it },
             modifier = Modifier.align(Alignment.TopCenter)
         ) {
-            Box(
+            val first = data?.ayahs?.firstOrNull()
+            val firstRef = if (first != null && first.surahNumber > 0) {
+                "${first.surahNumber}:${first.numberInSurah}"
+            } else ""
+            val marked = first != null && first.surahNumber > 0 &&
+                store.isBookmarked(first.surahNumber, first.numberInSurah)
+            Row(
                 Modifier.fillMaxWidth().statusBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                val first = data?.ayahs?.firstOrNull()
-                val marked = first != null && first.surahNumber > 0 &&
-                    store.isBookmarked(first.surahNumber, first.numberInSurah)
                 Row(
-                    Modifier.align(Alignment.CenterStart)
-                        .shadow(3.dp, RoundedCornerShape(50))
+                    Modifier.height(58.dp).shadow(3.dp, RoundedCornerShape(50))
                         .clip(RoundedCornerShape(50)).background(PillBeige)
                         .border(1.dp, PillBeigeBorder, RoundedCornerShape(50)),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
-                        Modifier.clickable(role = Role.Button) {
+                        Modifier.fillMaxHeight().clickable(role = Role.Button) {
                             if (first != null && first.surahNumber > 0) {
                                 store.toggleBookmark(
                                     Bookmark(
@@ -685,33 +692,59 @@ fun GoldenMushafScreen(
                                     if (marked) "Remove page bookmark"
                                     else "Bookmark this page"
                             }
-                            .padding(horizontal = 13.dp, vertical = 9.dp)
-                    ) { BookmarkGlyph(filled = marked, color = t.primary) }
-                    Box(Modifier.width(1.dp).height(22.dp)
-                        .background(PillBeigeBorder))
-                    Text(
-                        "Juz' ${data?.juz ?: "–"}",
-                        color = PillInk, fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp,
-                        modifier = Modifier.clickable(role = Role.Button) {
-                            showJuz = true
-                        }
+                            .padding(start = 18.dp, end = 9.dp),
+                        contentAlignment = Alignment.Center
+                    ) { BookmarkGlyph(filled = marked, color = PillInk) }
+                    Box(
+                        Modifier.fillMaxHeight()
+                            .clickable(role = Role.Button) { showJuz = true }
                             .semantics { contentDescription = "Choose Juz'" }
-                            .padding(horizontal = 13.dp, vertical = 9.dp)
+                            .padding(end = 18.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "Juz' ${data?.juz ?: "–"}",
+                            color = PillInk, fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp, maxLines = 1
+                        )
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                // Play circle overlaps the grid circle, which
+                // overlaps the surah pill (preview margins -14/-16).
+                Box(
+                    Modifier.offset(x = 14.dp).zIndex(2f).size(58.dp)
+                        .shadow(3.dp, RoundedCornerShape(50))
+                        .clip(RoundedCornerShape(50)).background(PillBeige)
+                        .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
+                        .clickable(role = Role.Button) {
+                            if (firstRef.isNotEmpty()) playRef(firstRef)
+                        }
+                        .semantics {
+                            contentDescription =
+                                if (playingRef == firstRef && firstRef.isNotEmpty())
+                                    "Pause recitation" else "Play page recitation"
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        if (playingRef == firstRef && firstRef.isNotEmpty())
+                            "❚❚" else "▶",
+                        color = PillInk, fontWeight = FontWeight.Bold,
+                        fontSize = 19.sp
                     )
                 }
                 Box(
-                    Modifier.align(Alignment.Center)
+                    Modifier.offset(x = 16.dp).zIndex(1f).size(58.dp)
                         .shadow(3.dp, RoundedCornerShape(50))
                         .clip(RoundedCornerShape(50)).background(PillBeige)
                         .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
                         .clickable(role = Role.Button) { nav.go("surahIndex") }
-                        .semantics { contentDescription = "Contents — surah index" }
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
-                ) { GridGlyph(color = t.primary) }
-                Box(
-                    Modifier.align(Alignment.CenterEnd)
-                        .widthIn(max = 150.dp)
+                        .semantics { contentDescription = "Contents — surah index" },
+                    contentAlignment = Alignment.Center
+                ) { GridGlyph(color = PillInk) }
+                Row(
+                    Modifier.height(58.dp).widthIn(max = 176.dp)
                         .shadow(3.dp, RoundedCornerShape(50))
                         .clip(RoundedCornerShape(50)).background(PillBeige)
                         .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
@@ -720,53 +753,91 @@ fun GoldenMushafScreen(
                             contentDescription =
                                 "Surah ${data?.surahEnglish ?: ""} — contents"
                         }
-                        .padding(horizontal = 15.dp, vertical = 7.dp)
+                        .padding(horizontal = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Text("‹", color = PillInk, fontSize = 13.sp)
+                    Spacer(Modifier.width(7.dp))
                     Text(
-                        data?.surahArabic?.ifBlank { "القرآن" } ?: "القرآن",
+                        data?.surahEnglish?.ifBlank { "Quran" } ?: "Quran",
                         color = PillInk, fontWeight = FontWeight.Bold,
-                        fontFamily = UthmanicHafsFamily,
-                        fontSize = 19.sp, maxLines = 1,
+                        fontSize = 17.sp, maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
         }
 
-        // ---- Page ornament pill (scripture leaves only; never over
-        // the closed cover). Beige with a gold diamond ornament, on
-        // the outer fore-edge corner of the spread: bottom-LEFT on
-        // even pages (reference page 8), bottom-right on odd pages.
+        // ---- Foot page pill (preview layout, always visible):
+        // diamond · bordered page number · diamond, 48dp beige,
+        // on the outer corner of the spread — bottom-right on odd
+        // pages, bottom-left on even. Quarter-of-hizb stays in the
+        // accessibility label and the go-to sheet, not on the page.
         if (onScripture) {
             val evenPage = page % 2 == 0
-            Box(
+            Row(
                 Modifier.align(
                     if (evenPage) Alignment.BottomStart
                     else Alignment.BottomEnd
                 )
                     .navigationBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 14.dp)
+                    .padding(horizontal = 28.dp, vertical = 24.dp)
+                    .height(48.dp)
                     .shadow(3.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(PillBeige)
                     .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
-                    .padding(2.dp)
-                    .border(
-                        0.75.dp, PillBeigeBorder.copy(alpha = 0.7f),
-                        RoundedCornerShape(50)
-                    )
                     .clickable(role = Role.Button) { showGoToPage = true }
-                    .semantics { contentDescription = "Go to page" }
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .semantics {
+                        contentDescription = "Page $page of 604" +
+                            (data?.let {
+                                ", quarter ${it.quarterInHizb} of hizb ${it.hizb}"
+                            } ?: "") + ". Go to page"
+                    }
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("◇", color = Color(0xFFC29A3B), fontSize = 10.sp)
+                Box(
+                    Modifier.border(
+                        1.4.dp, Color(0xFFC29A3B), RoundedCornerShape(10.dp)
+                    ).padding(horizontal = 12.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        "$page", color = PillInk,
+                        fontWeight = FontWeight.Bold, fontSize = 16.sp
+                    )
+                }
+                Text("◇", color = Color(0xFFC29A3B), fontSize = 10.sp)
+            }
+        }
+
+        // ---- Persistent exit on every open leaf (title, scripture,
+        // end): a labelled pill that never hides with the tap
+        // toolbar, so leaving the full-screen book is always clear.
+        // The closed covers carry their own "‹ Tabs" pill below.
+        if (leaf != LEAF_COVER && leaf != LEAF_BACK) {
+            Box(
+                Modifier.align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = 24.dp)
+                    .shadow(3.dp, RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(50)).background(PillBeige)
+                    .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
+                    .clickable(role = Role.Button) {
+                        if (onExit != null) onExit() else nav.back()
+                    }
+                    .semantics {
+                        contentDescription =
+                            if (onExit != null) "Close the book, back to the tabs"
+                            else "Close the book, back"
+                    }
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 Text(
-                    "◆ " + (if (data != null) {
-                        "Quarter ${data.quarterInHizb} of Hizb ${data.hizb}" +
-                            " · Page $page"
-                    } else {
-                        "Page $page"
-                    }) + " ◆",
-                    color = PillInk, fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp
+                    if (onExit != null) "‹ Tabs" else "‹ Back",
+                    color = PillInk, fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp, maxLines = 1
                 )
             }
         }
@@ -832,7 +903,8 @@ fun GoldenMushafScreen(
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + slideOutVertically { it },
             modifier = Modifier.align(Alignment.BottomCenter)
-                .padding(bottom = 62.dp)
+                .navigationBarsPadding()
+                .padding(bottom = 84.dp)
         ) {
             Row(
                 Modifier.shadow(4.dp, RoundedCornerShape(50))
@@ -1343,7 +1415,16 @@ private fun LeafContent(
         else -> {
             val p = (leaf + 1).coerceIn(1, 604)
             if (svgFailed[p] != true) {
-                // Exact printed Madinah page (SVG ayahPolygon bridge).
+                // Exact printed Madinah page (SVG ayahPolygon bridge),
+                // inset between the top info bar and foot pill.
+                Box(
+                    Modifier.fillMaxSize()
+                        .background(mushafPageColor(store))
+                        .padding(
+                            start = 12.dp, end = 12.dp,
+                            top = 108.dp, bottom = 84.dp
+                        )
+                ) {
                 MadinahSvgPage(
                     page = p,
                     pageColor = mushafPageColor(store),
@@ -1362,6 +1443,7 @@ private fun LeafContent(
                     ),
                     onUnavailable = onSvgUnavailable
                 )
+                }
             } else {
             // Fallback: KFGQPC Uthmanic Hafs text page (exact face),
             // with a way back to the printed page once online.

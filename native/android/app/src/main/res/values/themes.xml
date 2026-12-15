@@ -2,7 +2,7 @@
     <!-- Base window theme only; all in-app colour comes from the Compose
          design-pack token system (Golden main + 16 selectable packs). -->
     <style name="Theme.AtharGolden" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#FBF3DC</item>
+        <item name="android:windowBackground">#F2F2F4</item>
         <item name="android:statusBarColor">#064E3B</item>
         <item name="android:navigationBarColor">#064E3B</item>
     </style>

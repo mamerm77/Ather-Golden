@@ -54,6 +54,27 @@ export function Tools() {
 
   return (
     <Screen title="Tools" context="Today's worship first — everything else one tap in">
+      {/* ATHAR daily home + full feature map: first doors, never buried. */}
+      <TouchableOpacity accessibilityLabel="ATHAR Daily Home"
+        onPress={() => go('Home')}
+        style={{ backgroundColor: '#1B2A4A', borderRadius: 20, padding: 18,
+          marginTop: 10, borderWidth: 1.5, borderColor: '#C29A3B',
+          flexDirection: 'row', alignItems: 'center' }}>
+        <Text style={{ fontSize: 30, color: '#E8C766', fontWeight: '800',
+          marginRight: 14 }}>⌂</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 19, fontWeight: '800', color: '#FFF' }}>
+            ATHAR Daily Home
+          </Text>
+          <Text style={{ color: '#C9D2E4', fontSize: 13, lineHeight: 18,
+            marginTop: 2 }}>
+            Prayer hero · azkar due · wird · daily ayah · istighfar
+          </Text>
+        </View>
+        <Text style={{ color: '#E8C766', fontSize: 22, fontWeight: '800' }}>›</Text>
+      </TouchableOpacity>
+      <ListRow glyph="☰" label="All Features" value="144 + Tayiba doors"
+        route="Directory" />
       <SectionTitle>Today's Worship</SectionTitle>
       <View style={{ flexDirection: 'row', marginHorizontal: -4 }}>
         <TouchableOpacity accessibilityLabel={`Athkar, ${due.title} due`}
@@ -85,7 +106,7 @@ export function Tools() {
             <Muted>Dubai · UAE method{failed ? ' · saved times (live fetch unavailable)' : ''}</Muted>
           </View>
           {next && (
-            <View style={{ alignItems: 'flex-end' }}>
+            <View style={{ alignItems: 'flex-end', flexShrink: 0, marginLeft: 10 }}>
               <Text style={{ color: BROWN, fontWeight: '800', fontSize: 13 }}>
                 NEXT{next.tomorrow ? ' · TOMORROW' : ''}
               </Text>
@@ -96,16 +117,18 @@ export function Tools() {
           )}
         </Row>
         {timings ? (
-          <Row style={{ marginTop: 10, justifyContent: 'space-between' }}>
+          <Row style={{ marginTop: 10, justifyContent: 'space-between',
+            flexWrap: 'nowrap' }}>
             {DAY_ORDER.map((name) => (
-              <View key={name} style={{ alignItems: 'center', paddingHorizontal: 4 }}>
-                <Text style={{ fontSize: 11.5, fontWeight: '800',
+              <View key={name} style={{ flex: 1, alignItems: 'center',
+                paddingHorizontal: 1 }}>
+                <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: '800',
                   color: next?.name === name ? BROWN : '#6E6E73' }}>{name}</Text>
-                <Text style={{ fontSize: 14, fontWeight: '800',
+                <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '800',
                   color: next?.name === name ? BROWN : '#111' }}>
                   {String(timings[name] || '—').slice(0, 5)}
                 </Text>
-                {name === 'Sunrise' && <Text style={{ fontSize: 9.5, color: '#9A9AA0' }}>boundary</Text>}
+                {name === 'Sunrise' && <Text numberOfLines={1} style={{ fontSize: 9, color: '#9A9AA0' }}>boundary</Text>}
               </View>
             ))}
           </Row>
@@ -174,6 +197,8 @@ export function Tools() {
         <Tile glyph="♡" label="Sadaqa" detail="Private ledger" route="Sadaqa" />
         <Tile glyph="✎" label="My Duas" detail="Loved ones" route="Personal" />
         <Tile glyph="◈" label="Design Packs" detail="Golden main" route="Designs" />
+        <Tile glyph="♡" label="Me" detail="Record · people · look" route="Me" />
+        <Tile glyph="☰" label="All Features" detail="144 + Tayiba" route="Directory" />
       </CoreGrid>
       <ListRow glyph="⚙" label="Settings" value="Account · Mushaf · alerts" route="Settings" />
       <ListRow glyph="⌕" label="Internal QA — Feature Index" value="Not product navigation" route="Index" />

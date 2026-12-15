@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Share, Switch } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, Share, Switch, Platform } from 'react-native';
 import { useApp } from '../store/AppContext';
 import { QURAN_FONT, RADIUS, SPACE } from '../theme/themes';
 import { PhotorealCover } from './PhotorealCover';
@@ -19,8 +19,9 @@ export function PreviewBanner() {
   return (
     <View style={{ alignItems: 'center', paddingVertical: 4 }}>
       <View style={{ backgroundColor: '#FFFFFF', borderRadius: 999, borderWidth: 1,
-        borderColor: '#E6E6EA', paddingHorizontal: 12, paddingVertical: 4 }}>
-        <Text style={{ color: BROWN, fontSize: 11, fontWeight: '700' }}>{PREVIEW_LABEL}</Text>
+        borderColor: '#E6E6EA', paddingHorizontal: 10, paddingVertical: 4, maxWidth: '100%' }}>
+        <Text numberOfLines={1} style={{ color: BROWN, fontSize: 10.5,
+          fontWeight: '700' }}>{PREVIEW_LABEL}</Text>
       </View>
     </View>
   );
@@ -39,16 +40,18 @@ export function TopBar({ title, onShare }: { title?: string; onShare?: () => voi
   });
   const iconBtn = (glyph: string, label: string, onPress: () => void) => (
     <TouchableOpacity onPress={onPress} accessibilityLabel={label}
-      style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ fontSize: 19, color: BROWN, fontWeight: '800' }}>{glyph}</Text>
     </TouchableOpacity>
   );
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16,
-      paddingTop: 46, paddingBottom: 6 }}>
+      paddingTop: Platform.OS === 'web' ? 18 : 54, paddingBottom: 6 }}>
       {canGoBack ? (
-        <View style={[{ flexDirection: 'row', backgroundColor: '#FFF', borderRadius: 999 }, shadow]}>
-          {iconBtn('‹', 'Back', back)}
+        <View style={{ width: 89, alignItems: 'flex-start' }}>
+          <View style={[{ flexDirection: 'row', backgroundColor: '#FFF', borderRadius: 999 }, shadow]}>
+            {iconBtn('‹', 'Back', back)}
+          </View>
         </View>
       ) : (
         <View style={[{ flexDirection: 'row', backgroundColor: '#FFF', borderRadius: 999,
@@ -60,7 +63,7 @@ export function TopBar({ title, onShare }: { title?: string; onShare?: () => voi
       )}
       {!!title && (
         <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontSize: 17,
-          fontWeight: '800', color: '#111' }}>{title}</Text>
+          fontWeight: '800', color: '#111', paddingHorizontal: 8 }}>{title}</Text>
       )}
       {!title && <View style={{ flex: 1 }} />}
       <View style={[{ flexDirection: 'row', backgroundColor: '#FFF', borderRadius: 999 }, shadow]}>
@@ -83,7 +86,7 @@ export function Screen({ title, sub, context, children, chrome, onShare }: {
   const { theme } = useApp();
   return (
     <ScrollView style={{ flex: 1, backgroundColor: theme.page }}
-      contentContainerStyle={{ paddingBottom: 130 }}>
+      contentContainerStyle={{ paddingBottom: 140 }}>
       {chrome !== 'none' && <TopBar onShare={onShare} />}
       <View style={{ paddingHorizontal: 16, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
         {!!title && (
@@ -169,10 +172,12 @@ export const H = ({ children, style }: any) => (
 );
 export const SectionTitle = ({ children, action, onAction }: any) => (
   <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 20, marginBottom: 4 }}>
-    <Text style={{ flex: 1, fontSize: 21, fontWeight: '800', color: '#111' }}>{children}</Text>
+    <Text numberOfLines={2} style={{ flex: 1, fontSize: 21, lineHeight: 26,
+      fontWeight: '800', color: '#111', paddingRight: 8 }}>{children}</Text>
     {!!action && (
-      <TouchableOpacity onPress={onAction} accessibilityLabel={action}>
-        <Text style={{ color: BROWN, fontWeight: '700', fontSize: 14 }}>{action} ›</Text>
+      <TouchableOpacity onPress={onAction} accessibilityLabel={action}
+        style={{ flexShrink: 0, paddingVertical: 6 }}>
+        <Text numberOfLines={1} style={{ color: BROWN, fontWeight: '700', fontSize: 14 }}>{action} ›</Text>
       </TouchableOpacity>
     )}
   </View>
@@ -181,9 +186,9 @@ export const P = ({ children, style }: any) => {
   const { theme } = useApp();
   return <Text style={[{ color: theme.text, fontSize: 15.5, lineHeight: 22 }, style]}>{children}</Text>;
 };
-export const Muted = ({ children, style }: any) => {
+export const Muted = ({ children, style, numberOfLines }: any) => {
   const { theme } = useApp();
-  return <Text style={[{ color: theme.muted, fontSize: 12.5, lineHeight: 17, marginTop: 4 }, style]}>{children}</Text>;
+  return <Text numberOfLines={numberOfLines} style={[{ color: theme.muted, fontSize: 12.5, lineHeight: 17, marginTop: 4 }, style]}>{children}</Text>;
 };
 /** Arabic, RTL, KFGQPC Uthmanic Hafs for Uthmani marks. Never letter-spaced. */
 export const Ar = ({ children, size = 26, onCream = false, center = false, style }: any) => {
@@ -205,8 +210,8 @@ export const Btn = ({ label, onPress, ghost, onDark, style }: any) => (
       borderRadius: 999, paddingVertical: 12, paddingHorizontal: 20,
       margin: 4, minHeight: 46, alignItems: 'center', justifyContent: 'center' },
       ghost ? shadow : {}, style]}>
-    <Text style={{ color: ghost ? (onDark ? '#FFF' : '#111') : '#FFF',
-      fontWeight: '700', fontSize: 15 }}>{label}</Text>
+    <Text numberOfLines={2} style={{ color: ghost ? (onDark ? '#FFF' : '#111') : '#FFF',
+      fontWeight: '700', fontSize: 15, textAlign: 'center' }}>{label}</Text>
   </TouchableOpacity>
 );
 export const Row = ({ children, style }: any) => (
@@ -216,7 +221,7 @@ export const Badge = ({ label, center, onDark }: any) => (
   <View style={{ backgroundColor: onDark ? BROWN : '#FBF3DC', borderRadius: 999,
     paddingHorizontal: 10, paddingVertical: 4,
     alignSelf: center ? 'center' : 'flex-start', maxWidth: '100%' }}>
-    <Text style={{ fontSize: 10.5, fontWeight: '800', color: onDark ? '#FFF' : BROWN,
+    <Text numberOfLines={2} style={{ fontSize: 10.5, fontWeight: '800', color: onDark ? '#FFF' : BROWN,
       letterSpacing: 0.5, textAlign: 'center' }}>{label}</Text>
   </View>
 );
@@ -227,9 +232,10 @@ export function Chip({ label, selected, onPress }: any) {
     <TouchableOpacity onPress={onPress} accessibilityLabel={label}
       accessibilityState={{ selected: !!selected }}
       style={[{ backgroundColor: selected ? BROWN : '#FFF', borderRadius: 999,
-        paddingHorizontal: 16, paddingVertical: 9, marginRight: 8, marginVertical: 4,
+        paddingHorizontal: 15, paddingVertical: 9, marginRight: 8, marginVertical: 4, maxWidth: '100%',
         minHeight: 40, justifyContent: 'center' }, selected ? {} : shadow]}>
-      <Text style={{ color: selected ? '#FFF' : '#111', fontWeight: '700', fontSize: 14 }}>{label}</Text>
+      <Text style={{ color: selected ? '#FFF' : '#111', fontWeight: '700',
+        fontSize: 14, textAlign: 'center' }}>{label}</Text>
     </TouchableOpacity>
   );
 }
@@ -247,12 +253,12 @@ export function Tile({ glyph = '◆', label, detail, route, params, onPress }: a
   const { go } = useApp();
   return (
     <TouchableOpacity onPress={onPress ?? (() => go(route, params))} accessibilityLabel={label}
-      style={[{ width: '31.5%', minHeight: 98, backgroundColor: '#FFF', borderRadius: 18,
+      style={[{ width: '31.5%', minHeight: 112, backgroundColor: '#FFF', borderRadius: 18,
         padding: 12, margin: '0.8%', alignItems: 'center', justifyContent: 'center' }, shadow]}>
       <Text style={{ color: BROWN, fontSize: 24, fontWeight: '800' }}>{glyph}</Text>
-      <Text style={{ color: '#111', fontSize: 12.5, lineHeight: 16, textAlign: 'center',
+      <Text numberOfLines={2} style={{ color: '#111', fontSize: 12.5, lineHeight: 16, textAlign: 'center',
         marginTop: 7, fontWeight: '700' }}>{label}</Text>
-      {!!detail && <Text style={{ color: '#6E6E73', fontSize: 11, textAlign: 'center', marginTop: 2 }}>{detail}</Text>}
+      {!!detail && <Text numberOfLines={2} style={{ color: '#6E6E73', fontSize: 11, lineHeight: 14, textAlign: 'center', marginTop: 2 }}>{detail}</Text>}
     </TouchableOpacity>
   );
 }
@@ -265,8 +271,10 @@ export function ListRow({ glyph = '›', label, value, route, params, onPress }:
   const inner = (
     <>
       <Text style={{ color: BROWN, fontSize: 17, fontWeight: '800', width: 30, textAlign: 'center' }}>{glyph}</Text>
-      <Text style={{ flex: 1, color: '#111', fontSize: 15.5, fontWeight: '600' }}>{label}</Text>
-      {!!value && <Text style={{ color: '#6E6E73', fontSize: 13, marginRight: 6 }}>{value}</Text>}
+      <Text numberOfLines={2} style={{ flex: 1, color: '#111', fontSize: 15.5,
+        lineHeight: 20, fontWeight: '600', paddingRight: 8 }}>{label}</Text>
+      {!!value && <Text numberOfLines={1} style={{ color: '#6E6E73', fontSize: 13,
+        marginRight: 6, flexShrink: 1, maxWidth: '42%', textAlign: 'right' }}>{value}</Text>}
       {(route || onPress) && <Text style={{ color: '#B9B9BE', fontSize: 19 }}>›</Text>}
     </>
   );
@@ -289,8 +297,8 @@ export function ToggleRow({ glyph = '◆', label, detail, pref }: any) {
       backgroundColor: '#FFF', borderRadius: 16, paddingHorizontal: 14,
       paddingVertical: 10, marginVertical: 4 }, shadow]}>
       <Text style={{ color: BROWN, fontSize: 17, fontWeight: '800', width: 30, textAlign: 'center' }}>{glyph}</Text>
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: '#111', fontSize: 15.5, fontWeight: '600' }}>{label}</Text>
+      <View style={{ flex: 1, paddingRight: 10 }}>
+        <Text numberOfLines={2} style={{ color: '#111', fontSize: 15.5, fontWeight: '600' }}>{label}</Text>
         {!!detail && <Muted>{detail}</Muted>}
       </View>
       <Switch value={value} onValueChange={(v) => setPref(pref, v)}

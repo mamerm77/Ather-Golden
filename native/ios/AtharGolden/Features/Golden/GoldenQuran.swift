@@ -446,7 +446,7 @@ public struct GoldenMushafView: View {
             #endif
 
             if leaf.mushafPage != nil {
-                if chrome { chromeOverlay }
+                chromeOverlay
             } else {
                 bookChromeOverlay
             }
@@ -525,7 +525,9 @@ public struct GoldenMushafView: View {
             // and locks the curl until back at zoom 1. If the
             // artwork cannot be loaded the KFGQPC text page is
             // the fallback, never a blank leaf.
-            TayibaMushafPageView(
+            ZStack {
+                pageColor
+                TayibaMushafPageView(
                 pageNumber: candidatePage,
                 pageColor: pageColor,
                 selectedReference: selectedAyah?.page == candidatePage
@@ -545,6 +547,10 @@ public struct GoldenMushafView: View {
                     pageTextColor: pageTextColor,
                     onLongPressAyah: { selectedAyah = $0 },
                     onRetry: { retry(candidatePage) })
+                }
+                .padding(.horizontal, 14)
+                .padding(.top, 116)
+                .padding(.bottom, 84)
             }
             .overlay(BookPageEdges(
                 progress: Double(candidatePage) / 604,
@@ -778,17 +784,25 @@ public struct GoldenMushafView: View {
     private var bookChromeOverlay: some View {
         VStack {
             HStack {
+                // Labelled exit pill — never an unlabelled chevron —
+                // so leaving the full-screen cover is always clear.
                 Button { closeBook() } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 16, weight: .semibold))
-                        .frame(width: 42, height: 42)
-                        .background(Color(hex: GoldenSpec.pillBeige))
-                        .clipShape(Circle())
-                        .shadow(color: .black.opacity(0.14), radius: 8, y: 2)
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 14, weight: .bold))
+                        Text(onClose == nil ? "Back" : "Tabs")
+                            .font(.system(size: 15, weight: .bold))
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(height: 42)
+                    .background(Color(hex: GoldenSpec.pillBeige))
+                    .clipShape(Capsule())
+                    .shadow(color: .black.opacity(0.14), radius: 8, y: 2)
+                    .contentShape(Capsule())
                 }
                 .foregroundColor(t.primaryColor)
                 .accessibilityLabel(onClose == nil
-                    ? "Close the book, back to Quran cover"
+                    ? "Close the book, back"
                     : "Close the book, back to the tabs")
                 Spacer()
                 if let onShowHub {
@@ -810,135 +824,235 @@ public struct GoldenMushafView: View {
         .padding(.top, 8)
     }
 
+    /// Preview info bars, always on a scripture leaf: top pills
+    /// and the foot page pill never hide; a centre tap toggles
+    /// only the white toolbar pill above the foot pill. Top row
+    /// sits 42pt from the screen top, foot pill 24pt from the
+    /// bottom (safe-area aware, so Dynamic Island / home
+    /// indicator never collide with the furniture).
     private var chromeOverlay: some View {
-        VStack(spacing: 0) {
-            topPills
-            Spacer()
-            bottomBar
+        GeometryReader { geo in
+            VStack(spacing: 0) {
+                topPills
+                Spacer()
+                if chrome {
+                    toolbar
+                        .padding(.bottom, 12)
+                        .transition(.move(edge: .bottom)
+                            .combined(with: .opacity))
+                }
+                footRow
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, max(8, 42 - geo.safeAreaInsets.top))
+            .padding(.bottom, max(0, 24 - geo.safeAreaInsets.bottom))
+            .frame(width: geo.size.width, height: geo.size.height)
         }
-        .padding(.horizontal, 14)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
-        .transition(.opacity)
     }
 
-    /// Recording order, exactly: left pill = bookmark + "Juz' N",
-    /// centre pill = grid icon alone, right pill = surah name.
+    /// Left pill = bookmark + "Juz' N"; right cluster = play
+    /// circle overlapping the contents-grid circle overlapping
+    /// the surah-name pill. All 58pt beige, 17pt bold pill ink.
     private var topPills: some View {
-        ZStack {
-            HStack(spacing: 8) {
-                HStack(spacing: 0) {
-                    Button {
-                        store.toggleBookmark(surah: bookmarkTarget.surah,
-                                             ayah: bookmarkTarget.ayah,
-                                             editionID: store.preferredEditionID)
-                    } label: {
-                        Image(systemName: bookmarked ? "bookmark.fill" : "bookmark")
-                            .font(.system(size: 15, weight: .semibold))
-                            .frame(width: 40, height: 42)
-                    }
-                    .accessibilityLabel(bookmarked ? "Remove bookmark" : "Bookmark this page")
-                    Rectangle().fill(t.borderColor).frame(width: 1, height: 20)
+        HStack(spacing: 0) {
+            Button {
+                store.toggleBookmark(surah: bookmarkTarget.surah,
+                                     ayah: bookmarkTarget.ayah,
+                                     editionID: store.preferredEditionID)
+            } label: {
+                HStack(spacing: 9) {
+                    Image(systemName: bookmarked
+                          ? "bookmark.fill" : "bookmark")
+                        .font(.system(size: 17, weight: .semibold))
                     Text("Juz' \(juz)")
-                        .font(.footnote.weight(.bold)).monospacedDigit()
-                        .padding(.horizontal, 12)
+                        .font(.system(size: 17, weight: .bold))
+                        .monospacedDigit()
                 }
-                .foregroundColor(t.primaryColor)
-                .background(Color(hex: GoldenSpec.pillBeige)).clipShape(Capsule())
+                .foregroundColor(Color(hex: GoldenSpec.pillInk))
+                .padding(.horizontal, 18)
+                .frame(height: 58)
+                .background(Color(hex: GoldenSpec.pillBeige))
+                .clipShape(Capsule())
                 .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
+                .contentShape(Capsule())
+            }
+            .accessibilityLabel(bookmarked
+                ? "Remove bookmark, Juz' \(juz)"
+                : "Bookmark this page, Juz' \(juz)")
 
-                Spacer()
+            Spacer(minLength: 8)
+
+            HStack(spacing: -15) {
+                Button { playOrPausePage() } label: {
+                    Image(systemName: audio.isPlaying
+                          ? "pause.fill" : "play.fill")
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundColor(Color(hex: GoldenSpec.pillInk))
+                        .frame(width: 58, height: 58)
+                        .background(Color(hex: GoldenSpec.pillBeige))
+                        .clipShape(Circle())
+                        .shadow(color: .black.opacity(0.10),
+                                radius: 8, y: 2)
+                        .contentShape(Circle())
+                }
+                .zIndex(2)
+                .accessibilityLabel(audio.isPlaying
+                    ? "Pause recitation"
+                    : "Play recitation from this page")
 
                 Button { showIndex = true } label: {
-                    Text(meta?.arabicName ?? "")
-                        .font(GoldenType.quran(size: 20))
-                        .foregroundColor(t.textColor)
-                        .padding(.horizontal, 16).frame(height: 42)
-                        .background(Color(hex: GoldenSpec.pillBeige)).clipShape(Capsule())
-                        .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
+                    Image(systemName: "square.grid.2x2.fill")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(Color(hex: GoldenSpec.pillInk))
+                        .frame(width: 58, height: 58)
+                        .background(Color(hex: GoldenSpec.pillBeige))
+                        .clipShape(Circle())
+                        .shadow(color: .black.opacity(0.10),
+                                radius: 8, y: 2)
+                        .contentShape(Circle())
                 }
-                .accessibilityLabel("Surah \(meta?.englishName ?? ""). Open surah index")
-            }
+                .zIndex(1)
+                .accessibilityLabel("Surah index, all 114 surahs")
 
-            Button { showIndex = true } label: {
-                Image(systemName: "square.grid.3x3")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(t.primaryColor)
-                    .frame(width: 46, height: 42)
-                    .background(Color(hex: GoldenSpec.pillBeige)).clipShape(Capsule())
-                    .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
+                Button { showIndex = true } label: {
+                    HStack(spacing: 7) {
+                        Text("‹").font(.system(size: 13, weight: .bold))
+                        Text(meta?.englishName ?? "Quran")
+                            .font(.system(size: 17, weight: .bold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .frame(maxWidth: 132, alignment: .leading)
+                    }
+                    .foregroundColor(Color(hex: GoldenSpec.pillInk))
+                    .padding(.horizontal, 18)
+                    .frame(height: 58)
+                    .background(Color(hex: GoldenSpec.pillBeige))
+                    .clipShape(Capsule())
+                    .shadow(color: .black.opacity(0.10),
+                            radius: 8, y: 2)
+                    .contentShape(Capsule())
+                }
+                .accessibilityLabel(
+                    "Surah \(meta?.englishName ?? ""). Open surah index")
             }
-            .accessibilityLabel("Surah index, all 114 surahs")
         }
     }
 
-    /// Bottom row: quiet toolbar pill on the left (exit, recitation,
-    /// translation, reader tools) and, bottom-right as recorded,
-    /// the quarter-of-hizb + page-number pill.
-    /// Printed page ornament at the fore-edge foot: bottom-left
-    /// on even pages (page-8 reference), bottom-right on odd.
-    private var pageOrnament: some View {
-        ZStack {
-            Circle().fill(Color(hex: GoldenSpec.pillBeige))
-            Circle().stroke(t.goldColor, lineWidth: 1.2).padding(2)
-            EightPointStar().fill(t.goldTextColor)
-                .frame(width: 16, height: 16)
-        }
-        .frame(width: 38, height: 38)
-        .shadow(color: .black.opacity(0.10), radius: 6, y: 2)
-        .accessibilityHidden(true)
-    }
-
-    private var bottomBar: some View {
-        HStack(alignment: .bottom, spacing: 10) {
-            if page % 2 == 0 { pageOrnament }
+    /// Tap-toggled white toolbar pill, centred above the foot
+    /// pill (preview bottom 84 = foot 48 + 24 + 12 gap).
+    private var toolbar: some View {
+        HStack {
+            Spacer()
             HStack(spacing: 2) {
-                Button { closeBook() } label: { toolbarIcon("chevron.left") }
-                    .accessibilityLabel(onClose == nil ? "Back to Quran cover" : "Close the book, back to the tabs")
-                Button { playOrPausePage() } label: {
-                    toolbarIcon(audio.isPlaying ? "pause.fill" : "play.fill")
+                Button { closeBook() } label: {
+                    toolbarIcon("chevron.left")
                 }
-                .accessibilityLabel(audio.isPlaying ? "Pause recitation" : "Play recitation from this page")
+                .accessibilityLabel(onClose == nil
+                    ? "Back to Quran cover"
+                    : "Close the book, back to the tabs")
+                Button { playOrPausePage() } label: {
+                    toolbarIcon(audio.isPlaying
+                                ? "pause.fill" : "play.fill")
+                }
+                .accessibilityLabel(audio.isPlaying
+                    ? "Pause recitation"
+                    : "Play recitation from this page")
                 Button { showTranslation = true } label: {
                     toolbarIcon("text.book.closed")
                 }
                 .accessibilityLabel("Translation of this page")
-                NavigationLink { ReaderView(surah: surahNumber) } label: {
+                NavigationLink {
+                    ReaderView(surah: surahNumber)
+                } label: {
                     toolbarIcon("ellipsis.circle")
                 }
-                .accessibilityLabel("Reader tools: flowing, memorise, notes")
+                .accessibilityLabel(
+                    "Reader tools: flowing, memorise, notes")
                 if let onShowHub {
                     Button { onShowHub() } label: {
                         toolbarIcon("books.vertical")
                     }
-                    .accessibilityLabel("Quran copies, Continue reading and settings")
+                    .accessibilityLabel(
+                        "Quran copies, Continue reading and settings")
                 }
             }
             .foregroundColor(t.primaryColor)
-            .padding(.horizontal, 6).frame(height: 48)
-            .background(Color(hex: GoldenSpec.pillBeige)).clipShape(Capsule())
-            .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
-
+            .padding(.horizontal, 6)
+            .frame(height: 54)
+            .background(t.cardColor)
+            .clipShape(Capsule())
+            .shadow(color: .black.opacity(0.16), radius: 18, y: 6)
             Spacer()
-
-            HStack(spacing: 8) {
-                Text("Quarter of Hizb \(hizbQuarter)")
-                    .font(.footnote.weight(.bold)).monospacedDigit()
-                    .foregroundColor(t.primaryColor)
-                Text("\(page)")
-                    .font(.footnote.weight(.bold)).monospacedDigit()
-                    .foregroundColor(t.onPrimaryColor)
-                    .frame(minWidth: 30, minHeight: 30)
-                    .background(t.primaryColor).clipShape(Circle())
-            }
-            .padding(.leading, 14).padding(.trailing, 8)
-            .frame(height: 48)
-            .background(Color(hex: GoldenSpec.pillBeige)).clipShape(Capsule())
-            .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("Quarter of hizb \(hizbQuarter), page \(page) of 604")
-            if page % 2 == 1 { pageOrnament }
         }
+    }
+
+    /// Foot page pill on the outer corner of the spread:
+    /// bottom-right on odd pages, bottom-left on even. The
+    /// labelled exit pill sits centred and never hides with the
+    /// tap toolbar, so leaving the reader is always clear.
+    private var footRow: some View {
+        ZStack {
+            HStack {
+                if page % 2 == 0 { footPill }
+                Spacer()
+                if page % 2 == 1 { footPill }
+            }
+            exitPill
+        }
+    }
+
+    private var exitPill: some View {
+        Button { closeBook() } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 13, weight: .bold))
+                Text(onClose == nil ? "Back" : "Tabs")
+                    .font(.system(size: 14, weight: .bold))
+            }
+            .foregroundColor(Color(hex: GoldenSpec.pillInk))
+            .padding(.horizontal, 16)
+            .frame(height: 40)
+            .background(Color(hex: GoldenSpec.pillBeige))
+            .clipShape(Capsule())
+            .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
+            .contentShape(Capsule())
+        }
+        .accessibilityLabel(onClose == nil
+            ? "Close the book, back"
+            : "Close the book, back to the tabs")
+    }
+
+    /// Diamond · bordered page number · diamond, 48pt beige.
+    /// Quarter-of-hizb is spoken, not printed over the page.
+    private var footPill: some View {
+        HStack(spacing: 8) {
+            footDiamond
+            Text("\(page)")
+                .font(.system(size: 16, weight: .bold))
+                .monospacedDigit()
+                .foregroundColor(Color(hex: GoldenSpec.pillInk))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 3)
+                .overlay(RoundedRectangle(cornerRadius: 10)
+                    .stroke(Color(hex: "#C29A3B"), lineWidth: 1.4))
+            footDiamond
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 48)
+        .background(Color(hex: GoldenSpec.pillBeige))
+        .clipShape(Capsule())
+        .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "Page \(page) of 604, quarter of hizb \(hizbQuarter)")
+    }
+
+    private var footDiamond: some View {
+        Rectangle()
+            .stroke(Color(hex: "#C29A3B"), lineWidth: 1.2)
+            .frame(width: 6, height: 6)
+            .rotationEffect(.degrees(45))
+            .accessibilityHidden(true)
     }
 
     private func toolbarIcon(_ name: String) -> some View {
@@ -1503,8 +1617,8 @@ private struct MushafPageContentView: View {
                 if !isOpeningPage { Spacer(minLength: 0) }
             }
             .padding(.horizontal, isOpeningPage ? 14 : 18)
-            .padding(.top, 54)
-            .padding(.bottom, 60)
+            .padding(.top, 8)
+            .padding(.bottom, 8)
             .frame(width: geo.size.width, height: geo.size.height,
                    alignment: .top)
             // No tap gesture here: single taps are the book's tap

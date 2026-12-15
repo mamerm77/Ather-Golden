@@ -116,10 +116,14 @@ export function Feature({ params }: any) {
   const name = params?.name || 'Feature';
   const app = params?.app || 'ATHAR';
   const status = params?.status || 'ui';
+  const viaDirectory = params?.via === 'directory';
   return (
-    <Screen title={name} context={`Internal QA · source ${app} · status ${status}`}>
+    <Screen title={name}
+      context={`${viaDirectory ? 'All Features' : 'Internal QA'} · source ${app} · status ${status}`}>
       <Card>
-        <Badge label="INTERNAL QA — NOT A PRODUCT SCREEN" />
+        <Badge label={viaDirectory
+          ? 'STATUS & PLAN — NO SCREEN YET, NOTHING FAKED'
+          : 'INTERNAL QA — NOT A PRODUCT SCREEN'} />
         <H>Canonical home: {canonicalHome(name)}</H>
         <P>{NOTES[name] ||
           'Specified in the consolidated documents with screen design, rules, states and acceptance tests, and placed by the blueprint matrix in its canonical tab. This QA page is the registry record — the shipped native app has no generic detail screens.'}</P>

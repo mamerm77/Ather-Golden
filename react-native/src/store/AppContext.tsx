@@ -32,6 +32,7 @@ export const CANONICAL_TAB: Record<string, Tab> = {
   Memorise: 'Tools', Hijri: 'Tools', Nearby: 'Tools', Progress: 'Tools',
   TayibaThemes: 'Tools', TayibaDuas: 'Tools',
   Qaida: 'Books', QaidaLesson: 'Books', Bookmarks: 'Books',
+  Directory: 'Tools', Reciters: 'Audio', Misbaha: 'Tools',
   Translations: 'Books', TafsirPicker: 'Books',
 };
 export const TAB_ROOTS: Record<Tab, string> = {
