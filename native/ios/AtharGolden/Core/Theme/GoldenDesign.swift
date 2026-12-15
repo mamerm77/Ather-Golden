@@ -187,17 +187,25 @@ public enum GoldenRadius {
 
 // MARK: - Typography (§2.5) — Arabic first
 //
-// Quran: licensed Uthmani/Amiri-class face when bundled; system Arabic until
-// then, 32pt default (user 22–40), line-height ≥2.1 via lineSpacing.
+// Quran: the exact bundled KFGQPC Uthmanic Hafs face
+// (Resources/Fonts/UthmanicHafs.ttf, internal/PostScript family name
+// `kfgqpc_hafs_uthmanic_script`, registered via UIAppFonts) — never a
+// system/serif substitute for Quran text. User size 22–40pt.
 // Devotional Arabic vocalised 24–28pt, counter phrase 36pt. Tashkeel is
 // content. Arabic is shaped by CoreText as one string — never per-letter
 // spans, never letter-spacing (audit P0: broken shaping is a release blocker).
 
 public enum GoldenType {
-    public static func quran(size: Double) -> Font { .system(size: size) }
+    /// Internal name of the bundled KFGQPC Uthmanic Hafs font file
+    /// (UthmanicHafs.ttf). The one Quran face, everywhere.
+    public static let quranFontName = "kfgqpc_hafs_uthmanic_script"
+    public static func quran(size: Double) -> Font {
+        .custom(quranFontName, size: CGFloat(size))
+    }
     public static let devotionalArabic: Font = .system(size: 27)
     public static let counterPhrase: Font = .system(size: 36)
-    public static let surahNameArabic: Font = .system(size: 30, weight: .semibold)
+    public static let surahNameArabic: Font =
+        .custom(quranFontName, size: 30)
     public static let title: Font = .system(size: 28, weight: .bold, design: .rounded)
     public static let section: Font = .system(size: 22, weight: .semibold, design: .rounded)
     public static let cardTitle: Font = .system(size: 17, weight: .semibold)

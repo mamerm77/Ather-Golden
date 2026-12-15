@@ -69,7 +69,7 @@ public struct LookAndFeelView: View {
                     startPoint: .top, endPoint: .bottom))
                 .clipShape(MihrabArchShape(bottomRadius: 10))
                 VStack(spacing: 4) {
-                    Text("الفاتحة").font(.system(size: 20))
+                    Text("الفاتحة").font(GoldenType.quran(size: 22))
                         .foregroundColor(Color(hex: tokens.mushafText))
                     Text("Reader").font(.caption2)
                         .foregroundColor(Color(hex: tokens.muted))

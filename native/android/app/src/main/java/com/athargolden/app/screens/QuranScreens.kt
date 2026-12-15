@@ -52,6 +52,7 @@ import com.athargolden.app.model.ReaderMode
 import com.athargolden.app.model.WordMark
 import com.athargolden.app.service.QuranService
 import com.athargolden.app.theme.LocalTokens
+import com.athargolden.app.theme.UthmanicHafsFamily
 import com.athargolden.app.ui.ArchBand
 import com.athargolden.app.ui.ArabicText
 import com.athargolden.app.ui.AtharCard
@@ -262,7 +263,8 @@ fun SurahIndexScreen(store: AppStore, nav: Navigator) {
                         )
                     }
                     Text(
-                        surah.arabicName, color = t.goldText, fontSize = 24.sp,
+                        surah.arabicName, color = t.goldText, fontSize = 26.sp,
+                        fontFamily = UthmanicHafsFamily,
                         textAlign = TextAlign.End
                     )
                 }
@@ -963,7 +965,10 @@ private fun MemoriseAyah(store: AppStore, surahNumber: Int, ayah: Ayah) {
                     .clickable { store.cycleWordMark(key) }
                     .padding(horizontal = 4.dp, vertical = 2.dp)
             ) {
-                Text(word, color = t.mushafText, fontSize = store.arabicFontSize.sp)
+                Text(word, color = t.mushafText,
+                    fontFamily = UthmanicHafsFamily,
+                    fontSize = store.arabicFontSize.sp,
+                    lineHeight = (store.arabicFontSize * 1.72f).sp)
             }
         }
     }

@@ -24,6 +24,30 @@ public enum GoldenSpec {
     public static let coverNavy = "#14264C"
     public static let coverNavyDeep = "#0D1A38"
     public static let tabBarClearance: CGFloat = 104
+    /// Beige ground of the reader's top/bottom pills (page-8
+    /// reference: warm beige pills, not white, over the cream page).
+    public static let pillBeige = "#F3EAD3"
+}
+
+/// Settings → Appearance page-colour customisation, shared by the
+/// settings preview and the Mushaf reader so the choice the user
+/// picks is the colour the page actually turns (same AppStorage key
+/// `ag.golden.pageColour` in both places).
+public enum MushafAppearance {
+    public static let pageColourKey = "ag.golden.pageColour"
+    public static let pageColours: [(name: String, hex: String)] = [
+        ("Cream", "#FBF3DC"), ("White", "#FFFFFF"), ("Sand", "#F3EAD3"),
+        ("Mint", "#E6F4EA"), ("Night", "#141A12"), ("Sepia", "#EFE0C8"),
+    ]
+    public static func pageColor(named name: String) -> Color {
+        Color(hex: pageColours.first { $0.name == name }?.hex
+              ?? GoldenSpec.mushafCream)
+    }
+    /// Scripture ink on the chosen page colour (pale on Night).
+    public static func textColor(named name: String,
+                                 fallback: Color) -> Color {
+        name == "Night" ? Color(hex: "#E8E3D0") : fallback
+    }
 }
 
 // MARK: - Screen scaffold (grey ground + recording's top chrome)
@@ -337,7 +361,8 @@ public struct OrnateQuranCover: View {
                 medallion
                 if showTitle {
                     Text(title)
-                        .font(.system(size: compact ? 17 : 30, weight: .semibold))
+                        // Cover title in the exact KFGQPC face.
+                        .font(GoldenType.quran(size: compact ? 19.0 : 34.0))
                         .foregroundColor(Color(hex: "#E8C766"))
                     if !compact {
                         Rectangle().fill(Color(hex: GoldenSpec.gold))
@@ -440,7 +465,7 @@ public struct SurahHeaderBand: View {
                 Text("سورة \(arabicName)")
                     // KFGQPC Uthmanic Hafs, same face as the page
                     // text (bundled; system Arabic fallback only).
-                    .font(.custom("kfgqpc_hafs_uthmanic_script", size: 28))
+                    .font(GoldenType.quran(size: 28))
                     .foregroundColor(t.goldTextColor)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -506,7 +531,7 @@ public struct GBookCover: View {
                 EightPointStar().stroke(Color(hex: GoldenSpec.gold), lineWidth: 1.2)
                     .frame(width: 30, height: 30)
                 if let arabic {
-                    Text(arabic).font(.system(size: 15, weight: .semibold))
+                    Text(arabic).font(GoldenType.quran(size: 17))
                         .foregroundColor(Color(hex: "#E8C766"))
                         .multilineTextAlignment(.center).lineLimit(2)
                 }

@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { AppProvider, useApp, TABS, Tab } from './src/store/AppContext';
 import { PreviewBanner, BROWN } from './src/components/ui';
+import { QURAN_FONT } from './src/theme/themes';
 import { MushafPage, Cover, SurahIndex, PAGE_CREAM } from './src/screens/MushafReader';
 import { Search } from './src/screens/GoldenQuran';
 import { Books, BookCategory, AudioScreen, Alerts } from './src/screens/GoldenLibrary';
@@ -90,15 +91,19 @@ function Shell() {
       default: return <MushafPage />;
     }
   };
-  // Only the reader is full-bleed with NO app header/tab bar; exit is via
-  // its tap-toolbar (Tools/Cover). The cover is the opening screen and
-  // keeps the floating pill tabs visible over it.
-  const immersive = route.name === 'Quran';
+  // The closed cover and the reader are the physical book: full-screen
+  // edge-to-edge with NO pill tab bar, NO header and NO preview banner
+  // over them. The cover carries a minimal close back to the tabs; the
+  // reader exits via its tap-toolbar (Tools/Cover). Selecting the
+  // Quran tab always lands on the closed cover (AppContext.setTab).
+  const immersive = route.name === 'Quran' || route.name === 'Cover';
   return (
     <View style={{ flex: 1, alignItems: 'center',
-      backgroundColor: route.name === 'Quran' ? PAGE_CREAM : '#F2F2F4' }}>
-      <StatusBar style="dark" />
-      <View style={{ flex: 1, width: '100%', maxWidth: 560 }}>{screen()}</View>
+      backgroundColor: route.name === 'Cover' ? '#131F38'
+        : route.name === 'Quran' ? PAGE_CREAM : '#F2F2F4' }}>
+      <StatusBar style={route.name === 'Cover' ? 'light' : 'dark'} />
+      <View style={{ flex: 1, width: '100%',
+        maxWidth: immersive ? undefined : 560 }}>{screen()}</View>
       {/* Floating pill tab bar + preview label, over the page foot. */}
       {!immersive && (
       <View style={{ position: 'absolute', bottom: 14, width: '100%', maxWidth: 560,
@@ -131,19 +136,47 @@ function Shell() {
   );
 }
 
-export default function App() {
-  // KFGQPC Uthmanic Hafs V22 — the Madinah Mushaf face (Uthman Taha),
-  // bundled locally; woff2 mirror: fonts.quran.ws. Licence: verify
-  // KFGQPC EULA before release. Hold first paint until loaded.
+/**
+ * Font gate: first paint is held until KFGQPC Uthmanic Hafs V22 is
+ * actually loaded, so Quran text never flashes — or settles — in a
+ * substitute-font fallback. If the font fails to load we stay on the
+ * hold screen with a retry instead of rendering scripture in the
+ * wrong face. The hold screen carries no Arabic text (it would
+ * itself render in the fallback). Bundled locally in native;
+ * woff2/ttf mirror fonts.quran.ws in this preview. Licence: verify
+ * KFGQPC EULA before release.
+ */
+function FontGate({ onRetry }: { onRetry: () => void }) {
   const [fontsLoaded, fontError] = useFonts({
-    UthmanicHafs: { uri: 'https://fonts.quran.ws/assets/fonts/uthmanic-hafs-v22.ttf' },
+    [QURAN_FONT]: {
+      uri: 'https://fonts.quran.ws/assets/fonts/uthmanic-hafs-v22.ttf',
+    },
   });
-  if (!fontsLoaded && !fontError) {
+  if (!fontsLoaded) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#F2F2F4', alignItems: 'center',
-        justifyContent: 'center' }}>
-        <Text style={{ color: BROWN, fontSize: 17, fontWeight: '800' }}>ATHAR Golden…</Text>
-        <Text style={{ color: '#6E6E73', fontSize: 12, marginTop: 6 }}>
+      <View style={{ flex: 1, backgroundColor: '#131F38',
+        alignItems: 'center', justifyContent: 'center', padding: 28 }}>
+        <StatusBar style="light" />
+        <Text style={{ color: '#E8C766', fontSize: 22, fontWeight: '800',
+          letterSpacing: 0.4 }}>ATHAR Golden</Text>
+        <Text style={{ color: '#C9D2E4', fontSize: 13, marginTop: 10,
+          textAlign: 'center', lineHeight: 19 }}>
+          {fontError
+            ? 'The Mushaf font (KFGQPC Uthmanic Hafs) could not be loaded, so the Quran is not shown in a substitute face. Check your connection and try again.'
+            : 'Loading the Mushaf font…'}
+        </Text>
+        {!!fontError && (
+          <TouchableOpacity accessibilityLabel="Retry loading the Mushaf font"
+            onPress={onRetry}
+            style={{ marginTop: 20, borderWidth: 1,
+              borderColor: 'rgba(232,199,102,0.7)', borderRadius: 999,
+              paddingHorizontal: 24, paddingVertical: 12 }}>
+            <Text style={{ color: '#E8C766', fontSize: 15,
+              fontWeight: '700' }}>Retry</Text>
+          </TouchableOpacity>
+        )}
+        <Text style={{ color: 'rgba(201,210,228,0.65)', fontSize: 11.5,
+          marginTop: 26 }}>
           Web preview — native app in development
         </Text>
       </View>
@@ -153,5 +186,13 @@ export default function App() {
     <AppProvider>
       <Shell />
     </AppProvider>
+  );
+}
+
+export default function App() {
+  const [attempt, setAttempt] = useState(0);
+  // Remounting the gate re-runs useFonts for a genuine retry.
+  return (
+    <FontGate key={attempt} onRetry={() => setAttempt((a) => a + 1)} />
   );
 }

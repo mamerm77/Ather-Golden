@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.athargolden.app.theme.LocalTokens
+import com.athargolden.app.theme.UthmanicHafsFamily
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -250,12 +251,22 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStar(
  * ATHAR Golden branding only.
  */
 @Composable
-fun QuranCoverArt(modifier: Modifier = Modifier, compact: Boolean = false) {
+fun QuranCoverArt(
+    modifier: Modifier = Modifier, compact: Boolean = false,
+    fullScreen: Boolean = false
+) {
     val t = LocalTokens.current
+    // Full-screen cover (Quran tab): square corners, edge to edge —
+    // the closed Mushaf IS the screen, not a card on a ground.
+    val corner = when {
+        fullScreen -> 0.dp
+        compact -> 14.dp
+        else -> 22.dp
+    }
     Box(
-        modifier.clip(RoundedCornerShape(if (compact) 14.dp else 22.dp))
+        modifier.clip(RoundedCornerShape(corner))
             .background(Brush.verticalGradient(listOf(Color(0xFF1B3263), Color(0xFF0E1E42))))
-            .border(1.5.dp, t.gold, RoundedCornerShape(if (compact) 14.dp else 22.dp))
+            .border(1.5.dp, t.gold, RoundedCornerShape(corner))
     ) {
         StarLattice(Modifier.fillMaxSize(), t.gold, alpha = 0.35f)
         // Spine shadow down the bound edge (right, RTL binding).
@@ -279,7 +290,11 @@ fun QuranCoverArt(modifier: Modifier = Modifier, compact: Boolean = false) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Canvas(Modifier.size(if (compact) 54.dp else 104.dp)) {
+            Canvas(Modifier.size(when {
+                fullScreen -> 132.dp
+                compact -> 54.dp
+                else -> 104.dp
+            })) {
                 val c = center; val r = size.minDimension / 2f
                 drawCircle(Color(0xFFC9A227), r, c, style = Stroke(2.5f))
                 drawCircle(Color(0xFFC9A227), r * 0.82f, c, style = Stroke(1.2f))
@@ -287,7 +302,14 @@ fun QuranCoverArt(modifier: Modifier = Modifier, compact: Boolean = false) {
             }
             Spacer(Modifier.height(if (compact) 6.dp else 14.dp))
             Text("القرآن الكريم", color = Color(0xFFF3E3B3),
-                fontSize = if (compact) 17.sp else 30.sp, fontWeight = FontWeight.Bold,
+                fontFamily = UthmanicHafsFamily,
+                fontSize = when {
+                    fullScreen -> 40.sp
+                    compact -> 17.sp
+                    else -> 30.sp
+                },
+                lineHeight = if (fullScreen) 62.sp else 44.sp,
+                fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center)
             if (!compact) {
                 Spacer(Modifier.height(6.dp))
@@ -362,6 +384,7 @@ fun SurahHeaderBand(arabicName: String, englishName: String, detail: String = ""
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(arabicName, color = t.mushafText, fontSize = 27.sp,
+                    fontFamily = UthmanicHafsFamily,
                     lineHeight = 37.sp, fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center)
                 Text("◆  ◆  ◆", color = t.goldText, fontSize = 7.sp,

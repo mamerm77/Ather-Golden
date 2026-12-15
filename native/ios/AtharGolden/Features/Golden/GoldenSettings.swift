@@ -150,16 +150,15 @@ public struct GoldenAppearanceView: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var theme: ThemeManager
     @Environment(\.agTokens) private var t
-    @AppStorage("ag.golden.pageColour") private var pageColour = "Cream"
+    @AppStorage(MushafAppearance.pageColourKey) private var pageColour = "Cream"
     @AppStorage("ag.golden.tajweed") private var tajweed = false
     @AppStorage("ag.golden.topicMarkers") private var topicMarkers = true
     @AppStorage("ag.golden.pageTransparency") private var transparency = 0.0
     public init() {}
 
-    private let colours: [(name: String, hex: String)] = [
-        ("Cream", "#FBF3DC"), ("White", "#FFFFFF"), ("Sand", "#F3EAD3"),
-        ("Mint", "#E6F4EA"), ("Night", "#141A12"), ("Sepia", "#EFE0C8"),
-    ]
+    private var colours: [(name: String, hex: String)] {
+        MushafAppearance.pageColours
+    }
 
     public var body: some View {
         GScreen("Appearance", subtitle: "Mushaf page look and feel", showBack: true) {
@@ -195,15 +194,14 @@ public struct GoldenAppearanceView: View {
             GSectionTitle("Preview")
             ZStack {
                 RoundedRectangle(cornerRadius: 20)
-                    .fill(Color(hex: colours.first { $0.name == pageColour }?.hex
-                                ?? GoldenSpec.mushafCream))
+                    .fill(MushafAppearance.pageColor(named: pageColour))
                 VStack(spacing: 10) {
                     SurahHeaderBand(arabicName: "الفاتحة",
                                     facts: "Makki · 7 ayahs · Surah 1")
                     Text("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ۝١")
-                        .font(.system(size: store.readerFontSize))
-                        .foregroundColor(pageColour == "Night"
-                                         ? Color(hex: "#E8E3D0") : t.mushafTextColor)
+                        .font(GoldenType.quran(size: store.readerFontSize))
+                        .foregroundColor(MushafAppearance.textColor(
+                            named: pageColour, fallback: t.mushafTextColor))
                         .environment(\.layoutDirection, .rightToLeft)
                 }
                 .padding(18)
@@ -224,8 +222,60 @@ public struct GoldenAppearanceView: View {
                     }
                     Slider(value: $store.readerFontSize, in: 22...40, step: 1)
                         .tint(t.primaryColor)
-                    Text("A licensed Uthmani face is bundled for production; tashkeel is content and is never stripped.")
+                    Text("Exact KFGQPC Uthmanic Hafs (bundled UthmanicHafs.ttf) at every size; tashkeel is content and is never stripped. Page colour and edition below apply to the Mushaf reader immediately.")
                         .font(.caption).foregroundColor(t.mutedColor)
+                }
+            }
+
+            GSectionTitle("Mushaf edition")
+            GCard {
+                VStack(spacing: 2) {
+                    ForEach(ContentData.mushafEditions) { edition in
+                        Button {
+                            guard edition.isLicensedForProduction else { return }
+                            store.preferredEditionID = edition.id
+                            // Each copy keeps its own place.
+                            if let saved = store.editionPositions[edition.id] {
+                                store.lastMushafPage =
+                                    GoldenMushafView.clampPage(saved)
+                            }
+                        } label: {
+                            HStack(spacing: 12) {
+                                OrnateQuranCover(title: edition.riwayah,
+                                                 compact: true)
+                                    .frame(width: 44, height: 58)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(edition.name).font(.headline)
+                                        .foregroundColor(t.textColor)
+                                    Text("\(edition.script) · \(edition.kind)")
+                                        .font(.footnote)
+                                        .foregroundColor(t.mutedColor)
+                                    if !edition.isLicensedForProduction {
+                                        Text("Licensed edition in preparation")
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundColor(t.goldTextColor)
+                                    }
+                                }
+                                Spacer()
+                                if store.preferredEditionID == edition.id {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundColor(t.primaryColor)
+                                        .accessibilityLabel("Current edition")
+                                }
+                            }
+                            .contentShape(Rectangle())
+                            .padding(.vertical, 4)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!edition.isLicensedForProduction)
+                        .opacity(edition.isLicensedForProduction ? 1 : 0.65)
+                        .accessibilityAddTraits(
+                            store.preferredEditionID == edition.id
+                                ? [.isSelected] : [])
+                        if edition.id != ContentData.mushafEditions.last?.id {
+                            Divider()
+                        }
+                    }
                 }
             }
 

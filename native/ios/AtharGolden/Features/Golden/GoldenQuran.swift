@@ -3,16 +3,29 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Quran tab (rightmost), as recorded: the current copy's ornate
-/// navy/gold cover with a "Current" badge, a brown "Continue
-/// reading" pill, "Start Al-Fatihah", and "Add new Quran Copy".
-/// The cover artwork is drawn in code (see OrnateQuranCover) —
-/// original geometry, no copied medallion, calligraphy or assets.
-/// Continue reopens the exact persisted Mushaf page.
+/// Quran tab (rightmost): selecting it IS picking up the physical
+/// Mushaf — the ornate navy/gold cover fills the screen edge to
+/// edge, no tab bar and no header over it (the shell hides its
+/// floating bar for this tab). Tapping / swiping the cover curls
+/// it open (the existing UIPageViewController page-curl book:
+/// cover → title page → Al-Fatihah → … → back cover). The exit
+/// pill on the cover/reader returns to the tabs (Tools), and the
+/// copies button opens the hub sheet below — Continue reading,
+/// Start Al-Fatihah, Add new Quran Copy, index, bookmarks and
+/// tools (Settings → Appearance customisation via its gear) all
+/// stay one tap away without ever covering the cover. Cover
+/// artwork is drawn in code (OrnateQuranCover) — original
+/// geometry, no copied medallion, calligraphy or assets.
 public struct GoldenQuranHomeView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.agTokens) private var t
     @State private var showAddCopy = false
+    @State private var showHub = false
+    /// Where the hosted book (re)opens: the front cover on every
+    /// Quran-tab selection; Continue/Start jump inside from the hub.
+    @State private var bookStartPage = 1
+    @State private var bookOpensAtCover = true
+    @State private var bookInstance = 0
     public init() {}
 
     private var lastMeta: SurahMeta? { SurahCatalog.surah(store.lastSurah) }
@@ -22,18 +35,46 @@ public struct GoldenQuranHomeView: View {
     }
 
     public var body: some View {
-        GScreen("Quran", subtitle: edition.name) {
+        GoldenMushafView(
+            page: bookStartPage,
+            opensAtCover: bookOpensAtCover,
+            // Way back to the tabs: never stranded on the cover.
+            onClose: { store.selectedTab = GoldenTab.tools.rawValue },
+            onShowHub: { showHub = true })
+        // A fresh book at its front cover on every Quran selection
+        // and every hub jump; the persisted place is untouched.
+        .id("\(store.quranCoverResetToken)-\(bookInstance)")
+        .onChange(of: store.quranCoverResetToken) { _ in
+            bookOpensAtCover = true
+            bookStartPage = store.lastMushafPage
+        }
+        .sheet(isPresented: $showHub) {
+            NavigationStack { hub }
+        }
+    }
+
+    /// Close the hub and open the hosted book at `page`
+    /// (or at its cover when `atCover`).
+    private func openBook(page: Int, atCover: Bool) {
+        bookStartPage = GoldenMushafView.clampPage(page)
+        bookOpensAtCover = atCover
+        bookInstance += 1
+        showHub = false
+    }
+
+    /// The former Quran home, now a sheet over the cover: current
+    /// copy, last-read/wird, Continue, Start, Add copy, index,
+    /// bookmarks, more tools. Its gear opens Settings, where
+    /// Appearance (font size, Mushaf edition, page colour) lives.
+    private var hub: some View {
+        GScreen("Quran", subtitle: edition.name, showBack: true) {
             ZStack(alignment: .topTrailing) {
-                // Cover tap opens the physical book at its front
-                // cover: tap/swipe curls cover -> title -> Fatihah.
-                // "Continue reading" below still reopens the exact
-                // last page directly.
-                NavigationLink { GoldenMushafView(page: 1, opensAtCover: true) } label: {
+                Button { openBook(page: 1, atCover: true) } label: {
                     OrnateQuranCover()
                         .frame(height: 430)
                         .frame(maxWidth: .infinity)
                 }
-                .accessibilityLabel("Open current Quran copy at its cover")
+                .accessibilityLabel("Back to the full-screen Quran cover")
                 GBadge("Current").padding(14)
             }
 
@@ -45,21 +86,22 @@ public struct GoldenQuranHomeView: View {
                             Text("Last read · \(meta.englishName)")
                                 .font(.headline).foregroundColor(t.textColor)
                             Text("\(meta.arabicName) · page \(store.lastMushafPage) of 604")
-                                .font(.footnote).foregroundColor(t.mutedColor)
+                                .font(GoldenType.quran(size: 17))
+                                .foregroundColor(t.mutedColor)
                         }
                         Spacer()
                         Text("\(Int(store.wirdProgress * 100))%")
                             .font(.headline).foregroundColor(t.primaryColor)
                             .monospacedDigit()
                     }
-                    // Real wird progress (audit fix): computed from the
-                    // last-read surah, never a hard-coded fraction.
+                    // Real wird progress: computed from the last-read
+                    // surah, never a hard-coded fraction.
                     GoldProgressRule(progress: store.wirdProgress)
                         .padding(.top, 10)
                 }
             }
 
-            NavigationLink { GoldenMushafView(page: store.lastMushafPage) } label: {
+            Button { openBook(page: store.lastMushafPage, atCover: false) } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "book.pages")
                     Text("Continue reading").font(.system(size: 16, weight: .bold))
@@ -70,7 +112,7 @@ public struct GoldenQuranHomeView: View {
                 .shadow(color: t.primaryColor.opacity(0.35), radius: 10, y: 4)
             }
 
-            NavigationLink { GoldenMushafView(page: 1) } label: {
+            Button { openBook(page: 1, atCover: false) } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "play.circle")
                     Text("Start Al-Fatihah").font(.system(size: 16, weight: .semibold))
@@ -122,13 +164,6 @@ public struct GoldenQuranHomeView: View {
             }
         }
         .sheet(isPresented: $showAddCopy) { AddQuranCopySheet() }
-        // Opening route (Mushaf QA 2026-12-15): the app opens on
-        // this Quran cover — never straight into the reader — with
-        // the floating pill tabs visible and "Continue reading"
-        // above. The reader raises `mushafReaderActive` to hide the
-        // pill tabs on the cream page; the cover always clears it,
-        // so returning here can never strand the tabs hidden.
-        .onAppear { store.mushafReaderActive = false }
     }
 }
 
@@ -275,7 +310,15 @@ public struct GoldenMushafView: View {
     @EnvironmentObject private var audio: AudioPlayer
     @Environment(\.agTokens) private var t
     @Environment(\.dismiss) private var dismiss
+    /// Settings → Appearance page colour, applied to the page.
+    @AppStorage(MushafAppearance.pageColourKey) private var pageColour = "Cream"
     public let startSurah: Int
+    /// When hosted as the Quran tab's full-screen cover there is
+    /// nothing to dismiss to: closing returns to the tabs instead.
+    /// Nil when pushed (search, hub) — then dismiss pops as before.
+    private let onClose: (() -> Void)?
+    /// Opens the Quran hub sheet (copies, Continue, settings gear).
+    private let onShowHub: (() -> Void)?
     /// The side of the book currently open.
     @State private var leaf: BookLeaf
     /// Last Mushaf page opened (1…604): drives the pills, loading
@@ -290,14 +333,22 @@ public struct GoldenMushafView: View {
     @State private var showTranslation = false
     @State private var selectedAyah: QuranService.MushafPageAyah?
 
-    public init(surah: Int, opensAtCover: Bool = false) {
+    public init(surah: Int, opensAtCover: Bool = false,
+                onClose: (() -> Void)? = nil,
+                onShowHub: (() -> Void)? = nil) {
+        self.onClose = onClose
+        self.onShowHub = onShowHub
         startSurah = surah
         let clamped = Self.clampPage(SurahCatalog.surah(surah)?.startPage ?? 1)
         _page = State(initialValue: clamped)
         _leaf = State(initialValue: opensAtCover ? .frontCover : .mushaf(clamped))
     }
 
-    public init(page: Int, opensAtCover: Bool = false) {
+    public init(page: Int, opensAtCover: Bool = false,
+                onClose: (() -> Void)? = nil,
+                onShowHub: (() -> Void)? = nil) {
+        self.onClose = onClose
+        self.onShowHub = onShowHub
         let clamped = Self.clampPage(page)
         startSurah = SurahCatalog.all.last { $0.startPage <= clamped }?.number ?? 1
         _page = State(initialValue: clamped)
@@ -305,6 +356,16 @@ public struct GoldenMushafView: View {
     }
 
     public static func clampPage(_ page: Int) -> Int { min(max(1, page), 604) }
+
+    /// Put the book down: back to the tabs when hosted as the
+    /// Quran tab cover, pop when pushed. Never stranded.
+    private func closeBook() {
+        if let onClose { onClose() } else { dismiss() }
+    }
+    private var pageColor: Color { MushafAppearance.pageColor(named: pageColour) }
+    private var pageTextColor: Color {
+        MushafAppearance.textColor(named: pageColour, fallback: t.mushafTextColor)
+    }
 
     private var current: QuranService.MushafPage? { pages[page] }
     private var surahNumber: Int {
@@ -350,7 +411,7 @@ public struct GoldenMushafView: View {
                     case .frontCover, .backCover:
                         return UIColor(Color(hex: GoldenSpec.coverNavyDeep))
                     case .titlePage, .mushaf, .endPage:
-                        return UIColor(t.mushafPageColor)
+                        return UIColor(pageColor)
                     }
                 },
                 onTapZone: handleTapZone,
@@ -432,6 +493,9 @@ public struct GoldenMushafView: View {
                 pageNumber: candidatePage,
                 data: pages[candidatePage],
                 failed: failedPages.contains(candidatePage),
+                readerFontSize: store.readerFontSize,
+                pageColor: pageColor,
+                pageTextColor: pageTextColor,
                 onLongPressAyah: { selectedAyah = $0 },
                 onRetry: { retry(candidatePage) })
             .overlay(BookPageEdges(
@@ -457,14 +521,14 @@ public struct GoldenMushafView: View {
     /// edition and pagination beneath. Original geometry only.
     private var titlePage: some View {
         ZStack {
-            t.mushafPageColor
+            pageColor
             VStack(spacing: 18) {
                 Spacer()
                 EightPointStar().stroke(t.goldColor, lineWidth: 1.5)
                     .frame(width: 72, height: 72)
                 Text("القرآن الكريم")
-                    .font(.custom("kfgqpc_hafs_uthmanic_script", size: 46))
-                    .foregroundColor(t.mushafTextColor)
+                    .font(GoldenType.quran(size: 46))
+                    .foregroundColor(pageTextColor)
                     .environment(\.layoutDirection, .rightToLeft)
                 Rectangle().fill(t.goldColor).frame(width: 72, height: 1.5)
                 Text(edition.name)
@@ -496,18 +560,18 @@ public struct GoldenMushafView: View {
     /// closing phrase and the way back into the book.
     private var endPage: some View {
         ZStack {
-            t.mushafPageColor
+            pageColor
             VStack(spacing: 18) {
                 Spacer()
                 CompletionArch()
                 Text("صدق الله العظيم")
-                    .font(.custom("kfgqpc_hafs_uthmanic_script", size: 36))
-                    .foregroundColor(t.mushafTextColor)
+                    .font(GoldenType.quran(size: 36))
+                    .foregroundColor(pageTextColor)
                     .environment(\.layoutDirection, .rightToLeft)
                 Text("You have reached the end of the Mushaf.")
                     .font(.headline).foregroundColor(t.textColor)
                 Text("تقبل الله منا ومنكم")
-                    .font(.system(size: 20))
+                    .font(GoldenType.quran(size: 22))
                     .foregroundColor(t.primaryColor)
                     .environment(\.layoutDirection, .rightToLeft)
                 VStack(spacing: 10) {
@@ -525,7 +589,7 @@ public struct GoldenMushafView: View {
                         .frame(maxWidth: .infinity, minHeight: 52)
                         .background(t.primaryColor).clipShape(Capsule())
                     }
-                    Button { dismiss() } label: {
+                    Button { closeBook() } label: {
                         Text("Close the book")
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundColor(t.primaryColor)
@@ -629,16 +693,31 @@ public struct GoldenMushafView: View {
     private var bookChromeOverlay: some View {
         VStack {
             HStack {
-                Button { dismiss() } label: {
+                Button { closeBook() } label: {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 16, weight: .semibold))
                         .frame(width: 42, height: 42)
-                        .background(t.cardColor).clipShape(Circle())
+                        .background(Color(hex: GoldenSpec.pillBeige))
+                        .clipShape(Circle())
                         .shadow(color: .black.opacity(0.14), radius: 8, y: 2)
                 }
                 .foregroundColor(t.primaryColor)
-                .accessibilityLabel("Close the book, back to Quran cover")
+                .accessibilityLabel(onClose == nil
+                    ? "Close the book, back to Quran cover"
+                    : "Close the book, back to the tabs")
                 Spacer()
+                if let onShowHub {
+                    Button { onShowHub() } label: {
+                        Image(systemName: "books.vertical")
+                            .font(.system(size: 16, weight: .semibold))
+                            .frame(width: 42, height: 42)
+                            .background(Color(hex: GoldenSpec.pillBeige))
+                            .clipShape(Circle())
+                            .shadow(color: .black.opacity(0.14), radius: 8, y: 2)
+                    }
+                    .foregroundColor(t.primaryColor)
+                    .accessibilityLabel("Quran copies, Continue reading and settings")
+                }
             }
             Spacer()
         }
@@ -680,17 +759,17 @@ public struct GoldenMushafView: View {
                         .padding(.horizontal, 12)
                 }
                 .foregroundColor(t.primaryColor)
-                .background(t.cardColor).clipShape(Capsule())
+                .background(Color(hex: GoldenSpec.pillBeige)).clipShape(Capsule())
                 .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
 
                 Spacer()
 
                 Button { showIndex = true } label: {
                     Text(meta?.arabicName ?? "")
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(GoldenType.quran(size: 20))
                         .foregroundColor(t.textColor)
                         .padding(.horizontal, 16).frame(height: 42)
-                        .background(t.cardColor).clipShape(Capsule())
+                        .background(Color(hex: GoldenSpec.pillBeige)).clipShape(Capsule())
                         .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
                 }
                 .accessibilityLabel("Surah \(meta?.englishName ?? ""). Open surah index")
@@ -701,7 +780,7 @@ public struct GoldenMushafView: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundColor(t.primaryColor)
                     .frame(width: 46, height: 42)
-                    .background(t.cardColor).clipShape(Capsule())
+                    .background(Color(hex: GoldenSpec.pillBeige)).clipShape(Capsule())
                     .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
             }
             .accessibilityLabel("Surah index, all 114 surahs")
@@ -711,11 +790,26 @@ public struct GoldenMushafView: View {
     /// Bottom row: quiet toolbar pill on the left (exit, recitation,
     /// translation, reader tools) and, bottom-right as recorded,
     /// the quarter-of-hizb + page-number pill.
+    /// Printed page ornament at the fore-edge foot: bottom-left
+    /// on even pages (page-8 reference), bottom-right on odd.
+    private var pageOrnament: some View {
+        ZStack {
+            Circle().fill(Color(hex: GoldenSpec.pillBeige))
+            Circle().stroke(t.goldColor, lineWidth: 1.2).padding(2)
+            EightPointStar().fill(t.goldTextColor)
+                .frame(width: 16, height: 16)
+        }
+        .frame(width: 38, height: 38)
+        .shadow(color: .black.opacity(0.10), radius: 6, y: 2)
+        .accessibilityHidden(true)
+    }
+
     private var bottomBar: some View {
         HStack(alignment: .bottom, spacing: 10) {
+            if page % 2 == 0 { pageOrnament }
             HStack(spacing: 2) {
-                Button { dismiss() } label: { toolbarIcon("chevron.left") }
-                    .accessibilityLabel("Back to Quran cover")
+                Button { closeBook() } label: { toolbarIcon("chevron.left") }
+                    .accessibilityLabel(onClose == nil ? "Back to Quran cover" : "Close the book, back to the tabs")
                 Button { playOrPausePage() } label: {
                     toolbarIcon(audio.isPlaying ? "pause.fill" : "play.fill")
                 }
@@ -728,10 +822,16 @@ public struct GoldenMushafView: View {
                     toolbarIcon("ellipsis.circle")
                 }
                 .accessibilityLabel("Reader tools: flowing, memorise, notes")
+                if let onShowHub {
+                    Button { onShowHub() } label: {
+                        toolbarIcon("books.vertical")
+                    }
+                    .accessibilityLabel("Quran copies, Continue reading and settings")
+                }
             }
             .foregroundColor(t.primaryColor)
             .padding(.horizontal, 6).frame(height: 48)
-            .background(t.cardColor).clipShape(Capsule())
+            .background(Color(hex: GoldenSpec.pillBeige)).clipShape(Capsule())
             .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
 
             Spacer()
@@ -748,10 +848,11 @@ public struct GoldenMushafView: View {
             }
             .padding(.leading, 14).padding(.trailing, 8)
             .frame(height: 48)
-            .background(t.cardColor).clipShape(Capsule())
+            .background(Color(hex: GoldenSpec.pillBeige)).clipShape(Capsule())
             .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
             .accessibilityElement(children: .combine)
             .accessibilityLabel("Quarter of hizb \(hizbQuarter), page \(page) of 604")
+            if page % 2 == 1 { pageOrnament }
         }
     }
 
@@ -1203,6 +1304,11 @@ private struct MushafPageContentView: View {
     let pageNumber: Int
     let data: QuranService.MushafPage?
     let failed: Bool
+    /// Settings → Appearance customisation, passed in (leaf hosts
+    /// do not inherit the reader's environment objects reliably).
+    let readerFontSize: Double
+    let pageColor: Color
+    let pageTextColor: Color
     let onLongPressAyah: (QuranService.MushafPageAyah) -> Void
     let onRetry: () -> Void
 
@@ -1239,7 +1345,14 @@ private struct MushafPageContentView: View {
             // Ornate band + Basmala line above a surah opening.
             let headerAllowance: CGFloat = segments.contains(where: \.opensSurah) ? 148 : 0
             let textHeight = geo.size.height - 54 - 60 - headerAllowance
-            let fontSize = min(36, max(24, textHeight / 15 / 1.92))
+            // Fifteen lines fill the page (page-8 reference: very
+            // large, thin-stroked KFGQPC, elongated justified
+            // joins). Fitted size = line pitch / 1.80em; the
+            // Settings font size (22–40, default 30) scales it,
+            // clamped so the block stays on the page.
+            let fitSize = textHeight / 15 / 1.80
+            let userScale = min(1.12, max(0.78, CGFloat(readerFontSize) / 30))
+            let fontSize = min(36, max(16, fitSize * userScale))
             // Al-Fatihah (page 1) is the Mushaf's opening page, not a
             // 15-line body page: seven short ayahs set larger inside
             // an ornate frame, centred on the page (QA 2026-12-15 —
@@ -1247,7 +1360,8 @@ private struct MushafPageContentView: View {
             let isOpeningPage = pageNumber == 1
                 && segments.first?.surahNumber == 1
                 && (segments.first?.opensSurah ?? false)
-            let openingFontSize = min(32, max(22, (geo.size.height - 300) / 13))
+            let openingFontSize = min(34, max(20,
+                (geo.size.height - 300) / 13 * userScale))
 
             VStack(spacing: 10) {
                 if let data {
@@ -1262,7 +1376,7 @@ private struct MushafPageContentView: View {
                                 ayahs: flowingAyahs(segment),
                                 fontSize: fontSize,
                                 centered: false,
-                                textColor: t.mushafTextColor,
+                                textColor: pageTextColor,
                                 onLongPressAyah: onLongPressAyah)
                         }
                     }
@@ -1282,7 +1396,7 @@ private struct MushafPageContentView: View {
             // No tap gesture here: single taps are the book's tap
             // zones (turn / chrome), recognised on the page-curl
             // controller above this page.
-            .background(t.mushafPageColor)
+            .background(pageColor)
         }
     }
 
@@ -1313,7 +1427,7 @@ private struct MushafPageContentView: View {
                     ayahs: flowingAyahs(segment),
                     fontSize: fontSize,
                     centered: true,
-                    textColor: t.mushafTextColor,
+                    textColor: pageTextColor,
                     onLongPressAyah: onLongPressAyah)
             }
             .padding(.horizontal, 20)
@@ -1322,7 +1436,7 @@ private struct MushafPageContentView: View {
             .background(
                 LinearGradient(
                     colors: [t.goldColor.opacity(0.10),
-                             t.mushafPageColor,
+                             pageColor,
                              t.goldColor.opacity(0.10)],
                     startPoint: .top, endPoint: .bottom))
             .overlay(RoundedRectangle(cornerRadius: 18)
@@ -1388,14 +1502,14 @@ private struct MushafPageContentView: View {
                 ayahs: [first],
                 fontSize: fontSize + 2,
                 centered: true,
-                textColor: t.mushafTextColor,
+                textColor: pageTextColor,
                 onLongPressAyah: onLongPressAyah)
         } else if segment.surahNumber != 9 {
             Text("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ")
                 // KFGQPC Uthmanic Hafs, same face as the page text
                 // (bundled; system Arabic is the fallback only).
-                .font(.custom("kfgqpc_hafs_uthmanic_script", size: fontSize))
-                .foregroundColor(t.mushafTextColor)
+                .font(GoldenType.quran(size: Double(fontSize)))
+                .foregroundColor(pageTextColor)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .environment(\.layoutDirection, .rightToLeft)
@@ -1492,7 +1606,7 @@ private struct JustifiedAyahTextView: UIViewRepresentable {
             ayahs.map { ($0.globalNumber, $0) }, uniquingKeysWith: { first, _ in first })
         context.coordinator.onLongPressAyah = onLongPressAyah
         let renderKey = ayahs.map { String($0.globalNumber) }.joined(separator: ",")
-            + "|\(fontSize)|\(centered)"
+            + "|\(fontSize)|\(centered)|\(UIColor(textColor).cgColor.components ?? [])"
         if context.coordinator.lastRenderKey != renderKey {
             context.coordinator.lastRenderKey = renderKey
             view.attributedText = Self.attributedText(
@@ -1545,14 +1659,25 @@ private struct JustifiedAyahTextView: UIViewRepresentable {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = centered ? .center : .justified
         paragraph.baseWritingDirection = .rightToLeft
-        paragraph.lineSpacing = fontSize * 0.58
+        // Page-8 pitch: KFGQPC's own line height is 1.758em, so
+        // fifteen large lines fill the page at a fixed 1.80em
+        // pitch with no extra lineSpacing (thin strokes, tall
+        // marks, justified elongated joins as printed).
+        paragraph.lineSpacing = 0
+        paragraph.minimumLineHeight = fontSize * 1.80
+        paragraph.maximumLineHeight = fontSize * 1.80
         paragraph.lineBreakMode = .byWordWrapping
-        // KFGQPC Uthmanic Hafs V22 (Madinah Mushaf, Uthman Taha),
-        // bundled Resources/Fonts/UthmanicHafs.ttf. Verify KFGQPC
-        // EULA before release.
-        let font = UIFont(name: "kfgqpc_hafs_uthmanic_script", size: fontSize)
-            ?? UIFont(name: "UthmanicHafs", size: fontSize)
-            ?? .systemFont(ofSize: fontSize)
+        // Exact KFGQPC Uthmanic Hafs V22 (Madinah Mushaf), bundled
+        // Resources/Fonts/UthmanicHafs.ttf and registered via
+        // UIAppFonts. No system/serif fallback: if registration
+        // breaks, that is a release-blocking bug to surface, not
+        // a face to silently substitute for the Quran.
+        guard let font = UIFont(name: GoldenType.quranFontName,
+                                size: fontSize) else {
+            preconditionFailure(
+                "KFGQPC Uthmanic Hafs (\(GoldenType.quranFontName)) "
+                + "not registered — check UIAppFonts/UthmanicHafs.ttf")
+        }
         let result = NSMutableAttributedString()
         for ayah in ayahs {
             let attributes: [NSAttributedString.Key: Any] = [
@@ -1623,9 +1748,9 @@ private enum AyahMarkerImage {
             let digits = arabicIndic(number)
             let fontSize: CGFloat = digits.count >= 3 ? 27 : (digits.count == 2 ? 34 : 38)
             let attributes: [NSAttributedString.Key: Any] = [
-                // Bold Arabic-Indic numerals in dark bronze ink —
-                // never small pale gold on cream.
-                .font: UIFont.systemFont(ofSize: fontSize, weight: .bold),
+                // Arabic-Indic numerals in the exact KFGQPC face,
+                // dark bronze ink — never small pale gold on cream.
+                .font: Self.markerFont(size: fontSize * 1.15),
                 .foregroundColor: UIColor(
                     red: 0.416, green: 0.259, blue: 0.039, alpha: 1),
             ]
@@ -1637,6 +1762,15 @@ private enum AyahMarkerImage {
         }
         cache.setObject(image, forKey: key)
         return image
+    }
+
+    private static func markerFont(size: CGFloat) -> UIFont {
+        guard let font = UIFont(name: GoldenType.quranFontName,
+                                size: size) else {
+            preconditionFailure(
+                "KFGQPC Uthmanic Hafs not registered — check UIAppFonts")
+        }
+        return font
     }
 
     private static func arabicIndic(_ number: Int) -> String {
@@ -1684,7 +1818,7 @@ private struct AyahMenuSheet: View {
                         Spacer()
                     }
                     Text(ayah.arabic)
-                        .font(.system(size: 27))
+                        .font(GoldenType.quran(size: store.readerFontSize))
                         .foregroundColor(t.mushafTextColor)
                         .lineSpacing(12)
                         .multilineTextAlignment(.trailing)
@@ -1874,7 +2008,7 @@ public struct SurahGridSheet: View {
                 Button { onPick(surah) } label: {
                     VStack(spacing: 4) {
                         Text(surah.arabicName)
-                            .font(.system(size: 19, weight: .semibold))
+                            .font(GoldenType.quran(size: 21))
                             .foregroundColor(t.textColor)
                             .lineLimit(1).minimumScaleFactor(0.7)
                         Text("\(surah.number) · \(surah.englishName)")
@@ -1912,7 +2046,7 @@ public struct SurahGridSheet: View {
                         }
                         Spacer()
                         Text(surah.arabicName)
-                            .font(.system(size: 22))
+                            .font(GoldenType.quran(size: 24))
                             .foregroundColor(t.textColor)
                     }
                     .padding(14)

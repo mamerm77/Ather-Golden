@@ -469,6 +469,7 @@ public struct GoldenBooksView: View {
                 ForEach(ContentData.mushafEditions.filter(\.isLicensedForProduction)) { edition in
                     Button {
                         store.preferredEditionID = edition.id
+                        store.quranCoverResetToken += 1
                         store.selectedTab = GoldenTab.quran.rawValue
                     } label: {
                         VStack(spacing: 8) {

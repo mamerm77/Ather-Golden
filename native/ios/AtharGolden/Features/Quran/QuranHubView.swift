@@ -141,7 +141,7 @@ public struct SurahIndexView: View {
                             }
                             Spacer()
                             Text(surah.arabicName)
-                                .font(.system(size: 24))
+                                .font(GoldenType.quran(size: 26))
                                 .foregroundColor(t.textColor)
                         }
                     }
@@ -224,7 +224,7 @@ public struct MushafPageView: View {
                 t.mushafPageColor.ignoresSafeArea()
                 VStack(spacing: 14) {
                     Text("بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم")
-                        .font(.title3).foregroundColor(t.goldTextColor)
+                        .font(GoldenType.quran(size: 24)).foregroundColor(t.goldTextColor)
                     if pageText.isEmpty {
                         Image(systemName: "book.closed.fill").font(.system(size: 56))
                             .foregroundColor(t.goldColor.opacity(0.6))
@@ -234,7 +234,7 @@ public struct MushafPageView: View {
                             .multilineTextAlignment(.center).padding(.horizontal)
                     } else {
                         ScrollView {
-                            Text(pageText).font(.system(size: store.readerFontSize))
+                            Text(pageText).font(GoldenType.quran(size: store.readerFontSize))
                                 .foregroundColor(t.mushafTextColor).lineSpacing(14)
                                 .multilineTextAlignment(.trailing)
                                 .frame(maxWidth: .infinity, alignment: .trailing)

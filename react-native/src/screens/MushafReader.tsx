@@ -12,6 +12,7 @@ import {
   PageAyah, ayahAudioUrl, fetchAyahText, fetchMushafPage, preloadAdjacent,
 } from '../services/mushafPage';
 import { useApp } from '../store/AppContext';
+import { QURAN_FONT } from '../theme/themes';
 
 /**
  * Mushaf reader / cover / surah index — layout matched to Mohammed's
@@ -131,7 +132,7 @@ function SurahBand({ n }: { n: number }) {
         {rosette}
         <View style={{ flex: 1, alignItems: 'center' }}>
           <Text style={{ textAlign: 'center', color: INK,
-            fontFamily: 'UthmanicHafs', fontSize: 27, lineHeight: 40,
+            fontFamily: QURAN_FONT, fontSize: 27, lineHeight: 40,
             writingDirection: 'rtl' }}>سُورَةُ {SURAH_AR[n - 1]}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7,
             marginTop: -3 }}>
@@ -158,13 +159,15 @@ function AyahMarker({ n, fontSize }: { n: number; fontSize: number }) {
   const d = Math.round(fontSize * (0.94 + 0.2 * (digits - 1)));
   if (Platform.OS !== 'web') {
     return (
-      <Text style={{ color: '#8A6414', fontFamily: 'UthmanicHafs',
+      <Text style={{ color: '#8A6414', fontFamily: QURAN_FONT,
         fontSize: fontSize * 0.8 }}>۝{arabicIndic(n)}</Text>
     );
   }
   return (
     <Text style={{
-      color: '#7A5510', fontFamily: 'UthmanicHafs', fontWeight: '700',
+      // No fontWeight: the face is single-weight; bold would synthesise
+      // thick strokes and lose the thin printed marker numeral.
+      color: '#7A5510', fontFamily: QURAN_FONT,
       fontSize: Math.round(fontSize * 0.56),
       lineHeight: Math.round(fontSize * 0.56 * 1.35),
       textAlign: 'center',
@@ -173,6 +176,8 @@ function AyahMarker({ n, fontSize }: { n: number; fontSize: number }) {
       alignItems: 'center', justifyContent: 'center',
       verticalAlign: 'middle', paddingHorizontal: 0, paddingVertical: 0,
       borderWidth: 1.6, borderColor: '#B98A2E', backgroundColor: '#FFF3D6',
+      // Ornate double gilt ring, as printed around the ayah number.
+      boxShadow: 'inset 0 0 0 2px #FFF3D6, inset 0 0 0 3.5px rgba(185,138,46,0.75)',
     } as any}>
       {arabicIndic(n)}
     </Text>
@@ -194,7 +199,7 @@ function BasmalaLine({ text, marker, fontSize, lineHeight, onPress, onLongPress 
       <Diamond size={7} filled={false} />
       <Text onPress={onPress} onLongPress={onLongPress}
         accessibilityLabel={marker ? `Ayah 1:1` : 'Basmala'}
-        style={{ textAlign: 'center', color: INK, fontFamily: 'UthmanicHafs',
+        style={{ textAlign: 'center', color: INK, fontFamily: QURAN_FONT,
           fontSize, lineHeight, writingDirection: 'rtl' }}>
         {text}
         {marker != null && <>{' '}<AyahMarker n={marker} fontSize={fontSize} /></>}
@@ -206,9 +211,18 @@ function BasmalaLine({ text, marker, fontSize, lineHeight, onPress, onLongPress 
 
 type AyahRef = { ayah: PageAyah } | null;
 
-/** Original code-drawn navy/gold Mushaf cover (no copied artwork). */
-function CoverArtwork({ width }: { width: number }) {
-  const h = width * 1.38;
+/**
+ * Original code-drawn navy/gold Mushaf cover (no copied artwork).
+ * With `height` given it is the full-screen closed book: navy/gold
+ * edge-to-edge, no radius/shadow; ornament scale caps at phone width
+ * so a wide preview window still reads as one book cover.
+ */
+function CoverArtwork({ width, height }: { width: number; height?: number }) {
+  const h = height ?? width * 1.38;
+  const fullBleed = height != null;
+  const u = Math.min(width, 520);
+  const archW = Math.min(width * 0.68, u * 0.92);
+  const archLeft = (width - archW) / 2;
   const corner = (pos: any) => (
     <View style={[{ position: 'absolute', width: 26, height: 26,
       borderWidth: 1.6, borderColor: '#E8C766',
@@ -220,9 +234,11 @@ function CoverArtwork({ width }: { width: number }) {
       transform: [{ rotate: '45deg' }] }} />
   );
   return (
-    <View style={{ width, height: h, backgroundColor: '#131F38', borderRadius: 6,
-      shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 22,
-      shadowOffset: { width: 0, height: 12 }, elevation: 12 }}>
+    <View style={{ width, height: h, backgroundColor: '#131F38',
+      borderRadius: fullBleed ? 0 : 6,
+      shadowColor: '#000', shadowOpacity: fullBleed ? 0 : 0.35,
+      shadowRadius: 22, shadowOffset: { width: 0, height: 12 },
+      elevation: fullBleed ? 0 : 12 }}>
       <View style={{ position: 'absolute', top: 10, left: 10, right: 10,
         bottom: 10, borderWidth: 2, borderColor: '#C29A3B', borderRadius: 4 }} />
       <View style={{ position: 'absolute', top: 18, left: 18, right: 18,
@@ -230,23 +246,23 @@ function CoverArtwork({ width }: { width: number }) {
       {corner({ top: 24, left: 24 })}{corner({ top: 24, right: 24 })}
       {corner({ bottom: 24, left: 24 })}{corner({ bottom: 24, right: 24 })}
       {/* Mihrab arch */}
-      <View style={{ position: 'absolute', top: h * 0.13, left: width * 0.16,
-        right: width * 0.16, bottom: h * 0.13, borderWidth: 1.6,
-        borderColor: '#C29A3B', borderTopLeftRadius: width * 0.34,
-        borderTopRightRadius: width * 0.34, borderBottomLeftRadius: 8,
+      <View style={{ position: 'absolute', top: h * 0.13, left: archLeft,
+        width: archW, bottom: h * 0.13, borderWidth: 1.6,
+        borderColor: '#C29A3B', borderTopLeftRadius: archW * 0.5,
+        borderTopRightRadius: archW * 0.5, borderBottomLeftRadius: 8,
         borderBottomRightRadius: 8, alignItems: 'center',
         justifyContent: 'center' }}>
         {diamond(20, 26)}
         {/* Central medallion */}
-        <View style={{ width: width * 0.46, height: width * 0.46,
-          borderRadius: width * 0.23, borderWidth: 2, borderColor: '#E8C766',
+        <View style={{ width: u * 0.46, height: u * 0.46,
+          borderRadius: u * 0.23, borderWidth: 2, borderColor: '#E8C766',
           alignItems: 'center', justifyContent: 'center',
           backgroundColor: '#0E1830' }}>
-          <View style={{ position: 'absolute', width: width * 0.56,
-            height: width * 0.56, borderWidth: 1.4, borderColor: '#8A6D2F',
+          <View style={{ position: 'absolute', width: u * 0.56,
+            height: u * 0.56, borderWidth: 1.4, borderColor: '#8A6D2F',
             transform: [{ rotate: '45deg' }] }} />
-          <Text style={{ fontFamily: 'UthmanicHafs', color: '#E8C766',
-            fontSize: width * 0.115, lineHeight: width * 0.19,
+          <Text style={{ fontFamily: QURAN_FONT, color: '#E8C766',
+            fontSize: u * 0.115, lineHeight: u * 0.19,
             writingDirection: 'rtl', textAlign: 'center' }}>
             القرآن{'\n'}الكريم
           </Text>
@@ -378,7 +394,7 @@ function TitleLeafFace({ editionName, riwayah, chromeInset }: {
           borderRadius: 10, alignItems: 'center', justifyContent: 'center',
           paddingHorizontal: 22, backgroundColor: '#FDF3D8' }}>
           <Diamond size={10} filled={false} />
-          <Text style={{ fontFamily: 'UthmanicHafs', color: INK,
+          <Text style={{ fontFamily: QURAN_FONT, color: INK,
             fontSize: 46, lineHeight: 76, writingDirection: 'rtl',
             textAlign: 'center', marginTop: 14 }}>
             القرآن{'\n'}الكريم
@@ -390,7 +406,7 @@ function TitleLeafFace({ editionName, riwayah, chromeInset }: {
             <Diamond size={7} />
             <View style={{ flex: 1, height: 1, backgroundColor: '#D9BC72' }} />
           </View>
-          <Text style={{ fontFamily: 'UthmanicHafs', color: PILL_TEXT,
+          <Text style={{ fontFamily: QURAN_FONT, color: PILL_TEXT,
             fontSize: 27, lineHeight: 44, writingDirection: 'rtl',
             textAlign: 'center' }}>مصحف التلاوة</Text>
           <Text style={{ color: '#5C4A1E', fontSize: 14, textAlign: 'center',
@@ -435,7 +451,7 @@ function BackInsideFace({ editionName, riwayah, interactive, control,
           borderRadius: 10, alignItems: 'center', justifyContent: 'center',
           paddingHorizontal: 26, backgroundColor: '#FDF3D8' }}>
           <Diamond size={10} filled={false} />
-          <Text style={{ fontFamily: 'UthmanicHafs', color: INK,
+          <Text style={{ fontFamily: QURAN_FONT, color: INK,
             fontSize: 34, lineHeight: 58, writingDirection: 'rtl',
             textAlign: 'center', marginTop: 12 }}>الناس</Text>
           <Text style={{ color: INK, fontSize: 19, fontWeight: '800',
@@ -534,6 +550,7 @@ function PageFace(p: PageFaceProps) {
         onLongPress={interactive ? () => p.onLongAyah(a) : undefined}
         accessibilityLabel={`Ayah ${ref}`}
         style={{
+          fontFamily: QURAN_FONT,
           backgroundColor: p.playing === a.number ? '#F3E2AC'
             : p.marks[ref] ? '#F7EBC8' : 'transparent',
         }}>
@@ -545,7 +562,7 @@ function PageFace(p: PageFaceProps) {
 
   return (
     <View style={{ flex: 1, backgroundColor: PAGE_CREAM, overflow: 'hidden',
-      paddingHorizontal: 14, paddingTop: 118, paddingBottom: 82 }}>
+      paddingHorizontal: 15, paddingTop: 112, paddingBottom: 76 }}>
       {/* Hairline gilt frame inset, as on the printed page. */}
       <View pointerEvents="none" style={{ position: 'absolute', top: 6,
         left: 6, right: 6, bottom: 6, borderWidth: 1,
@@ -557,7 +574,7 @@ function PageFace(p: PageFaceProps) {
       {p.failed && (
         <View style={{ alignItems: 'center', marginTop: 60,
           paddingHorizontal: 24 }}>
-          <Text style={{ fontFamily: 'UthmanicHafs', fontSize: 28,
+          <Text style={{ fontFamily: QURAN_FONT, fontSize: 28,
             color: INK, writingDirection: 'rtl' }}>
             بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</Text>
           <Text style={{ color: '#6E5518', textAlign: 'center',
@@ -596,7 +613,7 @@ function PageFace(p: PageFaceProps) {
             <View style={{ marginTop: 16 }}>
               <BasmalaLine text={groups[0].items[0].text} marker={1}
                 fontSize={fontSize + 4}
-                lineHeight={Math.round((fontSize + 4) * 2.02)}
+                lineHeight={Math.round((fontSize + 4) * 1.55)}
                 onPress={interactive
                   ? () => p.onAyah(groups[0].items[0]) : undefined}
                 onLongPress={interactive
@@ -612,8 +629,8 @@ function PageFace(p: PageFaceProps) {
             </View>
             {groups[0].items.slice(1).map((a) => (
               <Text key={a.number} style={{ color: INK,
-                fontFamily: 'UthmanicHafs', fontSize: fontSize + 1,
-                lineHeight: Math.round((fontSize + 1) * 2.02),
+                fontFamily: QURAN_FONT, fontSize: fontSize + 1,
+                lineHeight: Math.round((fontSize + 1) * 1.55),
                 textAlign: 'center', writingDirection: 'rtl' }}>
                 {ayahRun(a, fontSize + 1)}
               </Text>
@@ -641,13 +658,15 @@ function PageFace(p: PageFaceProps) {
               <BasmalaLine text="بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"
                 fontSize={fontSize + 2} lineHeight={lineHeight} />
             )}
-            <Text style={{ color: INK, fontFamily: 'UthmanicHafs',
+            <Text style={{ color: INK, fontFamily: QURAN_FONT,
               fontSize, lineHeight, textAlign: 'justify',
               writingDirection: 'rtl',
-              // Web: justify by word spacing only (never stretch
-              // Arabic letterforms) and centre the last line.
+              // Web: full justification — Arabic justification elongates
+              // the joins (kashida) exactly as the printed Madinah page
+              // (page 8 reference); last line centred. Do NOT pin
+              // textJustify:'inter-word', which kills the kashida.
               ...(Platform.OS === 'web' ? {
-                textAlignLast: 'center', textJustify: 'inter-word',
+                textAlignLast: 'center',
               } as any : {}) }}>
               {bodyItems.map((a, i) => (
                 <React.Fragment key={a.number}>
@@ -703,14 +722,20 @@ export function MushafPage() {
   } | null>(null);
   const autoOpenTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // KFGQPC Uthmanic Hafs at screenshot scale: ~34pt at 390 wide,
-  // auto-fit so 15 lines fill the page height exactly.
+  // Page-8 reference (Al-Baqarah 49–57): KFGQPC Uthmanic Hafs large
+  // with thin strokes, 15 lines filling the full page height between
+  // the beige top pills and the foot page ornament. So the line pitch
+  // is derived from the page, not the font: pitch = text height / 15,
+  // and the face is sized to that pitch (pitch / 1.42 — the printed
+  // ratio of line pitch to em size), capped by width so a line still
+  // holds a Madinah line of text. At 390x844: pitch 42, font 30.
+  // The Appearance font-size option scales the face from there.
   const prefScale = (Number(s.prefs.fontSize) || 30) / 30;
-  const byWidth = 34 * (Math.min(width, 430) / 390);
-  const byHeight = Math.max(height - 210, 420) / 15 / 2.02;
-  const fontSize = Math.round(Math.min(36, Math.max(24,
-    Math.min(byWidth, byHeight) * prefScale)));
-  const lineHeight = Math.round(fontSize * 2.02);
+  const textAreaH = Math.max(height - 204, 450); // pills + foot ornament
+  const fillPitch = Math.floor(textAreaH / 15);
+  const fontSize = Math.round(Math.min(38, Math.max(20,
+    Math.min(width * 0.082, fillPitch / 1.42) * prefScale)));
+  const lineHeight = Math.max(fillPitch, Math.round(fontSize * 1.42));
   const bookW = Math.min(width, 560) - 32;
   const artWidth = Math.max(190, Math.min(300, bookW - 72,
     (height - 260) / 1.38));
@@ -1064,8 +1089,8 @@ export function MushafPage() {
       onTouchStart={onTouchStart} onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd} onTouchCancel={onTouchCancel}>
       {/* The book block: page leaf inset between its edge stacks. */}
-      <View style={{ position: 'absolute', top: 8, bottom: 8, left: 16,
-        right: 16, shadowColor: '#4A3408', shadowOpacity: 0.4,
+      <View style={{ position: 'absolute', top: 8, bottom: 8, left: 12,
+        right: 12, shadowColor: '#4A3408', shadowOpacity: 0.4,
         shadowRadius: 16, shadowOffset: { width: 0, height: 6 },
         elevation: 10, backgroundColor: PAGE_CREAM }}>
         {/* Revealed leaf underneath while turning. */}
@@ -1175,11 +1200,14 @@ export function MushafPage() {
         zIndex: 40,
         ...((isPrinted(pos) ? pos % 2 === 1 : pos !== BACK_COVER_LEAF)
           ? { right: 34 } : { left: 34 }) }}>
-        <View style={[pillStyle, { minHeight: 48, paddingHorizontal: 16 }]}>
+        <View style={[pillStyle, { minHeight: 48, paddingHorizontal: 14,
+          gap: 8 }]}>
+          <Diamond size={6} filled={false} />
           <View style={{ borderWidth: 1.4, borderColor: GOLD, borderRadius: 10,
             paddingHorizontal: 12, paddingVertical: 3 }}>
             <Text style={[pillText, { fontSize: 16 }]}>{pagePillLabel}</Text>
           </View>
+          <Diamond size={6} filled={false} />
         </View>
       </View>
 
@@ -1291,7 +1319,7 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
             <Text style={{ color: PILL_TEXT, fontSize: 16, fontWeight: '800' }}>✕</Text>
           </TouchableOpacity>
         </View>
-        <Text numberOfLines={3} style={{ fontFamily: 'UthmanicHafs', fontSize: 23,
+        <Text numberOfLines={3} style={{ fontFamily: QURAN_FONT, fontSize: 23,
           lineHeight: 42, color: INK, writingDirection: 'rtl',
           textAlign: 'right', marginTop: 6 }}>
           {ayah.text} ۝{arabicIndic(ayah.numberInSurah)}
@@ -1329,7 +1357,7 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
                 : 'TAFSIR · AL-MUYASSAR (ALQURAN CLOUD)'}
             </Text>
             <Text style={panel === 'tafsir'
-              ? { fontFamily: 'UthmanicHafs', fontSize: 20, lineHeight: 36,
+              ? { fontFamily: QURAN_FONT, fontSize: 20, lineHeight: 36,
                   color: INK, writingDirection: 'rtl', textAlign: 'right',
                   marginTop: 6 }
               : { fontSize: 15, lineHeight: 22, color: '#33302A', marginTop: 6 }}>
@@ -1343,21 +1371,26 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
 }
 
 /**
- * Quran cover (recording f008): navy/gold cover, Current badge, Arabic
- * title, Continue reading (brown) + Start from Al-Fatihah (beige),
- * Add new Quran Copy. This is the app's opening screen (Quran tab root)
- * and keeps the floating pill tab bar visible.
+ * Quran cover — selecting the Quran tab lands on the closed book:
+ * the navy/gold cover fills the whole screen edge-to-edge like a
+ * physical Mushaf. NO pill tab bar, NO header, NO preview banner over
+ * it (App.tsx treats Cover as immersive, like the reader). Tap the
+ * cover and it swings open on its right spine (RTL) over the title
+ * leaf, then the reader turns to Al-Fatihah / the saved page — the
+ * existing physical-book sequence, now full-screen. The only chrome
+ * is a minimal close affordance (back to the tabs) and two quiet
+ * text actions at the foot; edition/font/colour customisation lives
+ * in Settings → Appearance, never on the cover.
  */
 export function Cover() {
-  const { s, update, go, back, canGoBack } = useApp();
+  const { s, update, go } = useApp();
   const { width, height } = useWindowDimensions();
   const edition = MUSHAFS.find((m) => m.id === s.editionId) ?? MUSHAFS[0];
   const page = s.mushafPositions?.[edition.id] || 1;
-  const [added, setAdded] = useState('');
-  // Closed-book opening: tapping the cover (or Continue / Start) swings
-  // the front cover open on its right spine (RTL), revealing the inside
-  // cover / title leaf underneath, then enters the reader — at page 1
-  // the reader itself turns the title leaf to the Al-Fatihah opening.
+  // Closed-book opening: tapping the cover swings the front cover
+  // open on its right spine (RTL), revealing the inside cover /
+  // title leaf underneath, then enters the reader — at page 1 the
+  // reader itself turns the title leaf to the Al-Fatihah opening.
   const [opening, setOpening] = useState(false);
   const openAnim = useRef(new Animated.Value(0)).current;
   const startOpen = useCallback((targetPage: number) => {
@@ -1376,27 +1409,7 @@ export function Cover() {
       else setOpening(false);
     });
   }, [opening, openAnim, go, update, s.mushafPositions, edition.id]);
-  // Size the cover so Continue reading / Start from Al-Fatihah / Add a
-  // copy stay above the floating pill tab bar on phone heights.
-  const coverW = Math.max(176, Math.min(300, width - 96, (height - 525) / 1.38));
-  const addCopy = () => {
-    const next = MUSHAFS.find((m) => !s.copies.includes(m.id));
-    if (!next) { setAdded('All preview copies are already in your library.'); return; }
-    update({ copies: [...s.copies, next.id] });
-    setAdded(`${next.name} added to My Quran Copies.`);
-  };
-  const beigeBtn = (label: string, onPress: () => void, brown = false) => (
-    <TouchableOpacity accessibilityLabel={label} onPress={onPress}
-      disabled={opening}
-      style={{ backgroundColor: brown ? '#8A5A12' : PILL_BG, borderRadius: 999,
-        paddingHorizontal: 22, paddingVertical: 14, alignItems: 'center' }}>
-      <Text style={{ color: brown ? '#FFF' : PILL_TEXT, fontSize: 15.5,
-        fontWeight: '700' }}>{label}</Text>
-    </TouchableOpacity>
-  );
-  // Opening overlay geometry: the closed book, centred, hinge right.
-  const leafW = Math.max(210, Math.min(340, width - 64, (height - 210) / 1.38));
-  const leafH = leafW * 1.38;
+
   const coverRotateY = openAnim.interpolate({
     inputRange: [0, 0.25, 0.5, 0.75, 1],
     outputRange: ['0deg', '52deg', '90deg', '128deg', '180deg'],
@@ -1410,165 +1423,114 @@ export function Cover() {
   const titleShadow = openAnim.interpolate({
     inputRange: [0, 0.45, 1], outputRange: [0.5, 0.28, 0],
   });
+
+  const footAction = (label: string, onPress: () => void) => (
+    <TouchableOpacity accessibilityLabel={label} onPress={onPress}
+      disabled={opening} activeOpacity={0.8}
+      style={{ borderWidth: 1, borderColor: 'rgba(232,199,102,0.55)',
+        borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9,
+        backgroundColor: 'rgba(14,24,48,0.55)' }}>
+      <Text style={{ color: '#E8C766', fontSize: 13, fontWeight: '700' }}>
+        {label}</Text>
+    </TouchableOpacity>
+  );
+
   return (
-    <View style={{ flex: 1, backgroundColor: '#F7ECD2' }}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 22,
-        paddingTop: 54, paddingBottom: 150, alignItems: 'center' }}>
-        <View style={{ flexDirection: 'row', width: '100%',
-          justifyContent: 'space-between', alignItems: 'center' }}>
-          {canGoBack ? (
-            <TouchableOpacity accessibilityLabel="Back" onPress={back}
-              style={[pillStyle, { backgroundColor: '#FFFDF4' }]}>
-              <Text style={{ color: PILL_TEXT, fontSize: 17, fontWeight: '800' }}>‹</Text>
-            </TouchableOpacity>
-          ) : <View style={{ width: 58 }} />}
-          <View style={[pillStyle, { backgroundColor: '#FFFDF4' }]}>
-            <Text style={pillText}>◎  English</Text>
-          </View>
-        </View>
-
-        <View style={{ marginTop: 26 }}>
-          <TouchableOpacity accessibilityLabel="Open the Mushaf"
-            accessibilityHint="Opens the cover to the title page, then Al-Fatihah"
-            disabled={opening} activeOpacity={0.94}
-            onPress={() => startOpen(page)}>
-            <CoverArtwork width={coverW} />
-          </TouchableOpacity>
-          <View style={{ position: 'absolute', top: -13, alignSelf: 'center',
-            backgroundColor: PILL_BG, borderRadius: 999, paddingHorizontal: 18,
-            paddingVertical: 6 }}>
-            <Text style={{ color: PILL_TEXT, fontWeight: '700', fontSize: 13.5 }}>
-              Current
-            </Text>
-          </View>
-          <TouchableOpacity accessibilityLabel="Change Quran copy"
-            onPress={() => go('Books')}
-            style={{ position: 'absolute', top: -8, right: -8, width: 40,
-              height: 40, borderRadius: 20, backgroundColor: '#FFFDF4',
-              alignItems: 'center', justifyContent: 'center',
-              shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8,
-              shadowOffset: { width: 0, height: 3 }, elevation: 4 }}>
-            <Text style={{ color: PILL_TEXT, fontSize: 16 }}>✎</Text>
-          </TouchableOpacity>
-        </View>
-        <Text style={{ color: '#9A8655', fontSize: 12.5, marginTop: 12,
-          fontWeight: '600' }}>Tap the cover to open the book</Text>
-
-        <Text style={{ fontFamily: 'UthmanicHafs', fontSize: 30, lineHeight: 48,
-          color: INK, writingDirection: 'rtl', marginTop: 10 }}>
-          مصحف التلاوة
+    <View style={{ flex: 1, backgroundColor: '#131F38' }}>
+      {/* The closed book itself, edge-to-edge. */}
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0,
+        bottom: 0 }}>
+        <CoverArtwork width={width} height={height} />
+      </View>
+      {/* Tap anywhere on the cover to open the book. */}
+      <TouchableOpacity accessibilityLabel="Open the Mushaf"
+        accessibilityHint={`Opens the cover to the title page, then ${page === 1 ? 'Al-Fatihah' : `page ${page}`}`}
+        disabled={opening} activeOpacity={1}
+        onPress={() => startOpen(page)}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0,
+          bottom: 0 }} />
+      {/* Minimal way back to the tabs — the cover never strands you. */}
+      <TouchableOpacity accessibilityLabel="Close cover — back to tabs"
+        onPress={() => go('Tools')} disabled={opening} activeOpacity={0.85}
+        style={{ position: 'absolute', top: 46, left: 22, width: 42,
+          height: 42, borderRadius: 21, alignItems: 'center',
+          justifyContent: 'center', borderWidth: 1,
+          borderColor: 'rgba(232,199,102,0.55)',
+          backgroundColor: 'rgba(14,24,48,0.55)' }}>
+        <Text style={{ color: '#E8C766', fontSize: 17, fontWeight: '700' }}>
+          ✕</Text>
+      </TouchableOpacity>
+      {/* Quiet foot actions inside the gilt frame. */}
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 34,
+        alignItems: 'center', gap: 10 }} pointerEvents="box-none">
+        <Text style={{ color: 'rgba(232,199,102,0.85)', fontSize: 12.5,
+          fontWeight: '600', textAlign: 'center' }}>
+          {edition.name} · {edition.riwayah} · tap the cover to open
         </Text>
-        <Text style={{ color: '#5C4A1E', fontSize: 14.5, textAlign: 'center' }}>
-          {edition.name} · {edition.riwayah} · {edition.pages} pages
-        </Text>
-
-        <View style={{ flexDirection: 'row', gap: 12, marginTop: 24,
-          flexWrap: 'wrap', justifyContent: 'center' }}>
-          {beigeBtn(`Continue reading`, () => startOpen(page), true)}
-          {beigeBtn('Start from Al-Fatihah', () => startOpen(1))}
+        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap',
+          justifyContent: 'center', paddingHorizontal: 20 }}>
+          {footAction(`Continue reading · page ${page}`,
+            () => startOpen(page))}
+          {footAction('Start from Al-Fatihah', () => startOpen(1))}
         </View>
-        <Text style={{ color: '#9A8655', fontSize: 12.5, marginTop: 10 }}>
-          Last read: {s.lastRead} (page {page})
-        </Text>
-        <View style={{ marginTop: 18 }}>
-          {beigeBtn('+  Add a new Quran Copy', addCopy)}
-        </View>
-        {!!added && <Text style={{ color: BROWN, fontWeight: '700',
-          marginTop: 12, textAlign: 'center' }}>{added}</Text>}
+      </View>
 
-        <View style={{ width: '100%', marginTop: 30 }}>
-          <Text style={{ fontSize: 16, fontWeight: '800', color: INK,
-            marginBottom: 8 }}>My Quran Copies</Text>
-          {MUSHAFS.filter((m) => s.copies.includes(m.id)).map((m) => (
-            <TouchableOpacity key={m.id} accessibilityLabel={`Use ${m.name}`}
-              onPress={() => update({ editionId: m.id })}
-              style={{ flexDirection: 'row', alignItems: 'center',
-                backgroundColor: '#FFFDF4', borderRadius: 16, padding: 14,
-                marginVertical: 4 }}>
-              <Text style={{ flex: 1, fontWeight: '700', color: INK }}>{m.name}</Text>
-              <Text style={{ color: m.id === edition.id ? BROWN : '#9A8655',
-                fontWeight: '700', fontSize: 13 }}>
-                {m.id === edition.id ? '● Current' : m.riwayah}
-              </Text>
-            </TouchableOpacity>
-          ))}
-          <Text style={{ color: '#9A8655', fontSize: 12.5, marginTop: 12,
-            textAlign: 'center' }}>
-            {PREVIEW_LABEL} · QPC Hafs text: Quran Foundation · KFGQPC Uthmanic Hafs. Editions without a
-            licence stay absent from the native app — never substituted.
-          </Text>
-        </View>
-      </ScrollView>
-
-      {/* Open-cover animation: front cover swings on the right spine
-          over the inside cover / title leaf. */}
+      {/* Open-cover animation: the full-screen front cover swings on
+          the right spine over the inside cover / title leaf. */}
       {opening && (
         <View accessibilityLabel="Opening the Mushaf"
           style={{ position: 'absolute', top: 0, left: 0, right: 0,
-            bottom: 0, zIndex: 50, alignItems: 'center',
-            justifyContent: 'center',
-            ...(Platform.OS === 'web' ? {
-              backgroundImage:
-                'linear-gradient(160deg, #E9D9AE 0%, #DCC48E 55%, #CDB276 100%)',
-            } as any : { backgroundColor: '#DFC992' }) }}>
-          <View style={{ width: leafW, height: leafH }}>
-            {/* Inside cover / title leaf revealed underneath. */}
-            <View style={{ position: 'absolute', top: 0, left: 0, right: 0,
-              bottom: 0, borderRadius: 6, overflow: 'hidden',
-              shadowColor: '#4A3408', shadowOpacity: 0.4, shadowRadius: 18,
-              shadowOffset: { width: 0, height: 8 }, elevation: 10 }}>
-              <TitleLeafFace editionName={edition.name}
-                riwayah={edition.riwayah} />
+            bottom: 0, zIndex: 50, backgroundColor: '#131F38' }}>
+          {/* Inside cover / title leaf revealed underneath. */}
+          <View style={{ position: 'absolute', top: 0, left: 0, right: 0,
+            bottom: 0, overflow: 'hidden' }}>
+            <TitleLeafFace editionName={edition.name}
+              riwayah={edition.riwayah} />
+            <Animated.View pointerEvents="none" style={{
+              position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+              opacity: titleShadow,
+              ...(Platform.OS === 'web' ? {
+                backgroundImage:
+                  'linear-gradient(to right, rgba(74,52,8,0.55), rgba(74,52,8,0) 50%)',
+              } as any : { backgroundColor: 'rgba(74,52,8,0.35)' }) }} />
+          </View>
+          {/* The front cover leaf, hinged at its right (spine) edge. */}
+          <Animated.View style={{ position: 'absolute', top: 0, left: 0,
+            width, height, transformOrigin: '100% 50%',
+            transform: [
+              { perspective: 1500 },
+              { rotateY: coverRotateY },
+              { skewY: coverSkewY },
+            ] } as any}>
+            <View style={{ flex: 1, backfaceVisibility: 'hidden' }}>
+              <CoverArtwork width={width} height={height} />
               <Animated.View pointerEvents="none" style={{
                 position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-                opacity: titleShadow,
+                opacity: coverShadow,
                 ...(Platform.OS === 'web' ? {
                   backgroundImage:
-                    'linear-gradient(to right, rgba(74,52,8,0.55), rgba(74,52,8,0) 50%)',
-                } as any : { backgroundColor: 'rgba(74,52,8,0.35)' }) }} />
+                    'linear-gradient(to left, rgba(10,16,32,0.65), rgba(255,255,255,0.14) 70%, rgba(10,16,32,0.3) 100%)',
+                } as any : { backgroundColor: 'rgba(10,16,32,0.4)' }) }} />
             </View>
-            {/* The front cover leaf, hinged at its right (spine) edge. */}
-            <Animated.View style={{ position: 'absolute', top: 0, left: 0,
-              width: leafW, height: leafH, transformOrigin: '100% 50%',
-              transform: [
-                { perspective: 1500 },
-                { rotateY: coverRotateY },
-                { skewY: coverSkewY },
-              ] } as any}>
-              <View style={{ flex: 1, backfaceVisibility: 'hidden' }}>
-                <CoverArtwork width={leafW} />
-                <Animated.View pointerEvents="none" style={{
-                  position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-                  borderRadius: 6, opacity: coverShadow,
-                  ...(Platform.OS === 'web' ? {
-                    backgroundImage:
-                      'linear-gradient(to left, rgba(10,16,32,0.65), rgba(255,255,255,0.14) 70%, rgba(10,16,32,0.3) 100%)',
-                  } as any : { backgroundColor: 'rgba(10,16,32,0.4)' }) }} />
-              </View>
-              {/* Inside of the front cover: navy endpaper, gilt frame. */}
-              <View style={{ position: 'absolute', top: 0, left: 0, right: 0,
-                bottom: 0, backgroundColor: '#16233F', borderRadius: 6,
-                backfaceVisibility: 'hidden', alignItems: 'center',
-                justifyContent: 'center',
-                transform: [{ perspective: 1500 },
-                  { rotateY: '180deg' }] }}>
-                <View style={{ position: 'absolute', top: 12, left: 12,
-                  right: 12, bottom: 12, borderWidth: 1.6,
-                  borderColor: '#C29A3B', borderRadius: 4 }} />
-                <View style={{ position: 'absolute', top: 20, left: 20,
-                  right: 20, bottom: 20, borderWidth: 1,
-                  borderColor: '#8A6D2F', borderRadius: 3 }} />
-                <Diamond size={16} filled={false} />
-                <Text style={{ fontFamily: 'UthmanicHafs', color: '#E8C766',
-                  fontSize: 26, lineHeight: 44, writingDirection: 'rtl',
-                  marginTop: 14 }}>مصحف التلاوة</Text>
-              </View>
-            </Animated.View>
-          </View>
-          <Text style={{ color: '#6E5518', fontSize: 13.5,
-            fontWeight: '700', marginTop: 22 }}>
-            Opening the Mushaf…
-          </Text>
+            {/* Inside of the front cover: navy endpaper, gilt frame. */}
+            <View style={{ position: 'absolute', top: 0, left: 0, right: 0,
+              bottom: 0, backgroundColor: '#16233F',
+              backfaceVisibility: 'hidden', alignItems: 'center',
+              justifyContent: 'center',
+              transform: [{ perspective: 1500 },
+                { rotateY: '180deg' }] }}>
+              <View style={{ position: 'absolute', top: 12, left: 12,
+                right: 12, bottom: 12, borderWidth: 1.6,
+                borderColor: '#C29A3B', borderRadius: 4 }} />
+              <View style={{ position: 'absolute', top: 20, left: 20,
+                right: 20, bottom: 20, borderWidth: 1,
+                borderColor: '#8A6D2F', borderRadius: 3 }} />
+              <Diamond size={16} filled={false} />
+              <Text style={{ fontFamily: QURAN_FONT, color: '#E8C766',
+                fontSize: 26, lineHeight: 44, writingDirection: 'rtl',
+                marginTop: 14 }}>مصحف التلاوة</Text>
+            </View>
+          </Animated.View>
         </View>
       )}
     </View>
@@ -1627,7 +1589,7 @@ export function SurahIndex() {
           {x.ayahs} ayahs · page {Math.min(604, x.page)}
         </Text>
       </View>
-      <Text style={{ fontFamily: 'UthmanicHafs', fontSize: 25, color: INK,
+      <Text style={{ fontFamily: QURAN_FONT, fontSize: 25, color: INK,
         writingDirection: 'rtl' }}>{SURAH_AR[x.n - 1]}</Text>
     </TouchableOpacity>
   );
@@ -1637,7 +1599,7 @@ export function SurahIndex() {
       style={{ width: '31.5%', backgroundColor: '#FFFDF4', borderRadius: 16,
         paddingVertical: 14, paddingHorizontal: 6, margin: '0.9%',
         alignItems: 'center' }}>
-      <Text style={{ fontFamily: 'UthmanicHafs', fontSize: 24, color: INK,
+      <Text style={{ fontFamily: QURAN_FONT, fontSize: 24, color: INK,
         writingDirection: 'rtl' }}>{SURAH_AR[x.n - 1]}</Text>
       <Text numberOfLines={1} style={{ fontWeight: '800', fontSize: 12.5,
         color: INK, marginTop: 4 }}>{x.n}. {surahDisplayName(x.n)}</Text>

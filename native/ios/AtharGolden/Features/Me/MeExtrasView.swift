@@ -287,7 +287,7 @@ public struct SettingsView: View {
                 .font(.caption2).foregroundColor(t.mutedColor)
             HStack { Text("Reader Arabic size").font(.caption)
                 Slider(value: $store.readerFontSize, in: 20...44, step: 1) }
-            Text("Quran faces: Amiri, KFGQPC Uthmani, IndoPak, Warsh, Qaloon, Nurani (licensed font files).")
+            Text("Quran face: exact KFGQPC Uthmanic Hafs (bundled UthmanicHafs.ttf). Other riwayah prints need their licensed font files.")
                 .font(.caption2).foregroundColor(t.mutedColor)
             }
             if shows("prayer notifications adhan method city ramadan") {

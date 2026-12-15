@@ -264,7 +264,7 @@ public struct GoldenSearchView: View {
                             GCard(padding: 14) {
                                 VStack(alignment: .leading, spacing: 6) {
                                     Text(surah.arabicName)
-                                        .font(.system(size: 24, weight: .semibold))
+                                        .font(GoldenType.quran(size: 26))
                                         .foregroundColor(t.textColor)
                                     Text(surah.englishName)
                                         .font(.subheadline.weight(.semibold))
@@ -289,7 +289,7 @@ public struct GoldenSearchView: View {
                 NavigationLink { GoldenMushafView(surah: topic.surah) } label: {
                     VStack(spacing: 4) {
                         Text(topic.arabic)
-                            .font(.system(size: 18, weight: .semibold))
+                            .font(GoldenType.quran(size: 20))
                             .foregroundColor(t.textColor)
                         Text(topic.english).font(.caption).foregroundColor(t.mutedColor)
                     }
@@ -315,7 +315,7 @@ public struct GoldenSearchView: View {
                             .foregroundColor(t.mutedColor)
                     }
                     ArabicText("اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ",
-                               font: .system(size: 24), alignment: .trailing)
+                               font: GoldenType.quran(size: 26), alignment: .trailing)
                     Text("Allah — there is no deity except Him, the Ever-Living, the Sustainer of all existence. Neither drowsiness overtakes Him nor sleep…")
                         .font(.subheadline).foregroundColor(t.mutedColor)
                         .frame(maxWidth: .infinity, alignment: .leading)

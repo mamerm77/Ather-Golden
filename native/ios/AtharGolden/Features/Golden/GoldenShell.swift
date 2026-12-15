@@ -53,15 +53,18 @@ public struct GoldenShellView: View {
             tabStack(.alerts) { GoldenAlertsView() }
             tabStack(.tools) { GoldenToolsView() }
             tabStack(.quran) { GoldenQuranHomeView() }
-            // The Mushaf reader is full-bleed with no tab bar, as
-            // recorded: it raises `mushafReaderActive` while shown
-            // and the floating bar steps aside (still five tabs).
-            if !(store.mushafReaderActive && selected == .quran) {
+            // Selecting Quran is selecting the physical Mushaf:
+            // its navy/gold cover fills the screen edge to edge
+            // with no tab bar and no header over it, and the
+            // reader inside stays full-bleed. The cover/reader's
+            // exit pill is the way back to the tabs (it switches
+            // to Tools, where this bar returns) — never stranded.
+            if selected != .quran {
                 floatingTabBar
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(.easeInOut(duration: 0.22), value: store.mushafReaderActive)
+        .animation(.easeInOut(duration: 0.22), value: selected)
         .background(t.pageColor.ignoresSafeArea())
     }
 
@@ -82,6 +85,10 @@ public struct GoldenShellView: View {
             ForEach(GoldenTab.allCases) { tab in
                 Button {
                     withAnimation(.easeInOut(duration: 0.18)) {
+                        // Every Quran selection lands on the
+                        // full-screen cover, even if the book was
+                        // left open mid-page last time.
+                        if tab == .quran { store.quranCoverResetToken += 1 }
                         store.selectedTab = tab.rawValue
                     }
                 } label: {

@@ -3,7 +3,7 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import {
   Screen, Card, Band, QuietFooter, H, P, Muted, Ar, Btn, Row, Badge,
 } from '../components/ui';
-import { THEMES, LAUNCH_PACKS, RETAINED_PACKS, ThemePack } from '../theme/themes';
+import { QURAN_FONT, THEMES, LAUNCH_PACKS, RETAINED_PACKS, ThemePack } from '../theme/themes';
 import { useApp } from '../store/AppContext';
 import { RADIUS } from '../theme/themes';
 
@@ -25,7 +25,7 @@ function PackPreview({ t }: { t: ThemePack }) {
       <View style={{ backgroundColor: t.frame, paddingHorizontal: 12, paddingVertical: 8,
         borderBottomWidth: 1, borderBottomColor: t.gold }}>
         <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 13 }}>
-          {t.name} <Text style={{ color: t.gold }}>· أثر</Text>
+          {t.name} <Text style={{ color: t.gold, fontFamily: QURAN_FONT }}>· أثر</Text>
         </Text>
       </View>
       <View style={{ backgroundColor: t.page, padding: 12 }}>
@@ -39,7 +39,7 @@ function PackPreview({ t }: { t: ThemePack }) {
         <View style={{ backgroundColor: t.mushaf, borderWidth: 1, borderColor: t.gold,
           borderRadius: 12, padding: 10, marginTop: 8 }}>
           <Text style={{ color: t.mushafText, fontSize: 15, textAlign: 'right',
-            writingDirection: 'rtl' }}>
+            fontFamily: QURAN_FONT, writingDirection: 'rtl' }}>
             بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
           </Text>
           <Text style={{ color: t.goldText, fontSize: 11, fontWeight: '700' }}>

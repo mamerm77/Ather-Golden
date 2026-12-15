@@ -9,7 +9,7 @@ import { SURAHS } from '../data/surahs';
 import { MUSHAFS, RECITERS, TRANSLATIONS, TAFSEERS } from '../data/content';
 import { fetchSurah } from '../services/api';
 import { useApp } from '../store/AppContext';
-import { RADIUS } from '../theme/themes';
+import { QURAN_FONT, RADIUS } from '../theme/themes';
 
 /**
  * Quran sequence (blueprint §4.3): Library → Edition → Reader.
@@ -144,7 +144,7 @@ export function Reader({ params }: any) {
             <TouchableOpacity onPress={() => mark(key)} accessibilityLabel={`Ayah ${a.n}, tap to mark hifz`}>
               <Ar onCream size={29}>
                 {hide ? '••••••••••' : a.ar}{' '}
-                <Text style={{ color: theme.goldText, fontSize: 20 }}>﴿{a.n}﴾</Text>
+                <Text style={{ color: theme.goldText, fontSize: 20, fontFamily: QURAN_FONT }}>﴿{a.n}﴾</Text>
               </Ar>
             </TouchableOpacity>
             <P style={{ color: theme.mushafText, marginTop: 6 }}>{a.en}</P>

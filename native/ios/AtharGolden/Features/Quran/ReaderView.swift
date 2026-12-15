@@ -142,7 +142,7 @@ public struct ReaderView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     if surah != 9 {
                         ArabicText("بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم",
-                                   font: .system(size: 24), alignment: .center)
+                                   font: GoldenType.quran(size: 26), alignment: .center)
                     }
                     ForEach(ayahs) { ayah in mushafAyah(ayah) }
                 }
@@ -241,7 +241,7 @@ public struct ReaderView: View {
                         : (mark == .mastered ? .needsWork : .none)
                 } label: {
                     VStack(spacing: 2) {
-                        Text(word).font(.system(size: 22)).foregroundColor(t.mushafTextColor)
+                        Text(word).font(GoldenType.quran(size: 24)).foregroundColor(t.mushafTextColor)
                         if mark == .mastered {
                             Image(systemName: "checkmark")
                                 .font(.caption.bold()).foregroundColor(.green)

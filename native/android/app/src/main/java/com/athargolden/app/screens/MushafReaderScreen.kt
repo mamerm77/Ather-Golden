@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -45,6 +46,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -85,8 +87,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -94,7 +94,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.athargolden.app.R
 import com.athargolden.app.data.AppStore
 import com.athargolden.app.data.ContentData
 import com.athargolden.app.data.SurahCatalog
@@ -102,6 +101,7 @@ import com.athargolden.app.model.Ayah
 import com.athargolden.app.model.Bookmark
 import com.athargolden.app.service.QuranService
 import com.athargolden.app.theme.LocalTokens
+import com.athargolden.app.theme.UthmanicHafsFamily
 import com.athargolden.app.ui.BrownPill
 import com.athargolden.app.ui.GoldenTitle
 import com.athargolden.app.ui.Navigator
@@ -117,10 +117,9 @@ import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.sin
 
-/** KFGQPC Uthmanic Hafs V22 bundled res/font/uthmanic_hafs.ttf.
- * Verify KFGQPC EULA before release. */
-val UthmanicHafsFamily = FontFamily(Font(R.font.uthmanic_hafs))
-
+// Exact Quran face: UthmanicHafsFamily (theme/Theme.kt) — KFGQPC
+// Uthmanic Hafs V22, res/font/uthmanic_hafs.ttf. Every Quran/Arabic
+// string in this reader uses it; there is no fallback face.
 
 /**
  * Golden Mushaf reader, rebuilt to Mohammed's screen recording with
@@ -160,6 +159,12 @@ private const val LEAF_BACK = 605
 /** Warm dark "desk" the closed book rests on; cream stays scripture. */
 private val DeskColor = Color(0xFF241B12)
 
+/** Beige reader furniture (reference page 8): warm beige pills with
+ *  a gold rule and dark-brown text, over the cream page. */
+private val PillBeige = Color(0xFFF6ECD2)
+private val PillBeigeBorder = Color(0xFFD9C08A)
+private val PillInk = Color(0xFF4A3510)
+
 /**
  * Turn progress for a finger drag of [dxPx]: the sheet's fore-edge
  * tracks the finger exactly, foreEdgeX = spineX − width·cos(π·p),
@@ -183,7 +188,16 @@ fun GoldenMushafScreen(
     startPage: Int,
     editionId: String,
     startSurah: Int = 0,
-    startAyah: Int = 1
+    startAyah: Int = 1,
+    /** Quran-tab root only: leaf hoisted in AppRoot so leaving for
+     *  Contents/Settings and coming back resumes the same leaf, and
+     *  re-selecting the Quran tab can reset it to the closed cover. */
+    leafState: MutableState<Int>? = null,
+    /** Quran-tab root only: way back to the tab shell (the root has
+     *  no route to pop). Null = ordinary nav.back(). */
+    onExit: (() -> Unit)? = null,
+    /** Saved reading page offered as Continue on the closed cover. */
+    continuePage: Int = startPage
 ) {
     val t = LocalTokens.current
     val context = LocalContext.current
@@ -192,7 +206,7 @@ fun GoldenMushafScreen(
     // the closed book at the front cover; continue/resume/deep-link
     // entries land directly on their page, ribbon in place, and can
     // still turn back through title page to the cover.
-    var leaf by remember {
+    var leaf by (leafState ?: remember {
         mutableIntStateOf(
             if (startPage <= 1 && startSurah == 1 && startAyah <= 1) {
                 LEAF_COVER
@@ -200,7 +214,7 @@ fun GoldenMushafScreen(
                 (startPage - 1).coerceIn(0, 603)
             }
         )
-    }
+    })
     // Active turn: progress 0..1, direction +1 next (drag right) /
     // -1 previous (drag left), 0 idle. turnTarget is the leaf the
     // turn lands on (adjacent leaf, or a jump target for Juz'/go-to).
@@ -256,6 +270,10 @@ fun GoldenMushafScreen(
      *  centre = toolbar. Fraction is of the page width. */
     fun handlePageTap(fraction: Float, toggleChrome: () -> Unit) {
         when {
+            // Closed cover: a tap anywhere opens the book (the flip
+            // animation below), not only the fore-edge zone.
+            leaf == LEAF_COVER -> turnPage(1)
+            leaf == LEAF_BACK -> turnPage(-1)
             fraction < 0.16f -> turnPage(1)
             fraction > 0.84f -> turnPage(-1)
             else -> toggleChrome()
@@ -463,6 +481,7 @@ fun GoldenMushafScreen(
         @Composable
         fun leafContent(which: Int) {
             LeafContent(
+                store = store,
                 leaf = which,
                 cache = cache,
                 errors = errors,
@@ -533,7 +552,11 @@ fun GoldenMushafScreen(
         } else {
             leaf.toFloat()
         }
-        PageEdgeStacks(stackPos)
+        // No paper-edge strip over the settled closed covers: the
+        // cover is edge to edge. Stacks fade in as the book opens.
+        if (stackPos > LEAF_COVER + 0.02f && stackPos < LEAF_BACK - 0.02f) {
+            PageEdgeStacks(stackPos)
+        }
         if (stackPos > LEAF_TITLE - 0.5f && stackPos < LEAF_END + 0.5f) {
             GutterShadow()
             RibbonMarker()
@@ -542,13 +565,13 @@ fun GoldenMushafScreen(
         // ---- Edge turn tabs (chrome only): left fore-edge tab turns
         // to the next leaf, right spine tab turns back. The tap zones
         // beneath them work whether chrome is showing or not.
-        if (chrome && leaf < LEAF_BACK) {
+        if (chrome && leaf in LEAF_TITLE until LEAF_BACK) {
             EdgeTurnTab(
                 symbol = "›", label = "Next page",
                 modifier = Modifier.align(Alignment.CenterStart)
             ) { turnPage(1) }
         }
-        if (chrome && leaf > LEAF_COVER) {
+        if (chrome && leaf in (LEAF_COVER + 1)..LEAF_END) {
             EdgeTurnTab(
                 symbol = "‹", label = "Previous page",
                 modifier = Modifier.align(Alignment.CenterEnd)
@@ -574,8 +597,8 @@ fun GoldenMushafScreen(
                 Row(
                     Modifier.align(Alignment.CenterStart)
                         .shadow(3.dp, RoundedCornerShape(50))
-                        .clip(RoundedCornerShape(50)).background(t.card)
-                        .border(1.dp, t.border, RoundedCornerShape(50)),
+                        .clip(RoundedCornerShape(50)).background(PillBeige)
+                        .border(1.dp, PillBeigeBorder, RoundedCornerShape(50)),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -596,10 +619,11 @@ fun GoldenMushafScreen(
                             }
                             .padding(horizontal = 13.dp, vertical = 9.dp)
                     ) { BookmarkGlyph(filled = marked, color = t.primary) }
-                    Box(Modifier.width(1.dp).height(22.dp).background(t.border))
+                    Box(Modifier.width(1.dp).height(22.dp)
+                        .background(PillBeigeBorder))
                     Text(
                         "Juz' ${data?.juz ?: "–"}",
-                        color = t.text, fontWeight = FontWeight.SemiBold,
+                        color = PillInk, fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp,
                         modifier = Modifier.clickable(role = Role.Button) {
                             showJuz = true
@@ -611,8 +635,8 @@ fun GoldenMushafScreen(
                 Box(
                     Modifier.align(Alignment.Center)
                         .shadow(3.dp, RoundedCornerShape(50))
-                        .clip(RoundedCornerShape(50)).background(t.card)
-                        .border(1.dp, t.border, RoundedCornerShape(50))
+                        .clip(RoundedCornerShape(50)).background(PillBeige)
+                        .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
                         .clickable(role = Role.Button) { nav.go("surahIndex") }
                         .semantics { contentDescription = "Contents — surah index" }
                         .padding(horizontal = 16.dp, vertical = 10.dp)
@@ -621,8 +645,8 @@ fun GoldenMushafScreen(
                     Modifier.align(Alignment.CenterEnd)
                         .widthIn(max = 150.dp)
                         .shadow(3.dp, RoundedCornerShape(50))
-                        .clip(RoundedCornerShape(50)).background(t.card)
-                        .border(1.dp, t.border, RoundedCornerShape(50))
+                        .clip(RoundedCornerShape(50)).background(PillBeige)
+                        .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
                         .clickable(role = Role.Button) { nav.go("surahIndex") }
                         .semantics {
                             contentDescription =
@@ -632,43 +656,111 @@ fun GoldenMushafScreen(
                 ) {
                     Text(
                         data?.surahArabic?.ifBlank { "القرآن" } ?: "القرآن",
-                        color = t.text, fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp, maxLines = 1,
+                        color = PillInk, fontWeight = FontWeight.Bold,
+                        fontFamily = UthmanicHafsFamily,
+                        fontSize = 19.sp, maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
         }
 
-        // ---- Bottom-right Quarter of Hizb / page pill (always present)
-        Box(
-            Modifier.align(Alignment.BottomEnd)
-                .padding(end = 12.dp, bottom = 16.dp)
-                .shadow(3.dp, RoundedCornerShape(50))
-                .clip(RoundedCornerShape(50)).background(t.card)
-                .border(1.dp, t.border, RoundedCornerShape(50))
-                .clickable(role = Role.Button) { showGoToPage = true }
-                .semantics { contentDescription = "Go to page" }
-                .padding(horizontal = 14.dp, vertical = 8.dp)
-        ) {
-            Text(
-                when {
-                    leaf == LEAF_COVER -> "Front cover"
-                    leaf == LEAF_TITLE -> "Title page"
-                    leaf == LEAF_END -> "End of the Mushaf"
-                    leaf == LEAF_BACK -> "Back cover"
-                    data != null ->
+        // ---- Page ornament pill (scripture leaves only; never over
+        // the closed cover). Beige with a gold diamond ornament, on
+        // the outer fore-edge corner of the spread: bottom-LEFT on
+        // even pages (reference page 8), bottom-right on odd pages.
+        if (onScripture) {
+            val evenPage = page % 2 == 0
+            Box(
+                Modifier.align(
+                    if (evenPage) Alignment.BottomStart
+                    else Alignment.BottomEnd
+                )
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 14.dp)
+                    .shadow(3.dp, RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(50)).background(PillBeige)
+                    .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
+                    .padding(2.dp)
+                    .border(
+                        0.75.dp, PillBeigeBorder.copy(alpha = 0.7f),
+                        RoundedCornerShape(50)
+                    )
+                    .clickable(role = Role.Button) { showGoToPage = true }
+                    .semantics { contentDescription = "Go to page" }
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    "◆ " + (if (data != null) {
                         "Quarter ${data.quarterInHizb} of Hizb ${data.hizb}" +
                             " · Page $page"
-                    else -> "Page $page"
-                },
-                color = t.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp
-            )
+                    } else {
+                        "Page $page"
+                    }) + " ◆",
+                    color = PillInk, fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
+                )
+            }
+        }
+
+        // ---- Closed-cover furniture: no tab bar, no header, no
+        // toolbar over the full-screen cover — only a discreet exit
+        // back to the tabs and, when a place is saved, Continue.
+        // System Back exits too (AppRoot). Tap/drag opens the book.
+        if (leaf == LEAF_COVER || leaf == LEAF_BACK) {
+            Box(
+                Modifier.align(Alignment.BottomStart)
+                    .navigationBarsPadding()
+                    .padding(start = 16.dp, bottom = 20.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.Black.copy(alpha = 0.42f))
+                    .border(
+                        1.dp, Color(0xFFC9A227).copy(alpha = 0.65f),
+                        RoundedCornerShape(50)
+                    )
+                    .clickable(role = Role.Button) {
+                        if (onExit != null) onExit() else nav.back()
+                    }
+                    .semantics { contentDescription = "Back to tabs" }
+                    .padding(horizontal = 16.dp, vertical = 9.dp)
+            ) {
+                Text(
+                    "‹ Tabs", color = Color(0xFFF3E3B3),
+                    fontWeight = FontWeight.SemiBold, fontSize = 14.sp
+                )
+            }
+            if (leaf == LEAF_COVER && continuePage > 1) {
+                Box(
+                    Modifier.align(Alignment.BottomEnd)
+                        .navigationBarsPadding()
+                        .padding(end = 16.dp, bottom = 20.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.Black.copy(alpha = 0.42f))
+                        .border(
+                            1.dp, Color(0xFFC9A227).copy(alpha = 0.65f),
+                            RoundedCornerShape(50)
+                        )
+                        .clickable(role = Role.Button) {
+                            jumpToLeaf((continuePage - 1).coerceIn(0, 603))
+                        }
+                        .semantics {
+                            contentDescription =
+                                "Continue reading, page $continuePage"
+                        }
+                        .padding(horizontal = 16.dp, vertical = 9.dp)
+                ) {
+                    Text(
+                        "Continue · Page $continuePage",
+                        color = Color(0xFFF3E3B3),
+                        fontWeight = FontWeight.SemiBold, fontSize = 14.sp
+                    )
+                }
+            }
         }
 
         // ---- Tap toolbar (above the page pill)
         AnimatedVisibility(
-            visible = chrome,
+            visible = chrome && leaf != LEAF_COVER && leaf != LEAF_BACK,
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + slideOutVertically { it },
             modifier = Modifier.align(Alignment.BottomCenter)
@@ -685,7 +777,9 @@ fun GoldenMushafScreen(
                 val firstRef = if (first != null && first.surahNumber > 0) {
                     "${first.surahNumber}:${first.numberInSurah}"
                 } else ""
-                ToolbarItem("‹", "Back") { nav.back() }
+                ToolbarItem("‹", "Back") {
+                    if (onExit != null) onExit() else nav.back()
+                }
                 ToolbarItem("☰", "Contents") { nav.go("surahIndex") }
                 ToolbarItem(
                     if (playingRef == firstRef && firstRef.isNotEmpty()) "❚❚" else "▶",
@@ -693,7 +787,7 @@ fun GoldenMushafScreen(
                 ) { if (firstRef.isNotEmpty()) playRef(firstRef) }
                 ToolbarItem("☆", "Bookmarks") { nav.go("bookmarks") }
                 ToolbarItem("⌕", "Search") { nav.openSearch() }
-                ToolbarItem("⚙", "Settings") { nav.go("readingSettings") }
+                ToolbarItem("⚙", "Settings") { nav.go("settings") }
             }
         }
     }
@@ -746,13 +840,34 @@ fun GoldenMushafScreen(
 }
 
 /**
- * One full-bleed cream page: ~18dp side margins, text block sized to
- * the 15-line Madani grid (~27sp on a phone, auto-fit down only when
- * the platform Naskh fallback would overflow the page), justified
- * RTL, header band + Basmala at every surah start on the page.
+ * Page colour from Settings -> Appearance (customisation kept):
+ * Cream/White/Sand/Grey/Night actually repaint the Mushaf page,
+ * title and end leaves. Night also flips dark mode in Appearance,
+ * so the ink token follows.
+ */
+@Composable
+private fun mushafPageColor(store: AppStore): Color {
+    val t = LocalTokens.current
+    return when (store.choice("pageColor", "Cream")) {
+        "White" -> Color.White
+        "Sand" -> Color(0xFFF3EAD3)
+        "Grey" -> Color(0xFFF2F2F4)
+        "Night" -> Color(0xFF141A12)
+        else -> t.mushafPage // Cream (theme pack's scripture cream)
+    }
+}
+
+/**
+ * One full-bleed cream page (reference page 8): narrow margins, the
+ * 15-line Madani block filling the page in very large thin-stroke
+ * KFGQPC Uthmanic Hafs with elongated joins, justified RTL, header
+ * band + Basmala at every surah start on the page. Appearance font
+ * size scales the block (28 = reference size); auto-fit only shrinks
+ * if a page would overflow its leaf.
  */
 @Composable
 private fun MushafPageContent(
+    store: AppStore,
     page: Int,
     data: QuranService.MushafPageData?,
     error: String?,
@@ -763,7 +878,7 @@ private fun MushafPageContent(
 ) {
     val t = LocalTokens.current
     BoxWithConstraints(
-        Modifier.fillMaxSize().background(t.mushafPage)
+        Modifier.fillMaxSize().background(mushafPageColor(store))
             .pointerInput(page) {
                 // Tap zones by page-width fraction: left fore-edge
                 // next, right spine previous, centre toolbar.
@@ -771,10 +886,15 @@ private fun MushafPageContent(
                     onPageTap(offset.x / size.width.coerceAtLeast(1))
                 })
             }
-            .padding(start = 18.dp, end = 18.dp, top = 66.dp, bottom = 54.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 60.dp, bottom = 48.dp)
     ) {
-        // 15 lines across the text area; ~27sp where the height allows.
-        val baseFont = (maxHeight.value / 15f / 1.92f).coerceIn(24f, 36f)
+        // 15 lines filling the text area at reference size: line
+        // height 1.72x keeps the KFGQPC glyphs very large (thin
+        // strokes, long kashida joins) without clipping tashkeel.
+        // Appearance A-/A+ scales around the 28sp reference.
+        val sizeScale = (store.arabicFontSize / 28f).coerceIn(0.82f, 1.22f)
+        val baseFont = ((maxHeight.value / 15f / 1.72f) * sizeScale)
+            .coerceIn(23f, 40f)
         var fitScale by remember(page, data?.ayahs?.size) { mutableFloatStateOf(1f) }
         var areaHeightPx by remember(page) { mutableIntStateOf(0) }
         Box(Modifier.fillMaxSize().onSizeChanged { areaHeightPx = it.height }) {
@@ -994,7 +1114,7 @@ private fun AyahTextBlock(
         style = TextStyle(
             fontFamily = UthmanicHafsFamily,
             fontSize = fontSize.sp,
-            lineHeight = (fontSize * 1.92f).sp,
+            lineHeight = (fontSize * 1.72f).sp,
             textAlign = alignment,
             textDirection = TextDirection.Rtl
         ),
@@ -1128,6 +1248,7 @@ private fun OrnamentDivider() {
 /** One leaf of the bound book: cover, title, scripture, end, back. */
 @Composable
 private fun LeafContent(
+    store: AppStore,
     leaf: Int,
     cache: Map<Int, QuranService.MushafPageData>,
     errors: Map<Int, String>,
@@ -1142,12 +1263,13 @@ private fun LeafContent(
 ) {
     when (leaf) {
         LEAF_COVER -> CoverLeaf(onPageTap)
-        LEAF_TITLE -> TitleLeaf(editionId, onPageTap)
-        LEAF_END -> EndLeaf(onPageTap, onRestart, onContents, onCloseBook)
+        LEAF_TITLE -> TitleLeaf(store, editionId, onPageTap)
+        LEAF_END -> EndLeaf(store, onPageTap, onRestart, onContents, onCloseBook)
         LEAF_BACK -> BackCoverLeaf(onPageTap)
         else -> {
             val p = (leaf + 1).coerceIn(1, 604)
             MushafPageContent(
+                store = store,
                 page = p,
                 data = cache[p],
                 error = errors[p],
@@ -1168,34 +1290,34 @@ private fun Modifier.leafTapZones(onPageTap: (Float) -> Unit): Modifier =
         })
     }
 
-/** Closed front cover resting on the desk; drag right to open. */
+/**
+ * Closed front cover, FULL SCREEN edge to edge (Mohammed,
+ * 2026-12-15): selecting Quran shows this navy/gold cover filling
+ * the whole display — no desk, no card inset, no tab bar or header
+ * over it. Tap anywhere (or drag right) and the cover leaf flips
+ * open around the right spine into the title page / Al-Fatihah.
+ */
 @Composable
 private fun CoverLeaf(onPageTap: (Float) -> Unit) {
     Box(
         Modifier.fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF32261A), DeskColor, Color(0xFF171009))
-                )
-            )
             .leafTapZones(onPageTap)
             .semantics {
                 contentDescription =
-                    "Quran front cover. Drag right or tap the left edge to open."
+                    "Quran front cover. Tap or drag right to open."
             }
-            .padding(horizontal = 16.dp, vertical = 22.dp)
     ) {
-        QuranCoverArt(
-            Modifier.fillMaxSize().shadow(18.dp, RoundedCornerShape(22.dp))
-        )
+        QuranCoverArt(Modifier.fillMaxSize(), fullScreen = true)
         Box(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp)
+            Modifier.align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 64.dp)
                 .clip(RoundedCornerShape(50))
                 .background(Color.Black.copy(alpha = 0.42f))
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Text(
-                "Drag right to open the Mushaf",
+                "Tap to open the Mushaf",
                 color = Color(0xFFF3E3B3), fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -1205,11 +1327,13 @@ private fun CoverLeaf(onPageTap: (Float) -> Unit) {
 
 /** Inside title page between cover and Al-Fatihah. */
 @Composable
-private fun TitleLeaf(editionId: String, onPageTap: (Float) -> Unit) {
+private fun TitleLeaf(
+    store: AppStore, editionId: String, onPageTap: (Float) -> Unit
+) {
     val t = LocalTokens.current
     val edition = ContentData.mushafEditions.firstOrNull { it.id == editionId }
     Box(
-        Modifier.fillMaxSize().background(t.mushafPage)
+        Modifier.fillMaxSize().background(mushafPageColor(store))
             .leafTapZones(onPageTap)
             .semantics { contentDescription = "Title page" }
             .padding(start = 18.dp, end = 18.dp, top = 66.dp, bottom = 54.dp)
@@ -1281,6 +1405,7 @@ private fun TitleLeaf(editionId: String, onPageTap: (Float) -> Unit) {
 /** End page after page 604, before the back cover. */
 @Composable
 private fun EndLeaf(
+    store: AppStore,
     onPageTap: (Float) -> Unit,
     onRestart: () -> Unit,
     onContents: () -> Unit,
@@ -1288,7 +1413,7 @@ private fun EndLeaf(
 ) {
     val t = LocalTokens.current
     Box(
-        Modifier.fillMaxSize().background(t.mushafPage)
+        Modifier.fillMaxSize().background(mushafPageColor(store))
             .leafTapZones(onPageTap)
             .semantics { contentDescription = "End of the Mushaf" }
             .padding(start = 18.dp, end = 18.dp, top = 66.dp, bottom = 54.dp)
@@ -1343,33 +1468,27 @@ private fun EndLeaf(
     }
 }
 
-/** Plain back cover; drag left to reopen at the end page. */
+/** Plain back cover, full screen like the front; tap/drag left to
+ *  reopen at the end page. */
 @Composable
 private fun BackCoverLeaf(onPageTap: (Float) -> Unit) {
     val t = LocalTokens.current
     Box(
         Modifier.fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF32261A), DeskColor, Color(0xFF171009))
-                )
-            )
             .leafTapZones(onPageTap)
             .semantics {
                 contentDescription =
-                    "Quran back cover. Drag left or tap the right edge to reopen."
+                    "Quran back cover. Tap or drag left to reopen."
             }
-            .padding(horizontal = 16.dp, vertical = 22.dp)
     ) {
         Box(
-            Modifier.fillMaxSize().shadow(18.dp, RoundedCornerShape(22.dp))
-                .clip(RoundedCornerShape(22.dp))
+            Modifier.fillMaxSize()
                 .background(
                     Brush.verticalGradient(
                         listOf(Color(0xFF16294F), Color(0xFF0B1832))
                     )
                 )
-                .border(1.5.dp, t.gold, RoundedCornerShape(22.dp))
+                .border(1.5.dp, t.gold)
         ) {
             StarLattice(Modifier.fillMaxSize(), t.gold, alpha = 0.30f)
             // Spine shadow down the bound edge (right, RTL binding).
@@ -1406,7 +1525,7 @@ private fun BackCoverLeaf(onPageTap: (Float) -> Unit) {
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Drag left to reopen",
+                    "Tap to reopen",
                     color = Color(0xFFF3E3B3), fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center
@@ -1672,7 +1791,8 @@ private fun AyahMenuSheet(
                         color = t.muted, style = MaterialTheme.typography.bodySmall
                     )
                 }
-                Text(ayah.surahArabic, color = t.goldText, fontSize = 24.sp,
+                Text(ayah.surahArabic, color = t.goldText, fontSize = 26.sp,
+                    fontFamily = UthmanicHafsFamily,
                     fontWeight = FontWeight.Bold)
             }
             Box(
@@ -1923,7 +2043,8 @@ fun GoldenSurahIndexScreen(store: AppStore, nav: Navigator) {
                         }
                         Text(
                             surah.arabicName, color = t.primary,
-                            fontSize = 23.sp, fontWeight = FontWeight.Bold
+                            fontFamily = UthmanicHafsFamily,
+                            fontSize = 25.sp, fontWeight = FontWeight.Bold
                         )
                     }
                 }

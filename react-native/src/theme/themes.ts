@@ -55,6 +55,15 @@ export const GOLDEN = {
   border: '#E6E6EA', mushafBorder: '#E8D9AE',
 } as const;
 
+/**
+ * The one Quran face: KFGQPC Uthmanic Hafs V22 (Uthman Taha Madinah
+ * Mushaf face), loaded in App.tsx and held before first paint so Quran
+ * text never flashes in a substitute-font fallback. Every Quran/Arabic
+ * scripture render uses this constant — never a literal, never a
+ * fallback family. Licence: verify KFGQPC EULA before release.
+ */
+export const QURAN_FONT = 'UthmanicHafs';
+
 /** Radius family (§2.6): sheet 24, card 20, tile 18, button 16, input 14. */
 export const RADIUS = { sheet: 24, card: 20, tile: 18, button: 16, input: 14 } as const;
 /** Inline page padding 20, card padding 16–20, tile gap 12, section 24–32. */

@@ -19,7 +19,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -115,7 +118,11 @@ import com.athargolden.app.theme.LocalTokens
  * Golden shell (screen recording): light grey ground, top-left white
  * gear+search pill, top-right share/swap pill, bottom floating white
  * pill tab bar — Books · Audio · Alerts · Tools · Quran (rightmost).
- * The Mushaf reader is full-screen with its own chrome pills.
+ * Selecting Quran (the cold-start tab) is immersive: the closed
+ * Mushaf cover fills the whole screen edge to edge, with no tab bar
+ * and no header over it; tap flips it open into the book. The way
+ * back to the tabs is the cover's "‹ Tabs" pill, the reader toolbar
+ * Back, or system Back — the user is never stranded on the cover.
  */
 @Composable
 fun AppRoot(store: AppStore, deepLink: String? = null) {
@@ -123,10 +130,26 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
     val t = LocalTokens.current
     val context = LocalContext.current
 
+    // Quran-tab book leaf, hoisted: -2 = closed front cover (see
+    // LEAF_COVER in MushafReaderScreen). Cold start and every fresh
+    // selection of the Quran tab show the full-screen cover;
+    // Contents/Settings detours resume the same leaf on return.
+    val quranLeafState = rememberSaveable { mutableIntStateOf(-2) }
+
     LaunchedEffect(deepLink) {
-        if (store.onboarded) nav.handleDeepLink(deepLink)
+        if (store.onboarded) {
+            // athar://quran lands on the closed full-screen cover.
+            if (deepLink == "athar://quran" || deepLink == "athar://quran/") {
+                quranLeafState.intValue = -2
+            }
+            nav.handleDeepLink(deepLink)
+        }
     }
     BackHandler(enabled = nav.current != null) { nav.back() }
+    // System Back on the Quran cover/book root returns to the tabs.
+    BackHandler(enabled = nav.current == null && nav.tab == Tab.QURAN) {
+        nav.selectTab(Tab.TOOLS)
+    }
 
     if (!store.onboarded && nav.current !is Navigator.Route.Onboarding) {
         Column(Modifier.fillMaxSize().background(t.page)) {
@@ -136,8 +159,11 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
     }
 
     val route = nav.current
+    // Quran tab root is the full-screen cover/book: immersive, so
+    // neither the header row nor the floating tab bar is drawn.
     val immersive = route is Navigator.Route.Reader ||
-        route is Navigator.Route.Mushaf || route is Navigator.Route.Page
+        route is Navigator.Route.Mushaf || route is Navigator.Route.Page ||
+        (route == null && nav.tab == Tab.QURAN)
 
     Box(Modifier.fillMaxSize().background(t.page)) {
         Column(Modifier.fillMaxSize()) {
@@ -195,7 +221,7 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
 
             Box(Modifier.weight(1f)) {
                 when (route) {
-                    null -> TabRoot(store, nav)
+                    null -> TabRoot(store, nav, quranLeafState)
                     is Navigator.Route.Reader -> GoldenMushafScreen(
                         store, nav,
                         startPage = (SurahCatalog.all
@@ -217,10 +243,10 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
                         GoldenSearchScreen(store, nav, route.query)
                     is Navigator.Route.InternalQa ->
                         if (BuildConfig.DEBUG) InternalQaScreen(store, nav)
-                        else TabRoot(store, nav)
+                        else TabRoot(store, nav, quranLeafState)
                     is Navigator.Route.Onboarding -> OnboardingScreen(store, nav)
                     is Navigator.Route.Destination ->
-                        DestinationScreen(store, nav, route.key)
+                        DestinationScreen(store, nav, route.key, quranLeafState)
                 }
             }
         }
@@ -246,7 +272,15 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
                                 if (selected) t.primary.copy(alpha = 0.12f)
                                 else t.card
                             )
-                            .clickable(role = Role.Tab) { nav.selectTab(tab) }
+                            .clickable(role = Role.Tab) {
+                                // Selecting Quran always lands on the
+                                // closed full-screen cover.
+                                if (tab == Tab.QURAN) {
+                                    quranLeafState.intValue = -2
+                                    nav.popToRoot(Tab.QURAN)
+                                }
+                                nav.selectTab(tab)
+                            }
                             .semantics { contentDescription = tab.label }
                             .padding(vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -287,13 +321,17 @@ private fun TopIcon(symbol: String, description: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun TabRoot(store: AppStore, nav: Navigator) {
+private fun TabRoot(
+    store: AppStore, nav: Navigator, quranLeafState: MutableState<Int>
+) {
     when (nav.tab) {
         Tab.BOOKS -> GoldenBooksScreen(store, nav)
         Tab.AUDIO -> GoldenAudioScreen(store, nav)
         Tab.ALERTS -> GoldenAlertsScreen(store, nav)
         Tab.TOOLS -> GoldenToolsScreen(store, nav)
-        Tab.QURAN -> GoldenQuranScreen(store, nav)
+        Tab.QURAN -> GoldenQuranScreen(store, nav, quranLeafState) {
+            nav.selectTab(Tab.TOOLS)
+        }
     }
 }
 
@@ -303,7 +341,10 @@ private fun TabRoot(store: AppStore, nav: Navigator) {
  * features have no production route and fall back to the tab root.
  */
 @Composable
-private fun DestinationScreen(store: AppStore, nav: Navigator, key: String) {
+private fun DestinationScreen(
+    store: AppStore, nav: Navigator, key: String,
+    quranLeafState: MutableState<Int>
+) {
     when (key) {
         // Golden settings & flow
         "settings" -> GoldenSettingsScreen(store, nav)
@@ -381,6 +422,6 @@ private fun DestinationScreen(store: AppStore, nav: Navigator, key: String) {
         "lookAndFeel" -> LookAndFeelScreen(store)
         "shareStudio" -> ShareStudioScreen(store)
         "sources" -> SourcesScreen()
-        else -> TabRoot(store, nav)
+        else -> TabRoot(store, nav, quranLeafState)
     }
 }

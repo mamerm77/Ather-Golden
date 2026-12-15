@@ -6,6 +6,7 @@ import {
 } from '../components/ui';
 import { ATHKAR_SETS, HISN_CHAPTERS, MOSQUES, QIBLA_BY_CITY } from '../data/golden';
 import { useApp } from '../store/AppContext';
+import { QURAN_FONT } from '../theme/themes';
 
 const shadow = { shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 10,
   shadowOffset: { width: 0, height: 3 }, elevation: 2 } as const;
@@ -27,7 +28,7 @@ export function Athkar() {
               <Text style={{ fontSize: 16.5, fontWeight: '800', color: '#111', marginTop: 8 }}>
                 {set.title}
               </Text>
-              <Text style={{ fontFamily: 'UthmanicHafs', fontSize: 19, color: '#6E6E73' }}>{set.ar}</Text>
+              <Text style={{ fontFamily: QURAN_FONT, fontSize: 19, color: '#6E6E73' }}>{set.ar}</Text>
               <Muted>{set.when} · {done}/{set.items.length} done</Muted>
               <ProgressBar pct={(done / set.items.length) * 100} height={5} />
             </TouchableOpacity>

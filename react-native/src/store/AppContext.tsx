@@ -29,9 +29,9 @@ export const CANONICAL_TAB: Record<string, Tab> = {
 };
 export const TAB_ROOTS: Record<Tab, string> = {
   Books: 'Books', Audio: 'Audio', Alerts: 'Alerts', Tools: 'Tools',
-  // Quran tab root is the cover (Continue reading / Start from
-  // Al-Fatihah / Add a copy); the reader ('Quran') is pushed on top,
-  // so Back from the reader returns to the cover.
+  // Quran tab root is the closed cover, full-screen edge-to-edge
+  // (no pill tabs/header/banner over it); the reader ('Quran') is
+  // pushed on top when the cover is tapped open.
   Quran: 'Cover',
 };
 
@@ -130,7 +130,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setStacks((prev) => ({ ...prev, [tab]: prev[tab].slice(0, -1) }));
   };
   const setTab = (next: Tab) => {
-    if (next === tab) {
+    // Selecting Quran always presents the closed book: the full-screen
+    // cover, from any tab and even mid-reading. The saved page is kept
+    // per edition, so tapping the cover continues exactly there.
+    if (next === 'Quran') {
+      setStacks((prev) => ({ ...prev, Quran: [{ name: 'Cover' }] }));
+      setTabState('Quran');
+    } else if (next === tab) {
       setStacks((prev) => ({ ...prev, [tab]: [{ name: TAB_ROOTS[tab] }] }));
     } else setTabState(next);
   };

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Share, Switch } from 'react-native';
 import { useApp } from '../store/AppContext';
-import { RADIUS, SPACE } from '../theme/themes';
+import { QURAN_FONT, RADIUS, SPACE } from '../theme/themes';
 
 /**
  * Golden Quran design language (screen recording, 2026-12-15), original
@@ -189,7 +189,7 @@ export const Ar = ({ children, size = 26, onCream = false, center = false, style
   const { theme } = useApp();
   return (
     <Text style={[{ color: onCream ? theme.mushafText : theme.text, fontSize: size,
-      fontFamily: 'UthmanicHafs', lineHeight: size * 2.0,
+      fontFamily: QURAN_FONT, lineHeight: size * 2.0,
       textAlign: center ? 'center' : 'right', writingDirection: 'rtl' }, style]}>
       {children}
     </Text>
@@ -348,7 +348,7 @@ export function CoverArt({ width = 190, title = 'القرآن الكريم', sub
             <View style={diamond(width * 0.16, '#C29A3B')} />
           </View>
         </View>
-        <Text style={{ color: '#E8C766', fontFamily: 'UthmanicHafs', fontSize: width * 0.13,
+        <Text style={{ color: '#E8C766', fontFamily: QURAN_FONT, fontSize: width * 0.13,
           marginTop: 14, textAlign: 'center', writingDirection: 'rtl' }}>{title}</Text>
         <Text style={{ color: '#C9D2E4', fontSize: Math.max(10, width * 0.055),
           fontWeight: '700', letterSpacing: 1.5, marginTop: 4 }}>{sub.toUpperCase()}</Text>

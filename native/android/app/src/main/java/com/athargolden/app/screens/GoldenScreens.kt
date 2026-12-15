@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -32,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -61,6 +60,7 @@ import com.athargolden.app.model.Bookmark
 import com.athargolden.app.service.PrayerService
 import com.athargolden.app.service.QuranService
 import com.athargolden.app.theme.LocalTokens
+import com.athargolden.app.theme.UthmanicHafsFamily
 import com.athargolden.app.ui.BadgePill
 import com.athargolden.app.ui.BookCoverArt
 import com.athargolden.app.ui.BrownPill
@@ -110,67 +110,35 @@ private fun shareText(context: android.content.Context, text: String) {
 // ---------------------------------------------------------------- Quran tab
 
 /**
- * Quran root — the app's opening route (QA 2026-12-15): the centred
- * original navy/gold cover with Current badge, Continue reading and
- * Start from Al-Fatihah. AppRoot keeps this route non-immersive, so
- * the floating pill tabs (Books · Audio · Alerts · Tools · Quran)
- * stay visible; the reader opens only from here.
+ * Quran tab root (Mohammed, 2026-12-15): selecting Quran shows the
+ * closed Mushaf cover FULL SCREEN, edge to edge, navy/gold — AppRoot
+ * treats this root as immersive, so no floating tab bar and no
+ * header sit over the cover. Tap/drag flips the cover leaf open
+ * (existing physical-book animation in MushafReaderScreen) through
+ * the title page to Al-Fatihah; a saved place is offered as Continue
+ * on the cover. Way back: the cover's discreet "‹ Tabs" pill, the
+ * reader toolbar Back inside, or system Back — never stranded.
+ * [leafState] is hoisted in AppRoot: re-selecting Quran resets it to
+ * the cover, while Contents/Settings detours resume the same leaf.
  */
 @Composable
-fun GoldenQuranScreen(store: AppStore, nav: Navigator) {
-    val t = LocalTokens.current
+fun GoldenQuranScreen(
+    store: AppStore,
+    nav: Navigator,
+    leafState: MutableState<Int>,
+    onExit: () -> Unit
+) {
     val surah = SurahCatalog.all.firstOrNull { it.number == store.lastSurah }
-    val page = store.mushafPositions[store.selectedEditionId] ?: (surah?.startPage ?: 1)
-    val edition = ContentData.mushafEditions.firstOrNull { it.id == store.selectedEditionId }
-    ScreenColumn {
-        GoldenTitle("Quran")
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            QuranCoverArt(
-                Modifier.fillMaxWidth(0.82f).aspectRatio(0.72f)
-                    .clickable(role = Role.Button) { nav.openPage(page, store.selectedEditionId) }
-                    .semantics { contentDescription = "Open current Quran copy" }
-            )
-            Box(
-                Modifier.align(Alignment.TopEnd)
-                    .padding(top = 14.dp, end = 22.dp)
-            ) { BadgePill("Current") }
-        }
-        Text(
-            "${edition?.name ?: "Hafs — Madani Mushaf"} · Page $page of 604",
-            color = t.muted, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-        BrownPill(
-            "Continue reading · ${surah?.englishName ?: "Al-Faatiha"} ${store.lastSurah}:${store.lastAyah} · Page $page",
-            Modifier.fillMaxWidth()
-        ) { nav.openPage(page, store.selectedEditionId) }
-        OutlinePill("Start from Al-Fatihah", modifier = Modifier.fillMaxWidth()) {
-            nav.openReader(1, store.selectedEditionId, 1)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            Text("Contents", color = t.primary, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clickable(role = Role.Button) { nav.go("surahIndex") }.padding(8.dp))
-            Text("Bookmarks", color = t.primary, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clickable(role = Role.Button) { nav.go("bookmarks") }.padding(8.dp))
-            Text("Khatmah", color = t.primary, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clickable(role = Role.Button) { nav.go("khatmah") }.padding(8.dp))
-            Text("Study reader", color = t.primary, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clickable(role = Role.Button) { nav.go("studyReader") }.padding(8.dp))
-        }
-        WhiteCard(onClick = { nav.goIn(Tab.BOOKS, "addCopy") }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconDisc("+")
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Add new Quran Copy", color = t.text,
-                        fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                    Text("Another print, riwayah or large-print copy",
-                        color = t.muted, style = MaterialTheme.typography.bodyMedium)
-                }
-                Text("›", color = t.muted, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-    }
+    val page = store.mushafPositions[store.selectedEditionId]
+        ?: (surah?.startPage ?: 1)
+    GoldenMushafScreen(
+        store, nav,
+        startPage = page.coerceIn(1, 604),
+        editionId = store.selectedEditionId,
+        leafState = leafState,
+        onExit = onExit,
+        continuePage = page.coerceIn(1, 604)
+    )
 }
 
 /* Mushaf reader: see MushafReaderScreen.kt (GoldenMushafScreen) —
@@ -260,7 +228,8 @@ fun GoldenSearchScreen(store: AppStore, nav: Navigator, initialQuery: String = "
         WhiteCard(onClick = { nav.openReader(2, store.selectedEditionId, 255) }) {
             Text("Ayat Al-Kursi", color = t.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Text("ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ",
-                color = t.mushafText, fontSize = 22.sp, textAlign = TextAlign.End,
+                color = t.mushafText, fontSize = 24.sp,
+                fontFamily = UthmanicHafsFamily, textAlign = TextAlign.End,
                 modifier = Modifier.fillMaxWidth())
             Text("Al-Baqara 2:255 · open in Mushaf", color = t.muted)
         }
@@ -278,7 +247,8 @@ fun GoldenSearchScreen(store: AppStore, nav: Navigator, initialQuery: String = "
                         Text("${s.ayahCount} ayahs · page ${s.startPage} · Juz' ${s.startJuz}",
                             color = t.muted)
                     }
-                    Text(s.arabicName, color = t.primary, fontSize = 22.sp,
+                    Text(s.arabicName, color = t.primary, fontSize = 24.sp,
+                        fontFamily = UthmanicHafsFamily,
                         fontWeight = FontWeight.Bold)
                 }
             }
@@ -501,8 +471,9 @@ fun GoldenAlertsScreen(store: AppStore, nav: Navigator) {
         cards.forEach { card ->
             WhiteCard {
                 Text(card.title, color = t.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Text(card.arabic, color = t.mushafText, fontSize = 24.sp,
-                    lineHeight = 44.sp, textAlign = TextAlign.End,
+                Text(card.arabic, color = t.mushafText, fontSize = 26.sp,
+                    fontFamily = UthmanicHafsFamily,
+                    lineHeight = 46.sp, textAlign = TextAlign.End,
                     modifier = Modifier.fillMaxWidth())
                 Text(card.translation, color = t.text)
                 Text(card.source, color = t.primary, fontWeight = FontWeight.SemiBold,
@@ -865,13 +836,33 @@ fun GoldenAppearanceScreen(store: AppStore, nav: Navigator) {
             ) {
                 Text("ٱقْرَأْ بِٱسْمِ رَبِّكَ ٱلَّذِى خَلَقَ",
                     color = if (selectedColor == "Night") Color(0xFFE8E3D0) else t.mushafText,
-                    fontSize = store.arabicFontSize.sp, textAlign = TextAlign.End,
+                    fontFamily = UthmanicHafsFamily,
+                    fontSize = store.arabicFontSize.sp,
+                    lineHeight = (store.arabicFontSize * 1.72f).sp,
+                    textAlign = TextAlign.End,
                     modifier = Modifier.fillMaxWidth())
             }
         }
         GoldenSection("Font")
-        ChipRow(listOf("Uthmani", "Amiri", "Naskh", "Large print"),
-            store.choice("quranFont", "Uthmani")) { store.setChoice("quranFont", it) }
+        // Exact face, always (Mohammed): KFGQPC Uthmanic Hafs is the
+        // Quran font everywhere; customisation is size, edition and
+        // page colour below/above, never a different face.
+        ChipRow(listOf("KFGQPC Uthmanic Hafs"), "KFGQPC Uthmanic Hafs") {
+            store.setChoice("quranFont", it)
+        }
+        Text("The exact Mushaf face, used for every Quran text. " +
+            "Adjust its size, edition and page colour here.",
+            color = t.muted)
+        GoldenSection("Mushaf edition")
+        ChipRow(
+            ContentData.mushafEditions.filter { it.productionVisible }
+                .map { it.name },
+            ContentData.mushafEditions
+                .firstOrNull { it.id == store.selectedEditionId }?.name ?: ""
+        ) { name ->
+            ContentData.mushafEditions.firstOrNull { it.name == name }
+                ?.let { store.setSelectedEdition(it.id) }
+        }
         WhiteCard {
             Text("Arabic size · ${store.arabicFontSize.toInt()}",
                 color = t.text, fontWeight = FontWeight.SemiBold)
@@ -1046,7 +1037,8 @@ fun GoldenAthkarCounterScreen(store: AppStore, nav: Navigator, setKey: String) {
             Text("${index + 1} of ${items.size}", color = t.muted)
             WhiteCard {
                 Text(item.arabic, color = t.mushafText, fontSize = 28.sp,
-                    lineHeight = 56.sp, textAlign = TextAlign.End,
+                    fontFamily = UthmanicHafsFamily,
+                    lineHeight = 54.sp, textAlign = TextAlign.End,
                     modifier = Modifier.fillMaxWidth())
                 if (item.transliteration.isNotBlank())
                     Text(item.transliteration, color = t.muted)

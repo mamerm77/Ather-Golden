@@ -8,6 +8,7 @@ import { SURAHS } from '../data/surahs';
 import { RECITERS } from '../data/content';
 import { SURAH_AR, SUGGESTED_BOOKS, ARABIC_TOPICS } from '../data/golden';
 import { useApp } from '../store/AppContext';
+import { QURAN_FONT } from '../theme/themes';
 
 // Mushaf reader / cover / surah index live in MushafReader.tsx (layout
 // matched to the Golden Quran recording); re-exported for compatibility.
@@ -77,7 +78,7 @@ export function Search({ params }: any) {
                 onPress={() => { setQ(t); setChip('Quran Text'); }}
                 style={[{ backgroundColor: '#FFF', borderRadius: 16, paddingHorizontal: 18,
                   paddingVertical: 14, margin: 4 }, shadow]}>
-                <Text style={{ fontFamily: 'UthmanicHafs', fontSize: 24, color: '#111' }}>{t}</Text>
+                <Text style={{ fontFamily: QURAN_FONT, fontSize: 24, color: '#111' }}>{t}</Text>
               </TouchableOpacity>
             ))}
           </Row>
@@ -131,7 +132,7 @@ export function Search({ params }: any) {
                   <Text style={{ fontWeight: '800', fontSize: 16, color: '#111' }}>{x.name}</Text>
                   <Muted>{x.ayahs} ayahs · Juz’ {x.juz} · page {x.page}</Muted>
                 </View>
-                <Text style={{ fontFamily: 'UthmanicHafs', fontSize: 26, color: '#111' }}>
+                <Text style={{ fontFamily: QURAN_FONT, fontSize: 26, color: '#111' }}>
                   {SURAH_AR[x.n - 1]}
                 </Text>
               </TouchableOpacity>

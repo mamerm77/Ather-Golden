@@ -9,9 +9,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.athargolden.app.R
 
 /**
  * Golden design language (blueprint section 2, approved 2026-12-15).
@@ -206,19 +208,29 @@ object TajweedColors {
 val LocalTokens = staticCompositionLocalOf { ThemeCatalog.all.first().light }
 
 /**
- * Arabic-first type. Until a licensed Uthmani/Amiri-class font ships in
- * the content pack, the platform Naskh fallback shapes live text; Arabic
- * is always one shaped string, never letter-spaced or split per letter.
+ * The exact Quran face (Mohammed, 2026-12-15): KFGQPC Uthmanic Hafs
+ * V22, bundled at res/font/uthmanic_hafs.ttf — the same font as the
+ * reference Mushaf (very large, thin strokes, elongated joins). This
+ * is the ONLY family for Quran/Arabic scripture text anywhere in the
+ * app: no Amiri, no platform serif/Naskh fallback. Customisation in
+ * Settings -> Appearance changes size, Mushaf edition and page
+ * colour, never the face. Verify KFGQPC EULA before release.
+ */
+val UthmanicHafsFamily = FontFamily(Font(R.font.uthmanic_hafs))
+
+/**
+ * Arabic-first type, always in [UthmanicHafsFamily]; Arabic is always
+ * one shaped string, never letter-spaced or split per letter.
  */
 object AtharType {
     fun quran(sizeSp: Float): TextStyle = TextStyle(
-        fontFamily = FontFamily.Serif, fontSize = sizeSp.sp,
-        lineHeight = (sizeSp * 2.1f).sp
+        fontFamily = UthmanicHafsFamily, fontSize = sizeSp.sp,
+        lineHeight = (sizeSp * 1.9f).sp
     )
 
     fun devotional(sizeSp: Float = 26f): TextStyle = TextStyle(
-        fontFamily = FontFamily.Serif, fontSize = sizeSp.sp,
-        lineHeight = (sizeSp * 2.0f).sp
+        fontFamily = UthmanicHafsFamily, fontSize = sizeSp.sp,
+        lineHeight = (sizeSp * 1.9f).sp
     )
 
     val counterPhrase: TextStyle = devotional(36f)

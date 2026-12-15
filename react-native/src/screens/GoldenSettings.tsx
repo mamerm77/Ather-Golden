@@ -5,6 +5,7 @@ import {
   ToggleRow, BROWN, PREVIEW_LABEL,
 } from '../components/ui';
 import { THEMES } from '../theme/themes';
+import { MUSHAFS } from '../data/content';
 import { useApp } from '../store/AppContext';
 
 const shadow = { shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 10,
@@ -24,7 +25,7 @@ export function SettingsHome() {
       <SectionTitle>Mushaf</SectionTitle>
       <ListRow glyph="◈" label="Appearance" value="Colour · font · tajweed" route="Appearance" />
       <ListRow glyph="▤" label="Reading" value="Translation · scroll" route="ReadingSettings" />
-      <ListRow glyph="⇄" label="Quran copy" value="Switch edition" route="Cover" />
+      <ListRow glyph="⇄" label="Quran copy" value="Switch edition" route="Appearance" />
       <ListRow glyph="❋" label="Design packs" value="Golden main" route="Designs" />
 
       <SectionTitle>Notifications & Progress</SectionTitle>
@@ -110,9 +111,48 @@ export function Appearance() {
         ))}
       </Row>
 
-      <SectionTitle>Font size</SectionTitle>
+      <SectionTitle>Mushaf edition</SectionTitle>
       <Card>
-        <Row style={{ justifyContent: 'space-between' }}>
+        {MUSHAFS.map((m) => {
+          const current = s.editionId === m.id;
+          return (
+            <TouchableOpacity key={m.id}
+              accessibilityLabel={`Use ${m.name}`}
+              accessibilityState={{ selected: current }}
+              onPress={() => update({
+                editionId: m.id,
+                copies: s.copies.includes(m.id)
+                  ? s.copies : [...s.copies, m.id],
+              })}
+              style={{ flexDirection: 'row', alignItems: 'center',
+                paddingVertical: 11, minHeight: 52,
+                borderBottomWidth: 1, borderBottomColor: '#F0E9D8' }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '800', fontSize: 15.5,
+                  color: '#111' }}>{m.name}</Text>
+                <Muted>{m.riwayah} · {m.pages} pages · saved page {s.mushafPositions?.[m.id] || 1}</Muted>
+              </View>
+              <Text style={{ color: current ? BROWN : '#9A9AA0',
+                fontWeight: '800', fontSize: 13 }}>
+                {current ? '● Current' : 'Use'}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+        <Muted>Choosing an edition adds it to your copies and keeps its
+          own reading page. Unlicensed editions stay absent from the
+          native app — never substituted.</Muted>
+      </Card>
+
+      <SectionTitle>Quran font</SectionTitle>
+      <Card>
+        <Text style={{ fontWeight: '800', fontSize: 15.5, color: '#111' }}>
+          KFGQPC Uthmanic Hafs
+        </Text>
+        <Muted>The exact Madinah Mushaf face, used for every Quran
+          word in the app. The face itself is fixed — customise its
+          size here; edition and page colour above.</Muted>
+        <Row style={{ justifyContent: 'space-between', marginTop: 8 }}>
           <Btn ghost label="A−" onPress={() => setPref('fontSize', Math.max(22, fontSize - 2))} />
           <Text style={{ fontSize: 18, fontWeight: '800', color: '#111' }}>{fontSize} pt</Text>
           <Btn ghost label="A+" onPress={() => setPref('fontSize', Math.min(44, fontSize + 2))} />

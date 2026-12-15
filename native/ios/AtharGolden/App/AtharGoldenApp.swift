@@ -40,6 +40,7 @@ public enum AppRoute {
         guard url.scheme == "athar" else { return }
         switch url.host {
         case "quran":
+            store.quranCoverResetToken += 1
             store.selectedTab = GoldenTab.quran.rawValue
             if let surah = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                 .queryItems?.first(where: { $0.name == "surah" })?.value,
@@ -51,7 +52,9 @@ public enum AppRoute {
         case "alerts": store.selectedTab = GoldenTab.alerts.rawValue
         case "tools", "dhikr", "prayer", "me", "home":
             store.selectedTab = GoldenTab.tools.rawValue
-        default: store.selectedTab = GoldenTab.quran.rawValue
+        default:
+            store.quranCoverResetToken += 1
+            store.selectedTab = GoldenTab.quran.rawValue
         }
     }
 }
@@ -145,6 +148,7 @@ public struct OnboardingView: View {
         case 6:
             store.intentionToday = intention
             store.onboarded = true
+            store.quranCoverResetToken += 1
             store.selectedTab = GoldenTab.quran.rawValue
             dismiss()
         default:

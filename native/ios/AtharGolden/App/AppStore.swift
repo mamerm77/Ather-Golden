@@ -31,6 +31,10 @@ public final class AppStore: ObservableObject {
     /// shell hides its floating tab bar then — the recorded reader
     /// has no tab bar, only the page and its pills. Not persisted.
     @Published public var mushafReaderActive: Bool = false
+    /// Bumped every time the Quran tab is selected: the tab always
+    /// reopens on the full-screen Mushaf cover (Mohammed, 2026-12-15),
+    /// never mid-page and never on a hub screen. Not persisted.
+    @Published public var quranCoverResetToken: Int = 0
     @Published public var reciterEdition: String { didSet { save(reciterEdition, "reciter") } }
     @Published public var translationEdition: String { didSet { save(translationEdition, "translation") } }
     @Published public var readerFontSize: Double { didSet { save(readerFontSize, "readerFont") } }
