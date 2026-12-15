@@ -6,7 +6,7 @@ import SwiftUI
 public struct GuideView: View {
     @Environment(\.agTokens) private var t
     @State private var messages: [(String, Bool)] = [
-        ("Assalamu alaikum. I can guide you to features, explain how things work, and point you to sourced content. I never give fatwa — for rulings, Imam Live connects you to verified scholars.", false)
+        ("Assalamu alaikum. I can guide you to features, explain how things work, and point you to sourced content. I never give fatwa — for personal rulings, please ask a qualified scholar.", false)
     ]
     @State private var draft = ""
     public init() {}
@@ -23,9 +23,9 @@ public struct GuideView: View {
                 Button("Send") { send() }.buttonStyle(.borderedProminent)
             }
             HStack(spacing: 12) {
-                NavigationLink("Voice search") { VoiceSearchView() }
-                NavigationLink("All features") { FeatureIndexView() }
-                NavigationLink("Imam Live") { ImamLiveView() }
+                NavigationLink("Search everything") { UniversalSearchView() }
+                NavigationLink("Zakat") { ZakatView() }
+                NavigationLink("Qibla") { QiblaView() }
             }.font(.caption)
             PlaceholderNote("Scripted guide works offline now. Guardrailed AI assistant answers only from reviewed sources, cites them, and refuses fatwa/personal rulings.")
         }
@@ -35,11 +35,11 @@ public struct GuideView: View {
         let q = draft.lowercased(); draft = ""
         messages.append((q, true))
         let reply: String
-        if q.contains("zakat") { reply = "Zakat calculator is in Prayer → Zakat. It uses the 85g-gold nisab and 2.5% rate." }
+        if q.contains("zakat") { reply = "Zakat calculator is in Me → Giving & zakat (or search “zakat”). It uses the 85g-gold nisab and 2.5% rate, with assumptions shown." }
         else if q.contains("qibla") { reply = "Qibla is in Prayer → Qibla, with compass, AR, satellite, globe and blind modes." }
-        else if q.contains("warsh") || q.contains("qaloon") { reply = "Warsh and Qaloon are in Quran → Mushaf Library. Their licensed text/images are labelled placeholders — we never substitute Hafs." }
-        else if q.contains("fatwa") || q.contains("halal") && q.contains("is it") { reply = "I can't give rulings. Imam Live (Me → Imam Live) connects you to verified scholars with moderated questions." }
-        else { reply = "Try the Feature Index — all 144 features are searchable by name and source app." }
+        else if q.contains("warsh") || q.contains("qaloon") { reply = "Warsh and Qaloon join Quran → Mushaf editions when their licensed text is ready — we never substitute Hafs text for another riwayah." }
+        else if q.contains("fatwa") || q.contains("halal") && q.contains("is it") { reply = "I can't give rulings. For personal questions, please ask a qualified scholar you trust." }
+        else { reply = "Try Search everything — features and surahs are searchable by name, in Arabic and English." }
         messages.append((reply, false))
     }
 }
@@ -74,12 +74,21 @@ public struct HifzView: View {
     public init() {}
     public var body: some View {
         ScreenScaffold(title: "Hifz") {
-            TileGrid {
-                NavigationLink { AIHifzListeningView() } label: { HubTile(icon: "ear.fill", title: "AI listening", subtitle: "Mistake detection") }
-                NavigationLink { RecitationCoachView() } label: { HubTile(icon: "waveform.badge.magnifyingglass", title: "Recitation coach", subtitle: "Tajweed feedback") }
-                NavigationLink { SpacedReviewView() } label: { HubTile(icon: "repeat.circle.fill", title: "Spaced review", subtitle: "Review schedule") }
-                NavigationLink { ReaderView(surah: 67) } label: { HubTile(icon: "eye.slash.fill", title: "Hide & peek", subtitle: "Hidden verses drill") }
+            ResumeCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionTitle("Memorise today",
+                                 subtitle: "Hide & peek in the reader, exact ayah kept")
+                    NavigationLink { ReaderView(surah: 67) } label: {
+                        Label("Hide & peek — Al-Mulk", systemImage: "eye.slash")
+                    }
+                    .agPrimaryButton()
+                }
             }
+            TileGrid {
+                NavigationLink { SpacedReviewView() } label: { HubTile(icon: "repeat.circle", title: "Review queue", subtitle: "Due portions, shame-free") }
+                NavigationLink { ReaderView(surah: 36) } label: { HubTile(icon: "pencil.circle", title: "Word marking", subtitle: "Green ✓ · red oval") }
+            }
+            PlaceholderNote("AI listening and recitation coach are internal QA until the on-device recitation model passes review; audio never leaves the phone by default.")
             AGCard {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Mistake log & teacher sharing").font(.headline).foregroundColor(t.textColor)
@@ -239,24 +248,37 @@ public struct ELibraryView: View {
     }
 }
 
+/// Searchable grouped settings (blueprint §4.6 step 9): change one
+/// setting, return to the hub. Onboarding is replayable without reset.
 public struct SettingsView: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var theme: ThemeManager
     @Environment(\.agTokens) private var t
+    @State private var query = ""
+    @State private var replayOnboarding = false
     public init() {}
+    private func shows(_ keywords: String) -> Bool {
+        query.isEmpty || keywords.lowercased()
+            .contains(query.lowercased())
+    }
     public var body: some View {
         ScreenScaffold(title: "Settings") {
-            SectionTitle("Design")
-            NavigationLink { DesignsView() } label: {
-                AGCard { HStack { Text("Design pack: \(theme.pack.name)").foregroundColor(t.textColor)
-                    Spacer(); Image(systemName: "chevron.right").foregroundColor(t.mutedColor) } }
-            }
+            TextField("Search settings — try “adhan” or “language”", text: $query)
+                .textFieldStyle(.roundedBorder).frame(minHeight: 48)
+            if shows("look feel design packs appearance theme simple mode") {
+            SectionTitle("Look & Feel")
+            NavigationLink { LookAndFeelView() } label: {
+                GroupedRow(icon: "paintpalette", title: "Design packs",
+                           subtitle: "Golden main · five launch packs",
+                           value: theme.pack.name)
+            }.buttonStyle(.plain)
             Picker("Appearance", selection: $theme.appearance) {
                 ForEach(AppearanceMode.allCases) { Text($0.label).tag($0) }
             }.pickerStyle(.segmented)
             Toggle("Prayer-time auto-tint", isOn: $theme.prayerAutoTint)
             Toggle("Simple mode", isOn: $store.simpleMode)
-
+            }
+            if shows("language fonts arabic urdu reader size") {
             SectionTitle("Language & fonts", subtitle: "33-language framework; drafts labelled")
             Picker("Language", selection: $store.language) {
                 ForEach(ContentData.languages, id: \.self) { Text($0).tag($0) }
@@ -267,7 +289,8 @@ public struct SettingsView: View {
                 Slider(value: $store.readerFontSize, in: 20...44, step: 1) }
             Text("Quran faces: Amiri, KFGQPC Uthmani, IndoPak, Warsh, Qaloon, Nurani (licensed font files).")
                 .font(.caption2).foregroundColor(t.mutedColor)
-
+            }
+            if shows("prayer notifications adhan method city ramadan") {
             SectionTitle("Prayer & notifications")
             HStack {
                 TextField("City", text: $store.city).textFieldStyle(.roundedBorder)
@@ -287,18 +310,25 @@ public struct SettingsView: View {
                 }
             Toggle("Ramadan mode", isOn: $store.ramadanMode)
             Button("Refresh prayer times") { Task { await store.refreshPrayer() } }
-
+            }
+            if shows("accessibility privacy share counts offline") {
             SectionTitle("Accessibility & privacy")
             Toggle("Hide counts on share cards", isOn: $store.hideCountsOnShare)
             AGCard {
                 Text("Touch Cloth / large-target mode, VoiceOver labels, Dynamic Type and RTL (AR/UR) are supported throughout. No ads, no tracking, no account required. Offline packs: surah audio + text cache per reciter/edition.")
                     .font(.caption).foregroundColor(t.mutedColor)
             }
+            }
+            if shows("content quality error report review onboarding replay") {
             SectionTitle("Content quality")
             AGCard {
                 Text("Error-report workflow: long-press any ayah/dua to report; reports go to scholarly review, and corrected content ships with a review badge.")
                     .font(.caption).foregroundColor(t.mutedColor)
             }
+            Button("Replay welcome tour") { replayOnboarding = true }
+                .agSecondaryButton()
+            }
         }
+        .sheet(isPresented: $replayOnboarding) { OnboardingView() }
     }
 }

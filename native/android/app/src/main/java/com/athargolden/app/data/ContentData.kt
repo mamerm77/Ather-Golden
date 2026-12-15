@@ -2,6 +2,7 @@ package com.athargolden.app.data
 
 import com.athargolden.app.model.DhikrItem
 import com.athargolden.app.model.DuaItem
+import com.athargolden.app.model.EditionAvailability
 import com.athargolden.app.model.MushafEdition
 
 /**
@@ -16,33 +17,33 @@ object ContentData {
     // MARK: Mushaf library — 14 editions (position saved per edition)
     val mushafEditions: List<MushafEdition> = listOf(
         MushafEdition("hafs-madani", "Hafs — Madani Mushaf", "Hafs 'an 'Asim", "Uthmani (Madani)", 604, "Page image + text",
-            "Licensed page images required before release; text layer via AlQuran Cloud meanwhile."),
+            "Licensed page images required before release; text layer via AlQuran Cloud meanwhile.", EditionAvailability.LIVE_TEXT),
         MushafEdition("warsh", "Warsh", "Warsh 'an Nafi'", "Maghrebi", 604, "Page image + text",
-            "Licensed Warsh text/images required — placeholder, never substitute Hafs text."),
+            "Licensed Warsh text/images required — placeholder, never substitute Hafs text.", EditionAvailability.LICENSED_PENDING),
         MushafEdition("king-fahd", "King Fahd Complex", "Hafs 'an 'Asim", "KFGQPC Uthmani", 604, "Page image",
-            "KFGQPC licence required for page images/fonts."),
+            "KFGQPC licence required for page images/fonts.", EditionAvailability.LICENSED_PENDING),
         MushafEdition("flowing", "Flowing Reader", "Hafs 'an 'Asim", "Reflowable Uthmani", 0, "Flowing text",
-            "Text via AlQuran Cloud (quran-uthmani)."),
+            "Text via AlQuran Cloud (quran-uthmani).", EditionAvailability.LIVE_TEXT),
         MushafEdition("tajweed", "Tajweed Colour Reader", "Hafs 'an 'Asim", "Colour-coded tajweed", 604, "Flowing + rules",
-            "Tajweed markup must be reviewer-confirmed per rule family."),
+            "Tajweed markup must be reviewer-confirmed per rule family.", EditionAvailability.LIVE_TEXT),
         MushafEdition("qaloon", "Qaloon", "Qaloon 'an Nafi'", "Libyan/Maghrebi", 604, "Page image + text",
-            "Licensed Qaloon text/images required — placeholder."),
+            "Licensed Qaloon text/images required — placeholder.", EditionAvailability.LICENSED_PENDING),
         MushafEdition("indo-pak", "Indo-Pak", "Hafs 'an 'Asim", "Indo-Pak (Nastaliq-influenced)", 604, "Page image + text",
-            "Licensed Indo-Pak edition required."),
+            "Licensed Indo-Pak edition required.", EditionAvailability.LICENSED_PENDING),
         MushafEdition("nurani", "Nurani", "Hafs 'an 'Asim", "Nurani Qaida script", 604, "Page image",
-            "Licensed Nurani edition required (Deen benchmark)."),
+            "Licensed Nurani edition required (Deen benchmark).", EditionAvailability.LICENSED_PENDING),
         MushafEdition("line-by-line", "Line-by-Line", "Hafs 'an 'Asim", "15-line Madani", 604, "Line fidelity",
-            "Line breaks verified against licensed Madani pages."),
+            "Line breaks verified against licensed Madani pages.", EditionAvailability.LICENSED_PENDING),
         MushafEdition("word-by-word", "Word by Word", "Hafs 'an 'Asim", "Uthmani + gloss", 0, "Study",
-            "Word gloss/morphology dataset licence required."),
+            "Word gloss/morphology dataset licence required.", EditionAvailability.LICENSED_PENDING),
         MushafEdition("large-print", "Large Print", "Hafs 'an 'Asim", "Uthmani, extra-large", 604, "Accessibility",
-            "Derived layout; same text licence as Hafs."),
+            "Derived layout; same text licence as Hafs.", EditionAvailability.LIVE_TEXT),
         MushafEdition("kids", "Kids Mushaf", "Hafs 'an 'Asim", "Large, colour-banded juz", 604, "Kids",
-            "Original illustration only; safeguarding review required."),
+            "Original illustration only; safeguarding review required.", EditionAvailability.LICENSED_PENDING),
         MushafEdition("hifz", "Hifz Mushaf", "Hafs 'an 'Asim", "Madani, hide/peek", 604, "Memorisation",
-            "Same text licence as Hafs; hide/peek is app logic."),
+            "Same text licence as Hafs; hide/peek is app logic.", EditionAvailability.LIVE_TEXT),
         MushafEdition("night", "Night Mushaf", "Hafs 'an 'Asim", "Uthmani on true-night paper", 604, "Tahajjud",
-            "Theme variant of Hafs text; no separate licence.")
+            "Theme variant of Hafs text; no separate licence.", EditionAvailability.LIVE_TEXT)
     )
 
     // MARK: Adhkar sets (samples, sourced)

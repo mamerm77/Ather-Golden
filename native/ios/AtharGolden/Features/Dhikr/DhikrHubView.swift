@@ -1,33 +1,107 @@
 import SwiftUI
 
-/// Dhikr hub: adhkar sets + counter, Hisn, hadith, 99 Names, Calm Now /
-/// breathing / sleep, walking tasbih, seerah, car mode, kids/Qaida, custom
-/// athkar, loved-ones duas, ruqyah, Rabbana, personal duas, missed rakah.
+/// Dhikr hub — sequence (blueprint §4.5): due-now set first → counter →
+/// phrase library → Hisn → duas → Names/hadith/calm. Four bands: due-now
+/// resume → core grid → grouped Duas / Learn & calm / Make your own →
+/// quiet footer. Seerah, Kids and Car mode are not Dhikr destinations
+/// (canonical homes: Home Learn / contextual) and no longer tile here.
 public struct DhikrHubView: View {
+    @EnvironmentObject private var store: AppStore
     @Environment(\.agTokens) private var t
     public init() {}
     public var body: some View {
         ScreenScaffold(title: "Dhikr") {
-            TileGrid {
-                NavigationLink { AdhkarSetView(title: "Morning adhkar", items: ContentData.morningAdhkar) } label: { HubTile(icon: "sunrise.fill", title: "Morning", subtitle: "Adhkar with counter") }
-                NavigationLink { AdhkarSetView(title: "Evening adhkar", items: ContentData.eveningAdhkar) } label: { HubTile(icon: "sunset.fill", title: "Evening", subtitle: "Adhkar with counter") }
-                NavigationLink { AdhkarSetView(title: "After salah", items: ContentData.afterSalahAdhkar) } label: { HubTile(icon: "hands.sparkles.fill", title: "After salah", subtitle: "33 · 33 · 33") }
-                NavigationLink { TasbihView() } label: { HubTile(icon: "circle.circle.fill", title: "Tasbih", subtitle: "Counter styles & notes") }
-                NavigationLink { HisnView() } label: { HubTile(icon: "shield.fill", title: "Hisn al-Muslim", subtitle: "132 chapters") }
-                NavigationLink { HadithView() } label: { HubTile(icon: "text.book.closed.fill", title: "Hadith", subtitle: "9 collections") }
-                NavigationLink { NamesView() } label: { HubTile(icon: "sparkles", title: "99 Names", subtitle: "Learn & reflect") }
-                NavigationLink { CalmView() } label: { HubTile(icon: "wind", title: "Calm Now", subtitle: "Breathing · sleep · ney/oud") }
-                NavigationLink { WalkingTasbihView() } label: { HubTile(icon: "figure.walk", title: "Walking tasbih", subtitle: "Count with steps") }
-                NavigationLink { SeerahView() } label: { HubTile(icon: "map.fill", title: "Seerah", subtitle: "Routes & collections") }
-                NavigationLink { CarModeView() } label: { HubTile(icon: "car.fill", title: "Car mode", subtitle: "Hands-free listening") }
-                NavigationLink { KidsView() } label: { HubTile(icon: "teddybear.fill", title: "Kids & Qaida", subtitle: "Stories · Noorania") }
-                NavigationLink { CustomAthkarView() } label: { HubTile(icon: "plus.circle.fill", title: "Custom athkar", subtitle: "Build your own set") }
-                NavigationLink { LovedOnesView() } label: { HubTile(icon: "heart.fill", title: "Loved ones", subtitle: "Dua files per person") }
-                NavigationLink { RuqyahView() } label: { HubTile(icon: "cross.case.fill", title: "Ruqyah", subtitle: "Library, sourced") }
-                NavigationLink { RabbanaView() } label: { HubTile(icon: "text.quote", title: "40 Rabbana", subtitle: "Quranic duas") }
-                NavigationLink { PersonalDuasView() } label: { HubTile(icon: "person.text.rectangle.fill", title: "My duas", subtitle: "Write, save, restore") }
-                NavigationLink { MissedRakahView() } label: { HubTile(icon: "questionmark.circle.fill", title: "Missed rakah", subtitle: "Sujud as-sahw guide") }
+            // Band 1 — due now
+            ResumeCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionTitle(store.dueAdhkarTitle,
+                                 subtitle: "Due now · \(store.adhkarMinutes) minutes · counted inline")
+                    NavigationLink {
+                        AdhkarSetView(title: store.dueAdhkarTitle, items: dueItems)
+                    } label: {
+                        Label("Begin \(store.dueAdhkarTitle.lowercased())",
+                              systemImage: "sunrise")
+                    }
+                    .agPrimaryButton()
+                }
             }
+            // Band 2 — core grid
+            TileGrid {
+                NavigationLink { AdhkarSetView(title: "Morning adhkar", items: ContentData.morningAdhkar) } label: {
+                    HubTile(icon: "sunrise", title: "Morning", subtitle: "Adhkar with counter")
+                }
+                NavigationLink { AdhkarSetView(title: "Evening adhkar", items: ContentData.eveningAdhkar) } label: {
+                    HubTile(icon: "sunset", title: "Evening", subtitle: "Adhkar with counter")
+                }
+                NavigationLink { AdhkarSetView(title: "After salah", items: ContentData.afterSalahAdhkar) } label: {
+                    HubTile(icon: "hands.sparkles", title: "After salah", subtitle: "33 · 33 · 33")
+                }
+                NavigationLink { TasbihView() } label: {
+                    HubTile(icon: "circle.circle", title: "Tasbih counter",
+                            subtitle: "Phrase, intention, focus")
+                }
+                NavigationLink { HisnView() } label: {
+                    HubTile(icon: "shield", title: "Hisn al-Muslim",
+                            subtitle: "Fortress of the Muslim")
+                }
+                NavigationLink { RabbanaView() } label: {
+                    HubTile(icon: "text.quote", title: "40 Rabbana",
+                            subtitle: "Quranic duas")
+                }
+            }
+            // Band 3 — grouped list
+            VStack(alignment: .leading, spacing: 10) {
+                GroupTitle("Duas")
+                NavigationLink { PersonalDuasView() } label: {
+                    GroupedRow(icon: "person.text.rectangle", title: "My duas",
+                               subtitle: "Write, save, restore")
+                }.buttonStyle(.plain)
+                NavigationLink { LovedOnesView() } label: {
+                    GroupedRow(icon: "heart", title: "Loved ones",
+                               subtitle: "A dua file for each person")
+                }.buttonStyle(.plain)
+                NavigationLink { RuqyahView() } label: {
+                    GroupedRow(icon: "cross.case", title: "Ruqyah",
+                               subtitle: "Quran and authentic sunnah, sourced")
+                }.buttonStyle(.plain)
+                NavigationLink { DuaWallView() } label: {
+                    GroupedRow(icon: "hands.sparkles", title: "Dua wall",
+                               subtitle: "Pray for someone")
+                }.buttonStyle(.plain)
+
+                GroupTitle("Learn & calm").padding(.top, 8)
+                NavigationLink { NamesView() } label: {
+                    GroupedRow(icon: "sparkles", title: "99 Names",
+                               subtitle: "Learn and reflect")
+                }.buttonStyle(.plain)
+                NavigationLink { HadithView() } label: {
+                    GroupedRow(icon: "text.book.closed", title: "Hadith",
+                               subtitle: "Nine collections, graded")
+                }.buttonStyle(.plain)
+                NavigationLink { CalmView() } label: {
+                    GroupedRow(icon: "wind", title: "Calm now",
+                               subtitle: "Breathing, sleep, quiet sounds")
+                }.buttonStyle(.plain)
+                NavigationLink { WalkingTasbihView() } label: {
+                    GroupedRow(icon: "figure.walk", title: "Walking tasbih",
+                               subtitle: "Count as you walk")
+                }.buttonStyle(.plain)
+
+                GroupTitle("Make your own").padding(.top, 8)
+                NavigationLink { CustomAthkarView() } label: {
+                    GroupedRow(icon: "plus.circle", title: "Custom athkar",
+                               subtitle: "Build a set with sources")
+                }.buttonStyle(.plain)
+            }
+            QuietFooter(offlineLine: "Adhkar and counters work fully offline")
+        }
+    }
+
+    private var dueItems: [DhikrItem] {
+        switch store.dueAdhkarTitle {
+        case "Evening adhkar": return ContentData.eveningAdhkar
+        case "After salah": return ContentData.afterSalahAdhkar
+        default: return ContentData.morningAdhkar
         }
     }
 }
@@ -41,23 +115,31 @@ public struct AdhkarSetView: View {
     public init(title: String, items: [DhikrItem]) { self.title = title; self.items = items }
     public var body: some View {
         ScreenScaffold(title: title) {
-            if items.indices.contains(index) {
+            if index >= items.count {
+                // Quiet completion (arch place 3): back returns to the hub,
+                // nothing is demanded next (blueprint §4.2 step 8).
+                CompletionArch(caption: "\(title) complete. May Allah accept it.")
+                Button("Begin again") { index = 0 }.agSecondaryButton()
+            } else if items.indices.contains(index) {
                 let item = items[index]
                 let key = "\(title)-\(index)"
                 let count = store.counterCounts[key] ?? 0
-                AGCard {
+                ScriptureCard(frame: .half) {
                     VStack(spacing: 14) {
                         Text("\(index + 1) of \(items.count)").font(.caption).foregroundColor(t.mutedColor)
-                        Text(item.arabic).font(.system(size: 28)).lineSpacing(12)
-                            .multilineTextAlignment(.center).foregroundColor(t.textColor)
+                        GoldProgressRule(progress: Double(index) / Double(max(items.count, 1)))
+                        ArabicText(item.arabic, font: GoldenType.devotionalArabic,
+                                   alignment: .center)
                         Text(item.transliteration).font(.subheadline).italic()
                             .multilineTextAlignment(.center).foregroundColor(t.mutedColor)
                         Text(item.meaning).multilineTextAlignment(.center).foregroundColor(t.mutedColor)
                         Text(item.source).font(.caption2).foregroundColor(t.goldTextColor)
                         CounterOrb(count: count, target: item.target) {
                             store.incrementCounter(key)
-                            if count + 1 >= item.target && index + 1 < items.count {
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { index += 1 }
+                            if count + 1 >= item.target {
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                                    index += 1
+                                }
                             }
                         }
                         HStack {
@@ -104,7 +186,7 @@ public struct TasbihView: View {
             }
             SectionTitle("Tasbih note", subtitle: "Attach a niyyah to this session")
             TextField("e.g. for my mother's health", text: $note).textFieldStyle(.roundedBorder)
-            PlaceholderNote("20 counter styles/themes live in Designs; focus mode dims everything but the orb.")
+            PlaceholderNote("Counter styles live in Me → Look & Feel; focus mode dims everything but the orb.")
         }
     }
 }
@@ -287,7 +369,7 @@ public struct KidsView: View {
                     Text("Tap a letter to hear it (licensed/original audio).").font(.caption).foregroundColor(t.mutedColor)
                 }
             }
-            PlaceholderNote("Kids mode: safeguarding first — no ads, no chat, no external links, parental gate for settings.")
+            SourceNote("Safeguarding first: no ads, no chat, no external links, parental gate for settings.")
         }
     }
 }
@@ -367,7 +449,7 @@ public struct RuqyahView: View {
                     Text(item).foregroundColor(t.textColor); Spacer()
                     Image(systemName: "play.circle").foregroundColor(t.mutedColor) } }
             }
-            PlaceholderNote("Ruqyah from Quran and authentic sunnah only, with sources; not a substitute for medical care.")
+            SourceNote("Ruqyah from Quran and authentic sunnah only, with sources; not a substitute for medical care.")
         }
     }
 }
@@ -439,7 +521,7 @@ public struct MissedRakahView: View {
                 ForEach(Array(guidance.keys).sorted(), id: \.self) { Text($0) }
             }.pickerStyle(.menu)
             AGCard { Text(guidance[scenario] ?? "").foregroundColor(t.textColor) }
-            PlaceholderNote("Educational summary with evidences; for personal rulings ask a qualified scholar. Error-report workflow is in Settings.")
+            SourceNote("Educational summary with evidences; for personal rulings ask a qualified scholar.")
         }
     }
 }

@@ -1,42 +1,246 @@
+import React, { useState } from 'react';
+import { Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  Screen, Card, ScriptureCard, MihrabArch, Band, CoreGrid, Tile, ListRow,
+  QuietFooter, H, P, Muted, Ar, Btn, Row,
+} from '../components/ui';
+import { AZKAR_SETS, RABBANA, NAMES, HADITH } from '../data/content';
+import { useApp } from '../store/AppContext';
+import { RADIUS } from '../theme/themes';
 
-import React,{useState} from 'react';
-import {Text,TextInput,TouchableOpacity} from 'react-native';
-import {Screen,Card,H,P,Muted,Ar,Btn,Row,Tile} from '../components/ui';
-import {AZKAR_SETS,RABBANA,NAMES,HADITH} from '../data/content'; import {useApp} from '../store/AppContext';
-export function Dhikr(){
- const {go}=useApp();
- return <Screen title="Dhikr & Dua" sub="Due-now first · simplified listing and counting">
-  <Row><Tile icon="📿" label="Tasbih" route="Tasbih"/><Tile icon="📚" label="Hisn 132" route="Feature" params={{name:'Hisn al-Muslim 132 chapters',app:'ATHAR'}}/><Tile icon="🤲" label="Rabbana 40" route="Rabbana"/><Tile icon="✨" label="99 Names" route="Names"/><Tile icon="📜" label="Hadith" route="Hadith"/><Tile icon="🛡️" label="Ruqyah" route="AzkarSet" params={{id:'ruqyah'}}/></Row>
-  {AZKAR_SETS.map(s=><TouchableOpacity key={s.id} onPress={()=>go('AzkarSet',{id:s.id})}><Card><H>{s.title}</H><Muted>{s.when} · {s.items.length} items · tap anywhere to count</Muted></Card></TouchableOpacity>)}
-  <Card><H>Custom Athkar · Loved Ones · Personal Duas</H><P>Build your own sets, dua files for loved ones (encrypted, free), personal duas with restore.</P><Btn label="Open personal" onPress={()=>go('Personal')}/></Card>
- </Screen>;
+/**
+ * Dhikr = remember now (blueprint §4.5). Four-band hub: due-now set first,
+ * core grid, grouped list, quiet footer. Sacred text sits on Mushaf cream;
+ * chrome stays on sand. Counter keeps the exact count through interruption
+ * and never auto-completes.
+ */
+function dueSetId() {
+  const h = new Date().getHours();
+  if (h >= 4 && h < 12) return 'morning';
+  if (h >= 15 && h < 20) return 'evening';
+  if (h >= 20 || h < 4) return 'sleep';
+  return 'after-salah';
 }
-export function AzkarSet({params}:any){
- const set=AZKAR_SETS.find(s=>s.id===params?.id)||AZKAR_SETS[0]; const [i,setI]=useState(0); const [c,setC]=useState(0);
- const item=set.items[Math.min(i,set.items.length-1)];
- const tap=()=>{const n=c+1; if(n>=item.count){setC(0);setI(Math.min(i+1,set.items.length-1))}else setC(n)};
- return <Screen title={set.title} sub={`${set.when} · ${i+1} of ${set.items.length} · tap card to count down`}>
-  <TouchableOpacity onPress={tap}><Card style={{minHeight:280,justifyContent:'center'}}><Ar size={30}>{item.ar}</Ar><P>{item.tr}</P><Muted>Source: {item.src}</Muted><Text style={{fontSize:44,fontWeight:'800',textAlign:'center'}}>{item.count-c}</Text></Card></TouchableOpacity>
-  <Row><Btn label="Reset" onPress={()=>{setI(0);setC(0)}}/></Row></Screen>;
+
+export function Dhikr() {
+  const { go } = useApp();
+  const due = AZKAR_SETS.find((s) => s.id === dueSetId()) ?? AZKAR_SETS[0];
+  return (
+    <Screen title="Dhikr & Dua" context="Due now first · simplified listing and counting">
+      <Band n={1} title="Due now" hint="The set for this part of the day, one tap in." />
+      <Card>
+        <H style={{ marginTop: 0 }}>{due.title}</H>
+        <P>{due.when} · {due.items.length} phrases · tap the card to count, place kept exactly.</P>
+        <Btn label={`Begin ${due.title}`} onPress={() => go('AzkarSet', { id: due.id })} />
+      </Card>
+
+      <Band n={2} title="Remember" />
+      <CoreGrid>
+        <Tile glyph="◉" label="Tasbih" detail="Istighfar counter" route="Tasbih" />
+        <Tile glyph="☰" label="After salah" detail="33 · 33 · 33" route="AzkarSet" params={{ id: 'after-salah' }} />
+        <Tile glyph="✦" label="Rabbana 40" detail="Quranic duas" route="Rabbana" />
+        <Tile glyph="◆" label="99 Names" detail="Searchable" route="Names" />
+        <Tile glyph="▤" label="Hadith" detail="Grading shown" route="Hadith" />
+        <Tile glyph="◈" label="Ruqyah" detail="Protection" route="AzkarSet" params={{ id: 'ruqyah' }} />
+      </CoreGrid>
+
+      <Band n={3} title="Azkar sets" />
+      {AZKAR_SETS.map((s) => (
+        <ListRow key={s.id} glyph="◉" label={s.title}
+          value={`${s.when} · ${s.items.length}`} route="AzkarSet" params={{ id: s.id }} />
+      ))}
+      <H>Your own</H>
+      <ListRow glyph="✎" label="Personal duas, loved ones, custom azkar"
+        value="Private" route="Personal" />
+      <ListRow glyph="☾" label="Calm, sleep & breathing" value="Mercy first" route="Calm" />
+
+      <QuietFooter>
+        <Muted>Hisn al-Muslim's 132 chapters, moments duas and loved-ones
+          files are canonical here in the native app, with sourced text on
+          cream. This preview wires the sets above live.</Muted>
+      </QuietFooter>
+    </Screen>
+  );
 }
-export function Tasbih(){
- const {s,update}=useApp(); const [c,setC]=useState(0); const [dhikr,setDhikr]=useState('Astaghfirullah');
- return <Screen title="Tasbih & Istighfar" sub="Walking / car mode in Feature Index · haptics on device">
-  <Row>{['Astaghfirullah','SubhanAllah','Alhamdulillah','Allahu Akbar'].map(d=><Btn key={d} ghost={dhikr!==d} label={d} onPress={()=>{setDhikr(d);setC(0)}}/>)}</Row>
-  <TouchableOpacity onPress={()=>{setC(c+1); if(dhikr==='Astaghfirullah')update({istighfar:s.istighfar+1})}}><Card style={{minHeight:260,justifyContent:'center',alignItems:'center'}}><Text style={{fontSize:64,fontWeight:'800'}}>{c}</Text><P>Tap anywhere · {dhikr} · lifetime istighfar {s.istighfar}</P></Card></TouchableOpacity>
-  <Btn label="Reset" onPress={()=>setC(0)}/></Screen>;
+
+export function AzkarSet({ params }: any) {
+  const { theme, go } = useApp();
+  const set = AZKAR_SETS.find((s) => s.id === params?.id) || AZKAR_SETS[0];
+  const [i, setI] = useState(0);
+  const [c, setC] = useState(0);
+  const [done, setDone] = useState(false);
+  const item = set.items[Math.min(i, set.items.length - 1)];
+  const tap = () => {
+    if (done) return;
+    const n = c + 1;
+    if (n >= item.count) {
+      if (i >= set.items.length - 1) { setDone(true); setC(item.count); }
+      else { setC(0); setI(i + 1); }
+    } else setC(n);
+  };
+  if (done) {
+    return (
+      <Screen title={set.title} context={`${set.when} · complete`}>
+        <MihrabArch variant="outline">
+          <Text style={{ fontSize: 22, fontWeight: '800', color: theme.deep, textAlign: 'center' }}>
+            {set.title} complete
+          </Text>
+          <Muted style={{ textAlign: 'center' }}>
+            Quietly done. Nothing is demanded next — Home holds the next due step.
+          </Muted>
+        </MihrabArch>
+        <Row>
+          <Btn label="Back to Home" onPress={() => go('Home')} />
+          <Btn ghost label="Repeat set" onPress={() => { setI(0); setC(0); setDone(false); }} />
+        </Row>
+      </Screen>
+    );
+  }
+  return (
+    <Screen title={set.title} context={`${set.when} · phrase ${i + 1} of ${set.items.length}`}>
+      <TouchableOpacity onPress={tap} accessibilityLabel="Tap to count">
+        <ScriptureCard frame="half" style={{ minHeight: 300, justifyContent: 'center' }}>
+          <Ar onCream size={31}>{item.ar}</Ar>
+          <P style={{ color: theme.mushafText, marginTop: 8 }}>{item.tr}</P>
+          <Muted>Source: {item.src}</Muted>
+          <Text style={{ fontSize: 52, lineHeight: 60, fontWeight: '800', textAlign: 'center',
+            color: theme.goldText, marginTop: 10 }}>
+            {item.count - c}
+          </Text>
+          <Muted style={{ textAlign: 'center' }}>remaining · tap anywhere on the card</Muted>
+        </ScriptureCard>
+      </TouchableOpacity>
+      <Row>
+        <Btn ghost label="Restart set" onPress={() => { setI(0); setC(0); }} />
+        <Btn ghost label="All azkar" onPress={() => go('Dhikr')} />
+      </Row>
+    </Screen>
+  );
 }
-export function Rabbana(){return <Screen title="40 Rabbana Duas" sub="Quranic Rabbana supplications">{RABBANA.slice(0,10).map(d=><Card key={d.n}><Ar>{d.ar}</Ar><P>{d.tr}</P><Muted>{d.src}</Muted></Card>)}<Muted>Showing 10 of 40 — full licensed corpus placeholder.</Muted></Screen>}
-export function Names(){const [q,setQ]=useState('');return <Screen title="99 Names of Allah" sub="Search · meanings placeholder, sourced edition required"><TextInput value={q} onChangeText={setQ} placeholder="Search name…" style={{borderWidth:1,borderRadius:12,padding:12}}/>
- {NAMES.filter(n=>n.toLowerCase().includes(q.toLowerCase())).map((n,i)=><Card key={n}><H>{i+1}. {n}</H><Muted>Meaning & virtue — licensed sourced placeholder</Muted></Card>)}</Screen>}
-export function Hadith(){return <Screen title="Hadith" sub="Grading shown per hadith · 9 collections target">{HADITH.map((h,i)=><Card key={i}><P>{h.text}</P><Muted>{h.src}</Muted></Card>)}</Screen>}
-export function Personal(){
- const {s,update}=useApp(); const [t,setT]=useState('');
- return <Screen title="My Duas & Loved Ones" sub="Private · encrypted on device target · never endangered by updates">
-  <TextInput value={t} onChangeText={setT} placeholder="Write a personal dua / loved one name…" style={{borderWidth:1,borderRadius:12,padding:12}}/>
-  <Row><Btn label="Add dua" onPress={()=>{if(t)update({personalDuas:[...s.personalDuas,t]});setT('')}}/><Btn ghost label="Add loved one" onPress={()=>{if(t)update({lovedOnes:[...s.lovedOnes,t]});setT('')}}/><Btn ghost label="Add custom dhikr" onPress={()=>{if(t)update({customAzkar:[...s.customAzkar,t]});setT('')}}/></Row>
-  <H>Personal duas</H>{s.personalDuas.map((d,i)=><Card key={i}><P>{d}</P></Card>)}
-  <H>Loved ones</H>{s.lovedOnes.map((d,i)=><Card key={i}><P>{d} — sourced dua file placeholder</P></Card>)}
-  <H>Custom azkar</H>{s.customAzkar.map((d,i)=><Card key={i}><P>{d}</P></Card>)}
- </Screen>;
+
+const PHRASES = ['Astaghfirullah', 'SubhanAllah', 'Alhamdulillah', 'Allahu Akbar'];
+export function Tasbih({ params }: any) {
+  const { s, update, theme } = useApp();
+  const [c, setC] = useState(0);
+  const [dhikr, setDhikr] = useState(params?.dhikr || 'Astaghfirullah');
+  const goal = 100;
+  return (
+    <Screen title="Tasbih & Istighfar" context="Intention first · exact count kept · counts private">
+      <Row>
+        {PHRASES.map((d) => (
+          <Btn key={d} ghost={dhikr !== d} label={d}
+            onPress={() => { setDhikr(d); setC(0); }} />
+        ))}
+      </Row>
+      <TouchableOpacity accessibilityLabel={`Count ${dhikr}`}
+        onPress={() => {
+          setC(c + 1);
+          if (dhikr === 'Astaghfirullah') update({ istighfar: s.istighfar + 1 });
+        }}
+        style={{ alignItems: 'center', marginVertical: 18 }}>
+        <View style={{ width: 248, height: 248, borderRadius: 124, backgroundColor: theme.frame,
+          borderWidth: 2, borderColor: theme.gold, alignItems: 'center', justifyContent: 'center',
+          padding: 20 }}>
+          <Text style={{ color: theme.gold, fontSize: 64, lineHeight: 72, fontWeight: '800' }}>{c}</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>{dhikr}</Text>
+          <Text style={{ color: '#C8D8CC', fontSize: 12.5, marginTop: 4 }}>
+            tap the orb · goal {goal} is a guide, not a judgement
+          </Text>
+        </View>
+      </TouchableOpacity>
+      <View style={{ height: 3, backgroundColor: theme.border, borderRadius: 2, marginVertical: 8 }}>
+        <View style={{ height: 3, borderRadius: 2, backgroundColor: theme.gold,
+          width: `${Math.min(100, (c / goal) * 100)}%` }} />
+      </View>
+      <P>Lifetime istighfar: {s.istighfar.toLocaleString()} — hidden in share
+        cards by default. Walking, focus and car modes are native surfaces.</P>
+      <Btn ghost label="Reset this session" onPress={() => setC(0)} />
+    </Screen>
+  );
+}
+
+export function Rabbana() {
+  const { theme } = useApp();
+  return (
+    <Screen title="40 Rabbana Duas" context="Quranic Rabbana supplications · sourced text on cream">
+      {RABBANA.slice(0, 10).map((d) => (
+        <ScriptureCard key={d.n} frame="half">
+          <Ar onCream size={26}>{d.ar}</Ar>
+          <P style={{ color: theme.mushafText, marginTop: 6 }}>{d.tr}</P>
+          <Muted>{d.src}</Muted>
+        </ScriptureCard>
+      ))}
+      <Muted>Showing 10 of 40 in this preview — the full corpus is licensed
+        and source-verified before it ships in the native app.</Muted>
+    </Screen>
+  );
+}
+
+export function Names() {
+  const { theme } = useApp();
+  const [q, setQ] = useState('');
+  const list = NAMES.map((name, i) => ({ name, i }))
+    .filter(({ name }) => name.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <Screen title="99 Names of Allah" context="Search · meanings from a sourced edition in the native app">
+      <TextInput value={q} onChangeText={setQ} placeholder="Search name…"
+        placeholderTextColor={theme.muted} accessibilityLabel="Search names"
+        style={{ backgroundColor: theme.card, borderColor: theme.border, borderWidth: 1,
+          borderRadius: RADIUS.input, padding: 14, minHeight: 52, color: theme.text, fontSize: 15.5 }} />
+      {list.map(({ name, i }) => (
+        <ListRow key={name} glyph={String(i + 1)} label={name} value="Meaning & virtue"
+          />
+      ))}
+      {list.length === 0 && <Card><P>No name matches “{q}”.</P></Card>}
+    </Screen>
+  );
+}
+
+export function Hadith() {
+  const { theme } = useApp();
+  return (
+    <Screen title="Hadith" context="Grading shown per hadith · collections licensed in the native app">
+      {HADITH.map((h, i) => (
+        <ScriptureCard key={i} frame="half">
+          <P style={{ color: theme.mushafText }}>{h.text}</P>
+          <Muted>{h.src}</Muted>
+        </ScriptureCard>
+      ))}
+    </Screen>
+  );
+}
+
+export function Personal() {
+  const { s, update, theme } = useApp();
+  const [t, setT] = useState('');
+  const add = (key: 'personalDuas' | 'lovedOnes' | 'customAzkar') => {
+    if (t.trim()) update({ [key]: [...s[key], t.trim()] } as any);
+    setT('');
+  };
+  const section = (title: string, items: string[], empty: string) => (
+    <>
+      <H>{title}</H>
+      {items.length === 0
+        ? <Muted>{empty}</Muted>
+        : items.map((d, i) => <Card key={i}><P>{d}</P></Card>)}
+    </>
+  );
+  return (
+    <Screen title="My Duas & Loved Ones"
+      context="Private · on-device in the native app · never endangered by updates">
+      <TextInput value={t} onChangeText={setT}
+        placeholder="Write a personal dua, a loved one's name, or a custom dhikr…"
+        placeholderTextColor={theme.muted} accessibilityLabel="New dua or name"
+        style={{ backgroundColor: theme.card, borderColor: theme.border, borderWidth: 1,
+          borderRadius: RADIUS.input, padding: 14, minHeight: 52, color: theme.text, fontSize: 15.5 }} />
+      <Row>
+        <Btn label="Add dua" onPress={() => add('personalDuas')} />
+        <Btn ghost label="Add loved one" onPress={() => add('lovedOnes')} />
+        <Btn ghost label="Add custom dhikr" onPress={() => add('customAzkar')} />
+      </Row>
+      {section('Personal duas', s.personalDuas, 'No personal duas yet.')}
+      {section('Loved ones', s.lovedOnes, 'No loved ones yet — each gets a dua intention file.')}
+      {section('Custom azkar', s.customAzkar, 'No custom azkar yet.')}
+    </Screen>
+  );
 }

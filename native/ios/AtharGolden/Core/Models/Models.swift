@@ -79,6 +79,13 @@ public struct MushafEdition: Identifiable, Hashable {
         self.id = id; self.name = name; self.riwayah = riwayah; self.script = script
         self.pages = pages; self.kind = kind; self.licensingNote = licensingNote
     }
+    /// Blueprint §4.3: the 14-edition catalogue is retained as data, but an
+    /// edition whose text/page images are not yet licensed is ABSENT from
+    /// the production library (labelled in internal QA only) and is never
+    /// substituted with Hafs text. Text-live Hafs editions ship now.
+    public var isLicensedForProduction: Bool {
+        ["flowing", "hafs-madani", "large-print", "night", "hifz"].contains(id)
+    }
 }
 
 public struct Bookmark: Identifiable, Codable, Hashable {

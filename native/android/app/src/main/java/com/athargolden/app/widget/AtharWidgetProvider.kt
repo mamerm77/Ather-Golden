@@ -23,15 +23,17 @@ class AtharWidgetProvider : AppWidgetProvider() {
     ) {
         val prefs = context.getSharedPreferences("athar_golden", Context.MODE_PRIVATE)
         val city = prefs.getString("city", "Dubai") ?: "Dubai"
-        val istighfar = prefs.getInt("istighfar", 0)
         for (id in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.widget_layout)
             views.setTextViewText(R.id.widget_title, "ATHAR Golden · $city")
+            // Minimum on the home/lock screen: no worship totals, ever.
             views.setTextViewText(
                 R.id.widget_body,
-                "Tap for prayer times & today's ayah · Istighfar $istighfar"
+                "Tap for prayer times & today's ayah"
             )
-            val intent = Intent(context, MainActivity::class.java)
+            val intent = Intent(context, MainActivity::class.java).apply {
+                data = android.net.Uri.parse("athar://prayer")
+            }
             val pending = PendingIntent.getActivity(
                 context, 0, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

@@ -2,77 +2,234 @@ import SwiftUI
 import MapKit
 import CoreLocation
 
-/// Prayer hub: times + methods, Qibla (compass/AR/satellite/globe/blind),
-/// mosques, forbidden times, daily plan, blessed times, Ramadan, zakat,
-/// Fajr alarm challenges, tracker/qada/fasting/khatmah, halal finder.
+/// Prayer hub — sequence (blueprint §4.4): next-prayer arch hero with
+/// mark-current as the one primary action → core grid (Qibla, tracker,
+/// Ramadan, mosques, Fajr alarm, Hijri) → grouped Times & method / Places
+/// / Plan / Help → quiet footer. Zakat's canonical home is Me → Giving and
+/// khatmah's is Quran; neither tiles here. One prayer engine everywhere.
 public struct PrayerHubView: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.agTokens) private var t
+    @State private var now = Date()
+    private let timer = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
+    public init() {}
+
+    public var body: some View {
+        ScreenScaffold(title: "Prayer") {
+            archHero
+            TileGrid {
+                NavigationLink { QiblaView() } label: {
+                    HubTile(icon: "location.north.line", title: "Qibla",
+                            subtitle: "Compass and guidance")
+                }
+                NavigationLink { TrackerView() } label: {
+                    HubTile(icon: "checkmark.circle", title: "Tracker & qada",
+                            subtitle: "Prayer, fasting, excused")
+                }
+                NavigationLink { RamadanView() } label: {
+                    HubTile(icon: "moon.stars", title: "Ramadan",
+                            subtitle: "Suhoor, iftar, taraweeh")
+                }
+                NavigationLink { MosquesView() } label: {
+                    HubTile(icon: "building.columns", title: "Mosques",
+                            subtitle: "Nearby mosques")
+                }
+                NavigationLink { FajrAlarmView() } label: {
+                    HubTile(icon: "alarm", title: "Fajr alarm",
+                            subtitle: "Wake for Fajr, gently")
+                }
+                NavigationLink { IslamicEventsView() } label: {
+                    HubTile(icon: "calendar", title: "Hijri & events",
+                            subtitle: hijriLine)
+                }
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                GroupTitle("Times & method")
+                NavigationLink { PrayerTimesView() } label: {
+                    GroupedRow(icon: "clock", title: "Times, method & place",
+                               subtitle: "\(store.city), \(store.country) · \(methodName)")
+                }.buttonStyle(.plain)
+                NavigationLink { DailyPlanView() } label: {
+                    GroupedRow(icon: "list.bullet.clipboard", title: "Daily plan",
+                               subtitle: "Blessed times and forbidden periods")
+                }.buttonStyle(.plain)
+
+                GroupTitle("Places").padding(.top, 8)
+                NavigationLink { HalalFinderView() } label: {
+                    GroupedRow(icon: "fork.knife", title: "Halal finder",
+                               subtitle: "Food and restaurants nearby")
+                }.buttonStyle(.plain)
+
+                GroupTitle("Help").padding(.top, 8)
+                NavigationLink { MissedRakahView() } label: {
+                    GroupedRow(icon: "questionmark.circle", title: "Missed rakah guide",
+                               subtitle: "Sujud as-sahw, with evidences")
+                }.buttonStyle(.plain)
+            }
+            QuietFooter(offlineLine: "Saved prayer times work offline")
+        }
+        .onReceive(timer) { now = $0 }
+        .task { if store.prayerDay == nil { await store.refreshPrayer() } }
+    }
+
+    private var hijriLine: String {
+        guard let day = store.prayerDay, !day.hijriDay.isEmpty else {
+            return "Islamic calendar"
+        }
+        return "\(day.hijriDay) \(day.hijriMonth) \(day.hijriYear) AH"
+    }
+    private var methodName: String {
+        CalculationMethod.all.first { $0.id == store.methodID }?.name ?? "Method"
+    }
+
+    /// Mihrab arch hero (arch place 1): next prayer, countdown, place/method
+    /// line, and mark-current as the screen's one primary action.
+    private var archHero: some View {
+        VStack(spacing: 12) {
+            if let day = store.prayerDay, let next = day.nextPrayer(from: now) {
+                Text("Next prayer").font(GoldenType.caption)
+                    .foregroundColor(t.onPrimaryColor.opacity(0.8))
+                    .padding(.top, 40)
+                Text(next.name)
+                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .foregroundColor(t.onPrimaryColor)
+                Text("\(day.timings[next.name] ?? "") · in \(countdown(to: next.date))")
+                    .font(.title3.monospacedDigit()).foregroundColor(t.goldColor)
+                Text("\(store.city), \(store.country) · \(methodName)")
+                    .font(GoldenType.caption)
+                    .foregroundColor(t.onPrimaryColor.opacity(0.8))
+                ForEach(PrayerDay.orderedNames, id: \.self) { name in
+                    if let time = day.timings[name] {
+                        HStack {
+                            Text(name)
+                                .foregroundColor(name == next.name
+                                                 ? t.goldColor : t.onPrimaryColor)
+                                .fontWeight(name == next.name ? .bold : .regular)
+                            Spacer()
+                            Text(time).monospacedDigit()
+                                .foregroundColor(name == next.name
+                                                 ? t.goldColor : t.onPrimaryColor)
+                        }
+                        .font(GoldenType.secondary)
+                    }
+                }
+                .padding(.top, 4)
+                if let current = currentPrayerName(day: day) {
+                    let done = store.prayerTracker[store.todayKey]?[current] ?? false
+                    Button {
+                        store.markPrayerToday(current, prayed: !done)
+                    } label: {
+                        Label(done ? "\(current) marked — tap to undo"
+                                   : "Mark \(current) prayed",
+                              systemImage: done ? "checkmark.circle.fill" : "checkmark.circle")
+                            .font(.headline).foregroundColor(t.frameDeepColor)
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .background(t.goldColor)
+                            .clipShape(RoundedRectangle(cornerRadius: GoldenRadius.button))
+                    }
+                    Button("Excused today") { store.excusePrayerToday(current) }
+                        .font(GoldenType.caption).foregroundColor(t.goldColor)
+                }
+            } else {
+                Text(store.prayerError ?? "Loading prayer times…")
+                    .foregroundColor(t.onPrimaryColor.opacity(0.85))
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 40)
+                Button("Retry") { Task { await store.refreshPrayer() } }
+                    .foregroundColor(t.goldColor)
+                Text("Showing the labelled preset place until times load — never silently wrong.")
+                    .font(GoldenType.caption)
+                    .foregroundColor(t.onPrimaryColor.opacity(0.75))
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .padding(.horizontal, 22).padding(.bottom, 20)
+        .frame(maxWidth: .infinity)
+        .background(t.frameGradient)
+        .clipShape(MihrabArchShape())
+        .overlay(MihrabArchShape().stroke(t.goldColor.opacity(0.7), lineWidth: 1.5))
+    }
+
+    private func currentPrayerName(day: PrayerDay) -> String? {
+        // Most recent prayer whose time has passed today.
+        var current: String? = nil
+        for name in PrayerDay.orderedNames where name != "Sunrise" {
+            if let raw = day.timings[name],
+               let d = PrayerDay.dateToday(raw), d <= now {
+                current = name
+            }
+        }
+        return current
+    }
+
+    private func countdown(to date: Date) -> String {
+        let s = max(0, Int(date.timeIntervalSince(now)))
+        return String(format: "%d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
+    }
+}
+
+/// Times, method and place (blueprint §4.4 step 2): one engine everywhere;
+/// changing method here changes Home, hero, widgets and notifications.
+public struct PrayerTimesView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.agTokens) private var t
     public init() {}
     public var body: some View {
-        ScreenScaffold(title: "Prayer") {
-            timesCard
-            TileGrid {
-                NavigationLink { QiblaView() } label: { HubTile(icon: "location.north.line.fill", title: "Qibla", subtitle: "Compass · AR · satellite · globe") }
-                NavigationLink { MosquesView() } label: { HubTile(icon: "building.columns.fill", title: "Mosques", subtitle: "Nearby & guide models") }
-                NavigationLink { RamadanView() } label: { HubTile(icon: "moon.stars.fill", title: "Ramadan", subtitle: "Imsakiyah, taraweeh, Laylat al-Qadr") }
-                NavigationLink { ZakatView() } label: { HubTile(icon: "banknote.fill", title: "Zakat", subtitle: "Calculator, nisab") }
-                NavigationLink { FajrAlarmView() } label: { HubTile(icon: "alarm.fill", title: "Fajr alarm", subtitle: "Wake-up challenges") }
-                NavigationLink { TrackerView() } label: { HubTile(icon: "checkmark.circle.fill", title: "Tracker & qada", subtitle: "Prayer, fasting, progress") }
-                NavigationLink { KhatmahPlannerView() } label: { HubTile(icon: "calendar.badge.clock", title: "Khatmah planner", subtitle: "By duration, group khatmah") }
-                NavigationLink { HalalFinderView() } label: { HubTile(icon: "fork.knife", title: "Halal finder", subtitle: "Food & restaurants") }
-                NavigationLink { DailyPlanView() } label: { HubTile(icon: "list.bullet.clipboard.fill", title: "Daily plan", subtitle: "Blessed times, masjid mode") }
-                NavigationLink { IslamicEventsView() } label: { HubTile(icon: "calendar", title: "Islamic events", subtitle: "Hijri calendar") }
-            }
-            forbiddenCard
-        }
-        .task { if store.prayerDay == nil { await store.refreshPrayer() } }
-    }
-
-    private var timesCard: some View {
-        AGCard {
-            VStack(alignment: .leading, spacing: 12) {
-                SectionTitle("Prayer times", subtitle: "\(store.city), \(store.country)")
-                if let day = store.prayerDay {
-                    ForEach(PrayerDay.orderedNames + ["Imsak", "Midnight"], id: \.self) { name in
-                        if let time = day.timings[name] {
-                            HStack {
-                                Text(name).foregroundColor(t.textColor)
-                                Spacer()
-                                Text(time).font(.body.monospacedDigit()).foregroundColor(t.primaryColor)
+        ScreenScaffold(title: "Times & method") {
+            AGCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionTitle("Today", subtitle: "\(store.city), \(store.country)")
+                    if let day = store.prayerDay {
+                        ForEach(PrayerDay.orderedNames + ["Imsak", "Midnight"], id: \.self) { name in
+                            if let time = day.timings[name] {
+                                HStack {
+                                    Text(name).foregroundColor(t.textColor)
+                                    Spacer()
+                                    Text(time).font(.body.monospacedDigit())
+                                        .foregroundColor(t.primaryColor)
+                                }
                             }
                         }
+                        Text("\(day.hijriDay) \(day.hijriMonth) \(day.hijriYear) AH")
+                            .font(GoldenType.caption).foregroundColor(t.goldTextColor)
+                    } else {
+                        Text(store.prayerError ?? "Loading…").foregroundColor(t.mutedColor)
                     }
-                    Text("\(day.hijriDay) \(day.hijriMonth) \(day.hijriYear) AH")
-                        .font(.caption).foregroundColor(t.goldTextColor)
-                } else {
-                    Text(store.prayerError ?? "Loading…").foregroundColor(t.mutedColor)
                 }
-                HStack {
-                    TextField("City", text: $store.city).textFieldStyle(.roundedBorder)
-                    TextField("Country", text: $store.country).textFieldStyle(.roundedBorder)
-                }
-                Picker("Calculation method", selection: $store.methodID) {
-                    ForEach(CalculationMethod.all) { Text($0.name).tag($0.id) }
-                }.pickerStyle(.menu)
-                Button("Refresh times") { Task { await store.refreshPrayer() } }.agPrimaryButton()
-                Text("Adhan sound library, special Fajr adhan and muezzin library: choose per prayer in Settings → Notifications. Prayer end times show in the daily plan.")
-                    .font(.caption2).foregroundColor(t.mutedColor)
             }
-        }
-    }
-
-    private var forbiddenCard: some View {
-        AGCard {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionTitle("Forbidden prayer periods", subtitle: "Deen benchmark — computed from today's times")
-                if let day = store.prayerDay {
-                    ForEach(day.forbiddenWindows, id: \.label) { window in
-                        HStack { Text(window.label).foregroundColor(t.textColor); Spacer()
-                            Text(window.range).font(.caption).foregroundColor(t.mutedColor) }
+            AGCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionTitle("Place & calculation")
+                    HStack {
+                        TextField("City", text: $store.city).textFieldStyle(.roundedBorder)
+                        TextField("Country", text: $store.country).textFieldStyle(.roundedBorder)
                     }
-                } else {
-                    Text("Load prayer times to compute today's windows.").foregroundColor(t.mutedColor)
+                    Picker("Calculation method", selection: $store.methodID) {
+                        ForEach(CalculationMethod.all) { Text($0.name).tag($0.id) }
+                    }.pickerStyle(.menu)
+                    Button("Refresh times") { Task { await store.refreshPrayer() } }
+                        .agPrimaryButton()
+                    Text("Adhan sounds and the special Fajr adhan are chosen in Settings → Notifications.")
+                        .font(GoldenType.caption).foregroundColor(t.mutedColor)
+                }
+            }
+            AGCard {
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionTitle("Forbidden prayer periods",
+                                 subtitle: "Computed from today's times")
+                    if let day = store.prayerDay {
+                        ForEach(day.forbiddenWindows, id: \.label) { window in
+                            HStack {
+                                Text(window.label).foregroundColor(t.textColor)
+                                Spacer()
+                                Text(window.range).font(GoldenType.caption)
+                                    .foregroundColor(t.mutedColor)
+                            }
+                        }
+                    } else {
+                        Text("Load prayer times to compute today's windows.")
+                            .foregroundColor(t.mutedColor)
+                    }
                 }
             }
         }
@@ -264,7 +421,7 @@ public struct ZakatView: View {
                     }
                 }
             }
-            PlaceholderNote("Hawl (one lunar year), livestock, crops and pension rules are in the full guide; confirm personal cases with a scholar. Sadaqa hub + giving ledger are in Me.")
+            SourceNote("Confirm personal cases — hawl, livestock, crops, pensions — with a qualified scholar. Your giving ledger is in Me → Giving & zakat.")
         }
     }
     private func field(_ label: String, _ value: Binding<String>) -> some View {
@@ -444,7 +601,7 @@ public struct IslamicEventsView: View {
             ForEach(events, id: \.self) { event in
                 AGCard { Text(event).foregroundColor(t.textColor) }
             }
-            PlaceholderNote("Hijri dates convert live via Aladhan; event observance notes respect differing scholarly views.")
+            SourceNote("Hijri dates convert live; observance notes respect differing scholarly views.")
         }
     }
 }

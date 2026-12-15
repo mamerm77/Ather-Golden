@@ -1,35 +1,190 @@
+import React, { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
+import {
+  Screen, Card, MihrabArch, Band, CoreGrid, Tile, ListRow, QuietFooter,
+  H, P, Muted, Btn, Row, Badge,
+} from '../components/ui';
+import { fetchPrayer, QIBLA_DUBAI } from '../services/api';
+import { useApp } from '../store/AppContext';
 
-import React,{useEffect,useState} from 'react';
-import {Text} from 'react-native';
-import {Screen,Card,H,P,Muted,Btn,Row,Tile} from '../components/ui';
-import {fetchPrayer,QIBLA_DUBAI} from '../services/api'; import {useApp} from '../store/AppContext';
-export function Prayer(){
- const {go}=useApp(); const [d,setD]=useState<any>(null);
- useEffect(()=>{fetchPrayer().then(setD).catch(()=>{})},[]);
- const t=d?.timings||{Fajr:'05:33',Sunrise:'06:53',Dhuhr:'12:16',Asr:'15:14',Maghrib:'17:34',Isha:'18:54'};
- return <Screen title="Prayer" sub="Methods · madhab · high-latitude · per-prayer reminders (Settings)">
-  {Object.entries(t).filter(([k])=>['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'].includes(k)).map(([k,v]:any)=><Card key={k}><Row><Text style={{fontWeight:'800',fontSize:18}}>{k}</Text><Text style={{marginLeft:'auto',fontSize:18}}>{v}</Text></Row></Card>)}
-  <Card><H>Forbidden prayer windows</H><P>After Fajr until sunrise+15m · at zenith · after Asr until Maghrib. Sourced explainer with exceptions.</P></Card>
-  <Row><Tile icon="🧭" label="Qibla" route="Qibla"/><Tile icon="⏰" label="Fajr Alarm" route="Fajr"/><Tile icon="🌙" label="Ramadan" route="Ramadan"/><Tile icon="🕌" label="Mosques" route="Feature" params={{name:'Nearby mosques',app:'Huzur'}}/><Tile icon="🥙" label="Halal" route="Feature" params={{name:'Halal food finder',app:'Islambook'}}/><Tile icon="📅" label="Hijri Events" route="Feature" params={{name:'Islamic events',app:'Islambook'}}/></Row>
-  <Muted>Source: Aladhan, UAE method default. Authority-verified provenance, imsakiyah and timetable PDF in Feature Index.</Muted>
- </Screen>;
+/**
+ * Prayer = when, where, which direction (blueprint §4.4). Four-band hub:
+ * next-prayer arch hero (mark current) → core grid → grouped times/method
+ * → quiet provenance footer. The arch belongs to prayer and Qibla only.
+ */
+const ORDER = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+const FALLBACK = { Fajr: '05:33', Sunrise: '06:53', Dhuhr: '12:16', Asr: '15:14', Maghrib: '17:34', Isha: '18:54' };
+
+function nextPrayer(t: Record<string, string>) {
+  const now = new Date();
+  const mins = now.getHours() * 60 + now.getMinutes();
+  for (const name of ORDER) {
+    const [h, m] = (t[name] || '00:00').split(':').map(Number);
+    if (h * 60 + m > mins) return { name, time: t[name] };
+  }
+  return { name: 'Fajr', time: t.Fajr };
 }
-export function Qibla(){
- const [mode,setMode]=useState('Compass');
- return <Screen title="Qibla" sub="Compass · satellite map · AR · 3D globe · blind audio/haptic">
-  <Row>{['Compass','Satellite','AR','Globe','Blind'].map(m=><Btn key={m} ghost={mode!==m} label={m} onPress={()=>setMode(m)}/>)}</Row>
-  <Card style={{minHeight:320,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:80}}>🕋</Text><H>{QIBLA_DUBAI.bearing}° from Dubai</H><P>{QIBLA_DUBAI.distanceKm.toLocaleString()} km to Kaaba · {mode} mode</P><Muted>Live compass uses device magnetometer (expo-sensors in native build); satellite tiles only while visible, location never leaves device by design.</Muted></Card>
- </Screen>;
+
+export function Prayer() {
+  const { go, theme, s, update } = useApp();
+  const [d, setD] = useState<any>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { fetchPrayer().then(setD).catch(() => setFailed(true)); }, []);
+  const t: Record<string, string> = d?.timings || FALLBACK;
+  const next = nextPrayer(t);
+  const hijri = d
+    ? `${d.date.hijri.day} ${d.date.hijri.month.en} ${d.date.hijri.year} AH`
+    : 'Hijri date loading';
+  const markable = next.name !== 'Sunrise' ? next.name : 'Fajr';
+
+  return (
+    <Screen title="Prayer" context={`Dubai · UAE method · ${hijri}`}>
+      <Band n={1} title="Next prayer" hint="Mark it here; the day continues on Home." />
+      <MihrabArch variant="hero">
+        <Badge label="NEXT PRAYER · DUBAI" />
+        <Text style={{ color: '#FFFFFF', fontSize: 34, lineHeight: 40, fontWeight: '800', marginTop: 10 }}>
+          {next.name} <Text style={{ color: theme.gold }}>{next.time}</Text>
+        </Text>
+        <Text style={{ color: '#C8D8CC', marginTop: 4 }}>
+          {failed ? 'Saved Dubai times (live fetch unavailable in preview)' : 'Aladhan · UAE method'}
+        </Text>
+        <Row style={{ marginTop: 10 }}>
+          <Btn label={s.prayed[markable] ? `${markable} marked ✓` : `Mark ${markable} prayed`}
+            onPress={() => update({ prayed: { ...s.prayed, [markable]: !s.prayed[markable] } })} />
+          <Btn ghost label="After-salah azkar"
+            onPress={() => go('AzkarSet', { id: 'after-salah' })} />
+        </Row>
+      </MihrabArch>
+
+      <Band n={2} title="Direction, alarm, season" />
+      <CoreGrid>
+        <Tile glyph="∩" label="Qibla" detail={`${QIBLA_DUBAI.bearing}° from Dubai`} route="Qibla" />
+        <Tile glyph="◐" label="Fajr Alarm" detail="Mercy snooze" route="Fajr" />
+        <Tile glyph="☾" label="Ramadan" detail="Suhoor · iftar" route="Ramadan" />
+        <Tile glyph="✓" label="Tracker & qada" detail="Mercy denominators" route="Tracker" />
+        <Tile glyph="◉" label="Azkar after salah" detail="33 · 33 · 33" route="AzkarSet" params={{ id: 'after-salah' }} />
+        <Tile glyph="▤" label="Today's wird" detail={s.lastRead} route="Quran" />
+      </CoreGrid>
+
+      <Band n={3} title="Today's times" hint="One engine everywhere in the native app: method, Asr, high latitude, city." />
+      {ORDER.map((k) => (
+        <Card key={k} style={k === next.name
+          ? { borderColor: theme.gold, borderWidth: 2, paddingVertical: 12 }
+          : { paddingVertical: 12 }}>
+          <Row>
+            <Text style={{ fontWeight: '800', fontSize: 17, color: theme.text, flex: 1 }}>
+              {k}{k === next.name ? '  · next' : ''}
+            </Text>
+            {!!s.prayed[k] && <Badge label="PRAYED ✓" />}
+            <Text style={{ fontSize: 17, color: theme.text, marginLeft: 12 }}>{t[k]}</Text>
+          </Row>
+        </Card>
+      ))}
+      <Card>
+        <H style={{ marginTop: 0 }}>Forbidden prayer windows</H>
+        <P>After Fajr until sunrise + 15 minutes · at the zenith · after Asr
+          until Maghrib. Sourced explainer with exceptions in the native app;
+          day rows there carry the forbidden bands.</P>
+      </Card>
+      <ListRow glyph="◐" label="Fajr alarm & adhan reminders" value="Native notifications" route="Fajr" />
+      <ListRow glyph="☾" label="Ramadan, fasting & taraweeh" value="Seasonal" route="Ramadan" />
+      <ListRow glyph="✓" label="Tracker, qada & fasting" value="Private" route="Tracker" />
+
+      <QuietFooter>
+        <Muted>Source: Aladhan, UAE method default in this preview. The native
+          app calculates on device with authority-verified provenance;
+          mosques, halal places and Hijri events join this hub there —
+          unbuilt features stay absent, not greyed teasers.</Muted>
+      </QuietFooter>
+    </Screen>
+  );
 }
-export function Fajr(){
- const [challenge,setChallenge]=useState('Dhikr tap');
- return <Screen title="Fajr Alarm" sub="Honest reminder vs alarm labelling under iOS limits">
-  <Row>{['Dhikr tap','Daily ayah','Type phrase','Shake','Maths','None'].map(c=><Btn key={c} ghost={challenge!==c} label={c} onPress={()=>setChallenge(c)}/>)}</Row>
-  <Card><H>Wake 05:10 · repeat daily · mercy snooze</H><P>Challenge: {challenge}. Accessible equivalents always offered. Ramadan suhoor mode, sleep-side routine, progress without shame.</P><Btn label="Enable (notifications permission)" onPress={()=>{}}/></Card>
- </Screen>;
+
+export function Qibla() {
+  const { theme } = useApp();
+  const [mode, setMode] = useState('Compass');
+  return (
+    <Screen title="Qibla" context={`Dubai · ${QIBLA_DUBAI.bearing}° · ${QIBLA_DUBAI.distanceKm.toLocaleString()} km to the Kaaba`}>
+      <Row>
+        {['Compass', 'Satellite', 'AR', 'Globe', 'Blind'].map((m) => (
+          <Btn key={m} ghost={mode !== m} label={m} onPress={() => setMode(m)} />
+        ))}
+      </Row>
+      <MihrabArch variant="hero" style={{ alignItems: 'center', minHeight: 340 }}>
+        <View style={{ width: 150, height: 150, borderRadius: 75, borderWidth: 2,
+          borderColor: theme.gold, alignItems: 'center', justifyContent: 'center', marginTop: 8 }}>
+          <Text style={{ color: theme.gold, fontSize: 40, fontWeight: '800' }}>↑</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 24, fontWeight: '800' }}>
+            {QIBLA_DUBAI.bearing}°
+          </Text>
+        </View>
+        <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800', marginTop: 16, textAlign: 'center' }}>
+          Qibla from Dubai
+        </Text>
+        <Text style={{ color: '#C8D8CC', textAlign: 'center', marginTop: 4 }}>
+          {QIBLA_DUBAI.distanceKm.toLocaleString()} km to the Kaaba · {mode} mode
+        </Text>
+      </MihrabArch>
+      <Card>
+        <P>Live compass, satellite, AR, globe and blind audio/haptic modes are
+          native surfaces. In this preview the bearing is the verified Dubai
+          value; location never leaves the device by design.</P>
+      </Card>
+    </Screen>
+  );
 }
-export function Ramadan(){
- return <Screen title="Ramadan" sub="Countdown · suhoor/iftar · fast & taraweeh tracker · last ten nights">
-  <Card><H>Ramadan expected ~8 Feb 2027 (UAE)</H><P>Freeze target 5 Feb 2027. Imsakiyah, khatmah plan, Laylat al-Qadr duas, make-up fasts, Eid countdown.</P></Card>
- </Screen>;
+
+export function Fajr() {
+  const [challenge, setChallenge] = useState('Dhikr tap');
+  return (
+    <Screen title="Fajr Alarm" context="Honest reminder vs alarm labelling under platform limits">
+      <Band n={1} title="Wake gently, wake truly" />
+      <Card>
+        <H style={{ marginTop: 0 }}>Wake before Fajr · repeat daily · mercy snooze</H>
+        <P>Challenge: {challenge}. Accessible equivalents are always offered;
+          Ramadan suhoor mode and a sleep-side routine join in the native app.
+          Progress is shown without shame.</P>
+      </Card>
+      <Band n={2} title="Dismiss challenge" />
+      <Row>
+        {['Dhikr tap', 'Daily ayah', 'Type phrase', 'Shake', 'Maths', 'None'].map((c) => (
+          <Btn key={c} ghost={challenge !== c} label={c} onPress={() => setChallenge(c)} />
+        ))}
+      </Row>
+      <QuietFooter>
+        <Muted>Adhan and alarm scheduling need native notification permission;
+          this preview does not schedule anything. The native app verifies
+          “Fajr adhan scheduled ✓” before claiming it.</Muted>
+      </QuietFooter>
+    </Screen>
+  );
+}
+
+export function Ramadan() {
+  const { go } = useApp();
+  return (
+    <Screen title="Ramadan" context="Countdown · suhoor/iftar · fast & taraweeh · last ten nights">
+      <MihrabArch variant="band">
+        <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800' }}>
+          Ramadan expected ~8 February 2027 (UAE)
+        </Text>
+        <Text style={{ color: '#C8D8CC', marginTop: 4 }}>
+          Freeze target 5 February 2027. In season this card rises on Home;
+          out of season it rests here — seasonal displaces, never accumulates.
+        </Text>
+      </MihrabArch>
+      <Band n={1} title="Prepare" />
+      <ListRow glyph="☰" label="Khatmah plan for the month" value="Juz-aligned" route="Khatmah" />
+      <ListRow glyph="◐" label="Suhoor alarm" value="Fajr Alarm" route="Fajr" />
+      <ListRow glyph="✓" label="Make-up fasts" value="Tracker" route="Tracker" />
+      <ListRow glyph="✦" label="Giving & zakat" value="Me" route="Zakat" />
+      <Card>
+        <H style={{ marginTop: 0 }}>In the month</H>
+        <P>Imsakiyah, suhoor/iftar countdowns, taraweeh and Laylat al-Qadr
+          duas, and an Eid countdown — wired to the same prayer engine and
+          wird in the native app.</P>
+        <Btn label="Open Prayer" onPress={() => go('Prayer')} />
+      </Card>
+    </Screen>
+  );
 }

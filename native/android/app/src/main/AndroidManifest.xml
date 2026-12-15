@@ -29,6 +29,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Stable deep-link registry: athar://quran/reader?surah=18&amp;ayah=1 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="athar" />
+            </intent-filter>
         </activity>
 
         <!-- Home-screen widget (prayer / daily ayah). Glance migration path

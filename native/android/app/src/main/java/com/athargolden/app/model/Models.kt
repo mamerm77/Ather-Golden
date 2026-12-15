@@ -87,13 +87,30 @@ data class Ayah(
 
 data class SurahMeta(
     val number: Int, val englishName: String, val ayahCount: Int,
-    val startPage: Int, val startJuz: Int
+    val startPage: Int, val startJuz: Int,
+    /** Shaped Arabic surah name, rendered as one live-text string —
+     *  never per-letter spans or letter-spacing (shaping is a release blocker). */
+    val arabicName: String = ""
 )
+
+/** Whether an edition may appear in production navigation. Unlicensed
+ *  editions stay in the 14-edition catalogue data and the debug QA index,
+ *  absent from production — never substituted with another riwayah. */
+enum class EditionAvailability { LIVE_TEXT, LICENSED_PENDING }
 
 data class MushafEdition(
     val id: String, val name: String, val riwayah: String, val script: String,
-    val pages: Int, val kind: String, val licensingNote: String
-)
+    val pages: Int, val kind: String, val licensingNote: String,
+    val availability: EditionAvailability = EditionAvailability.LICENSED_PENDING
+) {
+    val productionVisible: Boolean get() = availability == EditionAvailability.LIVE_TEXT
+}
+
+/** One reader, many modes; switching mode preserves the exact ayah. */
+enum class ReaderMode(val label: String) {
+    MUSHAF("Mushaf"), FLOWING("Flowing"), SCROLL("Scroll"),
+    DECK("Deck"), TADABBUR("Tadabbur"), MEMORISE("Memorise")
+}
 
 data class Bookmark(
     val surah: Int, val ayah: Int, val editionId: String, val note: String = ""
@@ -127,8 +144,19 @@ data class DuaItem(
 )
 
 // MARK: Feature catalogue
-/** status: working = functional · ui = screen built, data placeholder ·
- *  placeholder = honestly labelled, licensed/backend/native work required. */
+/** Canonical home of a feature (blueprint section 6). Contextual features
+ *  live in sheets/search/system surfaces, never in a tab of their own. */
+enum class FeatureHome(val label: String) {
+    HOME("Home"), QURAN("Quran"), DHIKR("Dhikr"),
+    PRAYER("Prayer"), ME("Me"), CONTEXTUAL("Contextual")
+}
+
+/** T1 visible at a tab root · T2 one tap into a named hub ·
+ *  T3 search/settings/context/system — findable, never buried. */
+enum class FeatureTier { T1, T2, T3 }
+
+/** status: working = functional · ui = screen built, sourced sample data ·
+ *  placeholder = unbuilt/unlicensed/gated, absent from production. */
 data class FeatureItem(
     val sourceApp: String, val name: String, val status: String, val destination: String
 ) {

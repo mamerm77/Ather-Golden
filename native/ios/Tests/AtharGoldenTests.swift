@@ -10,6 +10,78 @@ final class AtharGoldenTests: XCTestCase {
         XCTAssertTrue(ThemeCatalog.all[0].isMain)
         XCTAssertEqual(ThemeCatalog.all[0].id, "golden")
     }
+
+    /// Blueprint §6: one canonical home per feature, counts reconcile.
+    func testFeaturePlacementMatrix() {
+        XCTAssertEqual(FeatureRegistry.count(placement: .home), 33)
+        XCTAssertEqual(FeatureRegistry.count(placement: .quran), 35)
+        XCTAssertEqual(FeatureRegistry.count(placement: .dhikr), 16)
+        XCTAssertEqual(FeatureRegistry.count(placement: .prayer), 18)
+        XCTAssertEqual(FeatureRegistry.count(placement: .me), 18)
+        XCTAssertEqual(FeatureRegistry.count(placement: .contextual), 24)
+        XCTAssertEqual(FeatureRegistry.count(tier: "T1"), 18)
+        XCTAssertEqual(FeatureRegistry.count(tier: "T2"), 69)
+        XCTAssertEqual(FeatureRegistry.count(tier: "T3"), 57)
+        for feature in FeatureCatalog.all {
+            XCTAssertLessThanOrEqual(feature.registry.maxTapsFromTabRoot, 3,
+                                     "\(feature.name) breaks the depth rule")
+        }
+    }
+
+    /// Blueprint §0.6: placeholders/gated features absent from production.
+    func testPlaceholdersAbsentFromProduction() {
+        let production = FeatureRegistry.productionFeatures
+        XCTAssertFalse(production.contains { $0.name == "Dreams (gated)" })
+        XCTAssertFalse(production.contains { $0.name == "Imam Live scholar Q&A" })
+        XCTAssertFalse(production.contains { $0.name == "QuranTV / Live" })
+        XCTAssertFalse(production.contains { $0.name == "Root Galaxy" })
+        // Search Everything returns production features only by default.
+        XCTAssertTrue(FeatureRegistry.searchProduction("zakat")
+            .contains { $0.name == "Zakat calculator" })
+        XCTAssertTrue(FeatureRegistry.searchProduction("designs")
+            .contains { $0.destination == "designs" })
+        XCTAssertTrue(FeatureRegistry.searchProduction("dreams").isEmpty)
+    }
+
+    /// Blueprint §2.3: sand daily ground, cream reserved for scripture;
+    /// five launch packs, Golden main (Designs is Me → Look & Feel).
+    func testGoldenThreeFieldTokens() {
+        let golden = ThemeCatalog.pack(id: "golden").light
+        XCTAssertEqual(golden.page, "#F3EAD3")        // warm sand, daily life
+        XCTAssertEqual(golden.card, "#FBF6E9")
+        XCTAssertEqual(golden.mushafPage, "#FBF3DC")  // cream, scripture only
+        XCTAssertEqual(golden.frameDeep, "#04382B")   // emerald frame
+        XCTAssertEqual(golden.frame, "#064E3B")
+        XCTAssertEqual(golden.gold, "#C9A227")
+        XCTAssertEqual(golden.goldText, "#755C08")
+        XCTAssertNotEqual(golden.page, golden.mushafPage)
+        for pack in ThemeCatalog.all {
+            XCTAssertNotEqual(pack.light.page, "#FBF3DC",
+                              "\(pack.name) uses Mushaf cream as page ground")
+        }
+        XCTAssertEqual(ThemeCatalog.launchPacks.count, 5)
+        XCTAssertEqual(ThemeCatalog.launchPacks.first?.id, "golden")
+    }
+
+    /// Blueprint §4.3: 14 editions retained; unlicensed absent in production.
+    func testMushafEditions() {
+        XCTAssertEqual(ContentData.mushafEditions.count, 14)
+        let production = ContentData.mushafEditions.filter(\.isLicensedForProduction)
+        XCTAssertFalse(production.contains { $0.id == "warsh" })
+        XCTAssertFalse(production.contains { $0.id == "qaloon" })
+        XCTAssertTrue(production.contains { $0.id == "flowing" })
+    }
+
+    func testOnboardingSevenSteps() {
+        XCTAssertEqual(OnboardingView.stepCount, 7)
+    }
+
+    func testArabicSurahNames() {
+        XCTAssertEqual(SurahCatalog.surah(1)?.arabicName, "الفاتحة")
+        XCTAssertEqual(SurahCatalog.surah(18)?.arabicName, "الكهف")
+        XCTAssertEqual(SurahCatalog.surah(114)?.arabicName, "الناس")
+    }
+
     func testQiblaDubai() {
         let bearing = QiblaMath.bearing(latitude: 25.2048, longitude: 55.2708)
         XCTAssertEqual(bearing, 258.2, accuracy: 1.5)

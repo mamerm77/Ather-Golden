@@ -1,35 +1,255 @@
 import SwiftUI
 
-/// Me hub: journal, Legacy letters (masked passphrase), majlis QR, dua wall,
-/// sadaqa hub + ledger, Imam Live (governed), Academy/Learn, QuranTV,
-/// greeting cards, engagement, settings, Guide/AI, hifz, Root Galaxy,
-/// dreams (gated), e-library, Foundations, designs, feature index.
+/// Me hub — relationship before configuration (blueprint §4.6): progress →
+/// family/majlis → Legacy → journal → giving/zakat → Look & Feel, then
+/// grouped People / Library / App, quiet footer. Guest-first, no vanity
+/// metrics. Design packs live here under Look & Feel — never a tab.
+/// Gated/unlicensed surfaces (live Q&A, streams, dreams, root dataset)
+/// are absent from production and labelled only in internal QA.
 public struct MeHubView: View {
+    @EnvironmentObject private var store: AppStore
     @Environment(\.agTokens) private var t
     public init() {}
     public var body: some View {
         ScreenScaffold(title: "Me") {
-            TileGrid {
-                NavigationLink { JournalView() } label: { HubTile(icon: "note.text", title: "Journal", subtitle: "Reflect, privately") }
-                NavigationLink { LegacyView() } label: { HubTile(icon: "envelope.fill", title: "Legacy letters", subtitle: "Sealed, passphrase-masked") }
-                NavigationLink { MajlisView() } label: { HubTile(icon: "qrcode", title: "Majlis QR", subtitle: "Gather & share") }
-                NavigationLink { DuaWallView() } label: { HubTile(icon: "hands.sparkles.fill", title: "Dua wall", subtitle: "Pray for someone") }
-                NavigationLink { SadaqaView() } label: { HubTile(icon: "heart.circle.fill", title: "Sadaqa hub", subtitle: "Giving ledger") }
-                NavigationLink { ImamLiveView() } label: { HubTile(icon: "person.2.wave.2.fill", title: "Imam Live", subtitle: "Governed scholar Q&A") }
-                NavigationLink { AcademyView() } label: { HubTile(icon: "graduationcap.fill", title: "Academy", subtitle: "Learn pathways") }
-                NavigationLink { QuranTVView() } label: { HubTile(icon: "tv.fill", title: "QuranTV", subtitle: "Live, licensed streams") }
-                NavigationLink { GreetingCardsView() } label: { HubTile(icon: "envelope.open.fill", title: "Greeting cards", subtitle: "Eid & occasions") }
-                NavigationLink { EngagementView() } label: { HubTile(icon: "chart.bar.fill", title: "Engagement", subtitle: "Time with Quran, gift pool") }
-                NavigationLink { GuideView() } label: { HubTile(icon: "bubble.left.and.bubble.right.fill", title: "Guide", subtitle: "Scripted + guardrailed AI") }
-                NavigationLink { HifzView() } label: { HubTile(icon: "brain.head.profile", title: "Hifz", subtitle: "AI listening, spaced review") }
-                NavigationLink { RootGalaxyView() } label: { HubTile(icon: "sparkle.magnifyingglass", title: "Root Galaxy", subtitle: "Arabic root network") }
-                NavigationLink { DreamsView() } label: { HubTile(icon: "moon.zzz.fill", title: "Dreams", subtitle: "Gated, with caution") }
-                NavigationLink { ELibraryView() } label: { HubTile(icon: "books.vertical.fill", title: "E-library", subtitle: "Foundations curriculum") }
-                NavigationLink { DesignsView() } label: { HubTile(icon: "paintpalette.fill", title: "Designs", subtitle: "Golden + 16 packs") }
-                NavigationLink { FeatureIndexView() } label: { HubTile(icon: "square.grid.2x2.fill", title: "All features", subtitle: "144 by source app") }
-                NavigationLink { SettingsView() } label: { HubTile(icon: "gearshape.fill", title: "Settings", subtitle: "Language, fonts, alerts") }
+            // Band 1 — progress resume (descriptive, shame-free)
+            ResumeCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionTitle("Your record",
+                                 subtitle: "Private on this device · guest, no account")
+                    HStack(spacing: 18) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(store.istighfarLifetime)")
+                                .font(.system(size: 28, weight: .bold, design: .rounded))
+                                .monospacedDigit().foregroundColor(t.goldTextColor)
+                            Text("istighfar lifetime").font(GoldenType.caption)
+                                .foregroundColor(t.mutedColor)
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(store.bookmarks.count)")
+                                .font(.system(size: 28, weight: .bold, design: .rounded))
+                                .monospacedDigit().foregroundColor(t.textColor)
+                            Text("bookmarks").font(GoldenType.caption)
+                                .foregroundColor(t.mutedColor)
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(store.wirdDoneToday ? "Done" : "\(store.wirdPagesPerDay) pp")
+                                .font(.system(size: 28, weight: .bold, design: .rounded))
+                                .foregroundColor(t.textColor)
+                            Text("today's wird").font(GoldenType.caption)
+                                .foregroundColor(t.mutedColor)
+                        }
+                    }
+                    NavigationLink { EngagementView() } label: {
+                        Label("Progress & calendar", systemImage: "chart.bar")
+                    }
+                    .agPrimaryButton()
+                }
             }
-            PlaceholderNote("Family Circle & Schools live under Academy with safeguarding and parental controls; community circles are moderated-only, never unmoderated forums.")
+            // Band 2 — core grid
+            TileGrid {
+                NavigationLink { FamilyCircleView() } label: {
+                    HubTile(icon: "person.2", title: "Family & majlis",
+                            subtitle: "Circles, gathering, dua")
+                }
+                NavigationLink { LegacyView() } label: {
+                    HubTile(icon: "envelope", title: "Legacy letters",
+                            subtitle: "Sealed, passphrase-masked")
+                }
+                NavigationLink { JournalView() } label: {
+                    HubTile(icon: "note.text", title: "Journal",
+                            subtitle: "Reflect, privately")
+                }
+                NavigationLink { GivingView() } label: {
+                    HubTile(icon: "heart.circle", title: "Giving & zakat",
+                            subtitle: "Calculator and ledger")
+                }
+                NavigationLink { LookAndFeelView() } label: {
+                    HubTile(icon: "paintpalette", title: "Look & Feel",
+                            subtitle: "Golden main · design packs")
+                }
+                NavigationLink { SettingsView() } label: {
+                    HubTile(icon: "gearshape", title: "Settings",
+                            subtitle: "Language, alerts, privacy")
+                }
+            }
+            // Band 3 — grouped list
+            VStack(alignment: .leading, spacing: 10) {
+                GroupTitle("People")
+                NavigationLink { DuaWallView() } label: {
+                    GroupedRow(icon: "hands.sparkles", title: "Dua wall",
+                               subtitle: "Pray for someone")
+                }.buttonStyle(.plain)
+                NavigationLink { LovedOnesView() } label: {
+                    GroupedRow(icon: "heart", title: "Loved ones",
+                               subtitle: "A dua file for each person")
+                }.buttonStyle(.plain)
+                NavigationLink { CompanionStudioView() } label: {
+                    GroupedRow(icon: "leaf", title: "Companion studio",
+                               subtitle: "\(store.companionName), your island companion")
+                }.buttonStyle(.plain)
+
+                GroupTitle("Library & learning").padding(.top, 8)
+                NavigationLink { ELibraryView() } label: {
+                    GroupedRow(icon: "books.vertical", title: "E-library",
+                               subtitle: "Foundations curriculum")
+                }.buttonStyle(.plain)
+                NavigationLink { GuideView() } label: {
+                    GroupedRow(icon: "bubble.left.and.bubble.right", title: "Guide",
+                               subtitle: "Answers from reviewed sources")
+                }.buttonStyle(.plain)
+                NavigationLink { GreetingCardsView() } label: {
+                    GroupedRow(icon: "envelope.open", title: "Greeting cards",
+                               subtitle: "Eid and occasions, counts hidden")
+                }.buttonStyle(.plain)
+
+                GroupTitle("App").padding(.top, 8)
+                NavigationLink { DownloadsView() } label: {
+                    GroupedRow(icon: "arrow.down.circle", title: "Downloads & storage",
+                               subtitle: "Offline Quran, audio and packs")
+                }.buttonStyle(.plain)
+                NavigationLink { AboutView() } label: {
+                    GroupedRow(icon: "info.circle", title: "About & sources",
+                               subtitle: "Content sources, review, feedback")
+                }.buttonStyle(.plain)
+            }
+            QuietFooter()
+        }
+    }
+}
+
+/// Giving hub (Me canonical home for zakat + sadaqa, blueprint §4.6 step 6):
+/// calculate with assumptions shown; ledger is private and encrypted at rest
+/// by the platform. Sacred content is never supporter-locked.
+public struct GivingView: View {
+    @Environment(\.agTokens) private var t
+    public init() {}
+    public var body: some View {
+        ScreenScaffold(title: "Giving & zakat") {
+            ResumeCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionTitle("Zakat", subtitle: "Calculate with every assumption shown")
+                    NavigationLink { ZakatView() } label: {
+                        Label("Open zakat calculator", systemImage: "banknote")
+                    }
+                    .agPrimaryButton()
+                }
+            }
+            NavigationLink { SadaqaView() } label: {
+                GroupedRow(icon: "heart.circle", title: "Sadaqa & giving ledger",
+                           subtitle: "Your private record of giving")
+            }.buttonStyle(.plain)
+            SourceNote("Giving is handed to vetted charities only, with no dark patterns and no virtual currency.")
+        }
+    }
+}
+
+/// Family circle & majlis (blueprint §4.6 step 3): local circle first;
+/// gathering by QR joins a moderated circle — never an unmoderated forum.
+public struct FamilyCircleView: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.agTokens) private var t
+    public init() {}
+    public var body: some View {
+        ScreenScaffold(title: "Family & majlis") {
+            ResumeCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionTitle("Your circle",
+                                 subtitle: "Family khatmah, shared duas, gentle reminders")
+                    NavigationLink { MajlisView() } label: {
+                        Label("Gather with majlis QR", systemImage: "qrcode")
+                    }
+                    .agPrimaryButton()
+                }
+            }
+            NavigationLink { LovedOnesView() } label: {
+                GroupedRow(icon: "heart", title: "Loved ones",
+                           subtitle: "\(store.lovedOnes.count) dua files")
+            }.buttonStyle(.plain)
+            NavigationLink { DuaWallView() } label: {
+                GroupedRow(icon: "hands.sparkles", title: "Dua wall",
+                           subtitle: "Pray for someone in your circle")
+            }.buttonStyle(.plain)
+            SourceNote("Children's spaces are parent-gated with safeguarding controls; community circles are moderated only.")
+        }
+    }
+}
+
+/// Downloads & storage (Me T3 canonical: offline packs + offline-first).
+public struct DownloadsView: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.agTokens) private var t
+    public init() {}
+    public var body: some View {
+        ScreenScaffold(title: "Downloads & storage") {
+            AGCard {
+                VStack(alignment: .leading, spacing: 10) {
+                    SectionTitle("Offline first",
+                                 subtitle: "Core worship never needs a connection")
+                    Label("Prayer times, adhkar, counters and your record: on device",
+                          systemImage: "checkmark.circle")
+                        .foregroundColor(t.textColor)
+                    Label("Surah text caches after first read; audio per reciter",
+                          systemImage: "arrow.down.circle")
+                        .foregroundColor(t.textColor)
+                    Label("Playlists: \(store.playlists.count) saved for offline listening",
+                          systemImage: "music.note.list")
+                        .foregroundColor(t.textColor)
+                }
+            }
+            NavigationLink { PlaylistsView() } label: {
+                GroupedRow(icon: "music.note.list", title: "Offline audio",
+                           subtitle: "Playlists and repeat ranges")
+            }.buttonStyle(.plain)
+            NavigationLink { MushafLibraryView() } label: {
+                GroupedRow(icon: "books.vertical", title: "Mushaf editions",
+                           subtitle: "Downloaded editions and positions")
+            }.buttonStyle(.plain)
+            PlaceholderNote("Resumable content-pack downloads with sizes ship with the signed pack service; badges update here.")
+        }
+    }
+}
+
+/// About, sources and the internal QA door (blueprint §3.1): the Feature
+/// Index lives here, behind an explicit internal flag — not a tab, not a
+/// hub tile, not production-prominent.
+public struct AboutView: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.agTokens) private var t
+    public init() {}
+    public var body: some View {
+        ScreenScaffold(title: "About & sources") {
+            AGCard {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("أثر").font(.system(size: 40, weight: .semibold))
+                        .foregroundColor(t.goldTextColor)
+                    Text("ATHAR Golden").font(GoldenType.cardTitle)
+                        .foregroundColor(t.textColor)
+                    Text("Native SwiftUI. Golden design main; original artwork "
+                         + "throughout — no copied name, medallion, calligraphy, "
+                         + "translations, tafsir or audio from any app.")
+                        .font(GoldenType.secondary).foregroundColor(t.mutedColor)
+                }
+            }
+            GroupTitle("Content & review")
+            SourceNote("Quran text, translations and prayer times: AlQuran Cloud and Aladhan public editions. Hisn, hadith, Names and Rabbana sets ship only after scholarly review of verified texts; every annotation carries its source and review badge.")
+            SourceNote("No ads, no tracking, no streak shame, no leaderboards, no virtual currency, and sacred content is never paywalled.")
+            GroupTitle("Internal QA")
+            AGCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    Toggle("Internal QA mode", isOn: $store.qaModeEnabled)
+                    Text("For development only: reveals placeholder labelling "
+                         + "and the full feature registry. Off for production.")
+                        .font(GoldenType.caption).foregroundColor(t.mutedColor)
+                    if store.qaModeEnabled {
+                        NavigationLink { InternalFeatureIndexView() } label: {
+                            GroupedRow(icon: "wrench.and.screwdriver",
+                                       title: "Feature registry (internal)",
+                                       subtitle: "144 features · placement · status")
+                        }.buttonStyle(.plain)
+                    }
+                }
+            }
         }
     }
 }
@@ -59,7 +279,7 @@ public struct JournalView: View {
                     }
                 }
             }
-            PlaceholderNote("Journal is on-device only. Tadabbur prompts attach to ayahs you read.")
+            SourceNote("Your journal stays on this device only.")
         }
     }
 }
@@ -160,7 +380,7 @@ public struct DuaWallView: View {
                     }
                 }
             }
-            PlaceholderNote("Public wall is moderated before anything appears; this device list is your private draft wall.")
+            SourceNote("Anything shared publicly is moderated first; this list is your private draft wall.")
         }
     }
 }
@@ -248,7 +468,7 @@ public struct AcademyView: View {
                     HubTile(icon: "graduationcap.fill", title: path, subtitle: "Learn pathway")
                 }
             }
-            PlaceholderNote("Courses from qualified teachers with safeguarding; kids pathways are parent-gated. Learn pathways track progress privately.")
+            SourceNote("Courses from qualified teachers; kids pathways are parent-gated and progress is tracked privately.")
         }
     }
 }

@@ -1,8 +1,15 @@
 # Ather Golden
 
-ATHAR Golden: 100% ATHAR prototype + all good features from 15 analysed apps. Golden main design, selectable design packs.
+ATHAR Golden: 100% ATHAR prototype + all good features from 15 analysed apps, rebuilt native-first per the approved redesign blueprint (docs/13-redesign-blueprint-approved.md, approved 2026-12-15).
 
-- native/ios Swift/SwiftUI
-- native/android Kotlin/Compose
-- react-native Expo TypeScript
-- docs consolidated document set
+- **native/ios** — Swift/SwiftUI (the product)
+- **native/android** — Kotlin/Jetpack Compose (the product)
+- **react-native** — labelled web preview only, mirrored for Vercel testing; not the product
+- **docs** — consolidated document set + approved redesign blueprint
+
+## Redesign (blueprint implementation)
+- Exactly 5 tabs: Home / Quran / Dhikr / Prayer / Me. Design packs in Me > Look & Feel (5 launch packs primary, Golden main). Feature Index is internal QA/search only, not a tab.
+- Golden language: mihrab arch rationed (prayer, reader heading, completion); three fields — emerald frame, sand #F3EAD3 daily, cream #FBF3DC scripture only; gold for significance only; ornament levels; Arabic-first type.
+- 4-band hubs, onboarding 7 steps, Home daily spine Fajr -> azkar -> wird -> ayah -> istighfar, Quran library -> edition -> reader -> ayah panel -> study. One primary action per screen; daily <=2 taps, any feature <=3.
+- All 144 features placed once: Home 33, Quran 35, Dhikr 16, Prayer 18, Me 18, Contextual 24 (native/shared/feature-registry.csv). 14 Mushaf editions; licensed-pending editions/placeholders absent from production surfaces, auditable in internal QA, never substituted.
+- Compile limits: iOS needs Mac/Xcode, Android needs Android Studio/JDK17+SDK35; neither compile-verified on the Linux build machine, structurally verified.

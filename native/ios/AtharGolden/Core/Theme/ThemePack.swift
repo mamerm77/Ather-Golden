@@ -16,16 +16,31 @@ public extension Color {
 
 /// Semantic tokens for one appearance of one design pack.
 /// Rule (design doc §1): views use semantic tokens only, never raw hex.
+/// Three-field hierarchy (blueprint §2.3) — the Golden correction:
+/// emerald frame (orientation) → warm sand `#F3EAD3` page (daily life) →
+/// Mushaf cream `#FBF3DC` (scripture ONLY). Cream everywhere destroyed the
+/// threshold; `page` must never be the Mushaf cream in a light pack.
+/// Gold `#C9A227` is significance only (medallions, selected, completion);
+/// small gold text uses `#755C08`. No view uses raw hex — tokens only.
 public struct ThemeTokens: Equatable {
     public let page, surface, card, header, primary, onPrimary: String
     public let accent, gold, goldText, text, muted, border, mushafPage, mushafText: String
+    /// Emerald depth gradient ends (`surface.frame` #04382B → #064E3B).
+    public let frameDeep, frame: String
+    /// Opaque sheet ground; primary-action pressed state; cream-field hairline.
+    public let sheet, primaryPressed, mushafBorder: String
     public init(page: String, surface: String, card: String, header: String, primary: String,
                 onPrimary: String, accent: String, gold: String, goldText: String, text: String,
-                muted: String, border: String, mushafPage: String = "#FBF3DC", mushafText: String = "#1A1A14") {
+                muted: String, border: String, mushafPage: String = "#FBF3DC", mushafText: String = "#1A1A14",
+                frameDeep: String = "#04382B", frame: String = "#064E3B",
+                sheet: String = "#FBF7EE", primaryPressed: String = "#0B6B45",
+                mushafBorder: String = "#EFE3CC") {
         self.page = page; self.surface = surface; self.card = card; self.header = header
         self.primary = primary; self.onPrimary = onPrimary; self.accent = accent; self.gold = gold
         self.goldText = goldText; self.text = text; self.muted = muted; self.border = border
         self.mushafPage = mushafPage; self.mushafText = mushafText
+        self.frameDeep = frameDeep; self.frame = frame; self.sheet = sheet
+        self.primaryPressed = primaryPressed; self.mushafBorder = mushafBorder
     }
     public var pageColor: Color { Color(hex: page) }
     public var surfaceColor: Color { Color(hex: surface) }
@@ -41,9 +56,20 @@ public struct ThemeTokens: Equatable {
     public var borderColor: Color { Color(hex: border) }
     public var mushafPageColor: Color { Color(hex: mushafPage) }
     public var mushafTextColor: Color { Color(hex: mushafText) }
+    public var frameDeepColor: Color { Color(hex: frameDeep) }
+    public var frameColor: Color { Color(hex: frame) }
+    public var sheetColor: Color { Color(hex: sheet) }
+    public var primaryPressedColor: Color { Color(hex: primaryPressed) }
+    public var mushafBorderColor: Color { Color(hex: mushafBorder) }
+    /// Emerald frame gradient: headers, prayer arch hero, Qibla.
+    public var frameGradient: LinearGradient {
+        LinearGradient(colors: [frameDeepColor, frameColor],
+                       startPoint: .top, endPoint: .bottom)
+    }
 }
 
-/// One selectable design pack: Golden is the main design; the other 16 are
+/// One selectable design pack (Me → Look & Feel only — never a tab):
+/// Golden is the main design; the other 16 are
 /// original colour interpretations of the analysed apps' patterns.
 /// No copied artwork, medallions, calligraphy or branding.
 public struct ThemePack: Identifiable, Equatable {
@@ -52,6 +78,10 @@ public struct ThemePack: Identifiable, Equatable {
     public let source: String
     public let blurb: String
     public let isMain: Bool
+    /// One of the five launch packs executed completely (blueprint §7);
+    /// the remaining packs are retained data, polished later, shown under
+    /// "More packs" in Me → Look & Feel — never as a tab.
+    public var isLaunchPack: Bool = false
     public let light: ThemeTokens
     public let dark: ThemeTokens
     public func tokens(for scheme: ColorScheme) -> ThemeTokens { scheme == .dark ? dark : light }
@@ -70,13 +100,15 @@ public enum ThemeCatalog {
         ThemePack(id: "golden", name: "Golden", source: "Golden Quran — MAIN DESIGN",
                   blurb: "Dignified, Mushaf-first; gold for significance, cream paper, deep emerald.",
                   isMain: true,
-                  light: ThemeTokens(page: "#FBF3DC", surface: "#FFF9E8", card: "#FFFFFF", header: "#064E3B",
+                  isLaunchPack: true,
+                  light: ThemeTokens(page: "#F3EAD3", surface: "#FBF6E9", card: "#FBF6E9", header: "#064E3B",
                                      primary: "#0E7A4A", onPrimary: "#FFFFFF", accent: "#C9A227", gold: "#C9A227",
                                      goldText: "#755C08", text: "#1E2A24", muted: "#5F7267", border: "#E7D9AE"),
-                  dark: darkVariant(page: "#171208", card: "#241A0D", header: "#4A2E0B")),
+                  dark: darkVariant()),
         ThemePack(id: "emerald-majeed", name: "Emerald Majeed", source: "Quran Majeed",
                   blurb: "Fresh emerald, mint cards, friendly.",
                   isMain: false,
+                  isLaunchPack: true,
                   light: ThemeTokens(page: "#F3F9F1", surface: "#E6F4EA", card: "#FFFFFF", header: "#064E3B",
                                      primary: "#0E7A4A", onPrimary: "#FFFFFF", accent: "#C9A227", gold: "#C9A227",
                                      goldText: "#755C08", text: "#14231B", muted: "#3D5546", border: "#D3E4D6"),
@@ -84,6 +116,7 @@ public enum ThemeCatalog {
         ThemePack(id: "athar-emerald", name: "ATHAR Emerald", source: "ATHAR",
                   blurb: "Calm prototype identity evolved: deep emerald, sand warmth.",
                   isMain: false,
+                  isLaunchPack: true,
                   light: ThemeTokens(page: "#E6F4EA", surface: "#F4FBF6", card: "#FFFFFF", header: "#04382B",
                                      primary: "#0B6B45", onPrimary: "#FFFFFF", accent: "#C9A227", gold: "#C9A227",
                                      goldText: "#755C08", text: "#14231B", muted: "#5F7267", border: "#CBE6D4"),
@@ -98,6 +131,7 @@ public enum ThemeCatalog {
         ThemePack(id: "deen-black", name: "Deen Black", source: "Deen",
                   blurb: "Minimal monochrome, high contrast.",
                   isMain: false,
+                  isLaunchPack: true,
                   light: ThemeTokens(page: "#FFFFFF", surface: "#F5F5F5", card: "#FFFFFF", header: "#0A0A0A",
                                      primary: "#0A0A0A", onPrimary: "#FFFFFF", accent: "#C9A227", gold: "#C9A227",
                                      goldText: "#755C08", text: "#0A0A0A", muted: "#5A5A5A", border: "#E2E2E2"),
@@ -105,6 +139,7 @@ public enum ThemeCatalog {
         ThemePack(id: "nihayet-night", name: "NihAyet Night", source: "NihAyet",
                   blurb: "Mihrab-arch quiet: deep green, gold, cream.",
                   isMain: false,
+                  isLaunchPack: true,
                   light: ThemeTokens(page: "#F7F3E3", surface: "#FFFDF4", card: "#FFFFFF", header: "#07332A",
                                      primary: "#0E7A4A", onPrimary: "#FFFFFF", accent: "#C9A227", gold: "#C9A227",
                                      goldText: "#755C08", text: "#17352C", muted: "#5F7267", border: "#DCD2AC"),
@@ -140,7 +175,7 @@ public enum ThemeCatalog {
         ThemePack(id: "ayahdeck-medallion", name: "AyahDeck Medallion", source: "AyahDeck",
                   blurb: "Card-deck medallion headers, ornate gold on deep green.",
                   isMain: false,
-                  light: ThemeTokens(page: "#FBF3DC", surface: "#FFF9E8", card: "#FFFFFF", header: "#064E3B",
+                  light: ThemeTokens(page: "#F3EAD3", surface: "#FBF6E9", card: "#FBF6E9", header: "#064E3B",
                                      primary: "#0B6B45", onPrimary: "#FFFFFF", accent: "#D4AF37", gold: "#D4AF37",
                                      goldText: "#755C08", text: "#1E2A24", muted: "#6B7A70", border: "#E7D9AE"),
                   dark: darkVariant(page: "#0B3D2E", card: "#155C43", header: "#07281E", primary: "#D4AF37", accent: "#E8C766")),
@@ -189,6 +224,10 @@ public enum ThemeCatalog {
                   dark: darkVariant(page: "#04150F", card: "#0C1F16", header: "#020B07", primary: "#0B4A36", accent: "#B9974A")),
     ]
     public static func pack(id: String) -> ThemePack { all.first { $0.id == id } ?? all[0] }
+    /// Golden main + four alternatives, executed completely at launch.
+    public static var launchPacks: [ThemePack] { all.filter(\.isLaunchPack) }
+    /// Retained pack definitions, polished after launch (Look & Feel → More).
+    public static var morePacks: [ThemePack] { all.filter { !$0.isLaunchPack } }
 }
 
 /// Tajweed colours are theme-invariant hues (design doc §2.3), night-lightened.

@@ -1,8 +1,12 @@
 import SwiftUI
 
-/// Home hub: prayer countdown, daily ayah, wird, istighfar lifetime
-/// journey, 3D-island journey (native 2.5D scene), companion studio entry,
-/// ayah deck, quick tiles into every hub.
+/// Home = the worshipper's day, not a directory (blueprint §3–§4.2).
+/// Fixed daily-spine order: prayer arch hero → (Ramadan) → due adhkar →
+/// wird → daily ayah → tracker strip → istighfar Begin/Resume → Continue
+/// doors → grouped Learn / Give / Explore → quiet footer. Completed items
+/// quieten; the next due thing rises. One primary action per card.
+/// Designs and the Feature Index are NOT here: packs live in
+/// Me → Look & Feel, the index is internal QA only.
 public struct HomeView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.agTokens) private var t
@@ -15,27 +19,16 @@ public struct HomeView: View {
 
     public var body: some View {
         ScreenScaffold(title: "ATHAR Golden") {
-            headerCard
-            prayerCountdownCard
-            dailyAyahCard
+            prayerArchHero
+            if store.ramadanMode { ramadanCard }
+            dueAdhkarDoor
             wirdCard
+            dailyAyahCard
+            trackerStrip
             istighfarCard
-            islandCard
-            SectionTitle("Explore", subtitle: "Every feature, reachable — nothing buried in Settings")
-            TileGrid {
-                NavigationLink { QuranHubView() } label: { HubTile(icon: "book.fill", title: "Quran", subtitle: "Mushaf library, reader, search") }
-                NavigationLink { DhikrHubView() } label: { HubTile(icon: "circle.circle.fill", title: "Dhikr", subtitle: "Adhkar, Hisn, calm, tasbih") }
-                NavigationLink { PrayerHubView() } label: { HubTile(icon: "clock.fill", title: "Prayer", subtitle: "Times, Qibla, Ramadan, zakat") }
-                NavigationLink { FeatureIndexView() } label: { HubTile(icon: "square.grid.2x2.fill", title: "All Features", subtitle: "144 features by source app") }
-                NavigationLink { DesignsView() } label: { HubTile(icon: "paintpalette.fill", title: "Designs", subtitle: "Golden main + 16 packs") }
-                NavigationLink { MeHubView() } label: { HubTile(icon: "person.fill", title: "Me", subtitle: "Journal, legacy, settings") }
-            }
-            if store.ramadanMode {
-                NavigationLink { RamadanView() } label: {
-                    AGCard { Label("Ramadan mode is on — suhoor, iftar, taraweeh, Laylat al-Qadr", systemImage: "moon.stars.fill")
-                        .foregroundColor(t.textColor) }
-                }
-            }
+            continueDoors
+            learnGiveExplore
+            QuietFooter()
         }
         .onReceive(timer) { now = $0 }
         .task {
@@ -46,47 +39,68 @@ public struct HomeView: View {
         }
     }
 
-    private var headerCard: some View {
-        AGCard {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم").font(.title3).foregroundColor(t.goldTextColor)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                if let day = store.prayerDay, !day.hijriDay.isEmpty {
-                    Text("\(day.hijriDay) \(day.hijriMonth) \(day.hijriYear) AH · \(day.gregorianReadable)")
-                        .font(.subheadline).foregroundColor(t.mutedColor)
+    // MARK: Band 1 — mihrab arch prayer hero (arch = prayer, §2.1 place 1)
+
+    private var prayerArchHero: some View {
+        VStack(spacing: 14) {
+            Text("بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم")
+                .font(.system(size: 22)).foregroundColor(t.goldColor)
+                .padding(.top, 56)
+            if let day = store.prayerDay, let next = day.nextPrayer(from: now) {
+                Text("Next prayer").font(GoldenType.caption)
+                    .foregroundColor(t.onPrimaryColor.opacity(0.8))
+                Text(next.name).font(.system(size: 40, weight: .bold, design: .rounded))
+                    .foregroundColor(t.onPrimaryColor)
+                Text("in \(countdown(to: next.date))")
+                    .font(.title3.monospacedDigit()).foregroundColor(t.goldColor)
+                Text("\(store.city), \(store.country) · \(methodName)")
+                    .font(GoldenType.caption)
+                    .foregroundColor(t.onPrimaryColor.opacity(0.8))
+                if !day.hijriDay.isEmpty {
+                    Text("\(day.hijriDay) \(day.hijriMonth) \(day.hijriYear) AH")
+                        .font(GoldenType.caption).foregroundColor(t.goldColor)
                 }
-                Text("\(store.city), \(store.country)").font(.caption).foregroundColor(t.mutedColor)
+                HStack(spacing: 8) {
+                    ForEach(PrayerDay.orderedNames, id: \.self) { name in
+                        VStack(spacing: 2) {
+                            Text(name).font(.caption2)
+                                .foregroundColor(t.onPrimaryColor.opacity(0.75))
+                            Text(day.timings[name] ?? "—")
+                                .font(.caption.bold()).monospacedDigit()
+                                .foregroundColor(name == next.name
+                                                 ? t.goldColor : t.onPrimaryColor)
+                        }.frame(maxWidth: .infinity)
+                    }
+                }
+                .padding(.top, 4)
+            } else {
+                Text(store.prayerError ?? "Loading prayer times…")
+                    .foregroundColor(t.onPrimaryColor.opacity(0.85))
+                    .multilineTextAlignment(.center)
+                Button("Retry") { Task { await store.refreshPrayer() } }
+                    .foregroundColor(t.goldColor)
             }
+            Button {
+                store.selectedTab = 3
+            } label: {
+                Label("Open Prayer", systemImage: "clock")
+                    .font(.headline).foregroundColor(t.frameDeepColor)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(t.goldColor)
+                    .clipShape(RoundedRectangle(cornerRadius: GoldenRadius.button))
+            }
+            .padding(.bottom, 6)
         }
+        .padding(.horizontal, 20).padding(.bottom, 16)
+        .frame(maxWidth: .infinity)
+        .background(t.frameGradient)
+        .clipShape(MihrabArchShape())
+        .overlay(MihrabArchShape().stroke(t.goldColor.opacity(0.7), lineWidth: 1.5))
+        .accessibilityElement(children: .contain)
     }
 
-    private var prayerCountdownCard: some View {
-        AGCard {
-            VStack(alignment: .leading, spacing: 10) {
-                SectionTitle("Next prayer")
-                if let day = store.prayerDay, let next = day.nextPrayer(from: now) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(next.name).font(.largeTitle.bold()).foregroundColor(t.textColor)
-                        Spacer()
-                        Text(countdown(to: next.date)).font(.title3.monospacedDigit())
-                            .foregroundColor(t.primaryColor)
-                    }
-                    HStack(spacing: 8) {
-                        ForEach(PrayerDay.orderedNames, id: \.self) { name in
-                            VStack(spacing: 2) {
-                                Text(name).font(.caption2).foregroundColor(t.mutedColor)
-                                Text(day.timings[name] ?? "—").font(.caption.bold())
-                                    .foregroundColor(name == next.name ? t.primaryColor : t.textColor)
-                            }.frame(maxWidth: .infinity)
-                        }
-                    }
-                } else {
-                    Text(store.prayerError ?? "Loading prayer times…").foregroundColor(t.mutedColor)
-                    Button("Retry") { Task { await store.refreshPrayer() } }
-                }
-                NavigationLink("All prayer tools") { PrayerHubView() }.font(.subheadline)
-            }
-        }
+    private var methodName: String {
+        CalculationMethod.all.first { $0.id == store.methodID }?.name ?? "Method"
     }
 
     private func countdown(to date: Date) -> String {
@@ -94,71 +108,266 @@ public struct HomeView: View {
         return String(format: "%d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
     }
 
-    private var dailyAyahCard: some View {
-        AGCard {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    SectionTitle("Ayah of the day", subtitle: dailyRef.isEmpty ? "Daily ayah editorial" : dailyRef)
-                    NavigationLink("Archive") { DailyAyahArchiveView() }.font(.caption)
+    private var ramadanCard: some View {
+        NavigationLink { RamadanView() } label: {
+            ResumeCard {
+                VStack(alignment: .leading, spacing: 6) {
+                    Label("Ramadan today", systemImage: "moon.stars")
+                        .font(GoldenType.cardTitle).foregroundColor(t.textColor)
+                    Text("Suhoor, iftar, taraweeh and giving — in one place.")
+                        .font(GoldenType.secondary).foregroundColor(t.mutedColor)
                 }
-                if dailyArabic.isEmpty {
-                    Text("Loading today's ayah…").foregroundColor(t.mutedColor)
-                } else {
-                    Text(dailyArabic).font(.system(size: 26)).foregroundColor(t.textColor)
-                        .multilineTextAlignment(.trailing).frame(maxWidth: .infinity, alignment: .trailing)
-                        .lineSpacing(10)
-                    Text(dailyTranslation).foregroundColor(t.mutedColor)
+            }
+        }.buttonStyle(.plain)
+    }
+
+    // MARK: Daily spine — due adhkar → wird → ayah → tracker → istighfar
+
+    private var dueAdhkarDoor: some View {
+        ResumeCard {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionTitle(store.dueAdhkarTitle,
+                             subtitle: "Due now · \(store.adhkarMinutes) minutes")
+                Picker("Length", selection: $store.adhkarMinutes) {
+                    Text("2 min").tag(2); Text("5 min").tag(5); Text("10 min").tag(10)
+                }.pickerStyle(.segmented)
+                NavigationLink {
+                    AdhkarSetView(title: store.dueAdhkarTitle, items: dueItems)
+                } label: {
+                    Label("Begin \(store.dueAdhkarTitle.lowercased())",
+                          systemImage: "sunrise")
                 }
-                HStack {
-                    NavigationLink("Ayah deck") { AyahDeckView() }
-                    Spacer()
-                    NavigationLink("Ayah for my heart") { AyahForMyHeartView() }
-                }.font(.subheadline)
+                .agPrimaryButton()
             }
         }
     }
 
+    private var dueItems: [DhikrItem] {
+        switch store.dueAdhkarTitle {
+        case "Evening adhkar": return ContentData.eveningAdhkar
+        case "After salah": return ContentData.afterSalahAdhkar
+        default: return ContentData.morningAdhkar
+        }
+    }
+
     private var wirdCard: some View {
+        ResumeCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    SectionTitle("Today's wird",
+                                 subtitle: "\(store.wirdPagesPerDay) pages · khatmah")
+                    if store.wirdDoneToday {
+                        Label("Done", systemImage: "checkmark.circle.fill")
+                            .font(GoldenType.secondary).foregroundColor(t.primaryColor)
+                    }
+                }
+                GoldProgressRule(progress: store.wirdDoneToday ? 1 : 0.35)
+                NavigationLink { ReaderView(surah: store.lastSurah) } label: {
+                    Label(store.wirdDoneToday ? "Read more" : "Resume reading",
+                          systemImage: "book.closed")
+                }
+                .agPrimaryButton()
+                HStack {
+                    Toggle("Wird complete today", isOn: $store.wirdDoneToday)
+                        .font(GoldenType.secondary)
+                    Spacer()
+                    NavigationLink("Plan") { KhatmahPlannerView() }
+                        .font(GoldenType.secondary)
+                }
+                Stepper("Pages per day: \(store.wirdPagesPerDay)",
+                        value: $store.wirdPagesPerDay, in: 1...40)
+                    .font(GoldenType.secondary)
+            }
+        }
+    }
+
+    /// Daily ayah: cream scripture field, half gold frame, shallow arch
+    /// band heading (§2.1 place 2), Arabic first.
+    private var dailyAyahCard: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Ayah of the day").font(GoldenType.cardTitle)
+                    .foregroundColor(t.onPrimaryColor)
+                Spacer()
+                Text(dailyRef).font(GoldenType.caption).foregroundColor(t.goldColor)
+            }
+            .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 12)
+            .frame(maxWidth: .infinity)
+            .background(t.frameGradient)
+            .clipShape(ArchBandShape())
+            ScriptureCard(frame: .half) {
+                VStack(alignment: .leading, spacing: 12) {
+                    if dailyArabic.isEmpty {
+                        Text("Loading today's ayah…").foregroundColor(t.mutedColor)
+                    } else {
+                        ArabicText(dailyArabic, font: GoldenType.quran(size: 28))
+                        Text(dailyTranslation).foregroundColor(t.mushafTextColor)
+                    }
+                    HStack(spacing: 18) {
+                        NavigationLink("Read in context") {
+                            ReaderView(surah: store.lastSurah)
+                        }
+                        NavigationLink("Ayah deck") { AyahDeckView() }
+                        NavigationLink("For my heart") { AyahForMyHeartView() }
+                        Spacer()
+                        NavigationLink("Archive") { DailyAyahArchiveView() }
+                    }
+                    .font(GoldenType.secondary)
+                }
+            }
+        }
+    }
+
+    private var trackerStrip: some View {
         AGCard {
             VStack(alignment: .leading, spacing: 10) {
-                SectionTitle("Today's wird", subtitle: "\(store.wirdPagesPerDay) pages · khatmah planner")
-                ProgressRing(progress: store.wirdDoneToday ? 1 : 0.35,
-                             label: store.wirdDoneToday ? "Done" : "\(store.wirdPagesPerDay) pp")
-                    .frame(maxWidth: .infinity)
-                Toggle("Wird complete today", isOn: $store.wirdDoneToday)
-                Stepper("Pages per day: \(store.wirdPagesPerDay)", value: $store.wirdPagesPerDay, in: 1...40)
-                NavigationLink("Khatmah planner & group khatmah") { KhatmahPlannerView() }.font(.subheadline)
+                HStack {
+                    Text("Today's prayers").font(GoldenType.cardTitle)
+                        .foregroundColor(t.textColor)
+                    Spacer()
+                    NavigationLink("Tracker & qada") { TrackerView() }
+                        .font(GoldenType.caption)
+                }
+                HStack(spacing: 8) {
+                    ForEach(["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"], id: \.self) { name in
+                        let done = store.prayerTracker[store.todayKey]?[name] ?? false
+                        let excused = store.excusedToday.contains(name)
+                        Button {
+                            store.markPrayerToday(name, prayed: !done)
+                        } label: {
+                            VStack(spacing: 4) {
+                                Image(systemName: done ? "checkmark.circle.fill"
+                                      : (excused ? "minus.circle" : "circle"))
+                                    .foregroundColor(done ? t.primaryColor : t.mutedColor)
+                                Text(name).font(.caption2).foregroundColor(t.textColor)
+                            }.frame(maxWidth: .infinity, minHeight: 48)
+                        }
+                        .accessibilityLabel("\(name), \(done ? "prayed" : (excused ? "excused" : "not marked"))")
+                    }
+                }
+                Text("Excused days are penalty-free — mark them in the tracker.")
+                    .font(GoldenType.caption).foregroundColor(t.mutedColor)
             }
         }
     }
 
     private var istighfarCard: some View {
-        AGCard {
-            VStack(alignment: .leading, spacing: 10) {
-                SectionTitle("Istighfar lifetime journey",
-                             subtitle: "A lifetime count, kept private on this device. No leaderboard, no shame.")
-                Text("\(store.istighfarLifetime)").font(.system(size: 40, weight: .bold, design: .rounded))
-                    .foregroundColor(t.goldTextColor)
-                CounterOrb(count: store.counterCounts["istighfar-home"] ?? 0, target: 100) {
-                    store.incrementCounter("istighfar-home")
-                }.frame(maxWidth: .infinity)
-                Text("أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ وَأَتُوبُ إِلَيْهِ")
-                    .frame(maxWidth: .infinity, alignment: .center).foregroundColor(t.textColor)
+        ResumeCard {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionTitle("Istighfar",
+                             subtitle: "A lifetime journey, private on this device")
+                ArabicText("أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ وَأَتُوبُ إِلَيْهِ",
+                           font: .system(size: 24), color: t.textColor,
+                           alignment: .center)
+                NavigationLink { IstighfarView() } label: {
+                    Label((store.counterCounts["istighfar-home"] ?? 0) > 0
+                          ? "Resume istighfar" : "Begin istighfar",
+                          systemImage: "circle.circle")
+                }
+                .agPrimaryButton()
+                Text("Lifetime \(store.istighfarLifetime) · no leaderboard, no shame")
+                    .font(GoldenType.caption).foregroundColor(t.mutedColor)
             }
         }
     }
 
-    private var islandCard: some View {
-        AGCard {
-            VStack(alignment: .leading, spacing: 10) {
-                SectionTitle("Your island", subtitle: "Companion \(store.companionName) tends it as you remember Allah")
-                IslandSceneView(progress: min(1, Double(store.istighfarLifetime) / 10_000))
-                HStack {
-                    NavigationLink("Companion studio") { CompanionStudioView() }
-                    Spacer()
-                    NavigationLink("Walking tasbih") { WalkingTasbihView() }
-                }.font(.subheadline)
+    // MARK: Continue doors + grouped Learn / Give / Explore (Home placement)
+
+    private var continueDoors: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            GroupTitle("Continue")
+            NavigationLink { ReaderView(surah: store.lastSurah) } label: {
+                GroupedRow(icon: "book.closed", title: "Continue reading",
+                           subtitle: SurahCatalog.surah(store.lastSurah)?.englishName)
+            }.buttonStyle(.plain)
+            NavigationLink { DailyPlanView() } label: {
+                GroupedRow(icon: "list.bullet.clipboard", title: "Daily plan",
+                           subtitle: "Blessed times through the day")
+            }.buttonStyle(.plain)
+        }
+    }
+
+    private var learnGiveExplore: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            GroupTitle("Learn")
+            NavigationLink { HadithView() } label: {
+                GroupedRow(icon: "text.book.closed", title: "Hadith",
+                           subtitle: "Nine collections, graded and sourced")
+            }.buttonStyle(.plain)
+            NavigationLink { SeerahView() } label: {
+                GroupedRow(icon: "map", title: "Seerah",
+                           subtitle: "Routes and collections")
+            }.buttonStyle(.plain)
+            NavigationLink { AcademyView() } label: {
+                GroupedRow(icon: "graduationcap", title: "Learn pathways",
+                           subtitle: "Academy, foundations, kids & Qaida")
+            }.buttonStyle(.plain)
+            NavigationLink { ELibraryView() } label: {
+                GroupedRow(icon: "books.vertical", title: "E-library",
+                           subtitle: "Foundations curriculum")
+            }.buttonStyle(.plain)
+            NavigationLink { GuideView() } label: {
+                GroupedRow(icon: "bubble.left.and.bubble.right", title: "Guide",
+                           subtitle: "Scripted answers from reviewed sources")
+            }.buttonStyle(.plain)
+
+            GroupTitle("Give").padding(.top, 8)
+            NavigationLink { ZakatView() } label: {
+                GroupedRow(icon: "banknote", title: "Zakat calculator",
+                           subtitle: "Assumptions shown, nisab included")
+            }.buttonStyle(.plain)
+            NavigationLink { SadaqaView() } label: {
+                GroupedRow(icon: "heart.circle", title: "Sadaqa & giving ledger",
+                           subtitle: "Private record of your giving")
+            }.buttonStyle(.plain)
+
+            GroupTitle("Explore").padding(.top, 8)
+            NavigationLink { HalalFinderView() } label: {
+                GroupedRow(icon: "fork.knife", title: "Halal finder",
+                           subtitle: "Food and restaurants")
+            }.buttonStyle(.plain)
+            NavigationLink { IslamicEventsView() } label: {
+                GroupedRow(icon: "calendar", title: "Islamic events",
+                           subtitle: "Hijri calendar and sacred days")
+            }.buttonStyle(.plain)
+            NavigationLink { CompanionStudioView() } label: {
+                GroupedRow(icon: "leaf", title: "Your island & companion",
+                           subtitle: "\(store.companionName) tends it as you remember Allah")
+            }.buttonStyle(.plain)
+        }
+    }
+}
+
+/// Istighfar counter screen (daily spine step 7): phrase first, one orb,
+/// intention label, exact save on interruption. Completion is quiet.
+public struct IstighfarView: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.agTokens) private var t
+    public init() {}
+    public var body: some View {
+        ScreenScaffold(title: "Istighfar") {
+            ScriptureCard(frame: .half) {
+                VStack(spacing: 16) {
+                    ArabicText("أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ وَأَتُوبُ إِلَيْهِ",
+                               font: GoldenType.counterPhrase, alignment: .center)
+                    Text("I seek the forgiveness of Allah the Magnificent and repent to Him.")
+                        .font(GoldenType.secondary).foregroundColor(t.mutedColor)
+                        .multilineTextAlignment(.center)
+                    CounterOrb(count: store.counterCounts["istighfar-home"] ?? 0,
+                               target: 100) {
+                        store.incrementCounter("istighfar-home")
+                    }
+                    if (store.counterCounts["istighfar-home"] ?? 0) >= 100 {
+                        CompletionArch(caption: "One hundred reached. May Allah accept it.")
+                    }
+                    Text("Lifetime \(store.istighfarLifetime) · kept private, exact count saved")
+                        .font(GoldenType.caption).foregroundColor(t.mutedColor)
+                    Button("Reset session") { store.counterCounts["istighfar-home"] = 0 }
+                        .font(GoldenType.secondary)
+                }
+                .frame(maxWidth: .infinity)
             }
+            SourceNote("Istighfar of the Prophet ﷺ — Abu Dawud and Tirmidhi, via Hisn al-Muslim.")
         }
     }
 }
@@ -307,7 +516,7 @@ public struct AyahForMyHeartView: View {
                     }
                 }
             }
-            PlaceholderNote("Curated, sourced comfort ayahs — not therapy and not a fatwa. For distress, please also reach out to people you trust.")
+            SourceNote("Curated, sourced comfort ayahs — not therapy and not a fatwa. For distress, please also reach out to people you trust.")
         }
     }
 }

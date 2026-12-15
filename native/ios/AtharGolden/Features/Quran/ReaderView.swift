@@ -1,131 +1,200 @@
 import SwiftUI
 
-/// Reader: reciter/translation/tafsir/transliteration pickers, per-ayah
-/// audio with repeat + speed, bookmarks, notes, share, customisable toolbar,
-/// word marking (green tick / red oval), mutashabihat + linguistics panels,
-/// hide/peek hifz, scroll-to-read. Arabic is shaped by SwiftUI/CoreText —
-/// never letter-spaced or manually joined (audit P0).
+/// Unified reader (blueprint §4.3): one reader, many modes — Mushaf /
+/// Flowing / Memorise — preserving the exact ayah across modes and
+/// editions. Cream scripture field inside a full gold frame (L1 sacred),
+/// shallow arch surah heading, labelled toolbar, opaque ayah panel sheet.
+/// Arabic is shaped by CoreText as one string — never letter-spaced or
+/// manually joined (audit P0). Fullscreen exit is always visible; there
+/// is no Mushaf trap.
 public struct ReaderView: View {
+    public enum Mode: String, CaseIterable, Identifiable {
+        case mushaf = "Mushaf", flowing = "Flowing", memorise = "Memorise"
+        public var id: String { rawValue }
+    }
+
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var audio: AudioPlayer
     @Environment(\.agTokens) private var t
+    @Environment(\.dismiss) private var dismiss
     public let surah: Int
     @State private var ayahs: [Ayah] = []
     @State private var loading = true
+    @State private var mode: Mode = .flowing
     @State private var showTranslation = true
     @State private var showTransliteration = false
-    @State private var showTafsir = false
-    @State private var hideVerses = false
     @State private var peeked: Set<Int> = []
     @State private var repeatCount = 1
     @State private var speed = 1.0
     @State private var selectedAyah: Ayah?
     @State private var noteDraft = ""
     @State private var markingMode = false
+    @State private var showSettings = false
+    @State private var fullscreen = false
 
     public init(surah: Int) { self.surah = surah }
 
+    private var meta: SurahMeta? { SurahCatalog.surah(surah) }
+
     public var body: some View {
-        ScreenScaffold(title: SurahCatalog.surah(surah)?.englishName ?? "Surah \(surah)") {
-            controlsCard
+        ScreenScaffold(title: meta?.englishName ?? "Surah \(surah)", scripture: true) {
+            surahHeading
+            modeSwitch
             if loading {
                 AGCard { HStack { ProgressView(); Text("Loading surah…").foregroundColor(t.mutedColor) } }
             } else if ayahs.isEmpty {
-                AGCard { Text("Offline — connect once to cache this surah for offline reading.").foregroundColor(t.mutedColor) }
-            }
-            ForEach(ayahs) { ayah in ayahCard(ayah) }
-            if audio.isPlaying {
-                AGCard {
-                    HStack {
-                        Image(systemName: "waveform").foregroundColor(t.primaryColor)
-                        Text(audio.currentReference).foregroundColor(t.textColor)
-                        Spacer()
-                        Button { audio.toggle() } label: { Image(systemName: "pause.fill") }
-                        Button { audio.stop() } label: { Image(systemName: "stop.fill") }
-                    }
+                VStack(spacing: 8) {
+                    CompletionArch()
+                    Text("Offline — connect once to cache this surah for offline reading.")
+                        .foregroundColor(t.mutedColor).multilineTextAlignment(.center)
                 }
+            } else {
+                page
+            }
+            if audio.isPlaying { miniPlayer }
+        }
+        .toolbar { readerToolbar }
+        .navigationBarHidden(fullscreen)
+        .overlay(alignment: .topTrailing) {
+            if fullscreen {
+                Button { fullscreen = false } label: {
+                    Label("Exit fullscreen", systemImage: "xmark.circle.fill")
+                        .font(.headline).padding(10)
+                        .background(t.sheetColor).clipShape(Capsule())
+                }
+                .padding()
             }
         }
         .task { await load() }
-        .sheet(item: $selectedAyah) { ayah in ayahSheet(ayah) }
+        .sheet(item: $selectedAyah) { ayah in ayahPanel(ayah) }
+        .sheet(isPresented: $showSettings) { readerSettings }
     }
 
-    private var controlsCard: some View {
-        AGCard {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Picker("Reciter", selection: $store.reciterEdition) {
-                        ForEach(ContentData.recitersSample, id: \.edition) { Text($0.name).tag($0.edition) }
-                    }
-                    Picker("Translation", selection: $store.translationEdition) {
-                        ForEach(ContentData.translationsSample, id: \.edition) { Text($0.name).tag($0.edition) }
-                    }
-                }.font(.caption)
-                Toggle("Translation", isOn: $showTranslation)
-                Toggle("Transliteration", isOn: $showTransliteration)
-                Toggle("Tafsir panel", isOn: $showTafsir)
-                Toggle("Hide verses (hifz peek)", isOn: $hideVerses)
-                Toggle("Word-marking mode (green ✓ / red oval)", isOn: $markingMode)
-                HStack {
-                    Text("Repeat ×\(repeatCount)").font(.caption)
-                    Stepper("", value: $repeatCount, in: 1...10).labelsHidden()
-                    Spacer()
-                    Text("Speed \(speed, specifier: "%.2f")×").font(.caption)
-                    Slider(value: $speed, in: 0.5...1.5, step: 0.25).frame(width: 110)
-                        .onChange(of: speed) { audio.speed = $0 }
-                }
-                HStack {
-                    Text("Arabic size").font(.caption)
-                    Slider(value: $store.readerFontSize, in: 20...44, step: 1)
-                }
-                NavigationLink("Customise toolbar") { ToolbarCustomiserView() }.font(.caption)
-                HStack(spacing: 14) {
-                    NavigationLink("Mutashabihat") { MutashabihatView(surah: surah) }
-                    NavigationLink("Linguistics") { LinguisticsView(surah: surah) }
-                    NavigationLink("Playlists") { PlaylistsView() }
-                }.font(.caption)
+    // MARK: Heading & chrome
+
+    /// Shallow arch band (arch place 2): shaped Arabic surah name first,
+    /// transliteration and facts below. L1 sacred ornament.
+    private var surahHeading: some View {
+        VStack(spacing: 6) {
+            Text(meta?.arabicName ?? "")
+                .font(GoldenType.surahNameArabic).foregroundColor(t.onPrimaryColor)
+                .padding(.top, 20)
+            Text("\(meta?.englishName ?? "") · Surah \(surah) · \(meta?.ayahCount ?? 0) ayahs · \(meta?.revelation ?? "")")
+                .font(GoldenType.caption).foregroundColor(t.goldColor)
+                .padding(.bottom, 14)
+        }
+        .frame(maxWidth: .infinity)
+        .background(t.frameGradient)
+        .clipShape(ArchBandShape())
+        .overlay(ArchBandShape().stroke(t.goldColor.opacity(0.7), lineWidth: 1))
+    }
+
+    private var modeSwitch: some View {
+        Picker("Reader mode", selection: $mode) {
+            ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .accessibilityLabel("Reader mode: Mushaf, Flowing or Memorise. Your ayah is kept.")
+    }
+
+    /// Labelled toolbar (blueprint §2.7): Contents, Audio, Bookmark,
+    /// Settings, Fullscreen. Exit is the standard back + fullscreen close.
+    @ToolbarContentBuilder private var readerToolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .navigationBarTrailing) {
+            NavigationLink { SurahIndexView() } label: {
+                Label("Contents", systemImage: "list.bullet")
+            }
+            Button { playSurah() } label: {
+                Label("Audio", systemImage: "play.circle")
+            }
+            Button { showSettings = true } label: {
+                Label("Reader settings", systemImage: "textformat.size")
+            }
+            Button { fullscreen = true } label: {
+                Label("Fullscreen", systemImage: "arrow.up.left.and.arrow.down.right")
             }
         }
     }
 
-    private func ayahCard(_ ayah: Ayah) -> some View {
+    private var miniPlayer: some View {
         AGCard {
+            HStack {
+                Image(systemName: "waveform").foregroundColor(t.primaryColor)
+                Text(audio.currentReference).foregroundColor(t.textColor)
+                    .lineLimit(1)
+                Spacer()
+                Button { audio.toggle() } label: {
+                    Image(systemName: "pause.fill")
+                }.accessibilityLabel("Pause")
+                Button { audio.stop() } label: {
+                    Image(systemName: "stop.fill")
+                }.accessibilityLabel("Stop")
+            }
+        }
+    }
+
+    // MARK: Page (cream field, full gold frame in Mushaf mode)
+
+    @ViewBuilder private var page: some View {
+        switch mode {
+        case .mushaf:
+            ScriptureCard(frame: .full) {
+                VStack(alignment: .leading, spacing: 18) {
+                    if surah != 9 {
+                        ArabicText("بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم",
+                                   font: .system(size: 24), alignment: .center)
+                    }
+                    ForEach(ayahs) { ayah in mushafAyah(ayah) }
+                }
+            }
+        case .flowing, .memorise:
+            ForEach(ayahs) { ayah in ayahCard(ayah) }
+        }
+    }
+
+    private func mushafAyah(_ ayah: Ayah) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            NumberMedallion(ayah.numberInSurah, size: 36)
+            ArabicText(ayah.arabic, font: GoldenType.quran(size: store.readerFontSize))
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { selectedAyah = ayah }
+        .accessibilityLabel("Ayah \(ayah.numberInSurah). Tap for meaning and study.")
+    }
+
+    private func ayahCard(_ ayah: Ayah) -> some View {
+        ScriptureCard(frame: .half) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    ZStack {
-                        Circle().stroke(t.goldColor, lineWidth: 1.5).frame(width: 34, height: 34)
-                        Text("\(ayah.numberInSurah)").font(.caption.bold()).foregroundColor(t.goldTextColor)
-                    }
+                    NumberMedallion(ayah.numberInSurah, size: 36)
+                    Text("\(surah):\(ayah.numberInSurah)")
+                        .font(GoldenType.caption).foregroundColor(t.mutedColor)
                     Spacer()
                     toolbarButtons(ayah)
                 }
-                if hideVerses && !peeked.contains(ayah.numberInSurah) {
-                    Button("Peek at ayah \(ayah.numberInSurah)") { peeked.insert(ayah.numberInSurah) }
-                        .frame(maxWidth: .infinity).padding(.vertical, 18)
-                        .background(t.surfaceColor).clipShape(RoundedRectangle(cornerRadius: 12))
+                if mode == .memorise && !peeked.contains(ayah.numberInSurah) {
+                    Button("Peek at ayah \(ayah.numberInSurah)") {
+                        peeked.insert(ayah.numberInSurah)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 64)
+                    .background(t.surfaceColor)
+                    .clipShape(RoundedRectangle(cornerRadius: GoldenRadius.input))
                 } else if markingMode {
                     wordMarkingRow(ayah)
                 } else {
-                    Text(ayah.arabic)
-                        .font(.system(size: store.readerFontSize))
-                        .foregroundColor(t.textColor)
-                        .lineSpacing(14)
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .onTapGesture { if hideVerses { peeked.remove(ayah.numberInSurah) } }
+                    ArabicText(ayah.arabic,
+                               font: GoldenType.quran(size: store.readerFontSize))
+                        .onTapGesture {
+                            if mode == .memorise { peeked.remove(ayah.numberInSurah) }
+                            else { selectedAyah = ayah }
+                        }
                 }
-                if showTransliteration {
-                    Text(ayah.transliteration.isEmpty
-                         ? "Transliteration edition loads with the licensed catalogue."
-                         : ayah.transliteration)
-                        .font(.caption).italic().foregroundColor(t.mutedColor)
+                if showTransliteration && !ayah.transliteration.isEmpty {
+                    Text(ayah.transliteration)
+                        .font(GoldenType.secondary).italic().foregroundColor(t.mutedColor)
                 }
                 if showTranslation && !ayah.translation.isEmpty {
-                    Text(ayah.translation).foregroundColor(t.mutedColor)
-                }
-                if showTafsir {
-                    Text("Tafsir: selected book loads per ayah from the licensed library (Catalogues). Reflection prompts are reviewed, never AI-generated fatwa.")
-                        .font(.caption).foregroundColor(t.goldTextColor)
+                    Text(ayah.translation).foregroundColor(t.mushafTextColor)
                 }
             }
         }
@@ -137,18 +206,20 @@ public struct ReaderView: View {
             ForEach(store.toolbarTools, id: \.self) { tool in
                 switch tool {
                 case "play":
-                    Button { play(ayah) } label: { Image(systemName: "play.circle.fill") }
+                    Button { play(ayah) } label: { Image(systemName: "play.circle") }
                         .accessibilityLabel("Play ayah \(ayah.numberInSurah)")
                 case "bookmark":
                     Button { store.toggleBookmark(surah: surah, ayah: ayah.numberInSurah) } label: {
-                        Image(systemName: store.isBookmarked(surah: surah, ayah: ayah.numberInSurah) ? "bookmark.fill" : "bookmark")
+                        Image(systemName: store.isBookmarked(surah: surah, ayah: ayah.numberInSurah)
+                              ? "bookmark.fill" : "bookmark")
                     }.accessibilityLabel("Bookmark ayah")
                 case "note":
                     Button { selectedAyah = ayah } label: { Image(systemName: "note.text") }
-                        .accessibilityLabel("Note and actions")
+                        .accessibilityLabel("Ayah panel: meaning, study, note")
                 case "share":
-                    ShareLink(item: shareText(ayah)) { Image(systemName: "square.and.arrow.up") }
-                        .accessibilityLabel("Share ayah")
+                    ShareLink(item: shareText(ayah)) {
+                        Image(systemName: "square.and.arrow.up")
+                    }.accessibilityLabel("Share ayah")
                 case "mark":
                     Button { markingMode.toggle() } label: { Image(systemName: "pencil.circle") }
                         .accessibilityLabel("Toggle word marking")
@@ -166,19 +237,23 @@ public struct ReaderView: View {
                 let key = "\(surah):\(ayah.numberInSurah):\(idx)"
                 let mark = store.wordMarks[key] ?? .none
                 Button {
-                    store.wordMarks[key] = mark == .none ? .mastered : (mark == .mastered ? .needsWork : .none)
+                    store.wordMarks[key] = mark == .none ? .mastered
+                        : (mark == .mastered ? .needsWork : .none)
                 } label: {
                     VStack(spacing: 2) {
-                        Text(word).font(.system(size: 22)).foregroundColor(t.textColor)
+                        Text(word).font(.system(size: 22)).foregroundColor(t.mushafTextColor)
                         if mark == .mastered {
-                            Image(systemName: "checkmark").font(.caption.bold()).foregroundColor(.green)
+                            Image(systemName: "checkmark")
+                                .font(.caption.bold()).foregroundColor(.green)
                         } else if mark == .needsWork {
-                            Ellipse().stroke(.red, lineWidth: 1.5).frame(width: 34, height: 10)
+                            Ellipse().stroke(.red, lineWidth: 1.5)
+                                .frame(width: 34, height: 10)
                         }
                     }
                     .padding(6)
                     .overlay(RoundedRectangle(cornerRadius: 10)
-                        .stroke(mark == .needsWork ? Color.red : t.borderColor, lineWidth: mark == .none ? 1 : 2))
+                        .stroke(mark == .needsWork ? Color.red : t.mushafBorderColor,
+                                lineWidth: mark == .none ? 1 : 2))
                 }
                 .accessibilityLabel("Word \(word), mark \(mark.rawValue)")
             }
@@ -186,40 +261,142 @@ public struct ReaderView: View {
         .environment(\.layoutDirection, .rightToLeft)
     }
 
-    private func ayahSheet(_ ayah: Ayah) -> some View {
+    // MARK: Ayah panel (opaque sheet, §4.3 step 6) & study doors
+
+    private func ayahPanel(_ ayah: Ayah) -> some View {
         NavigationStack {
-            ScreenScaffold(title: "\(surah):\(ayah.numberInSurah)") {
-                AGCard { Text(ayah.arabic).font(.title2).lineSpacing(10)
-                    .frame(maxWidth: .infinity, alignment: .trailing) }
-                if !ayah.translation.isEmpty { AGCard { Text(ayah.translation) } }
-                SectionTitle("Your note")
+            ScreenScaffold(title: "\(meta?.englishName ?? "Surah") \(surah):\(ayah.numberInSurah)",
+                           scripture: true) {
+                ScriptureCard(frame: .half) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ArabicText(ayah.arabic,
+                                   font: GoldenType.quran(size: 28))
+                        if !ayah.translation.isEmpty {
+                            Text(ayah.translation).foregroundColor(t.mushafTextColor)
+                        }
+                        SourceNote("Translation: \(store.translationEdition) · tap Study for sourced tafseer with review badges.")
+                    }
+                }
+                HStack(spacing: 12) {
+                    Button {
+                        store.toggleBookmark(surah: surah, ayah: ayah.numberInSurah)
+                    } label: {
+                        Label(store.isBookmarked(surah: surah, ayah: ayah.numberInSurah)
+                              ? "Bookmarked" : "Bookmark", systemImage: "bookmark")
+                    }.agSecondaryButton()
+                    ShareLink(item: shareText(ayah)) {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                    }.agSecondaryButton()
+                }
+                GroupTitle("Study")
+                NavigationLink { MutashabihatView(surah: surah) } label: {
+                    GroupedRow(icon: "arrow.left.arrow.right",
+                               title: "Mutashabihat",
+                               subtitle: "Similar verses, side by side")
+                }.buttonStyle(.plain)
+                NavigationLink { LinguisticsView(surah: surah) } label: {
+                    GroupedRow(icon: "text.word.spacing",
+                               title: "Word by word & linguistics",
+                               subtitle: "Root, form and grammar")
+                }.buttonStyle(.plain)
+                NavigationLink { CataloguesView() } label: {
+                    GroupedRow(icon: "text.book.closed",
+                               title: "Tafseer books",
+                               subtitle: "Choose the book shown per ayah")
+                }.buttonStyle(.plain)
+                GroupTitle("Your note")
                 TextEditor(text: $noteDraft).frame(height: 110)
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(t.borderColor, lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: GoldenRadius.input)
+                        .stroke(t.borderColor, lineWidth: 1))
                 Button("Save note") {
-                    store.notes.append(AyahNote(reference: "\(surah):\(ayah.numberInSurah)", body: noteDraft))
+                    store.notes.append(AyahNote(
+                        reference: "\(surah):\(ayah.numberInSurah)", body: noteDraft))
                     noteDraft = ""; selectedAyah = nil
                 }.agPrimaryButton()
-                NavigationLink("Mutashabihat (similar verses)") { MutashabihatView(surah: surah) }
-                NavigationLink("Linguistics — i'rab & morphology") { LinguisticsView(surah: surah) }
-                ShareLink(item: shareText(ayah)) { Label("Share ayah card", systemImage: "square.and.arrow.up") }
-                PlaceholderNote("Share-ayah video renders natively (AVFoundation) after Arabic-shaping golden tests pass; text card sharing works now.")
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Done") { selectedAyah = nil }
+                }
             }
         }
     }
 
+    // MARK: Reader settings sheet (controls live here, not over the text)
+
+    private var readerSettings: some View {
+        NavigationStack {
+            ScreenScaffold(title: "Reader settings") {
+                GroupTitle("Edition")
+                Picker("Mushaf edition", selection: $store.preferredEditionID) {
+                    ForEach(ContentData.mushafEditions.filter(\.isLicensedForProduction)) {
+                        Text($0.name).tag($0.id)
+                    }
+                }.pickerStyle(.menu)
+                GroupTitle("Text")
+                Toggle("Translation", isOn: $showTranslation)
+                Toggle("Transliteration", isOn: $showTransliteration)
+                Toggle("Word-marking mode (green ✓ / red oval)", isOn: $markingMode)
+                HStack {
+                    Text("Arabic size").font(GoldenType.secondary)
+                    Slider(value: $store.readerFontSize, in: 22...40, step: 1)
+                    Text("\(Int(store.readerFontSize))").monospacedDigit()
+                }
+                GroupTitle("Audio")
+                Picker("Reciter", selection: $store.reciterEdition) {
+                    ForEach(ContentData.recitersSample, id: \.edition) {
+                        Text($0.name).tag($0.edition)
+                    }
+                }.pickerStyle(.menu)
+                Picker("Translation edition", selection: $store.translationEdition) {
+                    ForEach(ContentData.translationsSample, id: \.edition) {
+                        Text($0.name).tag($0.edition)
+                    }
+                }.pickerStyle(.menu)
+                Stepper("Repeat ×\(repeatCount)", value: $repeatCount, in: 1...10)
+                HStack {
+                    Text("Speed \(speed, specifier: "%.2f")×").font(GoldenType.secondary)
+                    Slider(value: $speed, in: 0.5...1.5, step: 0.25)
+                        .onChange(of: speed) { audio.speed = $0 }
+                }
+                NavigationLink { ToolbarCustomiserView() } label: {
+                    GroupedRow(icon: "slider.horizontal.3",
+                               title: "Customise toolbar",
+                               subtitle: "Order and visibility persist")
+                }.buttonStyle(.plain)
+                NavigationLink { PlaylistsView() } label: {
+                    GroupedRow(icon: "music.note.list", title: "Playlists",
+                               subtitle: "Repeat ranges and offline audio")
+                }.buttonStyle(.plain)
+            }
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { showSettings = false }
+                }
+            }
+        }
+    }
+
+    // MARK: Actions
+
     private func shareText(_ ayah: Ayah) -> String {
+        // Share cards hide counts by default (blueprint §6); text + source only.
         "\(ayah.arabic)\n\(ayah.translation)\n— Quran \(surah):\(ayah.numberInSurah) · ATHAR Golden"
     }
     private func play(_ ayah: Ayah) {
         audio.speed = speed
         audio.play(urlString: ayah.audioURL,
-                   reference: "\(SurahCatalog.surah(surah)?.englishName ?? "") \(surah):\(ayah.numberInSurah) ×\(repeatCount)")
+                   reference: "\(meta?.englishName ?? "") \(surah):\(ayah.numberInSurah) ×\(repeatCount)")
+    }
+    private func playSurah() {
+        if let first = ayahs.first { play(first) }
     }
     private func load() async {
         store.lastSurah = surah
         do {
-            let result = try await QuranService.surah(surah, translationEdition: store.translationEdition,
-                                                      reciterEdition: store.reciterEdition)
+            let result = try await QuranService.surah(
+                surah, translationEdition: store.translationEdition,
+                reciterEdition: store.reciterEdition)
             await MainActor.run { ayahs = result; loading = false }
         } catch {
             await MainActor.run { loading = false }
@@ -275,7 +452,6 @@ public struct LinguisticsView: View {
                     Text("Word by word · i'rab · morphology · root").font(.headline).foregroundColor(t.textColor)
                     Text("Tap any word in marking mode to see its root, form and grammatical role here. Root Galaxy visualises the same root network.")
                         .foregroundColor(t.mutedColor)
-                    NavigationLink("Open Root Galaxy") { RootGalaxyView() }
                 }
             }
             PlaceholderNote("Morphology/i'rab dataset licence required (Golden Quran pattern); panel UI is ready and labelled.")

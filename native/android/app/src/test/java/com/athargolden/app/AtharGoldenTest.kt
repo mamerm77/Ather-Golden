@@ -2,7 +2,12 @@ package com.athargolden.app
 
 import com.athargolden.app.data.ContentData
 import com.athargolden.app.data.FeatureCatalog
+import com.athargolden.app.data.FeaturePlacement
 import com.athargolden.app.data.SurahCatalog
+import com.athargolden.app.model.FeatureHome
+import com.athargolden.app.model.FeatureTier
+import com.athargolden.app.ui.Navigator
+import com.athargolden.app.ui.Tab
 import com.athargolden.app.service.KhatmahPlanner
 import com.athargolden.app.service.PrayerService
 import com.athargolden.app.service.ZakatCalculator
@@ -37,6 +42,85 @@ class AtharGoldenTest {
         assertEquals(17, ThemeCatalog.all.size)
         assertTrue(ThemeCatalog.all.first().isMain)
         assertEquals("golden", ThemeCatalog.all.first().id)
+    }
+
+    @Test
+    fun blueprintPlacementReconciles() {
+        assertEquals(144, FeaturePlacement.all.size)
+        assertEquals(33, FeaturePlacement.countIn(FeatureHome.HOME))
+        assertEquals(35, FeaturePlacement.countIn(FeatureHome.QURAN))
+        assertEquals(16, FeaturePlacement.countIn(FeatureHome.DHIKR))
+        assertEquals(18, FeaturePlacement.countIn(FeatureHome.PRAYER))
+        assertEquals(18, FeaturePlacement.countIn(FeatureHome.ME))
+        assertEquals(24, FeaturePlacement.countIn(FeatureHome.CONTEXTUAL))
+        // Tier matrix from blueprint section 6.
+        fun tier(home: FeatureHome, tier: FeatureTier) =
+            FeaturePlacement.all.count { it.home == home && it.tier == tier }
+        assertEquals(6, tier(FeatureHome.HOME, FeatureTier.T1))
+        assertEquals(19, tier(FeatureHome.HOME, FeatureTier.T2))
+        assertEquals(8, tier(FeatureHome.HOME, FeatureTier.T3))
+        assertEquals(5, tier(FeatureHome.QURAN, FeatureTier.T1))
+        assertEquals(16, tier(FeatureHome.QURAN, FeatureTier.T2))
+        assertEquals(14, tier(FeatureHome.QURAN, FeatureTier.T3))
+        assertEquals(3, tier(FeatureHome.DHIKR, FeatureTier.T1))
+        assertEquals(2, tier(FeatureHome.PRAYER, FeatureTier.T1))
+        assertEquals(0, tier(FeatureHome.ME, FeatureTier.T1))
+        assertEquals(18, tier(FeatureHome.CONTEXTUAL, FeatureTier.T3))
+        // Every feature placed exactly once, no generic destinations.
+        assertEquals(144, FeaturePlacement.all.map { it.feature.name }.distinct().size)
+        assertTrue(FeatureCatalog.all.none { it.destination == "generic" })
+    }
+
+    @Test
+    fun placeholdersAbsentFromProduction() {
+        assertTrue(
+            FeaturePlacement.all
+                .filter { it.feature.status == "placeholder" }
+                .none { it.productionVisible }
+        )
+        assertTrue(FeaturePlacement.searchProduction("dreams").isEmpty())
+        assertTrue(
+            FeaturePlacement.searchProduction("zakat")
+                .any { it.feature.name == "Zakat calculator" }
+        )
+        // 14 editions in catalogue data; only licensed/live in production.
+        assertEquals(14, ContentData.mushafEditions.size)
+        assertTrue(
+            ContentData.mushafEditions.filter { it.productionVisible }
+                .none { it.id in listOf("warsh", "qaloon", "indo-pak") }
+        )
+    }
+
+    @Test
+    fun fiveTabsAndLaunchPacks() {
+        assertEquals(
+            listOf("Home", "Quran", "Dhikr", "Prayer", "Me"),
+            Tab.values().map { it.label }
+        )
+        assertEquals(17, ThemeCatalog.all.size)
+        assertEquals(5, ThemeCatalog.launchPacks.size)
+        assertEquals("golden", ThemeCatalog.launchPacks.first().id)
+        assertEquals(
+            "golden",
+            ThemeCatalog.productionPack("athkar-blue").id
+        )
+        // Three fields: sand daily, cream scripture only.
+        val golden = ThemeCatalog.all.first().light
+        assertEquals(0xFFF3EAD3, golden.page.value.toLong() and 0xFFFFFFFF)
+        assertEquals(0xFFFBF3DC, golden.mushafPage.value.toLong() and 0xFFFFFFFF)
+    }
+
+    @Test
+    fun deepLinksLandOnCanonicalTask() {
+        val nav = Navigator()
+        assertTrue(nav.handleDeepLink("athar://quran/reader?surah=18&ayah=1"))
+        assertEquals(Tab.QURAN, nav.tab)
+        val route = nav.current as Navigator.Route.Reader
+        assertEquals(18, route.surah)
+        assertEquals(1, route.ayah)
+        assertTrue(nav.handleDeepLink("athar://me/look-and-feel"))
+        assertEquals(Tab.ME, nav.tab)
+        assertTrue(!nav.handleDeepLink("https://example.com"))
     }
 
     @Test

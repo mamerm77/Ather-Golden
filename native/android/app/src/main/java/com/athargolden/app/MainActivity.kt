@@ -14,9 +14,10 @@ import com.athargolden.app.theme.ThemeCatalog
 import com.athargolden.app.ui.AppRoot
 
 /**
- * ATHAR Golden — fully native Android entry point.
- * Golden design is the main design; 16 other packs selectable in Designs.
- * ATHAR prototype 100% + every good feature of 15 analysed apps.
+ * ATHAR Golden — fully native Android (Kotlin + Jetpack Compose).
+ * Five tabs: Home · Quran · Dhikr · Prayer · Me. Golden is the main
+ * design; launch packs live in Me -> Look & Feel. Deep links
+ * (athar://...) land on the exact task in its canonical tab.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -24,10 +25,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val store = remember { AppStore(applicationContext) }
-            val pack = ThemeCatalog.pack(store.themePackId)
+            val pack = ThemeCatalog.productionPack(store.themePackId)
             AtharGoldenTheme(pack = pack, darkMode = store.darkMode) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    AppRoot(store)
+                    AppRoot(store, deepLink = intent?.dataString)
                 }
             }
         }

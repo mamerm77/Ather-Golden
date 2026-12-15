@@ -1,27 +1,128 @@
+/**
+ * ATHAR Golden — design packs for the WEB PREVIEW.
+ * This React Native / Expo codebase is a labelled web preview/catalogue only.
+ * The product is native SwiftUI (iOS) + Jetpack Compose (Android); no parity
+ * promise is made here. See README.md.
+ *
+ * Golden is a design language, not a palette swap (blueprint §2). Three
+ * fields, one job each:
+ *   emerald depth  frame / header / prayer hero / orientation ("act here")
+ *   warm sand      page #F3EAD3, card #FBF6E9 — daily life: Home, hubs,
+ *                  lists, azkar chrome, settings
+ *   Mushaf cream   #FBF3DC — SCRIPTURE ONLY: reader page, ayah cards,
+ *                  Hisn/dua text, share cards. Never a page ground:
+ *                  if everywhere is paper, nowhere is the Mushaf.
+ * Gold #C9A227 = significance only (medallion rings, selected indicator,
+ * large numerals, completion), never body text; small gold text #755C08.
+ * Mihrab arch = prayer only. Gold frame = Mushaf only (full reader,
+ * half ayah blocks, none hubs/lists/settings). Ornament L1 sacred /
+ * L2 devotional / L3 functional calm is enforced in components/ui.tsx.
+ *
+ * Packs change appearance only — order, targets, sequence and the Mushaf
+ * are invariant. Five launch packs first (Golden, Emerald Majeed, ATHAR
+ * Emerald, Deen Black, NihAyet Night); remaining definitions retained as
+ * data. All packs are original interpretations; no other app's name,
+ * artwork, calligraphy, page images, translations, tafsir or audio copied.
+ */
 export type ThemePack = {
-  id: string; name: string; source: string; main?: boolean;
-  bg: string; surface: string; card: string; primary: string; deep: string;
-  accent: string; gold: string; text: string; muted: string; border: string;
-  mushafBg: string; onPrimary: string; dark?: boolean;
+  id: string; name: string; source: string;
+  main?: boolean; launch?: boolean; dark?: boolean;
+  frame: string;        // emerald frame: header band, prayer hero, arch
+  deep: string;         // deep emerald: headings on sand, tab bar
+  page: string;         // sand ground, daily life (Golden #F3EAD3)
+  card: string;         // card on sand (Golden #FBF6E9)
+  sheet: string;        // opaque sheet ground
+  mushaf: string;       // Mushaf cream, scripture only (Golden #FBF3DC)
+  mushafText: string;   // ink on Mushaf cream
+  primary: string; primaryPressed: string; onPrimary: string;
+  gold: string;         // significance only
+  goldText: string;     // text-safe gold, small text
+  text: string; muted: string;
+  border: string;       // hairline on sand
+  mushafBorder: string; // hairline on cream
+  // Back-compat aliases; prefer the named fields above.
+  bg: string; surface: string; accent: string; mushafBg: string;
 };
-// Main design = Golden (Golden Quran benchmark). Others selectable design packs,
-// original colour interpretations — no copied assets/branding.
+
+export const GOLDEN = {
+  frame: '#04382B', deep: '#064E3B', page: '#F3EAD3', card: '#FBF6E9',
+  sheet: '#FBF7EE', mushaf: '#FBF3DC', mushafText: '#1A1A14',
+  primary: '#0E7A4A', primaryPressed: '#0B6B45', onPrimary: '#FFFFFF',
+  gold: '#C9A227', goldText: '#755C08', text: '#1E2A24', muted: '#5F7267',
+  border: '#E7D9AE', mushafBorder: '#EFE3CC',
+} as const;
+
+/** Radius family (§2.6): sheet 24, card 20, tile 18, button 16, input 14. */
+export const RADIUS = { sheet: 24, card: 20, tile: 18, button: 16, input: 14 } as const;
+/** Inline page padding 20, card padding 16–20, tile gap 12, section 24–32. */
+export const SPACE = { page: 20, card: 18, tileGap: 12, section: 28 } as const;
+
+type Seed = Partial<ThemePack> & Pick<ThemePack, 'id' | 'name' | 'source'>;
+// Every pack inherits the three-field discipline; a pack may re-tint the
+// fields but may not move cream off scripture or gold into body text.
+const pack = (s: Seed): ThemePack => {
+  const night = s.dark
+    ? { page: '#0A1510', card: '#12261B', sheet: '#101613', mushaf: '#141A12',
+        mushafText: '#E8E3D0', text: '#E8E3D0', muted: '#A9B8AC',
+        border: '#24382B', mushafBorder: '#2A3324', gold: '#D9B84A', goldText: '#D9B84A' }
+    : {};
+  const t = { ...GOLDEN, ...night, ...s } as ThemePack;
+  return { ...t, bg: t.page, surface: t.card, accent: t.gold, mushafBg: t.mushaf };
+};
+
 export const THEMES: ThemePack[] = [
-  { id:'golden', name:'Golden Mushaf', source:'Golden Quran — MAIN DESIGN', main:true, bg:'#FBF3DC', surface:'#FFF9E8', card:'#FFFFFF', primary:'#0E7A4A', deep:'#064E3B', accent:'#C9A227', gold:'#C9A227', text:'#1E2A24', muted:'#6B7A70', border:'#E7D9AE', mushafBg:'#FBF3DC', onPrimary:'#FFFFFF' },
-  { id:'athar', name:'ATHAR Emerald', source:'ATHAR', bg:'#E6F4EA', surface:'#F4FBF6', card:'#FFFFFF', primary:'#0E7A4A', deep:'#064E3B', accent:'#C9A227', gold:'#C9A227', text:'#14231B', muted:'#5F7267', border:'#CBE6D4', mushafBg:'#FBF3DC', onPrimary:'#FFFFFF' },
-  { id:'majeed', name:'Majeed Emerald', source:'Quran Majeed', bg:'#E8F6EE', surface:'#FFFFFF', card:'#FFFFFF', primary:'#009688', deep:'#00695C', accent:'#FFC107', gold:'#C9A227', text:'#12312B', muted:'#5E7A72', border:'#C8E6C9', mushafBg:'#FFFDE7', onPrimary:'#FFFFFF' },
-  { id:'huzur', name:'Huzur Calm', source:'Huzur', bg:'#F2F5F0', surface:'#FFFFFF', card:'#FFFFFF', primary:'#4A7C59', deep:'#2E4A38', accent:'#A8C3A0', gold:'#B9975B', text:'#22301F', muted:'#71806E', border:'#DCE6DA', mushafBg:'#FAF7EE', onPrimary:'#FFFFFF' },
-  { id:'khatmah', name:'Khatmah Noir', source:'Khatmah', bg:'#111111', surface:'#1B1B1B', card:'#222222', primary:'#39FF14', deep:'#000000', accent:'#39FF14', gold:'#C9A227', text:'#F5F5F5', muted:'#AAAAAA', border:'#333333', mushafBg:'#1E1B14', onPrimary:'#000000', dark:true },
-  { id:'imuslim', name:'iMuslim Teal', source:'iMuslim360', bg:'#E0F2F1', surface:'#FFFFFF', card:'#FFFFFF', primary:'#00838F', deep:'#004D5A', accent:'#26A69A', gold:'#C9A227', text:'#0F2E33', muted:'#5B7A80', border:'#B2DFDB', mushafBg:'#FFF8E1', onPrimary:'#FFFFFF' },
-  { id:'ayahdeck', name:'AyahDeck Royal', source:'AyahDeck', bg:'#0B3D2E', surface:'#114734', card:'#155C43', primary:'#C9A227', deep:'#07281E', accent:'#E8C766', gold:'#E8C766', text:'#FFF8E1', muted:'#C8D8CC', border:'#1E6B4F', mushafBg:'#FBF3DC', onPrimary:'#1E2A24', dark:true },
-  { id:'nihayet', name:'NihAyet Dawn', source:'NihAyet', bg:'#0E2A23', surface:'#14362C', card:'#1A4436', primary:'#C9A227', deep:'#081B15', accent:'#E8C766', gold:'#E8C766', text:'#F7F3E3', muted:'#B9C9BE', border:'#245544', mushafBg:'#FBF3DC', onPrimary:'#1E2A24', dark:true },
-  { id:'ihsan', name:'Ihsan Navy', source:'Ihsan Flow', bg:'#E8EEF7', surface:'#FFFFFF', card:'#FFFFFF', primary:'#1B3A6B', deep:'#0E2142', accent:'#4A7FC2', gold:'#C9A227', text:'#12233F', muted:'#5E718C', border:'#C5D3E8', mushafBg:'#FBF3DC', onPrimary:'#FFFFFF' },
-  { id:'tarteel', name:'Tarteel Fresh', source:'Tarteel', bg:'#E6FBF2', surface:'#FFFFFF', card:'#FFFFFF', primary:'#00BFA6', deep:'#00796B', accent:'#29B6F6', gold:'#C9A227', text:'#0C2E2A', muted:'#5E7F7A', border:'#B2EBE0', mushafBg:'#FFFDE7', onPrimary:'#FFFFFF' },
-  { id:'islambook', name:'Islambook Bright', source:'Islambook', bg:'#FFF4EC', surface:'#FFFFFF', card:'#FFFFFF', primary:'#E91E63', deep:'#880E4F', accent:'#00ACC1', gold:'#C9A227', text:'#33131F', muted:'#7A5E6A', border:'#F8BBD0', mushafBg:'#FFF8E1', onPrimary:'#FFFFFF' },
-  { id:'muslimapp', name:'Muslim App Green', source:'Muslim App', bg:'#E8F5E9', surface:'#FFFFFF', card:'#FFFFFF', primary:'#2E9E5B', deep:'#14532D', accent:'#E53935', gold:'#C9A227', text:'#14301E', muted:'#5F7A68', border:'#C8E6C9', mushafBg:'#FBF3DC', onPrimary:'#FFFFFF' },
-  { id:'athkar', name:'Athkar Sky', source:'Athkar', bg:'#E1F5FE', surface:'#FFFFFF', card:'#FFFFFF', primary:'#039BE5', deep:'#01579B', accent:'#4FC3F7', gold:'#C9A227', text:'#0C2B3E', muted:'#5E7A8C', border:'#B3E5FC', mushafBg:'#FFFDE7', onPrimary:'#FFFFFF' },
-  { id:'deen', name:'Deen Noir', source:'Deen', bg:'#000000', surface:'#111111', card:'#1A1A1A', primary:'#FFFFFF', deep:'#000000', accent:'#C9A227', gold:'#C9A227', text:'#FFFFFF', muted:'#BBBBBB', border:'#2A2A2A', mushafBg:'#1E1B14', onPrimary:'#000000', dark:true },
-  { id:'duaazkar', name:'Dua & Azkar Sand', source:'Dua & Azkar', bg:'#F5EEDD', surface:'#FFFDF5', card:'#FFFFFF', primary:'#8D6E63', deep:'#3E2723', accent:'#C9A227', gold:'#C9A227', text:'#2E211C', muted:'#7A6A62', border:'#E0D2B8', mushafBg:'#FBF3DC', onPrimary:'#FFFFFF' },
-  { id:'muna', name:'Muslim Muna Green', source:'Muslim Muna', bg:'#E6F7EE', surface:'#FFFFFF', card:'#FFFFFF', primary:'#00A86B', deep:'#005C3A', accent:'#FFD54F', gold:'#C9A227', text:'#0E2E1F', muted:'#5E7F6E', border:'#B9E8CF', mushafBg:'#FBF3DC', onPrimary:'#FFFFFF' },
+  // Launch five — executed completely first.
+  pack({ id: 'golden', name: 'Golden', source: 'Golden Mushaf language — MAIN DESIGN', main: true, launch: true }),
+  pack({ id: 'majeed', name: 'Emerald Majeed', source: 'Quran Majeed — original interpretation', launch: true,
+    frame: '#004D40', deep: '#00695C', page: '#E4F0E7', card: '#F7FBF6', sheet: '#FBFDF9',
+    primary: '#00796B', primaryPressed: '#00695C', text: '#12312B', muted: '#4E6B62', border: '#C4DEC9' }),
+  pack({ id: 'athar', name: 'ATHAR Emerald', source: 'ATHAR', launch: true,
+    page: '#E2F0E5', card: '#F4FBF6', sheet: '#F8FDF9', text: '#14231B', muted: '#4E6659', border: '#C2DFCC' }),
+  pack({ id: 'deen', name: 'Deen Black', source: 'Deen — original interpretation', launch: true, dark: true,
+    frame: '#000000', deep: '#0A0F0D', primary: '#E8E3D0', primaryPressed: '#D8D2C0', onPrimary: '#0A1510' }),
+  pack({ id: 'nihayet', name: 'NihAyet Night', source: 'NihAyet — original interpretation', launch: true, dark: true,
+    frame: '#081B15', deep: '#0E2A23', primary: '#C9A227', primaryPressed: '#B9974A', onPrimary: '#1E2A24',
+    text: '#F0EBD8', border: '#245544' }),
+  // Retained definitions — same discipline, polish after the launch five.
+  pack({ id: 'huzur', name: 'Huzur Calm', source: 'Huzur — original interpretation',
+    frame: '#2E4A38', deep: '#2E4A38', page: '#EEF2EA', card: '#FBFCF8', sheet: '#FDFEFB',
+    primary: '#4A7C59', primaryPressed: '#3D6A4B', gold: '#B9975B', goldText: '#6E5626',
+    text: '#22301F', muted: '#5C6E5A', border: '#D5E0D2' }),
+  pack({ id: 'khatmah', name: 'Khatmah Noir', source: 'Khatmah — original interpretation', dark: true,
+    frame: '#000000', deep: '#0A0F0D', page: '#0C120E', card: '#16211A',
+    primary: '#7FC97F', primaryPressed: '#66B366', onPrimary: '#0A1510', gold: '#C9A227' }),
+  pack({ id: 'imuslim', name: 'iMuslim Teal', source: 'iMuslim360 — original interpretation',
+    frame: '#004D5A', deep: '#004D5A', page: '#DDEEEC', card: '#F6FBFA', sheet: '#FAFDFC',
+    primary: '#00838F', primaryPressed: '#006D78', text: '#0F2E33', muted: '#4C6B70', border: '#B9D9D5' }),
+  pack({ id: 'ayahdeck', name: 'AyahDeck Royal', source: 'AyahDeck — original interpretation', dark: true,
+    frame: '#07281E', deep: '#0B3D2E', page: '#0A2018', card: '#123528',
+    mushaf: '#FBF3DC', mushafText: '#1A1A14', mushafBorder: '#EFE3CC',
+    primary: '#C9A227', primaryPressed: '#B9974A', onPrimary: '#1E2A24',
+    gold: '#E8C766', goldText: '#E8C766', text: '#FFF8E1', border: '#1E6B4F' }),
+  pack({ id: 'ihsan', name: 'Ihsan Navy', source: 'Ihsan Flow — original interpretation',
+    frame: '#0E2142', deep: '#1B3A6B', page: '#E2EAF4', card: '#F8FAFD', sheet: '#FBFCFE',
+    primary: '#1B3A6B', primaryPressed: '#152E55', text: '#12233F', muted: '#4E6179', border: '#C0D0E4' }),
+  pack({ id: 'tarteel', name: 'Tarteel Fresh', source: 'Tarteel — original interpretation',
+    frame: '#00796B', deep: '#00695C', page: '#DDF5EC', card: '#F5FCF9', sheet: '#FAFDFC',
+    primary: '#00997F', primaryPressed: '#00806A', text: '#0C2E2A', muted: '#4C6E69', border: '#AEE3D6' }),
+  pack({ id: 'islambook', name: 'Islambook Bright', source: 'Islambook — original interpretation',
+    frame: '#6D1B4E', deep: '#880E4F', page: '#FBEEDF', card: '#FFFBF5', sheet: '#FFFCF8',
+    primary: '#AD1457', primaryPressed: '#880E4F', text: '#33131F', muted: '#6E4E5C', border: '#F0C9D6' }),
+  pack({ id: 'muslimapp', name: 'Muslim App Green', source: 'Muslim App — original interpretation',
+    frame: '#14532D', deep: '#14532D', page: '#E0F0E2', card: '#F6FBF6', sheet: '#FAFDF9',
+    primary: '#1F7A43', primaryPressed: '#196637', text: '#14301E', muted: '#4E6B58', border: '#BCDCC2' }),
+  pack({ id: 'athkar', name: 'Athkar Sky', source: 'Athkar — original interpretation',
+    frame: '#01579B', deep: '#01579B', page: '#DCEEF8', card: '#F5FAFD', sheet: '#FAFCFE',
+    primary: '#0277BD', primaryPressed: '#01579B', text: '#0C2B3E', muted: '#4C6779', border: '#B3D9EE' }),
+  pack({ id: 'duaazkar', name: 'Dua & Azkar Sand', source: 'Dua & Azkar — original interpretation',
+    frame: '#3E2723', deep: '#3E2723', primary: '#6D4C41', primaryPressed: '#5D4037',
+    text: '#2E211C', muted: '#6B5A50', border: '#E0D2B8' }),
+  pack({ id: 'muna', name: 'Muslim Muna Green', source: 'Muslim Muna — original interpretation',
+    frame: '#005C3A', deep: '#005C3A', page: '#DFF3E6', card: '#F5FBF7', sheet: '#FAFDF9',
+    primary: '#00875A', primaryPressed: '#00704B', text: '#0E2E1F', muted: '#4E6E5E', border: '#AEE0C6' }),
 ];
-export const themeById = (id: string) => THEMES.find(t => t.id === id) ?? THEMES[0];
+
+export const themeById = (id: string): ThemePack =>
+  THEMES.find((t) => t.id === id) ?? THEMES[0];
+export const LAUNCH_PACKS = THEMES.filter((t) => t.launch);
+export const RETAINED_PACKS = THEMES.filter((t) => !t.launch);

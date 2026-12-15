@@ -106,6 +106,21 @@ class AppStore(context: Context) {
     var companionName by mutableStateOf(prefs.getString("companion", "Noor") ?: "Noor"); private set
     var fajrAlarmEnabled by mutableStateOf(prefs.getBoolean("fajrAlarm", false)); private set
 
+    // Golden rebuild: one reader (edition + mode preserve exact ayah),
+    // due-now azkar length, excused prayers, completion quieting, share privacy.
+    var selectedEditionId by mutableStateOf(
+        prefs.getString("selectedEdition", "hafs-madani") ?: "hafs-madani"
+    ); private set
+    var readerMode by mutableStateOf(prefs.getString("readerMode", "MUSHAF") ?: "MUSHAF")
+        private set
+    var azkarMinutes by mutableIntStateOf(prefs.getInt("azkarMinutes", 5)); private set
+    var hideCountsOnShare by mutableStateOf(prefs.getBoolean("hideCounts", true)); private set
+    var azkarDoneKey by mutableStateOf(prefs.getString("azkarDoneKey", "") ?: ""); private set
+    var wirdDoneDate by mutableStateOf(prefs.getString("wirdDoneDate", "") ?: ""); private set
+    var excusedToday = mutableStateListOf<String>().apply {
+        addAll(prefs.getStringSet("excusedToday", emptySet())!!)
+    }
+
     // ---- mutators (each persists immediately) ----
     fun setThemePack(id: String) { themePackId = id; put { putString("themePackId", id) } }
     fun setDarkMode(v: Boolean) { darkMode = v; put { putBoolean("darkMode", v) } }
@@ -200,6 +215,31 @@ class AppStore(context: Context) {
         put { putStringSet("featureNotes", featureNotes.entries.map { "${it.key}=${it.value}" }.toSet()) }
     }
     fun setCompanion(name: String) { companionName = name; put { putString("companion", name) } }
+    fun setSelectedEdition(id: String) {
+        selectedEditionId = id; put { putString("selectedEdition", id) }
+    }
+    fun setReaderMode(name: String) { readerMode = name; put { putString("readerMode", name) } }
+    fun setAzkarMinutes(v: Int) {
+        azkarMinutes = if (v in listOf(2, 5, 10)) v else 5
+        put { putInt("azkarMinutes", azkarMinutes) }
+    }
+    fun setHideCountsOnShare(v: Boolean) {
+        hideCountsOnShare = v; put { putBoolean("hideCounts", v) }
+    }
+    fun setAzkarDone(key: String) { azkarDoneKey = key; put { putString("azkarDoneKey", key) } }
+    fun setWirdDone(date: String) { wirdDoneDate = date; put { putString("wirdDoneDate", date) } }
+    fun markPrayed(name: String) {
+        if (!prayedToday.contains(name)) {
+            prayedToday.add(name); put { putStringSet("prayedToday", prayedToday.toSet()) }
+        }
+        if (excusedToday.contains(name)) {
+            excusedToday.remove(name); put { putStringSet("excusedToday", excusedToday.toSet()) }
+        }
+    }
+    fun toggleExcused(name: String) {
+        if (excusedToday.contains(name)) excusedToday.remove(name) else excusedToday.add(name)
+        put { putStringSet("excusedToday", excusedToday.toSet()) }
+    }
     fun setFajrAlarm(v: Boolean) { fajrAlarmEnabled = v; put { putBoolean("fajrAlarm", v) } }
 
     // ---- JSON list persistence ----

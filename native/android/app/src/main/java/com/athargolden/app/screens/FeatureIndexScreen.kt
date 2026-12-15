@@ -14,122 +14,185 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.athargolden.app.BuildConfig
 import com.athargolden.app.data.AppStore
+import com.athargolden.app.data.ContentData
 import com.athargolden.app.data.FeatureCatalog
-import com.athargolden.app.model.FeatureItem
+import com.athargolden.app.data.FeaturePlacement
+import com.athargolden.app.data.PlacedFeature
+import com.athargolden.app.model.FeatureHome
 import com.athargolden.app.theme.LocalTokens
+import com.athargolden.app.theme.ThemeCatalog
 import com.athargolden.app.ui.AtharCard
 import com.athargolden.app.ui.HeroCard
 import com.athargolden.app.ui.Navigator
-import com.athargolden.app.ui.PlaceholderNote
 import com.athargolden.app.ui.PrimaryButton
 import com.athargolden.app.ui.ScreenColumn
 import com.athargolden.app.ui.SecondaryButton
 import com.athargolden.app.ui.SectionTitle
+import com.athargolden.app.ui.SelectionChip
+import com.athargolden.app.ui.SourceNote
 import com.athargolden.app.ui.StatusBadge
 import com.athargolden.app.ui.TileRow
 
 /**
- * Complete searchable Feature Index: all 144 good features from ATHAR +
- * 15 analysed apps, filterable by source app, each opening its screen.
- * Mirrors iOS FeatureIndexView and shared/feature-matrix.csv.
+ * Internal QA index — DEBUG BUILDS ONLY. This is an audit tool, not a
+ * tab, not production navigation, and never linked from production UI.
+ * It exists so coverage of all 144 placed features, 14 Mushaf editions
+ * and 17 pack definitions stays auditable while placeholder/gated
+ * features remain absent from the shipped app.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FeatureIndexScreen(nav: Navigator) {
+fun InternalQaScreen(store: AppStore, nav: Navigator) {
     val t = LocalTokens.current
+    if (!BuildConfig.DEBUG) {
+        ScreenColumn {
+            HeroCard("Not available", "This surface does not exist in production.")
+        }
+        return
+    }
     var query by remember { mutableStateOf("") }
-    var appFilter by remember { mutableStateOf<String?>(null) }
-    val results = FeatureCatalog.search(query, appFilter)
+    var homeFilter by remember { mutableStateOf<FeatureHome?>(null) }
+    var selected by remember { mutableStateOf<PlacedFeature?>(null) }
+    val results = FeaturePlacement.searchInternal(query)
+        .filter { homeFilter == null || it.home == homeFilter }
 
     ScreenColumn {
         HeroCard(
-            "Feature Index",
-            "${FeatureCatalog.all.size} features · ATHAR 100% + 15 apps merged"
+            "Internal QA — feature registry",
+            "${FeatureCatalog.all.size} features · Home " +
+                "${FeaturePlacement.countIn(FeatureHome.HOME)} · Quran " +
+                "${FeaturePlacement.countIn(FeatureHome.QURAN)} · Dhikr " +
+                "${FeaturePlacement.countIn(FeatureHome.DHIKR)} · Prayer " +
+                "${FeaturePlacement.countIn(FeatureHome.PRAYER)} · Me " +
+                "${FeaturePlacement.countIn(FeatureHome.ME)} · Contextual " +
+                "${FeaturePlacement.countIn(FeatureHome.CONTEXTUAL)}"
+        )
+        Text(
+            "Working ${FeatureCatalog.all.count { it.status == "working" }} · " +
+                "Screen ${FeatureCatalog.all.count { it.status == "ui" }} · " +
+                "Planned ${FeatureCatalog.all.count { it.status == "placeholder" }} " +
+                "(absent from production)",
+            color = t.muted, style = MaterialTheme.typography.bodyMedium
         )
         OutlinedTextField(
             value = query, onValueChange = { query = it },
-            label = { Text("Search features or apps") },
+            label = { Text("Search registry") },
             modifier = Modifier.fillMaxWidth(), singleLine = true
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (appFilter == null) PrimaryButton("All apps") { appFilter = null }
-            else SecondaryButton("All apps") { appFilter = null }
-            FeatureCatalog.sourceApps.forEach { app ->
-                val count = FeatureCatalog.all.count { it.sourceApp == app }
-                if (appFilter == app) PrimaryButton("$app ($count)") { appFilter = app }
-                else SecondaryButton("$app ($count)") { appFilter = app }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SelectionChip("All homes", selected = homeFilter == null) {
+                homeFilter = null
+            }
+            FeatureHome.values().forEach { home ->
+                SelectionChip(
+                    "${home.label} (${FeaturePlacement.countIn(home)})",
+                    selected = homeFilter == home
+                ) { homeFilter = home }
             }
         }
-        Text("${results.size} shown", color = t.muted, style = MaterialTheme.typography.bodyMedium)
-        var lastApp = ""
-        results.forEach { feature ->
-            if (feature.sourceApp != lastApp) {
-                SectionTitle(feature.sourceApp)
-                lastApp = feature.sourceApp
+        selected?.let { placed ->
+            InternalFeatureDetail(store, placed) {
+                nav.openFeature(placed, internal = true)
             }
-            TileRow(feature.name, "From ${feature.sourceApp}", badge = feature.status) {
-                nav.openFeature(feature)
-            }
+            SecondaryButton("Close detail") { selected = null }
         }
-        if (results.isEmpty()) {
-            AtharCard { Text("No features match — try another search.", color = t.muted) }
+        Text(
+            "${results.size} shown", color = t.muted,
+            style = MaterialTheme.typography.bodyMedium
+        )
+        results.forEach { placed ->
+            TileRow(
+                placed.feature.name,
+                "${placed.home.label} · ${placed.tier.name} · " +
+                    "${placed.feature.sourceApp} · route ${placed.route}" +
+                    if (placed.productionVisible) "" else " · NOT in production",
+                badge = placed.feature.status
+            ) { selected = placed }
         }
+
+        SectionTitle("Mushaf catalogue (${ContentData.mushafEditions.size})")
+        ContentData.mushafEditions.forEach { edition ->
+            TileRow(
+                edition.name,
+                "${edition.riwayah} · ${edition.availability.name} · " +
+                    edition.licensingNote
+            ) { nav.openMushaf(edition.id) }
+        }
+
+        SectionTitle("Pack definitions (${ThemeCatalog.all.size})")
+        ThemeCatalog.all.forEach { pack ->
+            TileRow(
+                pack.name,
+                pack.source + if (pack.isLaunchPack) {
+                    " · launch pack"
+                } else {
+                    " · retained data, not selectable in production"
+                }
+            ) { store.setThemePack(pack.id) }
+        }
+        SourceNote(
+            "Debug only. Production navigation is five tabs; design packs " +
+                "live in Me → Look & Feel; placeholder features are absent."
+        )
     }
 }
 
-/**
- * Honest detail screen for long-tail features whose licensed content,
- * backend or native target is not yet provisioned. Never faked: status,
- * source, what is needed, and a private user note.
- */
+/** Registry detail for QA: status honesty and a private note. */
 @Composable
-fun FeatureDetailScreen(store: AppStore, feature: FeatureItem) {
+private fun InternalFeatureDetail(
+    store: AppStore,
+    placed: PlacedFeature,
+    onOpen: () -> Unit
+) {
     val t = LocalTokens.current
-    var note by remember(feature.id) { mutableStateOf(store.featureNotes[feature.id] ?: "") }
-    ScreenColumn {
-        HeroCard(feature.name, "From ${feature.sourceApp}")
-        AtharCard {
-            RowBadge(feature)
-            Text(
-                when (feature.status) {
-                    "working" -> "This feature is functional in the app."
-                    "ui" -> "Screen and flow are built; its licensed data or backend " +
-                        "connects before release."
-                    else -> "Planned and specified; needs licensed content, a governed " +
-                        "backend, or a native target (widget/watch/TV) before it can ship honestly."
-                },
-                color = t.text, style = MaterialTheme.typography.bodyLarge
-            )
-            Text(
-                "Design rule: original implementation only — no copied branding, " +
-                    "artwork, licensed text or audio from ${feature.sourceApp}. " +
-                    "Sincerity, presence and mercy tests apply.",
-                color = t.muted, style = MaterialTheme.typography.bodyMedium
-            )
-        }
-        PlaceholderNote(
-            "Status \"${feature.status}\" matches shared/feature-matrix.csv and the " +
-                "iOS build. It will not be presented as finished until it truly is."
+    val feature = placed.feature
+    var note by remember(feature.id) {
+        mutableStateOf(store.featureNotes[feature.id] ?: "")
+    }
+    AtharCard {
+        RowBadge(placed)
+        Text(
+            when (feature.status) {
+                "working" -> "Functional in the app."
+                "ui" -> "Screen and flow built; licensed data/backend " +
+                    "connects before release."
+                else -> "Planned: needs licensed content, a governed " +
+                    "backend, or a native target. Absent from production."
+            },
+            color = t.text, style = MaterialTheme.typography.bodyLarge
         )
-        SectionTitle("Your private note")
+        Text(
+            "Home ${placed.home.label} · tier ${placed.tier.name} · " +
+                "route ${placed.route} · source ${feature.sourceApp}. " +
+                "Original implementation only — no copied branding, " +
+                "artwork, licensed text or audio.",
+            color = t.muted, style = MaterialTheme.typography.bodyMedium
+        )
         OutlinedTextField(
             value = note, onValueChange = { note = it },
-            label = { Text("Note for this feature") },
+            label = { Text("QA note") },
             modifier = Modifier.fillMaxWidth(), minLines = 2
         )
         PrimaryButton("Save note") { store.setFeatureNote(feature.id, note) }
+        SecondaryButton("Open route (internal)") { onOpen() }
     }
 }
 
 @Composable
-private fun RowBadge(feature: FeatureItem) {
+private fun RowBadge(placed: PlacedFeature) {
     val t = LocalTokens.current
     androidx.compose.foundation.layout.Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
     ) {
-        StatusBadge(feature.status)
-        Text(feature.sourceApp, color = t.goldText, fontWeight = FontWeight.Bold)
+        StatusBadge(placed.feature.status)
+        Text(
+            placed.feature.name, color = t.text,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium
+        )
     }
 }

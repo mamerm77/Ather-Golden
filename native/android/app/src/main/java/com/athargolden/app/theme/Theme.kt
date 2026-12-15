@@ -14,23 +14,61 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * Design-pack token system mirroring iOS `Core/Theme/ThemePack.swift`.
- * Golden is the MAIN design; the other 16 packs are original colour
- * interpretations of the analysed apps' patterns. No copied artwork,
- * medallions, calligraphy or branding. Views use semantic tokens only.
+ * Golden design language (blueprint section 2, approved 2026-12-15).
+ *
+ * Three fields, never blurred: emerald depth for orientation/frame,
+ * warm sand #F3EAD3 for daily life, Mushaf cream #FBF3DC for scripture
+ * ONLY. Gold #C9A227 means significance (medallions, selected state,
+ * completion, large numerals) — never body text; small gold text uses
+ * #755C08. The mihrab arch appears only on the prayer hero/Qibla, the
+ * reader surah heading/daily-ayah band, and completion states.
+ *
+ * Golden is the main design. Five launch packs are selectable in
+ * Me -> Look & Feel; the remaining pack definitions are retained data,
+ * polished later, absent from production selection. Original design
+ * throughout: no copied name, artwork, medallion or calligraphy.
  */
 data class ThemeTokens(
     val page: Color, val surface: Color, val card: Color, val header: Color,
     val primary: Color, val onPrimary: Color, val accent: Color, val gold: Color,
     val goldText: Color, val text: Color, val muted: Color, val border: Color,
-    val mushafPage: Color = Color(0xFFFBF3DC), val mushafText: Color = Color(0xFF1A1A14)
+    val mushafPage: Color = Color(0xFFFBF3DC), val mushafText: Color = Color(0xFF1A1A14),
+    /** Deep end of the emerald frame gradient #04382B -> #064E3B. */
+    val frameDeep: Color = Color(0xFF04382B),
+    val sheet: Color = Color(0xFFFBF7EE),
+    val primaryPressed: Color = Color(0xFF0B6B45),
+    val onHeader: Color = Color.White,
+    val hairlineCream: Color = Color(0xFFEFE3CC)
 )
 
 data class ThemePack(
     val id: String, val name: String, val source: String, val blurb: String,
-    val isMain: Boolean, val light: ThemeTokens, val dark: ThemeTokens
+    val isMain: Boolean, val light: ThemeTokens, val dark: ThemeTokens,
+    val isLaunchPack: Boolean = false
 ) {
     fun tokens(darkMode: Boolean): ThemeTokens = if (darkMode) dark else light
+}
+
+/** Ornament rationing: a screen declares its level; components refuse
+ *  ornament above it. L1 sacred, L2 devotional, L3 functional calm. */
+enum class OrnamentLevel { L1_SACRED, L2_DEVOTIONAL, L3_FUNCTIONAL }
+
+/** Spacing scale (dp) and radius family from the blueprint. */
+object AtharSpacing {
+    const val inlinePadding = 20
+    const val cardPadding = 18
+    const val tileGap = 12
+    const val sectionGap = 28
+    const val hubBottomPadding = 24
+}
+
+object AtharRadii {
+    const val sheetTop = 24
+    const val card = 20
+    const val tile = 18
+    const val button = 16
+    const val input = 14
+    const val archBand = 28
 }
 
 private fun c(hex: Long) = Color(hex)
@@ -43,31 +81,35 @@ private fun darkVariant(
     primary = c(primary), onPrimary = Color.White, accent = c(accent),
     gold = c(0xFFD9B84A), goldText = c(0xFFD9B84A), text = c(0xFFE8E3D0),
     muted = c(0xFFB9C9BC), border = c(0xFF1E4A3A),
-    mushafPage = c(0xFF141A12), mushafText = c(0xFFE8E3D0)
+    mushafPage = c(0xFF141A12), mushafText = c(0xFFE8E3D0),
+    frameDeep = c(0xFF04382B), sheet = c(0xFF12261B),
+    onHeader = c(0xFFE8E3D0), hairlineCream = c(0xFF1E4A3A)
 )
 
 private fun light(
     page: Long, surface: Long, header: Long, primary: Long, accent: Long,
-    text: Long, muted: Long, border: Long, gold: Long = 0xFFC9A227
+    text: Long, muted: Long, border: Long, gold: Long = 0xFFC9A227,
+    card: Long = surface
 ) = ThemeTokens(
-    page = c(page), surface = c(surface), card = Color.White, header = c(header),
+    page = c(page), surface = c(surface), card = c(card), header = c(header),
     primary = c(primary), onPrimary = Color.White, accent = c(accent), gold = c(gold),
-    goldText = c(0xFF755C08), text = c(text), muted = c(muted), border = c(border)
+    goldText = c(0xFF755C08), text = c(text), muted = c(muted), border = c(border),
+    frameDeep = c(header)
 )
 
 object ThemeCatalog {
     val all: List<ThemePack> = listOf(
-        ThemePack("golden", "Golden", "Golden Quran — MAIN DESIGN",
-            "Dignified, Mushaf-first; gold for significance, cream paper, deep emerald.", true,
-            light(0xFFFBF3DC, 0xFFFFF9E8, 0xFF064E3B, 0xFF0E7A4A, 0xFFC9A227, 0xFF1E2A24, 0xFF5F7267, 0xFFE7D9AE),
-            darkVariant(0xFF171208, 0xFF241A0D, 0xFF4A2E0B)),
+        ThemePack("golden", "Golden", "ATHAR Golden — MAIN DESIGN",
+            "Sand for daily life, cream for scripture, emerald frame, gold for significance.", true,
+            light(0xFFF3EAD3, 0xFFFBF6E9, 0xFF064E3B, 0xFF0E7A4A, 0xFFC9A227, 0xFF1E2A24, 0xFF5F7267, 0xFFE7D9AE, card = 0xFFFBF6E9),
+            darkVariant(), isLaunchPack = true),
         ThemePack("emerald-majeed", "Emerald Majeed", "Quran Majeed",
             "Fresh emerald, mint cards, friendly.", false,
-            light(0xFFF3F9F1, 0xFFE6F4EA, 0xFF064E3B, 0xFF0E7A4A, 0xFFC9A227, 0xFF14231B, 0xFF3D5546, 0xFFD3E4D6),
+            light(0xFFF3F9F1, 0xFFE6F4EA, 0xFF064E3B, 0xFF0E7A4A, 0xFFC9A227, 0xFF14231B, 0xFF3D5546, 0xFFD3E4D6, isLaunchPack = true),
             darkVariant()),
         ThemePack("athar-emerald", "ATHAR Emerald", "ATHAR",
             "Calm prototype identity evolved: deep emerald, sand warmth.", false,
-            light(0xFFE6F4EA, 0xFFF4FBF6, 0xFF04382B, 0xFF0B6B45, 0xFFC9A227, 0xFF14231B, 0xFF5F7267, 0xFFCBE6D4),
+            light(0xFFE6F4EA, 0xFFF4FBF6, 0xFF04382B, 0xFF0B6B45, 0xFFC9A227, 0xFF14231B, 0xFF5F7267, 0xFFCBE6D4, isLaunchPack = true),
             darkVariant()),
         ThemePack("athkar-blue", "Athkar Blue", "Athkar",
             "Bright sky blue, calligraphic, simple.", false,
@@ -75,11 +117,11 @@ object ThemeCatalog {
             darkVariant(0xFF06131D, 0xFF0D2233, 0xFF083A63, 0xFF1B9BD8, 0xFF4FC3F7)),
         ThemePack("deen-black", "Deen Black", "Deen",
             "Minimal monochrome, high contrast.", false,
-            light(0xFFFFFFFF, 0xFFF5F5F5, 0xFF0A0A0A, 0xFF0A0A0A, 0xFFC9A227, 0xFF0A0A0A, 0xFF5A5A5A, 0xFFE2E2E2),
+            light(0xFFFFFFFF, 0xFFF5F5F5, 0xFF0A0A0A, 0xFF0A0A0A, 0xFFC9A227, 0xFF0A0A0A, 0xFF5A5A5A, 0xFFE2E2E2, isLaunchPack = true),
             darkVariant(0xFF0A0A0A, 0xFF1C1C1E, 0xFF000000, 0xFFFFFFFF, 0xFFC9A227)),
         ThemePack("nihayet-night", "NihAyet Night", "NihAyet",
             "Mihrab-arch quiet: deep green, gold, cream.", false,
-            light(0xFFF7F3E3, 0xFFFFFDF4, 0xFF07332A, 0xFF0E7A4A, 0xFFC9A227, 0xFF17352C, 0xFF5F7267, 0xFFDCD2AC),
+            light(0xFFF7F3E3, 0xFFFFFDF4, 0xFF07332A, 0xFF0E7A4A, 0xFFC9A227, 0xFF17352C, 0xFF5F7267, 0xFFDCD2AC, isLaunchPack = true),
             darkVariant(0xFF0E2A23, 0xFF1A4436, 0xFF081B15, 0xFFC9A227, 0xFFE8C766)),
         ThemePack("huzur-calm", "Huzur Calm", "Huzur",
             "Soft sage and sand, spacious, sleep-friendly.", false,
@@ -99,7 +141,7 @@ object ThemeCatalog {
             darkVariant(0xFF04181C, 0xFF0B2E33, 0xFF00323C, 0xFF159A8C, 0xFF2477C8)),
         ThemePack("ayahdeck-medallion", "AyahDeck Medallion", "AyahDeck",
             "Card-deck medallion headers, ornate gold on deep green.", false,
-            light(0xFFFBF3DC, 0xFFFFF9E8, 0xFF064E3B, 0xFF0B6B45, 0xFFD4AF37, 0xFF1E2A24, 0xFF6B7A70, 0xFFE7D9AE, 0xFFD4AF37),
+            light(0xFFF3EAD3, 0xFFFBF6E9, 0xFF064E3B, 0xFF0B6B45, 0xFFD4AF37, 0xFF1E2A24, 0xFF6B7A70, 0xFFE7D9AE, 0xFFD4AF37),
             darkVariant(0xFF0B3D2E, 0xFF155C43, 0xFF07281E, 0xFFD4AF37, 0xFFE8C766)),
         ThemePack("ihsan-navy", "Ihsan Navy", "Ihsan Flow",
             "Geometric-star navy and silver, Fajr discipline.", false,
@@ -133,7 +175,14 @@ object ThemeCatalog {
             darkVariant(0xFF04150F, 0xFF0C1F16, 0xFF020B07, 0xFF0B4A36, 0xFFB9974A))
     )
 
+    /** Five launch packs, executed completely; the rest are retained data. */
+    val launchPacks: List<ThemePack> get() = all.filter { it.isLaunchPack }
+
     fun pack(id: String): ThemePack = all.firstOrNull { it.id == id } ?: all.first()
+
+    /** Production selection: a retained (non-launch) pack never applies. */
+    fun productionPack(id: String): ThemePack =
+        launchPacks.firstOrNull { it.id == id } ?: all.first()
 }
 
 /** Tajweed colours are theme-invariant hues, night-lightened in the reader. */
@@ -147,6 +196,25 @@ object TajweedColors {
 }
 
 val LocalTokens = staticCompositionLocalOf { ThemeCatalog.all.first().light }
+
+/**
+ * Arabic-first type. Until a licensed Uthmani/Amiri-class font ships in
+ * the content pack, the platform Naskh fallback shapes live text; Arabic
+ * is always one shaped string, never letter-spaced or split per letter.
+ */
+object AtharType {
+    fun quran(sizeSp: Float): TextStyle = TextStyle(
+        fontFamily = FontFamily.Serif, fontSize = sizeSp.sp,
+        lineHeight = (sizeSp * 2.1f).sp
+    )
+
+    fun devotional(sizeSp: Float = 26f): TextStyle = TextStyle(
+        fontFamily = FontFamily.Serif, fontSize = sizeSp.sp,
+        lineHeight = (sizeSp * 2.0f).sp
+    )
+
+    val counterPhrase: TextStyle = devotional(36f)
+}
 
 @Composable
 fun AtharGoldenTheme(pack: ThemePack, darkMode: Boolean, content: @Composable () -> Unit) {
@@ -162,17 +230,17 @@ fun AtharGoldenTheme(pack: ThemePack, darkMode: Boolean, content: @Composable ()
         onSurface = t.text, surfaceVariant = t.surface, onSurfaceVariant = t.muted,
         outline = t.border
     )
+    // Latin scale from the blueprint; Arabic styles live in AtharType.
     val typography = Typography(
-        headlineMedium = TextStyle(
-            fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 26.sp
-        ),
-        titleLarge = TextStyle(
-            fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 21.sp
-        ),
-        titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp),
-        bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 23.sp),
+        headlineLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 32.sp),
+        headlineMedium = TextStyle(fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 26.sp),
+        titleLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 26.sp),
+        titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp),
+        bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
         bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-        labelLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        bodySmall = TextStyle(fontSize = 12.5.sp, lineHeight = 16.sp),
+        labelLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp),
+        labelSmall = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, lineHeight = 14.sp)
     )
     CompositionLocalProvider(LocalTokens provides t) {
         MaterialTheme(colorScheme = scheme, typography = typography, content = content)

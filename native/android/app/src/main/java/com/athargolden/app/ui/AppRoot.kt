@@ -2,55 +2,76 @@ package com.athargolden.app.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.athargolden.app.BuildConfig
 import com.athargolden.app.data.AppStore
+import com.athargolden.app.data.ContentData
 import com.athargolden.app.screens.AcademyScreen
+import com.athargolden.app.screens.AdhanScreen
 import com.athargolden.app.screens.AdhkarSetScreen
-import com.athargolden.app.screens.AiGuideScreen
 import com.athargolden.app.screens.AyahDeckScreen
+import com.athargolden.app.screens.AyahHeartScreen
 import com.athargolden.app.screens.BookmarksScreen
 import com.athargolden.app.screens.CalmScreen
 import com.athargolden.app.screens.CataloguesScreen
 import com.athargolden.app.screens.CompanionScreen
 import com.athargolden.app.screens.CustomAthkarScreen
+import com.athargolden.app.screens.DailyArchiveScreen
 import com.athargolden.app.screens.DailyPlanScreen
-import com.athargolden.app.screens.DesignsScreen
 import com.athargolden.app.screens.DhikrHubScreen
+import com.athargolden.app.screens.DownloadsScreen
+import com.athargolden.app.screens.ELibraryScreen
+import com.athargolden.app.screens.EventsScreen
 import com.athargolden.app.screens.FajrAlarmScreen
-import com.athargolden.app.screens.FeatureDetailScreen
-import com.athargolden.app.screens.FeatureIndexScreen
+import com.athargolden.app.screens.FamilyScreen
+import com.athargolden.app.screens.GivingScreen
+import com.athargolden.app.screens.GuideScreen
 import com.athargolden.app.screens.HadithScreen
 import com.athargolden.app.screens.HifzScreen
 import com.athargolden.app.screens.HisnScreen
 import com.athargolden.app.screens.HomeScreen
-import com.athargolden.app.screens.ImamLiveScreen
+import com.athargolden.app.screens.InternalQaScreen
 import com.athargolden.app.screens.IstighfarScreen
 import com.athargolden.app.screens.JournalScreen
 import com.athargolden.app.screens.KhatmahScreen
+import com.athargolden.app.screens.KidsScreen
 import com.athargolden.app.screens.LegacyScreen
+import com.athargolden.app.screens.LookAndFeelScreen
+import com.athargolden.app.screens.MasjidModeScreen
 import com.athargolden.app.screens.MeHubScreen
-import com.athargolden.app.screens.MosquesScreen
+import com.athargolden.app.screens.MomentsScreen
 import com.athargolden.app.screens.MushafLibraryScreen
 import com.athargolden.app.screens.MushafScreen
 import com.athargolden.app.screens.NamesScreen
 import com.athargolden.app.screens.OnboardingScreen
 import com.athargolden.app.screens.PersonalDuasScreen
+import com.athargolden.app.screens.PlacesScreen
 import com.athargolden.app.screens.PlaylistsScreen
 import com.athargolden.app.screens.PrayerHubScreen
 import com.athargolden.app.screens.ProgressScreen
@@ -59,260 +80,277 @@ import com.athargolden.app.screens.QuranHubScreen
 import com.athargolden.app.screens.RabbanaScreen
 import com.athargolden.app.screens.RamadanScreen
 import com.athargolden.app.screens.ReaderScreen
-import com.athargolden.app.screens.SadaqaScreen
+import com.athargolden.app.screens.RuqyahScreen
+import com.athargolden.app.screens.SearchEverythingScreen
+import com.athargolden.app.screens.SeerahScreen
 import com.athargolden.app.screens.SettingsScreen
-import com.athargolden.app.screens.SimpleInfoScreen
+import com.athargolden.app.screens.ShareStudioScreen
+import com.athargolden.app.screens.SourcesScreen
+import com.athargolden.app.screens.StudyScreen
+import com.athargolden.app.screens.SurahIndexScreen
 import com.athargolden.app.screens.TasbihScreen
 import com.athargolden.app.screens.TrackerScreen
 import com.athargolden.app.screens.ZakatScreen
-import com.athargolden.app.data.ContentData
 import com.athargolden.app.theme.LocalTokens
 
-/** Root scaffold: header, routed content, bottom navigation. */
+/**
+ * Root shell: emerald header, routed content, exactly five tabs.
+ * First launch runs the 7-step onboarding with no tab bar and no
+ * account wall. Design packs live in Me → Look & Feel; the feature
+ * registry is reachable only in debug builds (long-press Me tab).
+ */
 @Composable
-fun AppRoot(store: AppStore) {
+fun AppRoot(store: AppStore, deepLink: String? = null) {
     val nav = remember { Navigator() }
     val t = LocalTokens.current
+
+    LaunchedEffect(deepLink) {
+        if (store.onboarded) nav.handleDeepLink(deepLink)
+    }
     BackHandler(enabled = nav.current != null) { nav.back() }
 
+    if (!store.onboarded && nav.current !is Navigator.Route.Onboarding) {
+        Column(modifier = Modifier.fillMaxSize().background(t.page)) {
+            OnboardingScreen(store, nav)
+        }
+        return
+    }
+
     Column(modifier = Modifier.fillMaxSize().background(t.page)) {
-        // Header (Golden emerald by default; re-skins with pack)
-        Box(
-            modifier = Modifier.fillMaxWidth().background(t.header)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+        // Emerald header: gold أثر on Home only; labelled back/search.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(t.header)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
-                Text("ATHAR Golden", color = t.gold, fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold)
-                Text(
-                    if (nav.current != null) "‹ Back" else nav.tab.label,
-                    color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
-            }
             if (nav.current != null) {
                 Text(
-                    "‹", color = t.gold, fontSize = 26.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.align(Alignment.CenterEnd)
+                    "‹ Back", color = t.onHeader, fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.sp,
+                    modifier = Modifier
+                        .clickable(role = Role.Button) { nav.back() }
+                        .padding(end = 14.dp, top = 6.dp, bottom = 6.dp)
+                        .semantics { contentDescription = "Back" }
                 )
             }
-        }
-        if (nav.current != null) {
-            // Whole header acts as back affordance via overlay button row
-            Box(modifier = Modifier.fillMaxWidth().background(t.header)) {
-                SecondaryButton("‹ Back", modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                    nav.back()
+            Column(modifier = Modifier.weight(1f)) {
+                if (nav.tab == Tab.HOME && nav.current == null) {
+                    Text(
+                        "أثر  ATHAR Golden", color = t.gold,
+                        fontSize = 20.sp, fontWeight = FontWeight.Bold
+                    )
+                } else {
+                    Text(
+                        routeTitle(nav.current, nav.tab), color = t.onHeader,
+                        fontSize = 20.sp, fontWeight = FontWeight.Bold
+                    )
                 }
+                Text(
+                    contextLine(store, nav),
+                    color = t.onHeader.copy(alpha = 0.82f), fontSize = 13.sp
+                )
             }
+            Text(
+                "⌕", color = t.onHeader, fontSize = 26.sp,
+                modifier = Modifier
+                    .clickable(role = Role.Button) { nav.openSearch() }
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                    .semantics { contentDescription = "Search everything" }
+            )
         }
 
         Box(modifier = Modifier.weight(1f)) {
             when (val route = nav.current) {
-                null -> when (nav.tab) {
-                    Tab.HOME -> HomeScreen(store, nav)
-                    Tab.QURAN -> QuranHubScreen(store, nav)
-                    Tab.DHIKR -> DhikrHubScreen(store, nav)
-                    Tab.PRAYER -> PrayerHubScreen(store, nav)
-                    Tab.ME -> MeHubScreen(store, nav)
-                    Tab.DESIGNS -> DesignsScreen(store)
-                    Tab.INDEX -> FeatureIndexScreen(nav)
-                }
-                is Navigator.Route.Reader -> ReaderScreen(store, nav, route.surah, route.editionId)
+                null -> TabRoot(store, nav)
+                is Navigator.Route.Reader -> ReaderScreen(
+                    store, nav, route.surah, route.editionId,
+                    route.ayah, route.mode
+                )
                 is Navigator.Route.Mushaf -> MushafScreen(store, nav, route.editionId)
-                is Navigator.Route.FeatureDetail -> FeatureDetailScreen(store, route.feature)
-                is Navigator.Route.Destination -> DestinationScreen(store, nav, route.key, route.feature)
+                is Navigator.Route.Search ->
+                    SearchEverythingScreen(store, nav, route.query)
+                is Navigator.Route.InternalQa ->
+                    if (BuildConfig.DEBUG) {
+                        InternalQaScreen(store, nav)
+                    } else {
+                        TabRoot(store, nav)
+                    }
+                is Navigator.Route.Onboarding -> OnboardingScreen(store, nav)
+                is Navigator.Route.Destination ->
+                    DestinationScreen(store, nav, route.key)
             }
         }
 
-        NavigationBar(containerColor = t.header) {
+        // Opaque tab bar, hairline top, gold dot under the selected tab.
+        NavigationBar(
+            containerColor = t.card,
+            modifier = Modifier.border(0.5.dp, t.border)
+        ) {
             Tab.values().forEach { tab ->
+                val selected = nav.tab == tab
                 NavigationBarItem(
-                    selected = nav.tab == tab && nav.current == null,
+                    selected = selected,
                     onClick = { nav.selectTab(tab) },
-                    icon = { Text(tab.symbol, fontSize = 18.sp) },
-                    label = { Text(tab.label, fontSize = 11.sp) },
+                    icon = {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(tab.symbol, fontSize = 19.sp)
+                            Box(
+                                modifier = Modifier
+                                    .size(5.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (selected) t.gold else Color.Transparent
+                                    )
+                            )
+                        }
+                    },
+                    label = {
+                        Text(
+                            tab.label, fontSize = 11.5.sp,
+                            fontWeight = if (selected) {
+                                FontWeight.Bold
+                            } else {
+                                FontWeight.Normal
+                            }
+                        )
+                    },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = t.gold,
-                        selectedTextColor = t.gold,
-                        unselectedIconColor = Color.White.copy(alpha = 0.75f),
-                        unselectedTextColor = Color.White.copy(alpha = 0.75f),
-                        indicatorColor = t.primary
+                        selectedIconColor = t.primary,
+                        selectedTextColor = t.primary,
+                        unselectedIconColor = t.muted,
+                        unselectedTextColor = t.muted,
+                        indicatorColor = t.surface
                     )
                 )
             }
         }
+
+        // Debug-only door to the internal QA registry; absent in production.
+    if (BuildConfig.DEBUG && nav.tab == Tab.ME && nav.current == null) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(t.page)
+                .padding(horizontal = 20.dp, vertical = 4.dp),
+            contentAlignment = Alignment.CenterEnd
+        ) {
+            Text(
+                "Internal QA (debug)", color = t.muted, fontSize = 12.sp,
+                modifier = Modifier
+                    .clickable(role = Role.Button) { nav.openInternalQa() }
+                    .padding(8.dp)
+            )
+        }
+    }
     }
 }
 
-/** Routes every catalogue destination key to a real screen. */
 @Composable
-private fun DestinationScreen(
-    store: AppStore, nav: Navigator, key: String,
-    feature: com.athargolden.app.model.FeatureItem?
-) {
+private fun TabRoot(store: AppStore, nav: Navigator) {
+    when (nav.tab) {
+        Tab.HOME -> HomeScreen(store, nav)
+        Tab.QURAN -> QuranHubScreen(store, nav)
+        Tab.DHIKR -> DhikrHubScreen(store, nav)
+        Tab.PRAYER -> PrayerHubScreen(store, nav)
+        Tab.ME -> MeHubScreen(store, nav)
+    }
+}
+
+private fun contextLine(store: AppStore, nav: Navigator): String =
+    when (nav.tab) {
+        Tab.HOME -> "${store.cityName} · your day in order"
+        Tab.QURAN -> {
+            val edition = ContentData.mushafEditions
+                .firstOrNull { it.id == store.selectedEditionId }
+            "${edition?.name ?: "Hafs"} · ${store.lastSurah}:${store.lastAyah}"
+        }
+        Tab.DHIKR -> "Remember now · sourced texts"
+        Tab.PRAYER -> "${store.cityName} · method ${store.methodId}"
+        Tab.ME -> "Private on this device · guest"
+    }
+
+/**
+ * Canonical destination router. Every key is a designed screen;
+ * placeholder/gated features have no production route and fall back
+ * to the current tab root rather than a generic detail screen.
+ */
+@Composable
+private fun DestinationScreen(store: AppStore, nav: Navigator, key: String) {
     when (key) {
-        "istighfar", "island" -> IstighfarScreen(store, nav)
-        "companion" -> CompanionScreen(store)
-        "legacy" -> LegacyScreen(store)
-        "journal" -> JournalScreen(store)
-        "settings" -> SettingsScreen(store, nav)
-        "designs" -> DesignsScreen(store)
-        "onboarding" -> OnboardingScreen(store, nav)
-        "progress" -> ProgressScreen(store)
-        "mushafLibrary" -> MushafLibraryScreen(store, nav)
-        "mushaf" -> MushafLibraryScreen(store, nav)
-        "reader", "quran", "search" -> QuranHubScreen(store, nav)
-        "dailyAyah", "ayahDeck" -> AyahDeckScreen(store, nav)
-        "bookmarks", "playlists" -> PlaylistsScreen(store, nav)
-        "catalogues" -> CataloguesScreen(store)
-        "dhikr", "adhkarMorning" -> AdhkarSetScreen("Morning Adhkar", ContentData.morningAdhkar)
-        "adhkarEvening" -> AdhkarSetScreen("Evening Adhkar", ContentData.eveningAdhkar)
-        "adhkarAfterSalah" -> AdhkarSetScreen("After-Salah Azkar", ContentData.afterSalahAdhkar)
-        "tasbih", "walking" -> TasbihScreen(store, nav)
-        "hisn" -> HisnScreen()
+        // Home / learn / give / explore
+        "dailyPlan", "blessed" -> DailyPlanScreen(nav)
+        "dailyAyah", "dailyArchive" -> DailyArchiveScreen(store, nav)
+        "ayahHeart" -> AyahHeartScreen(store, nav)
+        "ayahDeck" -> AyahDeckScreen(store, nav)
+        "guide" -> GuideScreen(nav)
         "hadith" -> HadithScreen()
+        "seerah" -> SeerahScreen(nav)
+        "kids" -> KidsScreen(nav)
+        "academy" -> AcademyScreen(nav)
+        "eLibrary" -> ELibraryScreen()
+        "events" -> EventsScreen(store)
+        "zakat" -> ZakatScreen()
+        "giving" -> GivingScreen(store, nav)
+
+        // Quran
+        "surahIndex" -> SurahIndexScreen(store, nav)
+        "mushafLibrary" -> MushafLibraryScreen(store, nav)
+        "bookmarks" -> BookmarksScreen(store, nav)
+        "khatmah" -> KhatmahScreen(store, nav)
+        "hifz" -> HifzScreen(store, nav)
+        "study" -> StudyScreen(store, nav)
+        "catalogues" -> CataloguesScreen(store)
+        "playlists" -> PlaylistsScreen(store, nav)
+        "readerSettings" -> ReaderScreen(
+            store, nav, store.lastSurah, store.selectedEditionId, store.lastAyah
+        )
+
+        // Dhikr
+        "adhkarMorning" -> AdhkarSetScreen(
+            "Morning Adhkar", ContentData.morningAdhkar, store, "morning"
+        )
+        "adhkarEvening" -> AdhkarSetScreen(
+            "Evening Adhkar", ContentData.eveningAdhkar, store, "evening"
+        )
+        "adhkarAfterSalah" -> AdhkarSetScreen(
+            "After-Salah Azkar", ContentData.afterSalahAdhkar, store, "after-salah"
+        )
+        "tasbih" -> TasbihScreen(store, nav)
+        "istighfar" -> IstighfarScreen(store, nav)
+        "hisn" -> HisnScreen(nav)
         "names" -> NamesScreen()
         "rabbana" -> RabbanaScreen()
-        "personalDuas", "lovedOnes" -> PersonalDuasScreen(store)
+        "moments" -> MomentsScreen(nav)
+        "ruqyah" -> RuqyahScreen(store, nav)
+        "personalDuas" -> PersonalDuasScreen(store)
         "customAthkar" -> CustomAthkarScreen(store)
         "calm" -> CalmScreen()
-        "prayer", "forbidden" -> PrayerHubScreen(store, nav)
+
+        // Prayer
+        "prayerHome" -> PrayerHubScreen(store, nav)
         "qibla" -> QiblaScreen(store)
         "tracker" -> TrackerScreen(store)
-        "zakat" -> ZakatScreen()
         "ramadan" -> RamadanScreen(store, nav)
         "fajr" -> FajrAlarmScreen(store)
-        "khatmah" -> KhatmahScreen(store, nav)
-        "dailyPlan", "blessed" -> DailyPlanScreen(nav)
-        "sadaqa" -> SadaqaScreen(store)
-        "academy", "foundations" -> AcademyScreen(nav)
-        "hifz", "coach", "voiceSearch" -> HifzScreen(store, nav)
-        "aiGuide" -> AiGuideScreen()
-        "mosques", "halal" -> MosquesScreen(store)
-        "imamLive" -> ImamLiveScreen()
-        "dreams" -> SimpleInfoScreen(
-            "Dreams (gated)", "Interpretation only with named scholarly ownership",
-            listOf(
-                "Dream interpretation is gated: it ships only if a named scholarly " +
-                    "reviewer owns the corpus, otherwise it stays excluded.",
-                "No automated or AI dream rulings are offered."
-            ),
-            "Excludable by decision (−12 points in the programme); honest placeholder."
-        )
-        "eLibrary" -> SimpleInfoScreen(
-            "E-Library", "Books and long-form reading",
-            listOf(
-                "Foundations texts, seerah volumes and reviewed works connect with " +
-                    "licensed e-book files and offline reading."
-            ),
-            "Licensed book files required; no pirated texts."
-        )
-        "seerah" -> SimpleInfoScreen(
-            "Seerah", "Routes, timeline and collections",
-            listOf(
-                "Makkah and Madinah routes, key events timeline, and sourced " +
-                    "collections — original writing, scholarly reviewed.",
-                "Hajj/Umrah guide joins this section with step-by-step rites."
-            ),
-            "Full illustrated content after scholarly review."
-        )
-        "kids" -> SimpleInfoScreen(
-            "Kids Stories & Qaida", "Stories, letters, gentle memorisation",
-            listOf(
-                "Prophet stories in original words, Qaida Noorania letters, " +
-                    "colour-banded Kids Mushaf, safeguarding-reviewed.",
-                "No ads, no chat, no external links in kids mode."
-            ),
-            "Original illustration only; safeguarding review gate."
-        )
-        "ruqyah" -> SimpleInfoScreen(
-            "Ruqyah Library", "Sourced ruqyah from Quran and Sunnah",
-            listOf(
-                "Al-Fatiha, Ayat al-Kursi, Al-Ikhlas, Al-Falaq, An-Nas and sourced " +
-                    "duas with references.",
-                "Ruqyah is presented as worship, never as medical treatment claims."
-            ),
-            "Full verified set after scholarly review."
-        )
-        "car" -> SimpleInfoScreen(
-            "Car Mode", "Hands-free listening",
-            listOf(
-                "Large controls, voice-first, auto-advance recitation and adhkar. " +
-                    "Screen stays minimal while driving."
-            ),
-            "Android Auto / driving-mode integration is a native target."
-        )
-        "duaWall", "family", "majlis" -> SimpleInfoScreen(
-            "Family, Majlis & Dua Wall", "Gather, pray for one another",
-            listOf(
-                "Family Circle shared khatmah, majlis QR gather, dua wall and " +
-                    "\"pray for someone\" — moderated, private by default, no vanity counts."
-            ),
-            "Governed backend required; no public unmoderated wall."
-        )
-        "greetingCards", "shareCards" -> SimpleInfoScreen(
-            "Greeting & Share Cards", "Beautiful, sincerity-first",
-            listOf(
-                "Eid/Ramadan greeting cards, wird cards and ayah share images/videos " +
-                    "with original artwork. Counts can always be hidden."
-            ),
-            "Gift booklet and timetable PDFs generate from the same templates."
-        )
-        "linguistics", "mutashabihat", "rootGalaxy", "visualQuran" -> SimpleInfoScreen(
-            "Study Desk", "Linguistics, mutashabihat, roots, visual Quran",
-            listOf(
-                "Word-by-word gloss, i'rab/morphology, similar-verse (mutashabihat) " +
-                    "explorer, Root Galaxy (1,642 roots) and Visual Quran topic maps.",
-                "Topic colour-coding follows the Golden study-desk pattern."
-            ),
-            "Morphology/root datasets are licensed; visualisations are original."
-        )
-        "qurantv", "quranTv" -> SimpleInfoScreen(
-            "QuranTV / Live", "Live recitation and lessons",
-            listOf(
-                "Live streams and scheduled lessons connect with licensed broadcast " +
-                    "partners; TV app target shares this catalogue."
-            ),
-            "Stream licences required; no restreaming without rights."
-        )
-        "missedRakah" -> SimpleInfoScreen(
-            "Missed Rakah Guide", "Making up rak'ahs calmly",
-            listOf(
-                "Step-by-step guidance for latecomers: what counts, what to complete " +
-                    "after the imam's salam, with sourced evidence and school notes."
-            ),
-            "Scholarly review gate before release."
-        )
-        "masjidMode" -> SimpleInfoScreen(
-            "Masjid Mode", "Quiet in the house of Allah",
-            listOf(
-                "Auto-silence prompts, prayer-space etiquette, imam-following " +
-                    "reminders and offline-first content."
-            ),
-            "Geofencing is opt-in only; no background location tracking."
-        )
-        "engagement" -> SimpleInfoScreen(
-            "Engagement & Gift Pool", "Time with Quran, ethically",
-            listOf(
-                "Engagement time measures presence, not taps. Sadqa Jaria gift pool " +
-                    "is specified without virtual currency or gambling mechanics."
-            ),
-            "Rules require scholarly and legal review before any launch."
-        )
-        "widgets", "watch" -> SimpleInfoScreen(
-            "Widgets & Wearables", "Prayer and daily ayah at a glance",
-            listOf(
-                "Android home-screen widget ships in this project (prayer/daily ayah). " +
-                    "Wear OS companion, widget designer, favourite-ayah rotation and " +
-                    "Hijri icon connect as native targets."
-            ),
-            "Wear OS is a separate module; not faked in the phone app."
-        )
-        else -> if (feature != null) FeatureDetailScreen(store, feature)
-            else SimpleInfoScreen(
-                "Feature", key,
-                listOf("This destination is specified in the consolidated documents."),
-                "Honest placeholder — see Feature Index for status."
-            )
+        "adhan" -> AdhanScreen(store, nav)
+        "masjidMode" -> MasjidModeScreen(store)
+        "places" -> PlacesScreen(store)
+
+        // Me
+        "progress" -> ProgressScreen(store)
+        "family" -> FamilyScreen(store, nav)
+        "legacy" -> LegacyScreen(store)
+        "journal" -> JournalScreen(store)
+        "companion" -> CompanionScreen(store)
+        "downloads" -> DownloadsScreen(store, nav)
+        "lookAndFeel" -> LookAndFeelScreen(store)
+        "settings" -> SettingsScreen(store, nav)
+        "shareStudio" -> ShareStudioScreen(store)
+        "sources" -> SourcesScreen()
+
+        // Absent from production (gated/unlicensed): no teaser screen.
+        else -> TabRoot(store, nav)
     }
 }

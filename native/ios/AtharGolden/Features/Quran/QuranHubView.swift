@@ -1,69 +1,175 @@
 import SwiftUI
 
-/// Quran hub: surah list + search, Mushaf Library (14 editions), bookmarks,
-/// universal search, catalogues, visual Quran, playlists, learn pathways.
+/// Quran hub — sequence: library → edition → reader → ayah panel → study
+/// (blueprint §4.3). Four bands: Resume (one primary action) → core grid →
+/// grouped Study / Memorise / Library / Learn → quiet footer. One reader,
+/// many modes; editions are a sheet/library, never rival apps.
 public struct QuranHubView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.agTokens) private var t
-    @State private var query = ""
     public init() {}
     public var body: some View {
         ScreenScaffold(title: "Quran") {
-            NavigationLink { ReaderView(surah: store.lastSurah) } label: {
-                AGCard {
-                    HStack {
-                        Image(systemName: "bookmark.fill").foregroundColor(t.goldColor)
-                        VStack(alignment: .leading) {
-                            Text("Continue reading").font(.headline).foregroundColor(t.textColor)
-                            Text(SurahCatalog.surah(store.lastSurah)?.englishName ?? "Al-Faatiha")
-                                .font(.caption).foregroundColor(t.mutedColor)
-                        }
-                        Spacer(); Image(systemName: "chevron.right").foregroundColor(t.mutedColor)
+            // Band 1 — resume/due-now
+            ResumeCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionTitle("Continue reading",
+                                 subtitle: continueSubtitle)
+                    GoldProgressRule(progress: wirdProgress)
+                    NavigationLink { ReaderView(surah: store.lastSurah) } label: {
+                        Label("Resume \(SurahCatalog.surah(store.lastSurah)?.englishName ?? "Al-Faatiha")",
+                              systemImage: "book.closed")
                     }
+                    .agPrimaryButton()
                 }
             }
+            // Band 2 — core grid (fixed by blueprint)
             TileGrid {
-                NavigationLink { MushafLibraryView() } label: { HubTile(icon: "books.vertical.fill", title: "Mushaf Library", subtitle: "14 editions, saved position each") }
-                NavigationLink { QuranSearchView() } label: { HubTile(icon: "magnifyingglass", title: "Search", subtitle: "Universal + voice search") }
-                NavigationLink { BookmarksView() } label: { HubTile(icon: "bookmark.fill", title: "Bookmarks & notes", subtitle: "\(store.bookmarks.count) saved") }
-                NavigationLink { CataloguesView() } label: { HubTile(icon: "list.bullet.rectangle.fill", title: "Catalogues", subtitle: "Reciters · translations · tafsir") }
-                NavigationLink { VisualQuranView() } label: { HubTile(icon: "photo.on.rectangle.angled", title: "Visual Quran", subtitle: "Themes & topic colour-coding") }
-                NavigationLink { PlaylistsView() } label: { HubTile(icon: "music.note.list", title: "Playlists", subtitle: "Repeat ranges, offline audio") }
+                NavigationLink { SurahIndexView() } label: {
+                    HubTile(icon: "list.bullet", title: "Index",
+                            subtitle: "114 surahs · juz · page")
+                }
+                NavigationLink { MushafLibraryView() } label: {
+                    HubTile(icon: "books.vertical", title: "Mushaf editions",
+                            subtitle: editionSubtitle)
+                }
+                NavigationLink { QuranSearchView() } label: {
+                    HubTile(icon: "magnifyingglass", title: "Search",
+                            subtitle: "Ayahs, surahs, features")
+                }
+                NavigationLink { KhatmahPlannerView() } label: {
+                    HubTile(icon: "calendar.badge.clock", title: "Khatmah & wird",
+                            subtitle: "\(store.wirdPagesPerDay) pages a day")
+                }
+                NavigationLink { BookmarksView() } label: {
+                    HubTile(icon: "bookmark", title: "Bookmarks & notes",
+                            subtitle: "\(store.bookmarks.count) saved")
+                }
+                NavigationLink { PlaylistsView() } label: {
+                    HubTile(icon: "music.note.list", title: "Listen",
+                            subtitle: "Playlists · repeat ranges")
+                }
             }
-            SectionTitle("Surahs", subtitle: "114 surahs · tap to read, listen, mark words")
-            TextField("Search surah name or number", text: $query)
+            // Band 3 — grouped list
+            VStack(alignment: .leading, spacing: 10) {
+                GroupTitle("Study")
+                NavigationLink { ReaderView(surah: store.lastSurah) } label: {
+                    GroupedRow(icon: "text.word.spacing", title: "Word by word",
+                               subtitle: "Marking and gloss inside the reader")
+                }.buttonStyle(.plain)
+                NavigationLink { CataloguesView() } label: {
+                    GroupedRow(icon: "text.book.closed", title: "Tafseer & translations",
+                               subtitle: "Reciters, translations, tafsir books")
+                }.buttonStyle(.plain)
+                NavigationLink { VisualQuranView() } label: {
+                    GroupedRow(icon: "sparkles", title: "Visual Quran",
+                               subtitle: "Themes across the Quran")
+                }.buttonStyle(.plain)
+
+                GroupTitle("Memorise").padding(.top, 8)
+                NavigationLink { HifzView() } label: {
+                    GroupedRow(icon: "brain.head.profile", title: "Hifz",
+                               subtitle: "Hide & peek, word marking, review")
+                }.buttonStyle(.plain)
+
+                GroupTitle("Learn").padding(.top, 8)
+                NavigationLink { KidsView() } label: {
+                    GroupedRow(icon: "teddybear", title: "Kids & Qaida",
+                               subtitle: "Stories and Noorania, parent-gated")
+                }.buttonStyle(.plain)
+                NavigationLink { AcademyView() } label: {
+                    GroupedRow(icon: "graduationcap", title: "Learn pathways",
+                               subtitle: "Structured courses and foundations")
+                }.buttonStyle(.plain)
+            }
+            // Band 4 — quiet footer
+            QuietFooter(offlineLine: "Downloaded surahs and audio work offline")
+        }
+    }
+
+    private var continueSubtitle: String {
+        let s = SurahCatalog.surah(store.lastSurah)
+        return "\(s?.englishName ?? "Al-Faatiha") · edition: \(preferredEditionName)"
+    }
+    private var preferredEditionName: String {
+        ContentData.mushafEditions.first { $0.id == store.preferredEditionID }?.name
+            ?? "Flowing Reader"
+    }
+    private var editionSubtitle: String {
+        let n = ContentData.mushafEditions.filter(\.isLicensedForProduction).count
+        return "\(n) editions ready · position saved"
+    }
+    private var wirdProgress: Double { store.wirdDoneToday ? 1 : 0.35 }
+}
+
+/// Surah index (blueprint §4.3 step 2): calm list, gold-ringed medallion,
+/// shaped Arabic name first, transliteration + meaning below, ayah count,
+/// Makki/Madani. Search finds "kahf" and Arabic names alike.
+public struct SurahIndexView: View {
+    @Environment(\.agTokens) private var t
+    @State private var query = ""
+    public init() {}
+    private var results: [SurahMeta] {
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !q.isEmpty else { return SurahCatalog.all }
+        return SurahCatalog.all.filter {
+            $0.englishName.lowercased().contains(q)
+                || $0.arabicName.contains(query)
+                || String($0.number) == q
+                || "juz \($0.startJuz)" == q
+        }
+    }
+    public var body: some View {
+        ScreenScaffold(title: "Index") {
+            TextField("Search surah, number or juz — try “kahf”", text: $query)
                 .textFieldStyle(.roundedBorder)
-            ForEach(SurahCatalog.search(query)) { surah in
+                .frame(minHeight: 48)
+            Text("\(results.count) of 114 surahs")
+                .font(GoldenType.caption).foregroundColor(t.mutedColor)
+            ForEach(results) { surah in
                 NavigationLink { ReaderView(surah: surah.number) } label: {
                     AGCard {
-                        HStack(spacing: 12) {
-                            ZStack {
-                                Circle().stroke(t.goldColor, lineWidth: 1.5).frame(width: 42, height: 42)
-                                Text("\(surah.number)").font(.subheadline.bold()).foregroundColor(t.goldTextColor)
-                            }
+                        HStack(spacing: 14) {
+                            NumberMedallion(surah.number)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(surah.englishName).font(.headline).foregroundColor(t.textColor)
-                                Text("\(surah.ayahCount) ayahs · Juz \(surah.startJuz) · Page \(surah.startPage)")
-                                    .font(.caption).foregroundColor(t.mutedColor)
+                                Text(surah.englishName)
+                                    .font(GoldenType.cardTitle)
+                                    .foregroundColor(t.textColor)
+                                Text("\(surah.ayahCount) ayahs · \(surah.revelation) · Juz \(surah.startJuz) · Page \(surah.startPage)")
+                                    .font(GoldenType.caption)
+                                    .foregroundColor(t.mutedColor)
                             }
                             Spacer()
-                            Image(systemName: "chevron.right").foregroundColor(t.mutedColor)
+                            Text(surah.arabicName)
+                                .font(.system(size: 24))
+                                .foregroundColor(t.textColor)
                         }
                     }
                 }
+                .buttonStyle(.plain)
             }
         }
     }
 }
 
+/// Mushaf editions (blueprint §4.3): 14-edition catalogue retained as
+/// data; production lists only licensed, ready editions. Unlicensed
+/// riwayahs (Warsh, Qaloon, page-image prints…) are absent here — not
+/// greyed teasers, never Hafs-substituted — and labelled in internal QA.
 public struct MushafLibraryView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.agTokens) private var t
     public init() {}
+    private var editions: [MushafEdition] {
+        store.qaModeEnabled
+            ? ContentData.mushafEditions
+            : ContentData.mushafEditions.filter(\.isLicensedForProduction)
+    }
     public var body: some View {
-        ScreenScaffold(title: "Mushaf Library") {
-            PlaceholderNote("14 editions. Hafs/flowing/tajweed read live text now; Warsh, Qaloon, King Fahd, Indo-Pak and other page-image editions need licensed text/images — labelled per edition, never substituted with Hafs.")
-            ForEach(ContentData.mushafEditions) { edition in
+        ScreenScaffold(title: "Mushaf editions") {
+            SectionTitle("Choose your Mushaf",
+                         subtitle: "Your place is kept when you switch editions")
+            ForEach(editions) { edition in
                 NavigationLink { MushafPageView(edition: edition) } label: {
                     AGCard {
                         VStack(alignment: .leading, spacing: 6) {
@@ -76,7 +182,13 @@ public struct MushafLibraryView: View {
                             }
                             Text("\(edition.riwayah) · \(edition.script) · \(edition.kind)\(edition.pages > 0 ? " · \(edition.pages) pages" : "")")
                                 .font(.caption).foregroundColor(t.mutedColor)
-                            Text(edition.licensingNote).font(.caption2).foregroundColor(t.goldTextColor)
+                            if store.qaModeEnabled {
+                                Text(edition.licensingNote).font(.caption2).foregroundColor(t.goldTextColor)
+                            }
+                            if store.preferredEditionID == edition.id {
+                                Label("Your edition", systemImage: "checkmark.circle.fill")
+                                    .font(GoldenType.caption).foregroundColor(t.primaryColor)
+                            }
                         }
                     }
                 }
@@ -227,11 +339,8 @@ public struct QuranSearchView: View {
                     .textFieldStyle(.roundedBorder)
                 Button("Search") { run() }.buttonStyle(.borderedProminent)
             }
-            NavigationLink { VoiceSearchView() } label: {
-                AGCard { Label("Voice search", systemImage: "mic.fill").foregroundColor(t.textColor) }
-            }
-            NavigationLink { FeatureIndexView() } label: {
-                AGCard { Label("Universal search — all 144 features", systemImage: "square.grid.2x2").foregroundColor(t.textColor) }
+            NavigationLink { UniversalSearchView() } label: {
+                AGCard { Label("Search everything — features and surahs", systemImage: "magnifyingglass").foregroundColor(t.textColor) }
             }
             if !message.isEmpty { Text(message).font(.caption).foregroundColor(t.mutedColor) }
             ForEach(hits) { hit in

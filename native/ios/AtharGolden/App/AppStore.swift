@@ -53,6 +53,23 @@ public final class AppStore: ObservableObject {
     @Published public var hideCountsOnShare: Bool { didSet { save(hideCountsOnShare, "hideCounts") } }
     @Published public var onboarded: Bool { didSet { save(onboarded, "onboarded") } }
 
+    // Blueprint shell state (2026-12-15): five tabs, daily spine, QA gate.
+    /// Selected tab (0 Home · 1 Quran · 2 Dhikr · 3 Prayer · 4 Me).
+    /// Cross-tab doors switch the canonical tab; stacks are preserved.
+    @Published public var selectedTab: Int = 0
+    /// Internal QA flag: reveals placeholder labelling + feature index.
+    /// Off in production; toggled only in Me → About → Internal QA.
+    @Published public var qaModeEnabled: Bool { didSet { save(qaModeEnabled, "qaMode") } }
+    /// Preferred Mushaf edition (onboarding step 6 / edition sheet).
+    @Published public var preferredEditionID: String { didSet { save(preferredEditionID, "edition") } }
+    /// Remembered adhkar set length: 2 / 5 / 10 minutes (blueprint §4.5).
+    @Published public var adhkarMinutes: Int { didSet { save(adhkarMinutes, "adhkarMinutes") } }
+    /// Today's intention (onboarding step 7 / Home first-run), private.
+    @Published public var intentionToday: String { didSet { save(intentionToday, "intention") } }
+    /// Excused prayers today (illness/travel/menses/grief): penalty-free,
+    /// neutral ink, never debt (blueprint §3).
+    @Published public var excusedToday: [String] { didSet { Persistence.save(excusedToday, key: "excused") } }
+
     private func save<T: Codable>(_ v: T, _ key: String) { Persistence.save(v, key: key) }
 
     public init() {
@@ -91,6 +108,29 @@ public final class AppStore: ObservableObject {
         simpleMode = Persistence.load(Bool.self, key: "simpleMode") ?? false
         hideCountsOnShare = Persistence.load(Bool.self, key: "hideCounts") ?? true
         onboarded = Persistence.load(Bool.self, key: "onboarded") ?? false
+        qaModeEnabled = Persistence.load(Bool.self, key: "qaMode") ?? false
+        preferredEditionID = Persistence.load(String.self, key: "edition") ?? "flowing"
+        adhkarMinutes = Persistence.load(Int.self, key: "adhkarMinutes") ?? 5
+        intentionToday = Persistence.load(String.self, key: "intention") ?? ""
+        excusedToday = Persistence.load([String].self, key: "excused") ?? []
+    }
+
+    /// Due adhkar set for the current hour (daily spine, blueprint §4.2):
+    /// morning before noon, evening from Asr-time afternoon, else after salah.
+    public var dueAdhkarTitle: String {
+        let h = Calendar.current.component(.hour, from: Date())
+        if h < 12 { return "Morning adhkar" }
+        if h >= 15 { return "Evening adhkar" }
+        return "After salah"
+    }
+    public func markPrayerToday(_ name: String, prayed: Bool) {
+        var day = prayerTracker[todayKey] ?? [:]
+        day[name] = prayed
+        prayerTracker[todayKey] = day
+        if prayed { excusedToday.removeAll { $0 == name } }
+    }
+    public func excusePrayerToday(_ name: String) {
+        if !excusedToday.contains(name) { excusedToday.append(name) }
     }
 
     public func refreshPrayer() async {

@@ -170,14 +170,21 @@ object QuranService {
         return Ayah(global, inSurah, arabic, translation)
     }
 
+    /** Editorial daily-ayah rotation (also drives the past-days archive). */
+    val dailyRefs = listOf(
+        "2:152", "2:186", "2:255", "3:139", "13:28", "14:7", "40:60",
+        "55:13", "65:3", "94:5", "94:6", "112:1", "2:201", "3:8", "25:74"
+    )
+
+    fun dailyRef(daysAgo: Int = 0): String {
+        val cal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -daysAgo) }
+        val day = cal.get(Calendar.DAY_OF_YEAR)
+        return dailyRefs[((day % dailyRefs.size) + dailyRefs.size) % dailyRefs.size]
+    }
+
     /** Deterministic daily ayah (editorial set rotates by day-of-year). */
     suspend fun fetchDailyAyah(translationEdition: String): Pair<String, Ayah> {
-        val refs = listOf(
-            "2:152", "2:186", "2:255", "3:139", "13:28", "14:7", "40:60",
-            "55:13", "65:3", "94:5", "94:6", "112:1", "2:201", "3:8", "25:74"
-        )
-        val day = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
-        val ref = refs[day % refs.size]
+        val ref = dailyRef()
         return ref to fetchAyah(ref, translationEdition)
     }
 

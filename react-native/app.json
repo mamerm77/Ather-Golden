@@ -7,7 +7,7 @@
       "bundleIdentifier": "com.athar.golden",
       "supportsTablet": true
     },
-    "name": "ATHAR Golden",
+    "name": "ATHAR Golden — Web Preview",
     "orientation": "portrait",
     "plugins": [
       "expo-location",
@@ -17,7 +17,7 @@
     "scheme": "athargolden",
     "slug": "athar-golden",
     "splash": {
-      "backgroundColor": "#FBF3DC"
+      "backgroundColor": "#F3EAD3"
     },
     "userInterfaceStyle": "automatic",
     "version": "1.0.0"

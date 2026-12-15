@@ -1,57 +1,279 @@
+import React, { useEffect, useState } from 'react';
+import { Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Audio } from 'expo-av';
+import {
+  Screen, Card, ScriptureCard, MihrabArch, Medallion, Band, CoreGrid, Tile,
+  ListRow, QuietFooter, Sequence, H, P, Muted, Ar, Btn, Row, Badge,
+} from '../components/ui';
+import { SURAHS } from '../data/surahs';
+import { MUSHAFS, RECITERS, TRANSLATIONS, TAFSEERS } from '../data/content';
+import { fetchSurah } from '../services/api';
+import { useApp } from '../store/AppContext';
+import { RADIUS } from '../theme/themes';
 
-import React,{useEffect,useState} from 'react';
-import {View,Text,TextInput,TouchableOpacity,FlatList} from 'react-native';
-import {Audio} from 'expo-av';
-import {Screen,Card,H,P,Muted,Ar,Btn,Row,Badge} from '../components/ui';
-import {SURAHS} from '../data/surahs'; import {MUSHAFS,RECITERS,TRANSLATIONS,TAFSEERS} from '../data/content';
-import {fetchSurah} from '../services/api'; import {useApp} from '../store/AppContext';
-export function Quran(){
- const {go,theme}=useApp(); const [q,setQ]=useState(''); const [filter,setFilter]=useState('All');
- const list=SURAHS.filter(s=>s.name.toLowerCase().includes(q.toLowerCase())||String(s.n)===q);
- return <Screen title="Quran" sub="114 surahs · search number/name · filters Meccan/Medinan/Juz (metadata placeholder)">
-  <TextInput value={q} onChangeText={setQ} placeholder="Search surah…" style={{backgroundColor:theme.card,borderColor:theme.border,borderWidth:1,borderRadius:12,padding:12,color:theme.text}}/>
-  <Row>{['All','Meccan','Medinan','Favourites','Memorised','Downloaded'].map(f=><Btn key={f} ghost={filter!==f} label={f} onPress={()=>setFilter(f)}/>)}</Row>
-  <Row><Btn label="Mushaf editions" onPress={()=>go('Mushaf')}/><Btn ghost label="Ayah Deck" onPress={()=>go('Deck')}/><Btn ghost label="Catalogue" onPress={()=>go('Catalogue')}/><Btn ghost label="Visual Quran" onPress={()=>go('Feature',{name:'Visual Quran',app:'Quran Majeed'})}/><Btn ghost label="Academy" onPress={()=>go('Feature',{name:'Academy',app:'Quran Majeed'})}/><Btn ghost label="QuranTV" onPress={()=>go('Feature',{name:'QuranTV / Live',app:'Quran Majeed'})}/></Row>
-  {list.map(s=><TouchableOpacity key={s.n} onPress={()=>go('Reader',{surah:s.n})}><Card><Row><Badge label={`${s.n}`}/><Text style={{fontWeight:'800',marginLeft:8}}>{s.name}</Text></Row><Muted>{s.ayahs} ayahs · Juz {s.juz} · Mushaf page {s.page}</Muted></Card></TouchableOpacity>)}
- </Screen>;
+/**
+ * Quran sequence (blueprint §4.3): Library → Edition → Reader.
+ * One reader, many modes; position is kept by surah:ayah across modes and
+ * editions. The hub is the four-band pattern (§3.2): Resume → Core grid →
+ * Grouped list → Quiet footer. Cream appears only once you reach scripture.
+ */
+const editionName = (id: string) => MUSHAFS.find((m) => m.id === id)?.name ?? 'Mushaf Hafs';
+
+export function Quran() {
+  const { go, theme, s } = useApp();
+  const [q, setQ] = useState('');
+  const query = q.trim().toLowerCase();
+  const list = SURAHS.filter(
+    (x) => x.name.toLowerCase().includes(query) || String(x.n) === query ||
+      `juz ${x.juz}` === query,
+  );
+  return (
+    <Screen title="Quran" context={`${editionName(s.editionId)} · Hafs 'an 'Asim · last read ${s.lastRead}`}>
+      <Sequence steps={['Library', 'Edition', 'Reader']} active={0} />
+
+      <Band n={1} title="Resume" hint="Exact position, one tap back into the Mushaf." />
+      <Card>
+        <H style={{ marginTop: 0 }}>{s.lastRead}</H>
+        <P>{editionName(s.editionId)} · {s.bookmarks.length} bookmarks · {s.playlist.length} in playlist</P>
+        <Row>
+          <Btn label="Resume reading" onPress={() => go('Reader', { surah: s.lastSurah || 1 })} />
+          <Btn ghost label="Choose edition" onPress={() => go('Mushaf')} />
+        </Row>
+      </Card>
+
+      <Band n={2} title="Read, listen, memorise" />
+      <CoreGrid>
+        <Tile glyph="▤" label="Mushaf editions" detail="Hafs · Warsh · Qaloon" route="Mushaf" />
+        <Tile glyph="◈" label="Ayah Deck" detail="One ayah at a time" route="Deck" />
+        <Tile glyph="☰" label="Khatmah & wird" detail="Mercy catch-up" route="Khatmah" />
+        <Tile glyph="♪" label="Catalogue" detail="Reciters · tafseer" route="Catalogue" />
+        <Tile glyph="☆" label="Bookmarks" detail={`${s.bookmarks.length} saved`}
+          onPress={() => go('Reader', { surah: s.lastSurah || 1 })} />
+        <Tile glyph="◉" label="Hifz marking" detail="Hide & mark verses"
+          onPress={() => go('Reader', { surah: s.lastSurah || 1 })} />
+      </CoreGrid>
+
+      <Band n={3} title="Library — 114 surahs" hint="Search by name, number or juz. Then pick an edition, then read." />
+      <TextInput value={q} onChangeText={setQ} placeholder="Search surah, number or juz…"
+        placeholderTextColor={theme.muted} accessibilityLabel="Search surahs"
+        style={{ backgroundColor: theme.card, borderColor: theme.border, borderWidth: 1,
+          borderRadius: RADIUS.input, padding: 14, minHeight: 52, color: theme.text, fontSize: 15.5 }} />
+      {list.length === 0 && (
+        <Card><P>No surah matches “{q}”. Try a name like Kahf, a number, or “juz 30”.</P></Card>
+      )}
+      {list.map((x) => (
+        <TouchableOpacity key={x.n} onPress={() => go('Reader', { surah: x.n })}
+          accessibilityLabel={`Read ${x.name}`}
+          style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.card,
+            borderColor: theme.border, borderWidth: 1, borderRadius: RADIUS.tile,
+            padding: 12, marginVertical: 4, minHeight: 64 }}>
+          <Medallion label={String(x.n)} />
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={{ fontWeight: '800', fontSize: 16, color: theme.text }}>{x.name}</Text>
+            <Muted>{x.ayahs} ayahs · Juz {x.juz} · Mushaf page {x.page}</Muted>
+          </View>
+          <Text style={{ color: theme.muted, fontSize: 17 }}>›</Text>
+        </TouchableOpacity>
+      ))}
+
+      <Band n={4} title="Study & learn" />
+      <ListRow glyph="♪" label="Reciters, translations, tafseer" value="Catalogue" route="Catalogue" />
+      <ListRow glyph="☰" label="Khatmah planner" value="7–90 days" route="Khatmah" />
+      <ListRow glyph="✎" label="Foundations & Qaida" value="Learn" route="Foundations" />
+      <QuietFooter>
+        <Muted>Unlicensed editions and catalogues are absent from the native
+          app until licensed — never substituted, never greyed teasers.
+          Warsh/Qaloon page text awaits a licensed source.</Muted>
+      </QuietFooter>
+    </Screen>
+  );
 }
-export function Reader({params}:any){
- const n=params?.surah||1; const {s,update,theme,go}=useApp(); const [ayahs,setAyahs]=useState<any[]>([]); const [hide,setHide]=useState(false); const [sound,setSound]=useState<any>(null);
- useEffect(()=>{fetchSurah(n).then(setAyahs).catch(()=>setAyahs([{n:1,ar:'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',en:'In the name of Allah, the Most Gracious, the Most Merciful.',audio:''}]));update({lastRead:`${SURAHS[n-1].name} ${n}:1`})},[n]);
- const play=async(url:string)=>{if(!url)return; if(sound)await sound.unloadAsync(); const {sound:so}=await Audio.Sound.createAsync({uri:url},{shouldPlay:true}); setSound(so)};
- const mark=(key:string)=>{const cur=s.marks[key];const next=cur==='known'?'needs':cur==='needs'?'':'known';update({marks:{...s.marks,[key]:next}})};
- return <Screen title={SURAHS[n-1].name} sub="Uthmani · Saheeh International · Alafasy audio · tap ayah to mark hifz green/red">
-  <Row><Btn label={hide?'Show verses':'Hide verses (hifz)'} onPress={()=>setHide(!hide)}/><Btn ghost label="Toolbar" onPress={()=>go('Feature',{name:'Customisable toolbar',app:'Quran Majeed'})}/><Btn ghost label="Word by Word" onPress={()=>go('Feature',{name:'Word by Word',app:'Quran Majeed'})}/><Btn ghost label="Linguistics" onPress={()=>go('Feature',{name:"Linguistics i'rab/morphology",app:'Golden Quran'})}/><Btn ghost label="Mutashabihat" onPress={()=>go('Feature',{name:'Mutashabihat',app:'Golden Quran'})}/></Row>
-  {ayahs.map(a=>{const key=`${n}:${a.n}`;const m=s.marks[key];return <Card key={a.n} style={{borderColor:m==='known'?'#2E9E5B':m==='needs'?'#E53935':theme.border,borderWidth:m?2:1}}>
-   <TouchableOpacity onPress={()=>mark(key)}><Ar>{hide?'••••••••••':a.ar} <Text style={{color:theme.accent}}>﴿{a.n}﴾</Text></Ar></TouchableOpacity>
-   <P>{a.en}</P><Muted>Tafseer: Ibn Kathir / As-Saadi — licensed placeholder · {m==='known'?'✓ Known':m==='needs'?'○ Needs work':'Tap Arabic to mark'}</Muted>
-   <Row><Btn label="▶ Play" onPress={()=>play(a.audio)}/><Btn ghost label={s.bookmarks.includes(key)?'★ Bookmarked':'☆ Bookmark'} onPress={()=>update({bookmarks:s.bookmarks.includes(key)?s.bookmarks.filter(b=>b!==key):[...s.bookmarks,key]})}/><Btn ghost label="+ Playlist" onPress={()=>update({playlist:[...s.playlist,key]})}/></Row>
-  </Card>})}
- </Screen>;
+
+export function Reader({ params }: any) {
+  const n = params?.surah || 1;
+  const surah = SURAHS[n - 1];
+  const { s, update, theme, go } = useApp();
+  const [ayahs, setAyahs] = useState<any[]>([]);
+  const [hide, setHide] = useState(false);
+  const [sound, setSound] = useState<any>(null);
+  useEffect(() => {
+    fetchSurah(n).then(setAyahs).catch(() => setAyahs([{
+      n: 1, ar: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+      en: 'In the name of Allah, the Most Gracious, the Most Merciful.', audio: '',
+    }]));
+    update({ lastRead: `${surah.name} ${n}:1`, lastSurah: n });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [n]);
+  const play = async (url: string) => {
+    if (!url) return;
+    if (sound) await sound.unloadAsync();
+    const { sound: so } = await Audio.Sound.createAsync({ uri: url }, { shouldPlay: true });
+    setSound(so);
+  };
+  const mark = (key: string) => {
+    const cur = s.marks[key];
+    const next = cur === 'known' ? 'needs' : cur === 'needs' ? '' : 'known';
+    update({ marks: { ...s.marks, [key]: next } });
+  };
+  return (
+    <Screen title={surah.name}
+      context={`${editionName(s.editionId)} · Uthmani · Saheeh International · Alafasy audio`}>
+      <Sequence steps={['Library', 'Edition', 'Reader']} active={2} />
+      {/* Shallow arch band = surah heading (§2.1, second arch place) */}
+      <MihrabArch variant="band">
+        <Ar size={30} center style={{ color: '#FFFFFF' }}>{surah.name}</Ar>
+        <Text style={{ color: '#C8D8CC', textAlign: 'center', marginTop: 2 }}>
+          {surah.ayahs} ayahs · Juz {surah.juz} · Mushaf page {surah.page}
+        </Text>
+      </MihrabArch>
+      <Row>
+        <Btn label={hide ? 'Show verses' : 'Hide verses (hifz)'} onPress={() => setHide(!hide)} />
+        <Btn ghost label="Edition" onPress={() => go('Mushaf')} />
+        <Btn ghost label="Ayah Deck" onPress={() => go('Deck')} />
+        <Btn ghost label="Catalogue" onPress={() => go('Catalogue')} />
+      </Row>
+      <Muted>Tap an ayah to mark hifz: known → needs work → clear. Position is
+        kept by surah:ayah across modes and editions.</Muted>
+      {ayahs.length === 0 && <Card><P>Loading ayahs…</P></Card>}
+      {ayahs.map((a) => {
+        const key = `${n}:${a.n}`;
+        const m = s.marks[key];
+        return (
+          <ScriptureCard key={a.n} frame="full"
+            style={m ? { borderColor: m === 'known' ? theme.primary : theme.goldText } : undefined}>
+            <TouchableOpacity onPress={() => mark(key)} accessibilityLabel={`Ayah ${a.n}, tap to mark hifz`}>
+              <Ar onCream size={29}>
+                {hide ? '••••••••••' : a.ar}{' '}
+                <Text style={{ color: theme.goldText, fontSize: 20 }}>﴿{a.n}﴾</Text>
+              </Ar>
+            </TouchableOpacity>
+            <P style={{ color: theme.mushafText, marginTop: 6 }}>{a.en}</P>
+            <Muted>
+              {m === 'known' ? 'Known ✓' : m === 'needs' ? 'Needs work ○' : 'Tap Arabic to mark'}
+              {' · '}Tafseer in the native app is sourced and review-badged; licensed text pending here.
+            </Muted>
+            <Row>
+              <Btn label="▶ Play" onPress={() => play(a.audio)} />
+              <Btn ghost label={s.bookmarks.includes(key) ? '★ Bookmarked' : '☆ Bookmark'}
+                onPress={() => update({
+                  bookmarks: s.bookmarks.includes(key)
+                    ? s.bookmarks.filter((b) => b !== key)
+                    : [...s.bookmarks, key],
+                })} />
+              <Btn ghost label="+ Playlist"
+                onPress={() => update({ playlist: [...s.playlist, key] })} />
+            </Row>
+          </ScriptureCard>
+        );
+      })}
+      <QuietFooter>
+        <Muted>Reader chrome is one toolbar in every mode in the native app:
+          Contents · Translation/Tafseer · Audio · Bookmark · Settings · Exit,
+          with the exit always visible — no Mushaf trap.</Muted>
+      </QuietFooter>
+    </Screen>
+  );
 }
-export function Mushaf(){
- const {theme,go,s:st,update}=useApp(); const [ed,setEd]=useState(MUSHAFS[0]); const page=(st.mushafPositions&&st.mushafPositions[ed.id])||28; const setPage=(p:number)=>update({mushafPositions:{...(st.mushafPositions||{}),[ed.id]:p}});
- return <Screen title="Mushaf Library — ATHAR Mushafs" sub="Hafs · Warsh · Fahd page editions · flowing reader · tajweed reader · Qaloon · Indo-Pak · positions persist per edition">
-  <Row>{MUSHAFS.map(m=><Btn key={m.id} ghost={ed.id!==m.id} label={m.name} onPress={()=>setEd(m)}/>)}</Row>
-  <Card style={{backgroundColor:theme.mushafBg,minHeight:420}}><Badge label={ed.riwayah}/><H>{ed.name} — Page {page} / {ed.pages}</H>
-   <Ar size={30}>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ۝ الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ ۝ الرَّحْمَٰنِ الرَّحِيمِ ۝ مَالِكِ يَوْمِ الدِّينِ ۝</Ar>
-   <Muted>{ed.note}. Licensed page-image pack plugs in here (config: edition.pageImageUrlTemplate). Line-by-line rendering, spread and line-focus per Golden Quran spec. No copied Mushaf assets bundled.</Muted></Card>
-  <Row><Btn label="‹ Prev page" onPress={()=>setPage(Math.max(1,page-1))}/><Btn label="Next page ›" onPress={()=>setPage(Math.min(ed.pages,page+1))}/><Btn ghost label="Go to surah" onPress={()=>go('Quran')}/></Row>
-  <Card><H>Reader modes</H><P>Continuous scroll · Ayah cards · Ayah deck · Auto-scroll · Touch Cloth · Snap-to-ayah · Topic colour (opt-in, sourced) · Night / enlarged tajweed.</P></Card>
- </Screen>;
+
+/** Edition step: choose the Mushaf, position preserved, then read. */
+export function Mushaf({ params }: any) {
+  const { theme, go, s, update } = useApp();
+  const ed = MUSHAFS.find((m) => m.id === (params?.edition || s.editionId)) ?? MUSHAFS[0];
+  const page = s.mushafPositions?.[ed.id] || 1;
+  const setPage = (p: number) =>
+    update({ mushafPositions: { ...(s.mushafPositions || {}), [ed.id]: p } });
+  const choose = (id: string) => update({ editionId: id });
+  return (
+    <Screen title="Mushaf editions" context="Library › Edition › Reader — position kept per edition">
+      <Sequence steps={['Library', 'Edition', 'Reader']} active={1} />
+      <Band n={1} title="Choose edition" hint="ATHAR's Mushafs. Unlicensed page images are labelled, never substituted." />
+      {MUSHAFS.map((m) => {
+        const active = m.id === ed.id;
+        return (
+          <TouchableOpacity key={m.id} onPress={() => choose(m.id)}
+            accessibilityLabel={`Choose ${m.name}`} accessibilityState={{ selected: active }}
+            style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.card,
+              borderColor: active ? theme.gold : theme.border, borderWidth: active ? 2 : 1,
+              borderRadius: RADIUS.tile, padding: 14, marginVertical: 4, minHeight: 64 }}>
+            <Medallion label={active ? '✓' : '▤'} />
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <Text style={{ fontWeight: '800', fontSize: 16, color: theme.text }}>{m.name}</Text>
+              <Muted>{m.riwayah} · {m.pages} pages · saved page {s.mushafPositions?.[m.id] || 1}</Muted>
+            </View>
+            {active && <Badge label="SELECTED" />}
+          </TouchableOpacity>
+        );
+      })}
+
+      <Band n={2} title={`${ed.name} — page ${page} of ${ed.pages}`} />
+      <ScriptureCard frame="full" style={{ minHeight: 380 }}>
+        <Badge label={ed.riwayah} />
+        <Ar onCream size={30} style={{ marginTop: 14 }}>
+          بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ۝ الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ ۝ الرَّحْمَٰنِ الرَّحِيمِ ۝ مَالِكِ يَوْمِ الدِّينِ ۝
+        </Ar>
+        <Muted>
+          {ed.note}. Licensed page-image pack plugs in here; no copied Mushaf
+          assets are bundled in this preview. Warsh/Qaloon text is never
+          replaced with Hafs.
+        </Muted>
+      </ScriptureCard>
+      <Row>
+        <Btn label="‹ Prev page" onPress={() => setPage(Math.max(1, page - 1))} />
+        <Btn label="Next page ›" onPress={() => setPage(Math.min(ed.pages, page + 1))} />
+        <Btn ghost label="Open flowing reader"
+          onPress={() => go('Reader', { surah: s.lastSurah || 1 })} />
+      </Row>
+      <QuietFooter>
+        <Muted>Modes in the native reader — Mushaf page, flowing, scroll,
+          deck, tadabbur, memorise — all keep the exact ayah centred.</Muted>
+      </QuietFooter>
+    </Screen>
+  );
 }
-export function Deck(){
- const [i,setI]=useState(0); const [flip,setFlip]=useState(false);
- const cards=[{ar:'إِنَّ مَعَ الْعُسْرِ يُسْرًا',en:'Indeed, with hardship comes ease.',ref:'94:6'},{ar:'فَاذْكُرُونِي أَذْكُرْكُمْ',en:'So remember Me; I will remember you.',ref:'2:152'},{ar:'وَقُل رَّبِّ زِدْنِي عِلْمًا',en:'My Lord, increase me in knowledge.',ref:'20:114'}];
- const c=cards[i%cards.length];
- return <Screen title="Ayah Deck" sub="One ayah at a time · swipe/flip · no streaks"><Card style={{minHeight:300,justifyContent:'center'}}><Ar size={34}>{c.ar}</Ar>{flip&&<><P>{c.en}</P><Muted>{c.ref} · tafseer placeholder</Muted></>}</Card>
- <Row><Btn label="Flip" onPress={()=>setFlip(!flip)}/><Btn label="Next card" onPress={()=>{setI(i+1);setFlip(false)}}/></Row></Screen>;
+
+export function Deck() {
+  const { theme } = useApp();
+  const [i, setI] = useState(0);
+  const [flip, setFlip] = useState(false);
+  const cards = [
+    { ar: 'إِنَّ مَعَ الْعُسْرِ يُسْرًا', en: 'Indeed, with hardship comes ease.', ref: 'Ash-Sharh 94:6' },
+    { ar: 'فَاذْكُرُونِي أَذْكُرْكُمْ', en: 'So remember Me; I will remember you.', ref: 'Al-Baqara 2:152' },
+    { ar: 'وَقُل رَّبِّ زِدْنِي عِلْمًا', en: 'My Lord, increase me in knowledge.', ref: 'Ta-Ha 20:114' },
+  ];
+  const c = cards[i % cards.length];
+  return (
+    <Screen title="Ayah Deck" context="One ayah at a time · no streaks, no counts shared">
+      <ScriptureCard frame="half" style={{ minHeight: 300, justifyContent: 'center' }}>
+        <Ar onCream size={34} center>{c.ar}</Ar>
+        {flip && (
+          <>
+            <P style={{ color: theme.mushafText, textAlign: 'center', marginTop: 10 }}>{c.en}</P>
+            <Muted style={{ textAlign: 'center' }}>{c.ref}</Muted>
+          </>
+        )}
+      </ScriptureCard>
+      <Row>
+        <Btn label={flip ? 'Hide meaning' : 'Flip for meaning'} onPress={() => setFlip(!flip)} />
+        <Btn ghost label="Next card" onPress={() => { setI(i + 1); setFlip(false); }} />
+      </Row>
+    </Screen>
+  );
 }
-export function Catalogue(){
- return <Screen title="Catalogue" sub="Counts derived from manifest — never hard-coded marketing">
-  <Card><H>Reciters ({RECITERS.length} wired, 200+ licensed target)</H>{RECITERS.map(r=><P key={r}>• {r}</P>)}</Card>
-  <Card><H>Translations</H>{TRANSLATIONS.map(r=><P key={r}>• {r}</P>)}</Card>
-  <Card><H>Tafseer</H>{TAFSEERS.map(r=><P key={r}>• {r} — licensed placeholder</P>)}</Card>
-  <Card><H>Playlists & repeat ranges</H><P>Ayah / passage / hizb / juz repeat, reading lists, offline packs with sizes and storage manager.</P></Card>
- </Screen>;
+
+export function Catalogue() {
+  return (
+    <Screen title="Catalogue" context="Counts come from the manifest — never marketing numbers">
+      <Band n={1} title={`Reciters (${RECITERS.length} wired in preview)`} />
+      <Card>{RECITERS.map((r) => <P key={r}>• {r}</P>)}
+        <Muted>Full licensed catalogue ships in the native app; unlicensed entries stay absent.</Muted></Card>
+      <Band n={2} title="Translations" />
+      <Card>{TRANSLATIONS.map((r) => <P key={r}>• {r}</P>)}</Card>
+      <Band n={3} title="Tafseer" />
+      <Card>{TAFSEERS.map((r) => <P key={r}>• {r} — licensed source required</P>)}
+        <Muted>Every annotation in the native app carries its source and review badge.</Muted></Card>
+      <Band n={4} title="Playlists & offline" />
+      <Card><P>Ayah, passage, hizb and juz repeat ranges; reading lists;
+        offline packs with sizes live under Me → Downloads in the native app.</P></Card>
+    </Screen>
+  );
 }

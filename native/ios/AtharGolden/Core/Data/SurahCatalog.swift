@@ -128,3 +128,40 @@ public enum SurahCatalog {
     public static func surah(_ n:Int)->SurahMeta?{ all.first{$0.number==n} }
     public static func search(_ q:String)->[SurahMeta]{ let s=q.lowercased(); guard !s.isEmpty else {return all}; return all.filter{$0.englishName.lowercased().contains(s)||String($0.number)==s} }
 }
+
+/// Arabic-first typography (blueprint §2.5): shaped Arabic surah names are
+/// primary in the index and reader heading; transliteration sits below.
+/// Names are live shaped text (one string each), never letter-spaced.
+public extension SurahMeta {
+    var arabicName: String {
+        let names = [
+            "الفاتحة", "البقرة", "آل عمران", "النساء", "المائدة", "الأنعام",
+            "الأعراف", "الأنفال", "التوبة", "يونس", "هود", "يوسف",
+            "الرعد", "إبراهيم", "الحجر", "النحل", "الإسراء", "الكهف",
+            "مريم", "طه", "الأنبياء", "الحج", "المؤمنون", "النور",
+            "الفرقان", "الشعراء", "النمل", "القصص", "العنكبوت", "الروم",
+            "لقمان", "السجدة", "الأحزاب", "سبأ", "فاطر", "يس",
+            "الصافات", "ص", "الزمر", "غافر", "فصلت", "الشورى",
+            "الزخرف", "الدخان", "الجاثية", "الأحقاف", "محمد", "الفتح",
+            "الحجرات", "ق", "الذاريات", "الطور", "النجم", "القمر",
+            "الرحمن", "الواقعة", "الحديد", "المجادلة", "الحشر", "الممتحنة",
+            "الصف", "الجمعة", "المنافقون", "التغابن", "الطلاق", "التحريم",
+            "الملك", "القلم", "الحاقة", "المعارج", "نوح", "الجن",
+            "المزمل", "المدثر", "القيامة", "الإنسان", "المرسلات", "النبأ",
+            "النازعات", "عبس", "التكوير", "الانفطار", "المطففين", "الانشقاق",
+            "البروج", "الطارق", "الأعلى", "الغاشية", "الفجر", "البلد",
+            "الشمس", "الليل", "الضحى", "الشرح", "التين", "العلق",
+            "القدر", "البينة", "الزلزلة", "العاديات", "القارعة", "التكاثر",
+            "العصر", "الهمزة", "الفيل", "قريش", "الماعون", "الكوثر",
+            "الكافرون", "النصر", "المسد", "الإخلاص", "الفلق", "الناس",
+        ]
+        return names.indices.contains(number - 1) ? names[number - 1] : englishName
+    }
+    /// Makki / Madani (standard classification; verify with scholarly review).
+    var revelation: String {
+        let madani: Set<Int> = [2, 3, 4, 5, 8, 9, 13, 22, 24, 33, 47, 48, 49,
+                                55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66,
+                                76, 98, 99, 110]
+        return madani.contains(number) ? "Madani" : "Makki"
+    }
+}
