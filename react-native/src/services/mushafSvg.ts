@@ -22,6 +22,9 @@ import { Platform } from 'react-native';
 export const MUSHAF_TOTAL_PAGES = 604;
 const CDN = 'https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc';
 const CACHE = 'quran-tayiba-mushaf-v1';
+/** M7 bounds: in-memory pages and Cache Storage entries. */
+export const MAX_MEMORY_PAGES = 24;
+export const MAX_CACHED_PAGES = 60;
 
 export type MushafBox = { x: number; y: number; w: number; h: number };
 
@@ -36,7 +39,13 @@ async function fetchCached(url: string, signal?: AbortSignal): Promise<Response>
       const hit = await cache.match(url);
       if (hit) return hit;
       const res = await fetch(url, { signal });
-      if (res.ok) await cache.put(url, res.clone());
+      if (res.ok) {
+        await cache.put(url, res.clone());
+        // M7: bound Cache Storage (LRU-ish: oldest keys first).
+        const keys = await cache.keys();
+        for (let i = 0; i < keys.length - MAX_CACHED_PAGES; i++)
+          await cache.delete(keys[i]);
+      }
       return res;
     } catch {
       // Private mode or storage blocked: fall through to the network.
@@ -45,15 +54,31 @@ async function fetchCached(url: string, signal?: AbortSignal): Promise<Response>
   return fetch(url, { signal });
 }
 
-/** Remove anything executable before the SVG is put into the page. */
+/** Remove anything executable or externally-referencing before the
+ *  SVG is put into the page (M9): script/foreignObject/iframe/image/
+ *  use, <style> blocks, SMIL animation (animate/set/animateTransform/
+ *  animateMotion/animateColor), event handlers, style attributes,
+ *  and every href/xlink:href that is not a same-document fragment
+ *  (external, javascript:, data: all stripped). Presentation attrs
+ *  carrying url(...) references are stripped too. */
 function sanitize(root: any) {
-  root.querySelectorAll('script, foreignObject, iframe, image, use')
+  root.querySelectorAll(
+    'script, foreignObject, iframe, image, use, style, animate, set, ' +
+    'animateTransform, animateMotion, animateColor, handler, listener')
     .forEach((n: any) => n.remove());
   const walk = (el: any) => {
     for (const attr of [...el.attributes]) {
-      if (/^on/i.test(attr.name)) el.removeAttribute(attr.name);
-      if ((attr.name === 'href' || attr.name === 'xlink:href') &&
-          /^\s*(javascript|data:text\/html)/i.test(attr.value)) {
+      const name = String(attr.name).toLowerCase();
+      const value = String(attr.value);
+      if (/^on/.test(name) || name === 'style' ||
+          name === 'formaction' || name === 'action' ||
+          name === 'poster' || name === 'background') {
+        el.removeAttribute(attr.name);
+      } else if (name === 'href' || name === 'xlink:href' ||
+                 name === 'src') {
+        if (!/^\s*#/.test(value)) el.removeAttribute(attr.name);
+      } else if (/url\s*\(\s*['"]?\s*(?!#)/i.test(value) ||
+                 /expression\s*\(/i.test(value)) {
         el.removeAttribute(attr.name);
       }
     }
@@ -85,10 +110,17 @@ export function loadMushafPage(
   if (!Number.isInteger(page) || page < 1 || page > MUSHAF_TOTAL_PAGES)
     return Promise.reject(new Error('That page is not part of the mushaf.'));
   let hit = memory.get(page);
-  if (!hit) {
-    hit = loadMushafPageUncached(page, signal);
-    hit.catch(() => memory.delete(page));
-    memory.set(page, hit);
+  if (hit) { // LRU touch: re-insert as most-recently-used.
+    memory.delete(page); memory.set(page, hit);
+    return hit;
+  }
+  hit = loadMushafPageUncached(page, signal);
+  hit.catch(() => memory.delete(page));
+  memory.set(page, hit);
+  while (memory.size > MAX_MEMORY_PAGES) {
+    const oldest = memory.keys().next().value;
+    if (oldest === undefined || oldest === page) break;
+    memory.delete(oldest);
   }
   return hit;
 }

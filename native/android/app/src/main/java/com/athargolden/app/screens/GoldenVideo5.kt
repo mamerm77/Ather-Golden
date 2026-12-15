@@ -434,7 +434,7 @@ fun V5PlaceCard(place: V5Place, featured: Boolean,
                 }
                 Box(Modifier.weight(1f)) {
                     OutlinePill("Directions",
-                        Modifier.fillMaxWidth()) { onDirections() }
+                        modifier = Modifier.fillMaxWidth()) { onDirections() }
                 }
             }
         } else {
@@ -507,7 +507,7 @@ fun GoldenPlaceDetail5Screen(store: AppStore, nav: Navigator) {
                 Box(Modifier.weight(1f)) {
                     OutlinePill(
                         if (copied) "Copied" else "Copy phone",
-                        Modifier.fillMaxWidth()) {
+                        modifier = Modifier.fillMaxWidth()) {
                         clipboard.setText(
                             AnnotatedString(place.phone))
                         copied = true
@@ -527,7 +527,7 @@ fun GoldenPlaceDetail5Screen(store: AppStore, nav: Navigator) {
             BrownPill("Directions", Modifier.fillMaxWidth()) {
                 v5Directions(context, place)
             }
-            OutlinePill("Share place", Modifier.fillMaxWidth()) {
+            OutlinePill("Share place", modifier = Modifier.fillMaxWidth()) {
                 v5ShareText(context,
                     "${place.name} (${place.category}, " +
                         "OSM sample) — ${place.address} · " +

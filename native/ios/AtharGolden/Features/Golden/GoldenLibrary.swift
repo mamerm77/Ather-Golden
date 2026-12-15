@@ -964,24 +964,19 @@ public struct GoldenBooksView: View {
     public init() {}
 
     private let sections = ["My Quran Copies", "Downloaded", "Suggested"]
+    /// 79-book catalogue (LibraryCatalog, preview parity) +
+    /// Quran prints / translations shelves. Counts derived.
     private var categories: [(icon: String, title: String, count: String, note: String)] {
-        [
-            ("book.closed", "Quran prints",
-             "\(ContentData.mushafEditions.filter(\.isLicensedForProduction).count) of \(ContentData.mushafEditions.count)",
-             "Licensed prints ready; others in preparation"),
-            ("text.book.closed", "Tafsir", "\(ContentData.tafsirSample.count)",
-             "Sample shelf until licensed library lands"),
-            ("character.book.closed", "Translations",
-             "\(ContentData.translationsSample.count)", "Reading translations"),
-            ("scroll", "Hadith", "\(ContentData.hadithCollections.count)",
-             "Collections catalogued, review pending"),
-            ("clock.arrow.circlepath", "Causes of revelation", "—",
-             "Asbab al-nuzul, in preparation"),
-            ("textformat.abc", "Meanings", "—", "Word meanings, in preparation"),
-            ("textformat", "Grammar", "—", "I'rab, in preparation"),
-            ("puzzlepiece", "Morphology", "—", "Sarf, in preparation"),
-            ("sparkles", "Balaghah", "—", "Rhetoric, in preparation"),
-        ]
+        [("book.closed", "Quran prints",
+          "\(ContentData.mushafEditions.filter(\.isLicensedForProduction).count) of \(ContentData.mushafEditions.count)",
+          "Licensed prints ready; unlicensed not selectable"),
+         ("character.book.closed", "Translations",
+          "\(ContentData.translationsSample.count)", "Reading translations")]
+        + LibraryCatalog.categoryKeys.map { key in
+            ("text.book.closed", LibraryCatalog.categoryLabel(key),
+             "\(LibraryCatalog.books(in: key).count)",
+             "Catalogue metadata; access labelled per book")
+        }
     }
 
     public var body: some View {
@@ -1080,9 +1075,9 @@ public struct GoldenBooksView: View {
 
     private var suggestedTitles: [(title: String, arabic: String,
                                    tint: String)] {
-        ContentData.tafsirSample.map { ($0, "تفسير", "#3E2A12") }
-        + ContentData.translationsSample.prefix(4)
-            .map { ($0.name, "ترجمة", "#23403A") }
+        LibraryCatalog.books.filter { $0.access == "in-app" }
+            .prefix(6)
+            .map { ($0.title, "كتاب", "#3E2A12") }
     }
 
     private var suggested: some View {
@@ -1152,9 +1147,9 @@ public struct GoldenBooksView: View {
                     }
                 }
             }
-            Text("Suggested shelf is a labelled sample until the "
-                 + "licensed library is imported. Saving bookmarks a "
-                 + "title to your list; it does not download the book.")
+            Text("Suggested from the \(LibraryCatalog.books.count)-book "
+                 + "catalogue. Saving bookmarks a title to your "
+                 + "list; it does not download the book.")
                 .font(.caption).foregroundColor(t.mutedColor)
         }
     }
@@ -1227,9 +1222,14 @@ public struct GoldenBooksView: View {
     private func categoryDestination(_ title: String) -> some View {
         switch title {
         case "Quran prints": MushafLibraryView()
-        case "Hadith": HadithView()
-        case "Tafsir", "Translations": CataloguesView()
-        default: LinguisticsView(surah: store.lastSurah)
+        case "Translations": CataloguesView()
+        default:
+            if let key = LibraryCatalog.categoryKeys.first(where: {
+                LibraryCatalog.categoryLabel($0) == title }) {
+                LibraryCategoryView(categoryKey: key)
+            } else {
+                LinguisticsView(surah: store.lastSurah)
+            }
         }
     }
 
@@ -1258,6 +1258,47 @@ public struct GoldenBooksView: View {
     }
 }
 
+
+/// One catalogue category: real book metadata with honest
+/// access labels (in-app / stream sample / catalogue
+/// licence-pending). No fake downloads.
+public struct LibraryCategoryView: View {
+    @Environment(\.agTokens) private var t
+    public let categoryKey: String
+    @State private var query = ""
+    public init(categoryKey: String) { self.categoryKey = categoryKey }
+    private var shown: [LibraryBook] {
+        LibraryCatalog.books(in: categoryKey).filter {
+            query.isEmpty
+                || $0.title.localizedCaseInsensitiveContains(query)
+                || $0.author.localizedCaseInsensitiveContains(query)
+        }
+    }
+    public var body: some View {
+        GScreen(LibraryCatalog.categoryLabel(categoryKey),
+                subtitle: "\(LibraryCatalog.books(in: categoryKey).count) titles · access labelled per book",
+                showBack: true) {
+            TextField("Search these titles", text: $query)
+                .textFieldStyle(.roundedBorder)
+            ForEach(shown) { book in
+                GCard {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(book.title).font(.headline)
+                            .foregroundColor(t.textColor)
+                        Text("\(book.author) · \(book.era) · \(book.language)")
+                            .font(.caption).foregroundColor(t.mutedColor)
+                        Text(book.about).font(.subheadline)
+                            .foregroundColor(t.textColor)
+                        Text(book.contents.joined(separator: " · "))
+                            .font(.caption).foregroundColor(t.mutedColor)
+                        Text(book.accessLabel).font(.caption.weight(.semibold))
+                            .foregroundColor(t.primaryColor)
+                    }
+                }
+            }
+        }
+    }
+}
 
 // MARK: - Video2: player, presets, generations, reciter surahs
 

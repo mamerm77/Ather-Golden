@@ -4,10 +4,11 @@ import {
   View, useWindowDimensions,
 } from 'react-native';
 import { Audio } from 'expo-av';
-import { BROWN, TAB_BAR_CLEARANCE } from '../components/ui';
+import { BROWN, LanguagePill, SafeInsets, TAB_BAR_CLEARANCE } from '../components/ui';
 import {
   edgeYForPage, juzForPage, pageFromEdgeY,
 } from '../components/goldenGaps';
+import { hizbForPage } from '../services/prayerTime';
 import { SURAHS, surahDisplayName } from '../data/surahs';
 import { CopiesCarousel, ExploreOverlay, IndexPanel } from './video1';
 export { surahDisplayName };
@@ -83,6 +84,26 @@ const PILL_BG = 'rgba(240,225,192,0.88)';
 const PILL_TEXT = '#6E5518';
 const GOLD = '#C29A3B';
 const INK = '#1A1508';
+/**
+ * H6: every reader touch target is at least 44x44pt. Visual pills
+ * stay slim inside the 44/56 bands; hitSlop grows the touch area
+ * to 44 without moving any band or bar.
+ */
+const hit44 = (w: number, h: number) => ({
+  top: Math.max(0, Math.ceil((44 - h) / 2)),
+  bottom: Math.max(0, Math.ceil((44 - h) / 2)),
+  left: Math.max(0, Math.ceil((44 - w) / 2)),
+  right: Math.max(0, Math.ceil((44 - w) / 2)),
+});
+/** Ink that stays legible on the chosen page colour (H2 page tint). */
+const inkOnTint = (tint: string): string => {
+  const m = /^#([0-9a-f]{6})$/i.exec(tint.trim());
+  if (!m) return INK;
+  const n = parseInt(m[1], 16);
+  const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) +
+    0.114 * (n & 255)) / 255;
+  return lum < 0.45 ? '#E8E3D0' : INK;
+};
 
 /** Arabic-Indic digits ٠١٢٣٤٥٦٧٨٩ for ayah end markers. */
 const arabicIndic = (n: number) =>
@@ -234,9 +255,11 @@ function AyahMarker({ n, fontSize }: { n: number; fontSize: number }) {
  * Al-Fatihah the caller passes ayah 1 itself (with its marker) so the
  * Basmala is never duplicated or flowed inline into ayah 2.
  */
-function BasmalaLine({ text, marker, fontSize, lineHeight, onPress, onLongPress }: {
+function BasmalaLine({ text, marker, fontSize, lineHeight, onPress, onLongPress,
+  color = INK, showMarker = true }: {
   text: string; marker?: number; fontSize: number; lineHeight: number;
   onPress?: () => void; onLongPress?: () => void;
+  color?: string; showMarker?: boolean;
 }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center',
@@ -244,10 +267,11 @@ function BasmalaLine({ text, marker, fontSize, lineHeight, onPress, onLongPress 
       <Diamond size={7} filled={false} />
       <Text onPress={onPress} onLongPress={onLongPress}
         accessibilityLabel={marker ? `Ayah 1:1` : 'Basmala'}
-        style={{ textAlign: 'center', color: INK, fontFamily: QURAN_FONT,
+        style={{ textAlign: 'center', color, fontFamily: QURAN_FONT,
           fontSize, lineHeight, writingDirection: 'rtl' }}>
         {text}
-        {marker != null && <>{' '}<AyahMarker n={marker} fontSize={fontSize} /></>}
+        {marker != null && showMarker &&
+          <>{' '}<AyahMarker n={marker} fontSize={fontSize} /></>}
       </Text>
       <Diamond size={7} filled={false} />
     </View>
@@ -360,6 +384,7 @@ function BookmarkRibbon({ bookmarked, notchColor, onPress, onPressIn }: {
         : 'Ribbon marker — tap to bookmark this page'}
       accessibilityState={{ selected: bookmarked }}
       onPressIn={onPressIn} onPress={onPress} activeOpacity={0.85}
+      hitSlop={{ top: 0, bottom: 8, left: 33, right: 0 }}
       style={{ position: 'absolute', top: 0, right: 1, width: 11,
         height: h, zIndex: 35, backgroundColor: bookmarked ? '#8E2F3C' : '#A85A63',
         borderLeftWidth: 1.5, borderRightWidth: 1.5,
@@ -545,6 +570,15 @@ type PageFaceProps = {
   onRetry: () => void;
   onRestart: () => void;
   onCloseBook: () => void;
+  /** H2 page colour (mushafTint) + legible ink on it. */
+  tint: string;
+  ink: string;
+  /** H2 verse marks in the text fallback (printed artwork keeps
+   *  its own printed markers). */
+  verseMarks: boolean;
+  /** H8 safe-area container size the bands/page box live inside. */
+  containerW: number;
+  containerH: number;
 };
 
 /**
@@ -560,7 +594,11 @@ function PageFace(p: PageFaceProps) {
   // artwork, and any artwork failure falls back — labelled — to the
   // KFGQPC Uthmanic Hafs text rendering below.
   const [svgFailed, setSvgFailed] = useState(false);
-  const { width: winW, height: winH } = useWindowDimensions();
+  const winW = p.containerW;
+  const winH = p.containerH;
+  // M2: pages 1-2 are exempt from zoom in EVERY rendering path —
+  // the text fallback included, not only the printed artwork.
+  const effectiveZoom = pos === 1 || pos === 2 ? 1 : p.presetZoom;
   const useSvg = isPrinted(pos) && p.editionId.startsWith('hafs') &&
     Platform.OS === 'web' && !svgFailed;
   if (pos === TITLE_LEAF)
@@ -595,8 +633,8 @@ function PageFace(p: PageFaceProps) {
           backgroundColor: p.playing === a.number ? '#F3E2AC'
             : p.marks[ref] ? '#F7EBC8' : 'transparent',
         }}>
-        {a.text}{' '}
-        <AyahMarker n={a.numberInSurah} fontSize={size} />
+        {a.text}{p.verseMarks ? ' ' : ''}
+        {p.verseMarks && <AyahMarker n={a.numberInSurah} fontSize={size} />}
       </Text>
     );
   };
@@ -612,13 +650,13 @@ function PageFace(p: PageFaceProps) {
   });
   // Font-zoomed text fallback scrolls instead of clipping lines;
   // at 100% (and for the printed page) the leaf never scrolls.
-  const Outer: any = !useSvg && p.presetZoom > 1 ? ScrollView : View;
+  const Outer: any = !useSvg && effectiveZoom > 1 ? ScrollView : View;
   return (
-    <Outer style={{ flex: 1, backgroundColor: PAGE_CREAM, overflow: 'hidden',
+    <Outer style={{ flex: 1, backgroundColor: p.tint, overflow: 'hidden',
       paddingHorizontal: useSvg ? 0 : fit.box.marginX + 6,
       paddingTop: useSvg ? 0 : fit.box.marginY + 6,
       paddingBottom: useSvg ? 0 : fit.box.bottomBand + 6 }}
-      contentContainerStyle={!useSvg && p.presetZoom > 1
+      contentContainerStyle={!useSvg && effectiveZoom > 1
         ? { paddingBottom: fit.box.bottomBand + 6 } : undefined}>
       {/* Hairline gilt frame around the text box — text fallback
           only, on the page-box bounds between the bands; never
@@ -634,7 +672,7 @@ function PageFace(p: PageFaceProps) {
         <MadinahSvgPage page={pos} interactive={interactive}
           selectedRef={p.selectedRef} playingRef={p.playingRef}
           barsVisible={p.barsVisible} onInteract={p.onInteract}
-          presetZoom={p.presetZoom} presetNonce={p.presetNonce}
+          presetZoom={effectiveZoom} presetNonce={p.presetNonce}
           onAyah={p.onAyahRef} onControl={p.control}
           onGestureLock={p.onGestureLock}
           onError={() => setSvgFailed(true)} />
@@ -680,7 +718,7 @@ function PageFace(p: PageFaceProps) {
           borderRadius: 20, padding: 5, backgroundColor: '#FDF3D8' }}>
           <View style={{ flex: 1, borderWidth: 1, borderColor: '#D9BC72',
             borderRadius: 16, paddingHorizontal: 16, paddingVertical: 18,
-            justifyContent: 'center', backgroundColor: PAGE_CREAM }}>
+            justifyContent: 'center', backgroundColor: p.tint }}>
             {(['top', 'bottom'] as const).map((v) => (
               <React.Fragment key={v}>
                 <View style={{ position: 'absolute', [v]: 10, left: 10 }}>
@@ -694,6 +732,7 @@ function PageFace(p: PageFaceProps) {
             <SurahBand n={1} />
             <View style={{ marginTop: 16 }}>
               <BasmalaLine text={groups[0].items[0].text} marker={1}
+                color={p.ink} showMarker={p.verseMarks}
                 fontSize={fontSize + 4}
                 lineHeight={Math.round((fontSize + 4) * 1.55)}
                 onPress={interactive
@@ -710,7 +749,7 @@ function PageFace(p: PageFaceProps) {
                 backgroundColor: '#D9BC72' }} />
             </View>
             {groups[0].items.slice(1).map((a) => (
-              <Text key={a.number} style={{ color: INK,
+              <Text key={a.number} style={{ color: p.ink,
                 fontFamily: QURAN_FONT, fontSize: fontSize + 1,
                 lineHeight: Math.round((fontSize + 1) * 1.55),
                 textAlign: 'center', writingDirection: 'rtl' }}>
@@ -732,15 +771,17 @@ function PageFace(p: PageFaceProps) {
             {startsSurah && <SurahBand n={g.surah} />}
             {basmalaAyah ? (
               <BasmalaLine text={basmalaAyah.text} marker={1}
+                color={p.ink} showMarker={p.verseMarks}
                 fontSize={fontSize + 2} lineHeight={lineHeight}
                 onPress={interactive ? () => p.onAyah(basmalaAyah) : undefined}
                 onLongPress={interactive
                   ? () => p.onLongAyah(basmalaAyah) : undefined} />
             ) : startsSurah && g.surah !== 9 && (
               <BasmalaLine text="بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"
+                color={p.ink}
                 fontSize={fontSize + 2} lineHeight={lineHeight} />
             )}
-            <Text style={{ color: INK, fontFamily: QURAN_FONT,
+            <Text style={{ color: p.ink, fontFamily: QURAN_FONT,
               fontSize, lineHeight, textAlign: 'justify',
               writingDirection: 'rtl',
               // Web: full justification — Arabic justification elongates
@@ -769,6 +810,29 @@ function PageFace(p: PageFaceProps) {
 export function MushafPage() {
   const { s, update, setPref, go, route } = useApp();
   const { width, height } = useWindowDimensions();
+  // H8: bands/page box live INSIDE the safe-area container; its
+  // measured size (not the raw window) drives all reader geometry,
+  // so the 44/56 bands start below the notch / above the home
+  // indicator while the cream ground bleeds edge-to-edge behind.
+  const [layout, setLayout] = useState({ w: width, h: height });
+  const layoutW = layout.w > 0 ? layout.w : width;
+  const layoutH = layout.h > 0 ? layout.h : height;
+  // H2 page colour + verse marks, actually applied to the reader.
+  const tint = String(s.prefs.mushafTint || PAGE_CREAM);
+  const ink = inkOnTint(tint);
+  const verseMarks = s.prefs.verseMarks !== false;
+  // H2 keep-screen-awake: web Wake Lock where the browser allows
+  // it (native applies it in the app; labelled in Settings).
+  const keepScreenOn = s.prefs.keepScreenOn !== false;
+  useEffect(() => {
+    if (!keepScreenOn || Platform.OS !== 'web') return;
+    let lock: any = null;
+    let cancelled = false;
+    (navigator as any)?.wakeLock?.request?.('screen')
+      .then((l: any) => { if (cancelled) l?.release?.(); else lock = l; })
+      .catch(() => {});
+    return () => { cancelled = true; lock?.release?.().catch?.(() => {}); };
+  }, [keepScreenOn]);
   const edition = MUSHAFS.find((m) => m.id === s.editionId) ?? MUSHAFS[0];
   const storedPage = Math.min(604,
     Math.max(1, s.mushafPositions?.[edition.id] || 1));
@@ -888,7 +952,7 @@ export function MushafPage() {
   }, [autoHideBars, autoHideDelaySec]);
   useEffect(() => clearHideTimer, [clearHideTimer]);
   // Slide fully into/out of the reserved bands when hiding.
-  const chromeGeo = readerChromeGeometry(height);
+  const chromeGeo = readerChromeGeometry(layoutH);
   const barsTopSlide = barsAnim.interpolate({
     inputRange: [0, 1], outputRange: [-(chromeGeo.topBand + 12), 0],
   });
@@ -989,18 +1053,19 @@ export function MushafPage() {
   // Appearance font-size option scales the face from there.
   const prefScale = (Number(s.prefs.fontSize) || 30) / 30;
   const pageBox = pageFitDecision({
-    containerW: width, containerH: height, page: pos,
+    containerW: layoutW, containerH: layoutH, page: pos,
   }).box;
   // Minus the fallback label line and frame padding in the box.
   const textAreaH = Math.max(pageBox.height - 24 - 12, 150);
   const fillPitch = Math.floor(textAreaH / 15);
   const fontSize = Math.round(Math.min(64, Math.max(12,
     Math.min(pageBox.width * 0.086, fillPitch / 1.42) * prefScale *
-      fontZoom.scale)));
+      // M2: pages 1-2 unzoomed in the text fallback too.
+      (pos === 1 || pos === 2 ? 1 : fontZoom.scale))));
   const lineHeight = Math.max(fillPitch, Math.round(fontSize * 1.42));
-  const bookW = Math.min(width, 560);
+  const bookW = Math.min(layoutW, 560);
   const artWidth = Math.max(190, Math.min(300, bookW - 72,
-    height / 1.38));
+    layoutH / 1.38));
 
   const ayahs = isPrinted(pos) ? pages[pos] ?? null : null;
   const failed = isPrinted(pos) && !!failedPages[pos];
@@ -1052,6 +1117,16 @@ export function MushafPage() {
   const speedRef = useRef(reciteSpeed);
   speedRef.current = reciteSpeed;
   const followAdvanceRef = useRef(false);
+  // H2 auto-next-page: when page-scope recitation finishes the page,
+  // turn to the next leaf and keep reciting (opt-in pref).
+  const autoNextRef = useRef(false);
+  autoNextRef.current = s.prefs.autoNextPage === true;
+  const reciteScopeRef = useRef(reciteScope);
+  reciteScopeRef.current = reciteScope;
+  const reciteRepeatRef = useRef(reciteRepeat);
+  reciteRepeatRef.current = reciteRepeat;
+  const playAtRef = useRef<(index: number) => Promise<void>>(
+    async () => {});
   const commitPosRef = useRef<(target: number) => void>(() => {});
   const [followLabel, setFollowLabel] = useState('');
 
@@ -1075,7 +1150,30 @@ export function MushafPage() {
   const playAt = useCallback(async (index: number) => {
     const queue = queueRef.current;
     const item = queue[index];
-    if (!item) { await stopAudio(); return; }
+    if (!item) {
+      // Queue finished. Auto-next-page (opt-in): seat the next leaf
+      // and continue reciting it; otherwise stop as before.
+      const next = posRef.current + 1;
+      if (autoNextRef.current && reciteScopeRef.current === 'page' &&
+          isPrinted(posRef.current) && next <= 604) {
+        const run = runRef.current;
+        followAdvanceRef.current = true;
+        commitPosRef.current(next);
+        try {
+          const d = await fetchMushafPage(next);
+          if (run !== runRef.current) return; // user stopped meanwhile
+          setPages((prev) => ({ ...prev, [next]: d.ayahs }));
+          queueRef.current = followQueue(d.ayahs.map((a) => ({
+            global: a.number, surah: a.surah.number,
+            ayahInSurah: a.numberInSurah,
+          })), reciteRepeatRef.current);
+          void playAtRef.current(0);
+          return;
+        } catch { /* fall through to stop */ }
+      }
+      await stopAudio();
+      return;
+    }
     const run = ++runRef.current;
     queueIndexRef.current = index;
     const old = soundRef.current;
@@ -1116,6 +1214,7 @@ export function MushafPage() {
     } catch { if (run === runRef.current) await stopAudio(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pages, stopAudio]);
+  playAtRef.current = playAt;
 
   /** Start follow-along from an ayah within the chosen scope. */
   const startFollow = useCallback((fromGlobal?: number) => {
@@ -1302,7 +1401,7 @@ export function MushafPage() {
     parseChromePos(s.prefs[chromePrefKey(id)]);
   const chromePersist = (id: ChromeId) => (offset: ChromeOffset) =>
     setPref(chromePrefKey(id), serializeChromePos(offset));
-  const chromeScreen = { w: width, h: height };
+  const chromeScreen = { w: layoutW, h: layoutH };
   const chromeDragProps = (id: ChromeId) => ({
     id, stored: chromeStored(id), screen: chromeScreen,
     onInteract: control, onDragStateChange: onChromeDragChange,
@@ -1339,7 +1438,7 @@ export function MushafPage() {
     // Vertical-dominant only, never while pinch-zoomed (gesture lock
     // returned above), so page turn and zoom pan are untouched.
     if (!d.edgeSwipe && Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx) &&
-        ((d.y <= 28 && dy > 0) || (d.y >= height - 28 && dy < 0))) {
+        ((d.y <= 28 && dy > 0) || (d.y >= layoutH - 28 && dy < 0))) {
       d.edgeSwipe = true;
       showBars(true);
       return;
@@ -1421,8 +1520,9 @@ export function MushafPage() {
   };
 
   const first = ayahs?.[0];
+  // M10: real juz' from the Madinah start pages, never ceil(pos/20).
   const juz = pos === TITLE_LEAF ? 1 : pos > 604 ? 30
-    : first?.juz ?? Math.min(30, Math.ceil(pos / 20));
+    : first?.juz ?? juzForPage(pos);
   const surahN = pos === TITLE_LEAF ? 1 : pos > 604 ? 114
     : first?.surah.number ??
       (SURAHS.filter((x) => x.page <= pos).pop()?.n ?? 1);
@@ -1435,9 +1535,15 @@ export function MushafPage() {
     : pos === BACK_INSIDE_LEAF ? 'End'
     : pos === BACK_COVER_LEAF ? 'Cover'
     : String(pos);
+  // M1: hizb derived for EVERY printed page (exact from the first
+  // ayah's quarter when loaded, labelled approx. before that); a
+  // quarter beginning mid-page is called out as beginning there.
+  const hizbInfo = isPrinted(pos)
+    ? hizbForPage(pos, first?.hizbQuarter) : null;
   const hizbPillLabel = quarterChange
-    ? `Quarter of Hizb ${Math.ceil(quarterChange.hizbQuarter / 4)}`
-    : null;
+    ? `Hizb ${Math.ceil(quarterChange.hizbQuarter / 4)} · Quarter ${
+        ((quarterChange.hizbQuarter - 1) % 4) + 1} begins`
+    : hizbInfo?.label ?? null;
   const pageBookmarkKey = `page:${pos}`;
   const pageBookmarked = isPrinted(pos) &&
     s.bookmarks.includes(pageBookmarkKey);
@@ -1505,6 +1611,7 @@ export function MushafPage() {
     control, onAyah: openSheet, onLongAyah: longPressSheet,
     onRetry: () => fetchPage(facePos, true),
     onRestart: restart, onCloseBook: closeBook,
+    tint, ink, verseMarks, containerW: layoutW, containerH: layoutH,
   });
 
   // Leaf bend: hinge on the RIGHT spine (RTL). The rotateY stops follow
@@ -1551,7 +1658,8 @@ export function MushafPage() {
     active = false) => (
     <TouchableOpacity key={label} accessibilityLabel={label}
       accessibilityState={{ selected: active }}
-      hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
+      hitSlop={hit44(Math.max(18, (layoutW - 26) / 16),
+        Math.max(14, chromeGeo.toolbarRowH - 2))}
       onPressIn={control} onPress={chromeGuard(onPress)}
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center',
         minHeight: Math.max(14, chromeGeo.toolbarRowH - 2),
@@ -1564,7 +1672,7 @@ export function MushafPage() {
 
   // Edge scrub track: inside the reserved bands, fore-edge (left).
   const scrubTop = chromeGeo.topBand + 24;
-  const scrubH = Math.max(80, height - chromeGeo.bottomBand - 24 - scrubTop);
+  const scrubH = Math.max(80, layoutH - chromeGeo.bottomBand - 24 - scrubTop);
   const scrubPage = scrub?.page ?? (isPrinted(pos) ? pos : 1);
   const scrubThumbY = edgeYForPage(scrubPage, scrubTop, scrubH) - scrubTop;
   const scrubSurah = SURAHS.filter((x) => x.page <= scrubPage).pop();
@@ -1624,19 +1732,29 @@ export function MushafPage() {
     );
   };
 
+  const defaultTint = ['#FDF6E0', '#FFF9EA'].includes(tint.toUpperCase());
   return (
-    <View style={{ flex: 1,
-      ...(Platform.OS === 'web' ? {
+    <View style={{ flex: 1, backgroundColor: tint,
+      ...(Platform.OS === 'web' && defaultTint ? {
         backgroundImage:
           'linear-gradient(160deg, #E9D9AE 0%, #DCC48E 55%, #CDB276 100%)',
-      } as any : { backgroundColor: '#DFC992' }) }}
+      } as any : {}) }}
       onTouchStart={onTouchStart} onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd} onTouchCancel={onTouchCancel}>
+      {/* H8: insets outside the bands — chrome, page box and edge
+          zones all live in this measured safe container. */}
+      <SafeInsets>
+      <View style={{ flex: 1, position: 'relative' }}
+        onLayout={(e: any) => {
+          const { width: w, height: h } = e.nativeEvent.layout;
+          if (Math.abs(w - layout.w) > 0.5 || Math.abs(h - layout.h) > 0.5)
+            setLayout({ w, h });
+        }}>
       {/* The book block: page leaf inset between its edge stacks. */}
       <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0,
         right: 0, shadowColor: '#4A3408', shadowOpacity: 0.4,
         shadowRadius: 16, shadowOffset: { width: 0, height: 6 },
-        elevation: 10, backgroundColor: PAGE_CREAM }}>
+        elevation: 10, backgroundColor: tint }}>
         {/* Revealed leaf underneath while turning. */}
         {flip && flip.target !== pos && (
           <View pointerEvents="none" style={{ position: 'absolute', top: 0,
@@ -1702,7 +1820,7 @@ export function MushafPage() {
         top={chromeGeo.topBand} bottom={chromeGeo.bottomBand} />
       <BookmarkRibbon bookmarked={pageBookmarked} onPressIn={control}
         notchColor={pos === BACK_COVER_LEAF ? '#0E1830'
-          : isPrinted(pos) ? PAGE_CREAM : '#16233F'}
+          : isPrinted(pos) ? tint : '#16233F'}
         onPress={togglePageBookmark} />
       {edgeZone('left')}
       {edgeZone('right')}
@@ -1785,7 +1903,7 @@ export function MushafPage() {
           long-press on a pill still picks the bar up. */}
       <DraggableChrome {...chromeDragProps('header')}
         anchor={{ left: 12, top: chromeGeo.headerTop }}
-        initialSize={{ w: Math.max(0, width - 24),
+        initialSize={{ w: Math.max(0, layoutW - 24),
           h: chromeGeo.headerWrapperH }}
         slideY={barsTopSlide}
         pointerEvents={barsVisible ? 'box-none' : 'none'}
@@ -1793,12 +1911,12 @@ export function MushafPage() {
         accessibilityHint="Long-press and drag to move the header bar"
         accessibilityElementsHidden={!barsVisible}
         importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
-        style={{ width: Math.max(0, width - 24),
+        style={{ width: Math.max(0, layoutW - 24),
           flexDirection: 'row', alignItems: 'center', gap: 5, zIndex: 40,
           opacity: barsAnim as any }}>
         <TouchableOpacity accessibilityLabel={`Juz ${juz}. Bookmark this page`}
           accessibilityHint="Long-press and drag to move the header bar"
-          hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+          hitSlop={hit44(72, chromeGeo.headerPillH)}
           onPressIn={control}
 onPress={chromeGuard(togglePageBookmark)}
           style={[pillStyle, { height: chromeGeo.headerPillH,
@@ -1813,7 +1931,7 @@ onPress={chromeGuard(togglePageBookmark)}
         <TouchableOpacity accessibilityLabel={playing && !paused ? 'Pause recitation'
             : playing ? 'Resume recitation'
             : `Play ${reciteScope} recitation with follow-along highlight`}
-          hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+          hitSlop={hit44(chromeGeo.headerPillH - 4, chromeGeo.headerPillH - 4)}
           onPressIn={control}
           onPress={chromeGuard(() => { if (playing) void togglePause();
             else startFollow(); })}
@@ -1828,7 +1946,7 @@ onPress={chromeGuard(togglePageBookmark)}
             {playing && !paused ? '❚❚' : '▶'}</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityLabel="Surah index"
-          hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+          hitSlop={hit44(chromeGeo.headerPillH - 4, chromeGeo.headerPillH - 4)}
           onPressIn={control} onPress={chromeGuard(() => setIndexOpen(true))}
           style={[pillStyle, { width: chromeGeo.headerPillH - 4,
             height: chromeGeo.headerPillH - 4,
@@ -1839,7 +1957,7 @@ onPress={chromeGuard(togglePageBookmark)}
           <GridIcon />
         </TouchableOpacity>
         <TouchableOpacity accessibilityLabel={`${surahDisplayName(surahN)} — open surah index`}
-          hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+          hitSlop={hit44(78, chromeGeo.headerPillH)}
           onPressIn={control} onPress={chromeGuard(() => setIndexOpen(true))}
           style={[pillStyle, { height: chromeGeo.headerPillH,
             minHeight: chromeGeo.headerPillH, paddingHorizontal: 8,
@@ -1873,7 +1991,7 @@ onPress={chromeGuard(togglePageBookmark)}
         const bar = isPrinted(pos) ? khatmahBar(s.khatmah) : null;
         if (!bar && !visibleClock) return null;
         const chipLeft = 94;
-        const chipMaxW = Math.max(54, width
+        const chipMaxW = Math.max(54, layoutW
           - (chromeGeo.zoomRight + chromeGeo.zoomW) - chipLeft - 6);
         const clockText = now.toLocaleTimeString([],
           { hour: 'numeric', minute: '2-digit' });
@@ -2010,6 +2128,7 @@ onPress={chromeGuard(togglePageBookmark)}
         style={{ zIndex: 40, opacity: barsAnim as any }}>
         <TouchableOpacity
           accessibilityLabel="Exit reader — back to tabs and Home. Long-press and drag to move."
+          hitSlop={hit44(72, chromeGeo.footerPillH)}
           onPressIn={control}
           onPress={chromeGuard(() => go('Tools'))}
           style={[pillStyle, { height: chromeGeo.footerPillH,
@@ -2033,7 +2152,7 @@ onPress={chromeGuard(togglePageBookmark)}
       {chrome && (
         <DraggableChrome {...chromeDragProps('toolbar')}
           anchor={{ left: 12, bottom: chromeGeo.toolbarBottom }}
-          initialSize={{ w: Math.max(0, width - 24),
+          initialSize={{ w: Math.max(0, layoutW - 24),
             h: chromeGeo.toolbarWrapperH }}
           slideY={barsBottomSlide} liftRadius={24}
           pointerEvents={barsVisible ? 'auto' : 'none'}
@@ -2041,11 +2160,11 @@ onPress={chromeGuard(togglePageBookmark)}
           accessibilityHint="Long-press and drag to move the toolbar"
           accessibilityElementsHidden={!barsVisible}
           importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
-          style={{ width: Math.max(0, width - 24), zIndex: 45,
+          style={{ width: Math.max(0, layoutW - 24), zIndex: 45,
             opacity: barsAnim as any }}>
           <View style={{ flexDirection: 'row', alignItems: 'center',
             height: chromeGeo.toolbarRowH,
-            backgroundColor: 'rgba(255,255,255,0.92)',
+            backgroundColor: 'rgba(253,246,224,0.94)',
             borderRadius: 999, padding: 1, shadowColor: '#000',
             shadowOpacity: 0.16, shadowRadius: 18,
             shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
@@ -2150,6 +2269,8 @@ onPress={chromeGuard(togglePageBookmark)}
             onPlay={() => playAyah(sheet.ayah.number)} />
         </View>
       )}
+      </View>
+      </SafeInsets>
     </View>
   );
 }
@@ -2166,9 +2287,29 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
   const bookmarkKey = `ayah:${ref}`;
   const bookmarked = s.bookmarks.includes(bookmarkKey);
   const marked = !!s.marks[ref];
+  // H2: Show translation / Word by word actually apply — the sheet
+  // opens with that panel already showing (word-by-word i'rab wins
+  // if both are on). Both off: sheet opens with actions only.
+  const initialPanel = s.prefs.wordByWord ? 'study'
+    : s.prefs.showTranslation ? 'translation' : null;
   const [panel, setPanel] =
-    useState<'translation' | 'tafsir' | 'study' | 'note' | null>(null);
-  const [panelText, setPanelText] = useState('');
+    useState<'translation' | 'tafsir' | 'study' | 'note' | null>(initialPanel);
+  const [panelText, setPanelText] = useState(
+    initialPanel ? 'Loading…' : '');
+  useEffect(() => {
+    if (!initialPanel) return;
+    let live = true;
+    fetchAyahText(ayah.number, initialPanel === 'translation'
+      ? String(s.prefs.translationId || 'en.sahih')
+      : String(s.prefs.tafsirId || 'ar.muyassar'))
+      .then((v) => { if (live) setPanelText(v); })
+      .catch(() => {
+        if (live) setPanelText(
+          'Could not load — check connection and try again.');
+      });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [note, setNote] = useState('');
   const [draftNote, setDraftNote] = useState(s.notes?.[ref] ?? '');
 
@@ -2222,6 +2363,7 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
             {surahDisplayName(ayah.surah.number)} · {ref}
           </Text>
           <TouchableOpacity accessibilityLabel="Close" onPress={onClose}
+            hitSlop={hit44(36, 36)}
             style={{ width: 36, height: 36, borderRadius: 18,
               backgroundColor: PILL_BG, alignItems: 'center',
               justifyContent: 'center' }}>
@@ -2374,20 +2516,23 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
 }
 
 /**
- * Quran cover / copies carousel (Video 1, 98-128s): selecting the
- * Quran tab lands on the copies stack — covers scroll vertically
- * with the adjacent cover peeking, dots, language pill, edit pencil
- * and Current badge; the current copy offers Continue + Start, other
- * copies Open, and Add opens the Add-copy sheet (video1.tsx).
- * Opening a copy swings its full-screen cover open on the right
- * spine (RTL) over the title leaf, then the reader turns to
- * Al-Fatihah / the saved page. Start lands on page 1 without
- * erasing the saved position (route startPage).
+ * Quran cover (C1, Mohammed 2026-12-15): selecting the Quran tab
+ * lands on the selected copy's closed cover FULL-SCREEN,
+ * edge-to-edge — no carousel, no cream chrome around it. Tapping
+ * the cover (or Continue) swings it open on the right spine (RTL)
+ * over the title leaf, then the reader turns to Al-Fatihah / the
+ * saved page. The copies carousel (Video 1, 98-128s) lives behind
+ * the explicit Copies affordance as an overlay; Start lands on
+ * page 1 without erasing the saved position (route startPage).
+ * Affordances sit inside the safe area (H8) over the artwork.
  */
 export function Cover() {
-  const { s, update, go } = useApp();
+  const { s, update, go, t } = useApp();
   const { width, height } = useWindowDimensions();
   const [openingId, setOpeningId] = useState<string | null>(null);
+  const [showCopies, setShowCopies] = useState(false);
+  const current = MUSHAFS.find((m) => m.id === s.editionId) ?? MUSHAFS[0];
+  const savedPage = s.mushafPositions?.[current.id] || 1;
   const openAnim = useRef(new Animated.Value(0)).current;
   const opening = MUSHAFS.find((m) => m.id === openingId);
 
@@ -2427,10 +2572,86 @@ export function Cover() {
     inputRange: [0, 0.45, 1], outputRange: [0.5, 0.28, 0],
   });
 
+  const coverBtn = (label: string, onPress: () => void,
+    primary = false) => (
+    <TouchableOpacity key={label} accessibilityLabel={label}
+      onPress={onPress} activeOpacity={0.88}
+      style={{ minHeight: 48, borderRadius: 999,
+        paddingHorizontal: 20, alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: primary ? '#E8C766' : 'rgba(8,14,30,0.66)',
+        borderWidth: 1,
+        borderColor: primary ? '#E8C766' : 'rgba(232,199,102,0.55)' }}>
+      <Text numberOfLines={1} style={{
+        color: primary ? '#231A05' : '#E8C766',
+        fontSize: 15, fontWeight: '800' }}>{label}</Text>
+    </TouchableOpacity>
+  );
   return (
     <View style={{ flex: 1, backgroundColor: '#0C1626',
       overflow: 'hidden' }}>
-      <CopiesCarousel onOpenCopy={startOpen} />
+      {/* C1: the selected copy's cover, edge-to-edge. Tap to open. */}
+      <TouchableOpacity
+        accessibilityLabel={`Closed Mushaf cover, ${current.name}. ` +
+          `Tap to open at page ${savedPage}`}
+        activeOpacity={0.97}
+        onPress={() => startOpen(current.id, 'continue')}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0,
+          bottom: 0 }}>
+        <CoverArtwork width={width} height={height} />
+      </TouchableOpacity>
+      {/* Affordances inside the safe area, over the artwork.
+          box-none so taps elsewhere still open the cover. */}
+      <SafeInsets pointerEvents="box-none">
+        <View pointerEvents="box-none"
+          style={{ flex: 1, paddingHorizontal: 16, paddingTop: 10,
+            paddingBottom: 18, justifyContent: 'space-between' }}>
+          <View pointerEvents="box-none"
+            style={{ flexDirection: 'row', alignItems: 'center',
+              justifyContent: 'space-between' }}>
+            {coverBtn('⌂ Tabs', () => go('Dashboard'))}
+            <LanguagePill onDark />
+          </View>
+          <View pointerEvents="box-none" style={{ alignItems: 'center' }}>
+            <View pointerEvents="none" style={{
+              borderRadius: 999, borderWidth: 1,
+              borderColor: 'rgba(232,199,102,0.45)',
+              backgroundColor: 'rgba(8,14,30,0.62)',
+              paddingHorizontal: 16, paddingVertical: 8,
+              marginBottom: 12, maxWidth: '100%' }}>
+              <Text numberOfLines={1} style={{ color: '#E8C766',
+                fontSize: 13.5, fontWeight: '700', textAlign: 'center' }}>
+                {current.name} · page {savedPage} of 604 — tap cover to open
+              </Text>
+            </View>
+            <View pointerEvents="box-none"
+              style={{ flexDirection: 'row', flexWrap: 'wrap',
+                justifyContent: 'center', gap: 10 }}>
+              {coverBtn(t('Open the Mushaf'),
+                () => startOpen(current.id, 'continue'), true)}
+              {coverBtn('Start · Al-Fatihah',
+                () => startOpen(current.id, 'start'))}
+              {coverBtn(`▤ ${t('Copies')}`, () => setShowCopies(true))}
+            </View>
+          </View>
+        </View>
+      </SafeInsets>
+      {/* Copies carousel behind its explicit affordance. */}
+      {showCopies && (
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0,
+          bottom: 0, zIndex: 40, backgroundColor: '#0C1626' }}>
+          <CopiesCarousel onOpenCopy={(id, mode) => {
+            setShowCopies(false); startOpen(id, mode);
+          }} />
+          <SafeInsets pointerEvents="box-none">
+            <View pointerEvents="box-none"
+              style={{ flex: 1, paddingHorizontal: 16, paddingTop: 10,
+                alignItems: 'flex-start' }}>
+              {coverBtn('✕ Cover', () => setShowCopies(false))}
+            </View>
+          </SafeInsets>
+        </View>
+      )}
       {opening && (
         <View accessibilityLabel="Opening the Mushaf"
           style={{ position: 'absolute', top: 0, left: 0, right: 0,

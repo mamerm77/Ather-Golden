@@ -10,8 +10,8 @@ import {
 } from './video4';
 
 /** Athkar hub (video4): categories Morning 24 / Evening 22 /
- *  Sleep 15 / After Salah 15 / Awrad 189 / Favorites, full Hisn
- *  category list with search, Awrad book cover, daily reminder
+ *  Sleep / After Salah / Awrad (licence-pending) / Favorites,
+ *  sample-first counts, Hisn titles with search, Awrad book cover,
  *  sheet — implemented in video4.tsx. */
 export function Athkar() { return <AthkarHubV4 />; }
 

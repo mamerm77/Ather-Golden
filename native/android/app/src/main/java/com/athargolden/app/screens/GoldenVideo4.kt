@@ -140,20 +140,8 @@ val v4AwradSections: List<List<Any>> = listOf(
     listOf("Closing", "الختام", 33, "Seal the wird with gratitude")
 )
 
-/** Hisn category list, sample-labelled. */
-val v4HisnCategories: List<Pair<String, String>> = listOf(
-    "Morning & evening" to "Sample · sourced sets above",
-    "Sleep & waking" to "Sample · sourced sets above",
-    "Prayer & mosque" to "Sample list · text after review",
-    "Home & family" to "Sample list · text after review",
-    "Travel" to "Sample list · text after review",
-    "Food & drink" to "Sample list · text after review",
-    "Illness & ruqyah" to "Sample list · text after review",
-    "Distress & debt" to "Sample list · text after review",
-    "Weather & nature" to "Sample list · text after review",
-    "Death & condolence" to "Sample list · text after review"
-)
-
+/** Hisn: 114 category titles in LibraryCatalog; chapter text
+ *  licence-pending, title only — no substitute dua (audit D3). */
 fun v4Category(store: AppStore, id: String): V4AthkarCategory =
     when {
         id == "favorites" -> {
@@ -311,13 +299,13 @@ fun GoldenAthkar4Screen(store: AppStore, nav: Navigator) {
                     fontSize = 12.sp)
             }
         }
-        GoldenSection("Hisn al-Muslim", "Sample list")
-        v4HisnCategories.forEach { (title, sample) ->
-            GoldenRow("▦", title, sample) { nav.go("hisn") }
-        }
-        Text("Hisn category list (sample): the 132 chapters " +
-            "ship after scholarly review of the verified text; " +
-            "the sets above are sourced samples.",
+        GoldenSection("Hisn al-Muslim", "114 categories")
+        GoldenRow("▦", "All 114 categories",
+            "Title only — chapter text licence-pending") {
+            nav.go("hisn") }
+        Text("Hisn titles are loaded; the chapter texts ship " +
+            "after licence + scholarly review. The sets above " +
+            "are sourced samples.",
             color = t.muted, fontSize = 13.sp)
         GoldenRow("🔔", "Athkar reminders",
             "Morning, evening, sleep & Awrad") {
@@ -559,7 +547,7 @@ fun GoldenAthkarReader4Screen(store: AppStore, nav: Navigator) {
                 Box(Modifier.weight(1f)) {
                     OutlinePill(
                         if (playing) "■ Stop" else "▶ Play verses",
-                        Modifier.fillMaxWidth()) {
+                        modifier = Modifier.fillMaxWidth()) {
                         if (playing) stopSpeaking() else {
                             items.drop(index).forEachIndexed { i, it ->
                                 speak(it, flush = i == 0)
@@ -569,19 +557,19 @@ fun GoldenAthkarReader4Screen(store: AppStore, nav: Navigator) {
                 }
                 Box(Modifier.weight(1f)) {
                     OutlinePill("🔊 Play this one",
-                        Modifier.fillMaxWidth()) { speak(item) }
+                        modifier = Modifier.fillMaxWidth()) { speak(item) }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.weight(1f)) {
                     OutlinePill("‹ Previous",
-                        Modifier.fillMaxWidth()) {
+                        modifier = Modifier.fillMaxWidth()) {
                         stopSpeaking()
                         if (index > 0) { index--; count = 0 }
                     }
                 }
                 Box(Modifier.weight(1f)) {
-                    OutlinePill("Skip ›", Modifier.fillMaxWidth()) {
+                    OutlinePill("Skip ›", modifier = Modifier.fillMaxWidth()) {
                         stopSpeaking(); index++; count = 0
                     }
                 }
@@ -1174,7 +1162,7 @@ fun GoldenQibla4Screen(store: AppStore, nav: Navigator) {
                     }
                     Box(Modifier.weight(1f)) {
                         OutlinePill("Share",
-                            Modifier.fillMaxWidth()) {
+                            modifier = Modifier.fillMaxWidth()) {
                             v4ShareText(context,
                                 "${selected.name} (sample pin) — " +
                                     "%.1f km from %s in Quran Tayiba."

@@ -31,11 +31,30 @@ class MainActivity : ComponentActivity() {
             val systemDark = isSystemInDarkTheme()
             val tayiba = ThemeCatalog.tayibaTheme(
                 store.choice("tayibaTheme", ""), systemDark)
+            // Video6 scheme consumer: mapped onto launch packs
+            // (unmapped schemes keep Golden and are labelled in
+            // Settings). Tayiba theme choice still wins.
+            val schemePack = when (store.choice("v6Scheme", "Beige")) {
+                "Grey" -> "deen-black"
+                "Green" -> "emerald-majeed"
+                "Turquoise" -> "athar-emerald"
+                "Blue", "Purple" -> "nihayet-night"
+                else -> store.themePackId
+            }
             val pack = tayiba?.let { ThemeCatalog.tayibaPack(it) }
-                ?: ThemeCatalog.productionPack(store.themePackId)
+                ?: ThemeCatalog.productionPack(schemePack)
+            // Video6 dark consumer. "Auto at sunset" follows the
+            // device until prayer-based switching ships (labelled
+            // in Settings).
+            val v6Dark = when (store.choice("v6Dark", "")) {
+                "Always dark" -> true
+                "Off" -> false
+                "Auto by device", "Auto at sunset" -> systemDark
+                else -> store.darkMode
+            }
             AtharGoldenTheme(
                 pack = pack,
-                darkMode = tayiba?.dark ?: store.darkMode
+                darkMode = tayiba?.dark ?: v6Dark
             ) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     AppRoot(store, deepLink = intent?.dataString)

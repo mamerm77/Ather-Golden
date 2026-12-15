@@ -194,14 +194,41 @@ public struct TasbihView: View {
 
 public struct HisnView: View {
     @Environment(\.agTokens) private var t
+    @State private var query = ""
     public init() {}
+    private var shown: [(Int, String)] {
+        Array(LibraryCatalog.hisnCategories.enumerated())
+            .filter { query.isEmpty
+                || $0.element.localizedCaseInsensitiveContains(query)
+                || String($0.offset + 1) == query }
+            .map { ($0.offset + 1, $0.element) }
+    }
     public var body: some View {
         ScreenScaffold(title: "Hisn al-Muslim") {
-            PlaceholderNote("132 chapters in the verified Hisn text. Chapter groups below; full text imports after scholarly review — samples in Morning/Evening are sourced now.")
-            ForEach(ContentData.hisnChapterGroups, id: \.self) { group in
-                NavigationLink { AdhkarSetView(title: group, items: ContentData.morningAdhkar) } label: {
-                    AGCard { HStack { Text(group).foregroundColor(t.textColor); Spacer()
-                        Image(systemName: "chevron.right").foregroundColor(t.mutedColor) } }
+            PlaceholderNote("114 categories — title only. The chapter text is licence-pending; no substitute dua is shown under a chapter.")
+            TextField("Search categories, e.g. travel, sleep, debt",
+                      text: $query).textFieldStyle(.roundedBorder)
+            NavigationLink {
+                AdhkarSetView(title: "Morning adhkar",
+                              items: ContentData.morningAdhkar)
+            } label: {
+                AGCard { Text("Morning adhkar — open the counted set")
+                    .foregroundColor(t.textColor) }
+            }
+            NavigationLink {
+                AdhkarSetView(title: "Evening adhkar",
+                              items: ContentData.eveningAdhkar)
+            } label: {
+                AGCard { Text("Evening adhkar — open the counted set")
+                    .foregroundColor(t.textColor) }
+            }
+            ForEach(shown, id: \.0) { n, title in
+                AGCard {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("\(n). \(title)").foregroundColor(t.textColor)
+                        Text("Title only — text licence-pending.")
+                            .font(.caption).foregroundColor(t.mutedColor)
+                    }
                 }
             }
         }
@@ -456,22 +483,39 @@ public struct RuqyahView: View {
 }
 
 public struct RabbanaView: View {
+    @EnvironmentObject private var store: AppStore
     @Environment(\.agTokens) private var t
     public init() {}
     public var body: some View {
         ScreenScaffold(title: "40 Rabbana duas") {
-            ForEach(ContentData.rabbanaSample) { dua in
-                AGCard {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(dua.title).font(.headline).foregroundColor(t.textColor)
-                        Text(dua.arabic).font(.title3).lineSpacing(10)
-                            .frame(maxWidth: .infinity, alignment: .trailing).foregroundColor(t.textColor)
-                        Text(dua.translation).foregroundColor(t.mutedColor)
-                        Text(dua.source).font(.caption2).foregroundColor(t.goldTextColor)
+            Text("40 distinct Quranic supplications by reference. Tap one to read its Arabic in the Mushaf — never retyped here.")
+                .font(.subheadline).foregroundColor(t.mutedColor)
+            ForEach(LibraryCatalog.rabbana) { dua in
+                Button {
+                    let parts = dua.ref.split(separator: ":")
+                    if let surah = parts.first.flatMap({ Int($0) }) {
+                        store.lastSurah = surah
+                    }
+                    store.quranCoverResetToken += 1
+                    store.selectedTab = GoldenTab.quran.rawValue
+                } label: {
+                    AGCard {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(dua.n). \(dua.title)")
+                                    .foregroundColor(t.textColor)
+                                Text("Quran \(dua.ref) · open in reader")
+                                    .font(.caption)
+                                    .foregroundColor(t.goldTextColor)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .foregroundColor(t.mutedColor)
+                        }
                     }
                 }
+                .buttonStyle(.plain)
             }
-            PlaceholderNote("5 of 40 shown with references; the full verified set ships after scholarly review.")
         }
     }
 }

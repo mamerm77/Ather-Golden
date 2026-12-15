@@ -2,15 +2,18 @@ import React, { useEffect, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import {
   Screen, Card, ScriptureCard, H, P, Muted, Ar, Btn, Row, Badge,
-  SectionTitle, Tile, CoreGrid, ProgressBar, QuietFooter, BROWN,
+  SectionTitle, Tile, CoreGrid, ProgressBar, QuietFooter,
 } from '../components/ui';
 import { PhotorealCover } from '../components/PhotorealCover';
 import { useApp, Tab } from '../store/AppContext';
-import { fetchPrayer, fetchDailyAyah } from '../services/api';
+import { fetchJson, fetchDailyAyah } from '../services/api';
 import {
   DAY_ORDER, SAVED_DUBAI_TIMINGS, nextPrayer, dueAzkarSetId,
-  minutesInTimeZone,
+  minutesInTimeZone, resolvePrayerMethod, asrSchool,
+  aladhanTimingsUrl, applyPrayerOffsets, hasPrayerOffsets,
+  todayKeyInTimeZone,
 } from '../services/prayerTime';
+import { clampHijriAdjust, dayUTC, formatHijri } from '../services/tayiba/hijri';
 import { ATHKAR_SETS } from '../data/golden';
 import { wirdPct } from './GoldenTools';
 import { AzkarOnePlaceCard, HifzKhatmahCard } from './DailyPlan';
@@ -48,21 +51,31 @@ const shadow = {
 } as const;
 
 export default function Dashboard() {
-  const { theme, s, go, setTab } = useApp();
+  const { theme, s, go, setTab, t } = useApp();
   // Prayer & adhan by city: same picked city as Prayer/Qibla.
   const city = prayerCity(s.location);
   const [prayer, setPrayer] = useState<any>(null);
   const [prayerFailed, setPrayerFailed] = useState(false);
   const [ayah, setAyah] = useState<any>(null);
   const [ayahFailed, setAyahFailed] = useState(false);
+  // H3: the Settings calculation method + Asr school are actually
+  // sent to Aladhan; per-prayer offsets are applied below.
+  const method = resolvePrayerMethod(
+    s.prefs.prayerMethod, city.method, city.methodLabel);
+  const school = asrSchool(s.prefs.asrMethod);
   useEffect(() => {
     let live = true;
     setPrayer(null); setPrayerFailed(false);
-    fetchPrayer(city.name, city.country, city.method)
-      .then((v) => { if (live) setPrayer(v); })
+    fetchJson(aladhanTimingsUrl(city.name, city.country, method, school))
+      .then((j) => {
+        if (!j?.data?.timings || !j?.data?.date)
+          throw new Error('Prayer response missing timings/date');
+        if (live) setPrayer(j.data);
+      })
       .catch(() => { if (live) setPrayerFailed(true); });
     return () => { live = false; };
-  }, [city.name, city.country, city.method]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [city.name, city.country, method.method, method.methodSettings, school]);
   useEffect(() => {
     fetchDailyAyah().then(setAyah).catch(() => setAyahFailed(true));
   }, []);
@@ -76,13 +89,20 @@ export default function Dashboard() {
     timeZone: city.timeZone, weekday: 'long', day: 'numeric',
     month: 'long', year: 'numeric',
   }).format(now);
-  const hijri = prayer
-    ? `${prayer.date.hijri.day} ${prayer.date.hijri.month.en} ${prayer.date.hijri.year} AH`
-    : prayerFailed ? 'Hijri date unavailable offline' : 'Hijri date loading…';
+  // H3: Hijri date computed locally with the Settings adjustment
+  // applied, read on the city's calendar day.
+  const hijriAdjust = clampHijriAdjust(s.prefs.hijriAdjust);
+  const [cy, cm, cd] = todayKeyInTimeZone(now, city.timeZone)
+    .split('-').map(Number);
+  const hijri = formatHijri(dayUTC(cy, cm - 1, cd), hijriAdjust) +
+    (hijriAdjust ? ` (${hijriAdjust > 0 ? '+' : ''}${hijriAdjust} day adj.)` : '');
 
   const savedFallback = prayerFailed && city.name === 'Dubai';
-  const timings: Record<string, string> | null =
+  const rawTimings: Record<string, string> | null =
     prayer?.timings ?? (savedFallback ? SAVED_DUBAI_TIMINGS : null);
+  const timings = rawTimings
+    ? applyPrayerOffsets(rawTimings, s.prefs) : null;
+  const offsetsOn = hasPrayerOffsets(s.prefs);
   const next = timings ? nextPrayer(timings, new Date(), city.timeZone) : null;
   const due = timings
     ? ATHKAR_SETS.find((x) => x.id ===
@@ -107,14 +127,14 @@ export default function Dashboard() {
               : next?.tomorrow
                 ? `NEXT PRAYER · TOMORROW · ${city.name.toUpperCase()}`
                 : `NEXT PRAYER · ${city.name.toUpperCase()}`} />
-            <Text style={{ color: '#B9B9BE', fontSize: 19 }}>›</Text>
+            <Text style={{ color: theme.muted, fontSize: 19 }}>›</Text>
           </Row>
           {timings && next ? (
             <>
               <Text style={{ fontSize: 34, lineHeight: 40, fontWeight: '800',
                 color: theme.text, marginTop: 10 }}>
                 {next.name}{' '}
-                <Text style={{ color: BROWN }}>{String(next.time).slice(0, 5)}</Text>
+                <Text style={{ color: theme.goldText }}>{String(next.time).slice(0, 5)}</Text>
               </Text>
               <Row style={{ marginTop: 8, justifyContent: 'space-between',
                 flexWrap: 'nowrap' }}>
@@ -123,15 +143,15 @@ export default function Dashboard() {
                     paddingHorizontal: 1 }}>
                     <Text numberOfLines={1} style={{ fontSize: 11,
                       fontWeight: '800',
-                      color: next.name === name ? BROWN : '#6E6E73' }}>{name}</Text>
+                      color: next.name === name ? theme.goldText : theme.muted }}>{name}</Text>
                     <Text numberOfLines={1} style={{ fontSize: 13.5,
                       fontWeight: '800',
-                      color: next.name === name ? BROWN : '#111' }}>
+                      color: next.name === name ? theme.goldText : theme.text }}>
                       {String(timings[name] || '—').slice(0, 5)}
                     </Text>
                     {name === 'Sunrise' && (
                       <Text numberOfLines={1} style={{ fontSize: 9,
-                        color: '#9A9AA0' }}>boundary</Text>
+                        color: theme.muted }}>boundary</Text>
                     )}
                   </View>
                 ))}
@@ -139,7 +159,7 @@ export default function Dashboard() {
               <Muted>
                 {savedFallback
                   ? 'Live times unavailable — these are saved Dubai times, not live. Native app calculates on device.'
-                  : `Source: Aladhan, ${city.methodLabel} · ${city.name} time · adhan reminders on for ${adhanOn} of 5. Tap for city, adhan, Qibla and tracker.`}
+                  : `Source: Aladhan, ${method.label} · Asr ${school === 1 ? 'Hanafi' : 'Standard'}${offsetsOn ? ' · your offsets applied' : ''} · ${city.name} time · adhan reminders on for ${adhanOn} of 5. Tap for city, adhan, Qibla and tracker.`}
               </Muted>
             </>
           ) : (
@@ -152,19 +172,21 @@ export default function Dashboard() {
               </Text>
               <Muted>{prayerFailed
                 ? 'Live fetch failed; no saved times are held for this city.'
-                : `Live ${city.name} times from Aladhan, ${city.methodLabel}.`}</Muted>
+                : `Live ${city.name} times from Aladhan, ${method.label}.`}</Muted>
             </>
           )}
         </Card>
       </TouchableOpacity>
 
       {/* Continue Reading — cover thumb → Quran tab full-screen cover */}
-      <SectionTitle>Continue Reading</SectionTitle>
-      <TouchableOpacity accessibilityLabel="Continue reading — open the Quran cover"
-        onPress={() => setTab('Quran')}>
-        <Card>
+      <SectionTitle>{t('Continue Reading')}</SectionTitle>
+      <Card>
           <Row style={{ flexWrap: 'nowrap', alignItems: 'center' }}>
-            <PhotorealCover width={84} height={120} variant="thumb" radius={10} />
+            <TouchableOpacity
+              accessibilityLabel="Continue reading — open the Quran cover"
+              onPress={() => setTab('Quran')}>
+              <PhotorealCover width={84} height={120} variant="thumb" radius={10} />
+            </TouchableOpacity>
             <View style={{ flex: 1, marginLeft: 16 }}>
               <Text style={{ fontSize: 19, fontWeight: '800', color: theme.text }}>
                 Quran Tayiba
@@ -173,20 +195,21 @@ export default function Dashboard() {
               <ProgressBar pct={wirdPct(s.lastSurah)} height={5} />
               <Muted>{wirdPct(s.lastSurah).toFixed(1)}% of the Quran read,
                 by last-read surah.</Muted>
-              <Btn label="Open the Mushaf" onPress={() => setTab('Quran')}
+              <Btn label={t('Open the Mushaf')} onPress={() => setTab('Quran')}
                 style={{ alignSelf: 'flex-start', marginLeft: 0 }} />
             </View>
           </Row>
-        </Card>
-      </TouchableOpacity>
+      </Card>
 
       {/* Daily ayah — cream, scripture only */}
-      <SectionTitle>Daily Ayah</SectionTitle>
+      <SectionTitle>{t('Daily Ayah')}</SectionTitle>
       <ScriptureCard frame="half">
         {ayah ? (
           <>
             <Ar onCream size={28}>{ayah.ar}</Ar>
-            <P style={{ color: theme.mushafText, marginTop: 8 }}>{ayah.en}</P>
+            {!!s.prefs.showTranslation && (
+              <P style={{ color: theme.mushafText, marginTop: 8 }}>{ayah.en}</P>
+            )}
             <Muted>{ayah.ref} · Saheeh International via AlQuran Cloud</Muted>
           </>
         ) : (
@@ -203,12 +226,12 @@ export default function Dashboard() {
       </ScriptureCard>
 
       {/* Morning/evening azkar in one place + hifz/khatmah today */}
-      <SectionTitle>Today</SectionTitle>
+      <SectionTitle>{t('Today')}</SectionTitle>
       <AzkarOnePlaceCard dueId={due?.id ?? null} />
       <HifzKhatmahCard />
 
       {/* Every tab */}
-      <SectionTitle>All Tabs</SectionTitle>
+      <SectionTitle>{t('All Tabs')}</SectionTitle>
       <View style={{ flexDirection: 'row', marginHorizontal: -3 }}>
         {TAB_TILES.map(({ tab, glyph, detail }) => (
           <TouchableOpacity key={tab} accessibilityLabel={`${tab} tab`}
@@ -217,11 +240,11 @@ export default function Dashboard() {
               borderRadius: 18, paddingVertical: 12, paddingHorizontal: 2,
               margin: 3, alignItems: 'center', justifyContent: 'center' },
               shadow]}>
-            <Text style={{ color: BROWN, fontSize: 24, fontWeight: '800' }}>
+            <Text style={{ color: theme.goldText, fontSize: 24, fontWeight: '800' }}>
               {glyph}
             </Text>
             <Text numberOfLines={1} style={{ color: theme.text, fontSize: 12.5,
-              fontWeight: '700', marginTop: 6 }}>{tab}</Text>
+              fontWeight: '700', marginTop: 6 }}>{t(tab)}</Text>
             <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 10.5,
               marginTop: 2 }}>{detail}</Text>
           </TouchableOpacity>
@@ -231,7 +254,7 @@ export default function Dashboard() {
         tap it open to continue on page {page}.</Muted>
 
       {/* Home features */}
-      <SectionTitle>Features</SectionTitle>
+      <SectionTitle>{t('Features')}</SectionTitle>
       <CoreGrid>
         <Tile glyph="☾" label="Prayer" detail={`${city.name} · adhan`} route="Prayer" />
         <Tile glyph="☰" label="Today's Plan" detail="Hifz · khatmah" route="DailyPlan" />

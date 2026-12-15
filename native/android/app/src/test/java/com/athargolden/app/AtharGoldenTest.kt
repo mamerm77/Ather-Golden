@@ -3,6 +3,7 @@ package com.athargolden.app
 import com.athargolden.app.data.ContentData
 import com.athargolden.app.data.FeatureCatalog
 import com.athargolden.app.data.FeaturePlacement
+import com.athargolden.app.data.LibraryCatalog
 import com.athargolden.app.data.SurahCatalog
 import com.athargolden.app.data.TayibaData
 import com.athargolden.app.screens.MushafSvgCache
@@ -171,6 +172,25 @@ class AtharGoldenTest {
         assertEquals(Tab.TOOLS, nav.tab)
         assertTrue(nav.handleDeepLink("tayiba://quran/reader?surah=36&ayah=1"))
         assertEquals(Tab.QURAN, nav.tab)
+    }
+
+    @Test
+    fun libraryCatalogueParity() {
+        // 79-book metadata catalogue (preview parity), honest access.
+        assertEquals(79, LibraryCatalog.books.size)
+        assertEquals(45, LibraryCatalog.books.count { it.access == "in-app" })
+        assertEquals(3, LibraryCatalog.books.count { it.access == "stream" })
+        assertEquals(31, LibraryCatalog.books.count { it.access == "catalogue" })
+        assertEquals(79, LibraryCatalog.categoryKeys
+            .sumOf { LibraryCatalog.booksIn(it).size })
+        // 40 distinct Rabbana references, 114 Hisn titles.
+        assertEquals(40, LibraryCatalog.rabbana.size)
+        assertEquals(40, LibraryCatalog.rabbana.map { it.ref }.distinct().size)
+        assertEquals(114, LibraryCatalog.hisnCategories.size)
+        // Warsh/Qaloon never production-selectable.
+        assertTrue(ContentData.mushafEditions
+            .filter { it.id in listOf("warsh", "qaloon") }
+            .none { it.productionVisible })
     }
 
     @Test

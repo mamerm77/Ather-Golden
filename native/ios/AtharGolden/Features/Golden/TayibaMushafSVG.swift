@@ -864,7 +864,7 @@ private struct TayibaSVGWebView: UIViewRepresentable {
                 // y=46.08) and amputate the first row. Map each
                 // bbox into viewBox coords via CTMs (nested
                 // transforms), union, pad, clamp to declared.
-                var db0=(svg.getAttribute('viewBox')||'0 0 345 550').trim().split(/\s+/).map(Number);
+                var db0=(svg.getAttribute('viewBox')||'0 0 345 550').trim().split(/\\s+/).map(Number);
                 var ix1=Infinity,iy1=Infinity,ix2=-Infinity,iy2=-Infinity;
                 var sc=svg.getCTM();
                 svg.querySelectorAll('path,rect,circle,ellipse,polygon,text').forEach(function(el){
@@ -888,7 +888,7 @@ private struct TayibaSVGWebView: UIViewRepresentable {
               }
               if(\(page)>2){
                 var x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
-                var db=(svg.getAttribute('viewBox')||'0 0 345 550').trim().split(/\s+/).map(Number);
+                var db=(svg.getAttribute('viewBox')||'0 0 345 550').trim().split(/\\s+/).map(Number);
                 var eat=function(b){if(!b||!b.width||!b.height)return;
                   x1=Math.min(x1,b.x);y1=Math.min(y1,b.y);
                   x2=Math.max(x2,b.x+b.width);y2=Math.max(y2,b.y+b.height);};

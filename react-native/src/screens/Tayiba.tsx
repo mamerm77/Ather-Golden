@@ -16,7 +16,8 @@ import {
   dayKey, khatm, pagesInLastDays,
 } from '../services/tayiba/progress';
 import { nearby, type Kind, type Place } from '../services/tayiba/overpass';
-import { ayahAudioUrl, fetchAyahText } from '../services/mushafPage';
+import { fetchAyahText } from '../services/mushafPage';
+import { reciterAudioUrl } from '../services/api';
 import { useApp, type MemoPassage } from '../store/AppContext';
 import { QURAN_FONT } from '../theme/themes';
 import { QaidaV3, QaidaLessonV3, CalendarV3 } from './video3';
@@ -84,14 +85,25 @@ export function Memorise() {
       if (run !== runRef.current) return;
       if (i >= queue.length) { setPlayingId(''); return; }
       try {
+        const rec = TAYIBA_RECITERS.find(
+          (r) => r.id === s.prefs.reciterId) ?? TAYIBA_RECITERS[0];
         const { sound } = await Audio.Sound.createAsync(
-          { uri: ayahAudioUrl(queue[i]) }, { shouldPlay: true });
+          { uri: reciterAudioUrl(rec?.id, rec?.bitrate, queue[i]) },
+          { shouldPlay: true });
         if (run !== runRef.current) { await sound.unloadAsync(); return; }
         soundRef.current = sound;
         sound.setOnPlaybackStatusUpdate((st: any) => {
-          if (st?.didJustFinish) void playAt(i + 1);
+          if (st?.error) {
+            setPlayingId('');
+            setError('Recitation stream error — check your ' +
+              'connection and try Practise again.');
+          } else if (st?.didJustFinish) void playAt(i + 1);
         });
-      } catch { setPlayingId(''); }
+      } catch {
+        setPlayingId('');
+        setError('Recitation could not be loaded — check your ' +
+          'connection and try Practise again.');
+      }
     };
     void playAt(0);
   };
@@ -468,7 +480,7 @@ export function TayibaThemes() {
           onPress={() => setPref('tayibaThemeId', 'system')} />
       </Row>
       {TAYIBA_THEMES.map((t) => (
-        <TouchableOpacity key={t.id} accessibilityLabel={`${t.label} theme`}
+        <TouchableOpacity accessibilityRole="button" key={t.id} accessibilityLabel={`${t.label} theme`}
           accessibilityState={{ selected: current === t.id }}
           onPress={() => setPref('tayibaThemeId', t.id)}
           style={{ flexDirection: 'row', alignItems: 'center',
@@ -639,10 +651,12 @@ export function Reciters() {
         <ListRow key={`${r.name}-${r.style}`} glyph="♪" label={r.name}
           value={`${r.style} · catalogue loaded · audio licence pending`} />
       ))}
-      <Muted style={{ marginTop: 10 }}>Selectable reciters above set
-        the preview preference and stream in the reader. Catalogue
-        rows are real reciters loaded for browsing; their audio
-        becomes selectable after licence/stream verification.</Muted>
+      <Muted style={{ marginTop: 10 }}>Selectable reciters above stream
+        their own public islamic.network edition in the player and
+        Memorise. Catalogue rows ({EXTRA_RECITERS.length}, counted once
+        — no overlap with the selectable list) are real reciters loaded
+        for browsing; their audio becomes selectable after
+        licence/stream verification.</Muted>
     </Screen>
   );
 }

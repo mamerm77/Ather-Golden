@@ -19,6 +19,7 @@ import {
   ayahAudioUrl, fetchAyahText, fetchMushafPage, PageAyah,
 } from '../services/mushafPage';
 import { useApp } from '../store/AppContext';
+import { reciterAudioUrl } from '../services/api';
 import { QURAN_FONT } from '../theme/themes';
 
 /**
@@ -28,7 +29,8 @@ import { QURAN_FONT } from '../theme/themes';
  * Listen/Watch player (repeat range, speed, amplifier, TV, follow,
  * replay), preset playlists, My generations create-video, and hadith
  * share/copy helpers. Simulated downloads/video/TV are labelled;
- * recitation streams the existing sample source and says so.
+ * recitation streams the selected reciter's public islamic.network
+ * edition; rows without a verified edition label the sample voice.
  */
 const INK = '#1A1508';
 const GOLD = '#C29A3B';
@@ -54,7 +56,7 @@ export function ZoomSlider({ zoom, onZoom }: {
     onZoom(clampZoom(50 + (Math.min(1, Math.max(0, x / trackW.current)) * 150)));
   const frac = (clampZoom(zoom) - 50) / 150;
   const stepBtn = (glyph: string, label: string, delta: number) => (
-    <TouchableOpacity accessibilityLabel={label}
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={label}
       onPress={() => onZoom(clampZoom(zoom + delta))}
       style={{ width: 38, height: 38, borderRadius: 19,
         backgroundColor: PILL_BG, alignItems: 'center',
@@ -90,7 +92,7 @@ export function ZoomSlider({ zoom, onZoom }: {
           borderColor: '#FFF' }} />
       </View>
       {stepBtn('+', 'Zoom in', 5)}
-      <TouchableOpacity accessibilityLabel="Reset zoom to 100 percent"
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Reset zoom to 100 percent"
         onPress={() => onZoom(100)}
         style={{ minWidth: 58, alignItems: 'center' }}>
         <Text style={{ color: BROWN, fontSize: 15,
@@ -115,7 +117,7 @@ function MiniPage({ page, width, height, current, tajweed, onPress }: {
     ? ['#B03A2E', '#1E8449', '#2471A3', '#7D3C98', '#B7950B']
     : ['rgba(110,85,24,0.45)'];
   return (
-    <TouchableOpacity accessibilityLabel={`Open page ${page}, ${surahDisplayName(surah.n)}`}
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open page ${page}, ${surahDisplayName(surah.n)}`}
       accessibilityState={{ selected: current }} onPress={onPress}
       activeOpacity={0.9}
       style={{ width, height, backgroundColor: CREAM, borderWidth: current ? 2.4 : 1,
@@ -320,7 +322,7 @@ export function SimulatedDownload({ label, doneLabel, size, done,
     return (
       <View accessibilityLiveRegion="polite" style={{ minWidth: 118 }}>
         <Text style={{ color: BROWN, fontSize: 12, fontWeight: '800' }}>
-          Downloading {progress}%</Text>
+          Simulated download {progress}% — not offline</Text>
         <View style={{ height: 6, borderRadius: 3, backgroundColor: '#EAD9AC',
           marginTop: 4, overflow: 'hidden' }}>
           <View style={{ width: `${progress}%`, height: 6,
@@ -332,7 +334,8 @@ export function SimulatedDownload({ label, doneLabel, size, done,
     );
   }
   return (
-    <TouchableOpacity accessibilityLabel={`${label}, ${size}, simulated preview download`}
+    <TouchableOpacity accessibilityRole="button"
+      accessibilityLabel={`${label}, ${size}, simulated preview download, not offline`}
       onPress={() => {
         setProgress(0);
         timer.current = setInterval(() => {
@@ -347,7 +350,7 @@ export function SimulatedDownload({ label, doneLabel, size, done,
         }, 110);
       }}
       style={{ backgroundColor: PILL_BG, borderRadius: 999,
-        paddingHorizontal: 12, minHeight: 38, justifyContent: 'center' }}>
+        paddingHorizontal: 12, minHeight: 44, justifyContent: 'center' }}>
       <Text style={{ color: PILL_TEXT, fontSize: 12.5,
         fontWeight: '800' }}>↓ {label}</Text>
     </TouchableOpacity>
@@ -456,6 +459,8 @@ export function PlayerScreen({ params }: any) {
   const reciter = TAYIBA_RECITERS.find(
     (r) => r.id === (params?.reciterId || s.prefs.reciterId))
     ?? TAYIBA_RECITERS[0];
+  stateRef.current.reciterId = reciter?.id;
+  stateRef.current.reciterBitrate = reciter?.bitrate;
   const global = globalAyahNumber(surahN, ayah, AYAH_COUNTS);
   const range = repeatRange(rangeFrom, rangeTo, surah.ayahs);
 
@@ -494,7 +499,9 @@ export function PlayerScreen({ params }: any) {
     setPref('lastPlayerRef', `${surahNo}:${ayahNo}`);
     try {
       const { sound } = await Audio.Sound.createAsync(
-        { uri: ayahAudioUrl(globalAyahNumber(surahNo, ayahNo, AYAH_COUNTS)) },
+        { uri: reciterAudioUrl(stateRef.current.reciterId,
+            stateRef.current.reciterBitrate,
+            globalAyahNumber(surahNo, ayahNo, AYAH_COUNTS)) },
         { shouldPlay: true, rate: stateRef.current.speed,
           shouldCorrectPitch: true,
           volume: amplifierVolume(stateRef.current.amplifier) });
@@ -502,6 +509,12 @@ export function PlayerScreen({ params }: any) {
       soundRef.current = sound;
       setPlaying(true); setPaused(false);
       sound.setOnPlaybackStatusUpdate((st: any) => {
+        if (st?.error && run === runRef.current) {
+          setPlaying(false);
+          setMsg('Recitation stream error — check your connection ' +
+            'and press Play to retry.');
+          return;
+        }
         if (!st?.didJustFinish || run !== runRef.current) return;
         const cur = stateRef.current;
         const r = repeatRange(cur.rangeFrom, cur.rangeTo,
@@ -548,7 +561,7 @@ export function PlayerScreen({ params }: any) {
       <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#9A8655' }}>
         {label}</Text>
       <Row style={{ marginTop: 4 }}>
-        <TouchableOpacity accessibilityLabel={`Decrease ${label}`}
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Decrease ${label}`}
           onPress={() => set(Math.max(1, value - 1))}
           style={{ width: 36, height: 38, borderRadius: 19,
             backgroundColor: PILL_BG, alignItems: 'center',
@@ -557,7 +570,7 @@ export function PlayerScreen({ params }: any) {
         </TouchableOpacity>
         <Text style={{ minWidth: 34, textAlign: 'center', fontSize: 16,
           fontWeight: '800', color: INK }}>{value}</Text>
-        <TouchableOpacity accessibilityLabel={`Increase ${label}`}
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Increase ${label}`}
           onPress={() => set(Math.min(max, value + 1))}
           style={{ width: 36, height: 38, borderRadius: 19,
             backgroundColor: PILL_BG, alignItems: 'center',
@@ -569,7 +582,7 @@ export function PlayerScreen({ params }: any) {
   );
   const controlBtn = (glyph: string, label: string, onPress: () => void,
     active = false) => (
-    <TouchableOpacity key={label} accessibilityLabel={label}
+    <TouchableOpacity accessibilityRole="button" key={label} accessibilityLabel={label}
       accessibilityState={{ selected: active }} onPress={onPress}
       style={{ flex: 1, alignItems: 'center', paddingVertical: 10,
         borderRadius: 14, backgroundColor: active ? '#FBF3DC' : 'transparent' }}>
@@ -628,7 +641,7 @@ export function PlayerScreen({ params }: any) {
       <View style={{ flexDirection: 'row', backgroundColor: PILL_BG,
         borderRadius: 999, padding: 3 }}>
         {(['listen', 'watch'] as const).map((m) => (
-          <TouchableOpacity key={m}
+          <TouchableOpacity accessibilityRole="button" key={m}
             accessibilityLabel={`${m === 'listen' ? 'Listen' : 'Watch'} mode`}
             accessibilityState={{ selected: mode === m }}
             onPress={() => setMode(m)}
@@ -665,7 +678,7 @@ export function PlayerScreen({ params }: any) {
           </View>
         )}
         <Row style={{ justifyContent: 'center', marginTop: 14 }}>
-          <TouchableOpacity accessibilityLabel="Previous ayah"
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Previous ayah"
             onPress={() => void playAyah(surahN, Math.max(1, ayah - 1),
               repeatCount)}
             style={{ width: 52, height: 52, borderRadius: 26,
@@ -674,7 +687,7 @@ export function PlayerScreen({ params }: any) {
             <Text style={{ color: PILL_TEXT, fontSize: 18,
               fontWeight: '800' }}>⏮</Text>
           </TouchableOpacity>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             accessibilityLabel={playing && !paused ? 'Pause' : 'Play'}
             onPress={() => void togglePlay()}
             style={{ width: 72, height: 72, borderRadius: 36,
@@ -684,7 +697,7 @@ export function PlayerScreen({ params }: any) {
               fontWeight: '800' }}>
               {playing && !paused ? '❚❚' : '▶'}</Text>
           </TouchableOpacity>
-          <TouchableOpacity accessibilityLabel="Next ayah"
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Next ayah"
             onPress={() => void playAyah(surahN,
               Math.min(surah.ayahs, ayah + 1), repeatCount)}
             style={{ width: 52, height: 52, borderRadius: 26,
@@ -727,8 +740,9 @@ export function PlayerScreen({ params }: any) {
           }} />
         </Row>
         <Muted style={{ marginTop: 8 }}>
-          Preview streams the existing Alafasy ayah source for every
-          reciter selection; licensed per-reciter audio is pending.
+          Streaming {reciter?.name} via the public islamic.network
+          edition {reciter?.id} ({reciter?.bitrate} kbps). Downloads
+          in this preview are simulated — not offline.
         </Muted>
       </Card>
 
@@ -877,7 +891,7 @@ export function PlayerScreen({ params }: any) {
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0,
           bottom: 0, zIndex: 80, backgroundColor: 'rgba(26,21,8,0.42)',
           justifyContent: 'flex-end' }}>
-          <TouchableOpacity accessibilityLabel="Close sheet"
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close sheet"
             onPress={() => setSheet(null)} style={{ flex: 1 }} />
           <View style={{ backgroundColor: CARD, borderTopLeftRadius: 26,
             borderTopRightRadius: 26, padding: 22, paddingBottom: 34 }}>
@@ -1008,7 +1022,7 @@ export function GenerationsScreen() {
       <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#9A8655' }}>
         {label}</Text>
       <Row style={{ marginTop: 4 }}>
-        <TouchableOpacity accessibilityLabel={`Decrease ${label}`}
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Decrease ${label}`}
           onPress={() => set(Math.max(1, value - 1))}
           style={{ width: 36, height: 38, borderRadius: 19,
             backgroundColor: PILL_BG, alignItems: 'center',
@@ -1017,7 +1031,7 @@ export function GenerationsScreen() {
         </TouchableOpacity>
         <Text style={{ minWidth: 34, textAlign: 'center', fontSize: 16,
           fontWeight: '800', color: INK }}>{value}</Text>
-        <TouchableOpacity accessibilityLabel={`Increase ${label}`}
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Increase ${label}`}
           onPress={() => set(Math.min(max, value + 1))}
           style={{ width: 36, height: 38, borderRadius: 19,
             backgroundColor: PILL_BG, alignItems: 'center',

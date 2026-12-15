@@ -903,7 +903,7 @@ fun MomentsScreen(nav: Navigator) {
                 )
             }
         }
-        TileRow("Hisn al-Muslim", "132 chapters by moment") {
+        TileRow("Hisn al-Muslim", "114 categories — text licence pending") {
             nav.goIn(Tab.TOOLS, "hisn")
         }
         TileRow("Personal duas", "Your own words, private") {

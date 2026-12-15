@@ -702,7 +702,7 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
   const zoomBtnSize = Math.max(12, chromeGeo.zoomH - 4);
   const zoomBtn = (glyph: string, label: string, onPress: () => void) => (
     <TouchableOpacity key={label} accessibilityLabel={label}
-      hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+      hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }} // >=44pt target (audit H6)
       onPressIn={p.onControl} onPress={onPress}
       style={{ width: zoomBtnSize, height: zoomBtnSize,
         borderRadius: zoomBtnSize / 2,

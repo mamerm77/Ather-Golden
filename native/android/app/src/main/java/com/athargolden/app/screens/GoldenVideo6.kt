@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxWidth
 import com.athargolden.app.data.AppStore
+import androidx.compose.ui.platform.LocalContext
 import com.athargolden.app.theme.LocalTokens
 import com.athargolden.app.ui.ChipRow
 import com.athargolden.app.ui.GoldenRow
@@ -40,13 +41,36 @@ fun GoldenVideo6SettingsScreen(store: AppStore, nav: Navigator) {
                 Text("App icon colour", color = t.muted)
                 ChipRow(schemes, store.choice("v6Icon","Beige")) { store.setChoice("v6Icon",it) }
                 ChipRow(listOf("Off","Auto by device","Auto at sunset","Always dark"),
-                    store.choice("v6Dark","Off")) { store.setChoice("v6Dark",it) }
+                    store.choice("v6Dark","Off")) {
+                    store.setChoice("v6Dark",it)
+                    store.setDarkMode(it == "Always dark")
+                }
+                Text("Colour scheme applies to the app design pack. " +
+                    "Auto at sunset follows the device for now — " +
+                    "prayer-based switching is not built yet. App " +
+                    "icon colour is saved only; alternate icons are " +
+                    "not built yet.", color = t.muted)
             } }
         }
         if (show("Reading layout page tajweed marks clock")) {
             GoldenSection("Reading"); WhiteCard { Column {
                 ChipRow(listOf("Pages","Vertical","Vertical with translation"),
-                    store.choice("v6Layout","Pages")) { store.setChoice("v6Layout",it) }
+                    store.choice("v6Layout","Pages")) {
+                    store.setChoice("v6Layout",it)
+                    // Layout consumer: reader mode + translation
+                    // default in the vertical reader.
+                    when (it) {
+                        "Vertical" -> {
+                            store.setReaderMode("SCROLL")
+                            store.setFlag("showTranslation", false)
+                        }
+                        "Vertical with translation" -> {
+                            store.setReaderMode("SCROLL")
+                            store.setFlag("showTranslation", true)
+                        }
+                        else -> store.setReaderMode("MUSHAF")
+                    }
+                }
                 ChipRow(listOf("Cream","White","Sand","Grey","Night"),
                     store.choice("pageColor","Cream")) { store.setChoice("pageColor",it) }
                 listOf("tajweed" to "Tajweed colours","verseMarks" to "Verse marks",
@@ -61,13 +85,29 @@ fun GoldenVideo6SettingsScreen(store: AppStore, nav: Navigator) {
         }
         if (show("Audio offline storage cache download")) {
             GoldenSection("Audio & storage"); WhiteCard { Column {
-                Text("Cache ${store.choice("v6CacheMb","128")} MB · offline packs show sizes first.")
-                GoldenRow("⬇","Download all recitation","Licensed packs") { nav.go("downloads") }
-                GoldenRow("✕","Delete cache","Keeps downloaded copies") { store.setChoice("v6CacheMb","0") }
+                val context = LocalContext.current
+                var cachedPages by remember {
+                    mutableStateOf(MushafSvgCache.cachedCount(context)) }
+                Text("Printed-page cache: $cachedPages of 604 pages " +
+                    "on this device. Offline packs show sizes first.")
+                GoldenRow("⬇","Download all recitation",
+                    "Opens downloads — licensed packs only") {
+                    nav.go("downloads") }
+                GoldenRow("✕","Delete page cache",
+                    "Removes cached printed pages; your place, " +
+                    "bookmarks and notes stay") {
+                    MushafSvgCache.clear(context)
+                    cachedPages = MushafSvgCache.cachedCount(context)
+                }
             } }
         }
         if (show("Notifications prayer hadith verse athkar wird weekly")) {
             GoldenSection("Notifications"); WhiteCard { Column {
+                Text("Prayer alerts really schedule from " +
+                    "Notifications settings (permission asked " +
+                    "there). The other categories below are saved " +
+                    "preferences only — not scheduled yet, they " +
+                    "send nothing.", color = t.muted)
                 listOf("notifMaster" to "All notifications","notifPrayer" to "Prayer",
                     "notifHadith" to "Hadith","notifDailyVerse" to "Daily verse",
                     "notifAthkar" to "Athkar","notifWird" to "Wird",

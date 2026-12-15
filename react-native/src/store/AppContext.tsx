@@ -1,9 +1,14 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ThemePack, darkVariantOf, themeById } from '../theme/themes';
+import {
+  ThemePack, applyColorScheme, darkVariantOf, isRtlLanguage,
+  resolveDark, themeById, translateCore,
+} from '../theme/themes';
+import { rolloverTodayState, todayKeyInTimeZone } from '../services/prayerTime';
 import { isAutoDark } from '../components/goldenGaps';
 import { notificationDefaultPrefs } from '../data/batchLogic';
+import { prayerCity } from '../data/imuslim360';
 
 /**
  * Quran Tayiba (user-facing product name; Golden Quran design language,
@@ -84,6 +89,9 @@ type State = {
   copies: string[]; downloaded: string[]; favorites: string[];
   khatmah: KhatmahPlan;
   athkarDone: Record<string, number>;
+  // H4: the calendar day `prayed` / `athkarDone` belong to
+  // (YYYY-MM-DD, city timezone); stale days reset on load/rollover.
+  prayedDate: string; athkarDate: string;
   misbaha: number; alertsRead: string[];
   playlists: { name: string; items: string[] }[];
   location: string;
@@ -134,9 +142,17 @@ const init: State = {
     // app-wide (Mushaf/Quran type keeps its own fontSize pref).
     // Per-copy renames live under copyName_<editionId> prefs.
     autoDarkByDevice: false, appFontScale: 100,
+    // Video6 settings defaults (audit H2/H3: wired in AppContext /
+    // Dashboard / reader, or labelled not-applied in Settings).
+    darkMode: 'Off', colorScheme: 'beige', appIconColor: 'beige',
+    readingLayout: 'Pages', pageColor: 'cream', verseMarks: true,
+    autoNextPage: false, offlineRecitation: false,
+    wifiOnlyDownloads: true, prayerMethod: '',
+    asrMethod: 'Standard (Shafi‘i)',
   },
   copies: ['hafs'], downloaded: ['hafs'], favorites: [],
-  khatmah: null, athkarDone: {}, misbaha: 0, alertsRead: [],
+  khatmah: null, athkarDone: {}, prayedDate: '', athkarDate: '',
+  misbaha: 0, alertsRead: [],
   playlists: [{ name: 'Morning listening', items: ['Al-Faatiha', 'Ya-Seen'] }],
   location: 'Dubai',
   memo: [], readingLog: {}, history: [],
@@ -199,7 +215,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           else if (typeof val === typeof init[k] || init[k] === null) clean[k] = val;
         }
         clean.prefs = prefs;
-        setS(clean);
+        // H4: yesterday's prayed/athkar marks never leak into today.
+        setS(rolloverTodayState(clean,
+          todayKeyInTimeZone(new Date(), prayerCity(clean.location).timeZone)));
       }
       hydrated.current = true;
       setHydratedUi(true);
@@ -208,10 +226,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const update = (p: Partial<State>) =>
     setS((prev) => {
-      const n = { ...prev, ...p };
+      // H4: writing today-state stamps it with today's date key;
+      // writing after midnight first rolls the stale day over.
+      const base = (p.prayed || p.athkarDone)
+        ? rolloverTodayState(prev,
+            todayKeyInTimeZone(new Date(), prayerCity(prev.location).timeZone))
+        : prev;
+      const n = { ...base, ...p };
       persist(n);
       return n;
     });
+  // H4: an app left open across midnight resets today-state too.
+  useEffect(() => {
+    const id = setInterval(() => {
+      setS((prev) => {
+        const n = rolloverTodayState(prev,
+          todayKeyInTimeZone(new Date(), prayerCity(prev.location).timeZone));
+        if (n !== prev) persist(n);
+        return n;
+      });
+    }, 60000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const setPref = (k: string, v: boolean | string | number) =>
     setS((prev) => {
       const n = { ...prev, prefs: { ...prev.prefs, [k]: v } };
@@ -261,12 +298,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // device scheme swaps the chosen pack for its warm-dark variant;
   // the Mushaf cream/scripture is never darkened (themes.ts).
   const baseTheme = themeById(s.themeId) as ThemePack;
-  const theme = isAutoDark(s.prefs.autoDarkByDevice, deviceScheme)
-    ? darkVariantOf(baseTheme) : baseTheme;
+  // H2: darkMode (Off / Auto by device / Auto at sunset / Always
+  // dark) and the colour scheme actually resolve into the theme;
+  // the Mushaf cream/scripture is never darkened or re-tinted.
+  const dark = resolveDark(s.prefs, deviceScheme, new Date().getHours()) ||
+    isAutoDark(s.prefs.autoDarkByDevice, deviceScheme);
+  const theme = applyColorScheme(
+    dark ? darkVariantOf(baseTheme) : baseTheme, s.prefs.colorScheme);
+  // H1: core-label localisation + RTL mirroring for ar/ur/fa/he
+  // (and Sorani Kurdish direction); other languages stay English
+  // and are labelled as not applied in Settings.
+  const language = String(s.prefs.language || 'English');
+  const rtl = isRtlLanguage(language);
+  const t = (english: string) => translateCore(language, english);
   return (
     <Ctx.Provider value={{
       s, update, setPref, theme, dark: !!theme.dark, deviceScheme,
-      route, go, back, canGoBack, tab, setTab,
+      route, go, back, canGoBack, tab, setTab, language, rtl, t,
     }}>{hydratedUi ? children : null}</Ctx.Provider>
   );
 }

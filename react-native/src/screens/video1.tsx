@@ -46,7 +46,7 @@ const shadow = {
 
 const circleBtn = (glyph: string, label: string, onPress: () => void,
   active = false) => (
-  <TouchableOpacity key={label} accessibilityLabel={label}
+  <TouchableOpacity accessibilityRole="button" key={label} accessibilityLabel={label}
     accessibilityState={{ selected: active }} onPress={onPress}
     activeOpacity={0.85}
     style={[{ width: 44, height: 44, borderRadius: 22, alignItems: 'center',
@@ -58,7 +58,7 @@ const circleBtn = (glyph: string, label: string, onPress: () => void,
 );
 
 const chip = (label: string, selected: boolean, onPress: () => void) => (
-  <TouchableOpacity key={label} accessibilityLabel={label}
+  <TouchableOpacity accessibilityRole="button" key={label} accessibilityLabel={label}
     accessibilityState={{ selected }} onPress={onPress} activeOpacity={0.85}
     style={{ borderRadius: 999, paddingHorizontal: 14, minHeight: 38,
       justifyContent: 'center',
@@ -158,7 +158,7 @@ export function ExploreOverlay({ page, surahN, juz, playing, paused,
     setScrubPage(null);
   };
   const menuItem = (label: string, onPress: () => void) => (
-    <TouchableOpacity key={label} accessibilityLabel={label}
+    <TouchableOpacity accessibilityRole="button" key={label} accessibilityLabel={label}
       onPress={() => { setMenu(false); onPress(); }}
       style={{ paddingHorizontal: 16, minHeight: 46,
         justifyContent: 'center' }}>
@@ -215,7 +215,7 @@ export function ExploreOverlay({ page, surahN, juz, playing, paused,
             ['vertical', '☰ Vertical page scrolling'],
             ['translation', '文 Vertical with translation'],
           ] as const).map(([id, label]) => (
-            <TouchableOpacity key={id} accessibilityLabel={label}
+            <TouchableOpacity accessibilityRole="button" key={id} accessibilityLabel={label}
               accessibilityState={{ selected: viewMode === id }}
               onPress={() => id === 'bookmarks'
                 ? (setViewMenu(false), onOpenIndex('bookmarks'))
@@ -240,7 +240,7 @@ export function ExploreOverlay({ page, surahN, juz, playing, paused,
 
       {/* Next-prayer countdown strip */}
       {viewMode === 'pages' && sections.prayer && (
-        <TouchableOpacity accessibilityLabel="Next prayer — open Prayer"
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Next prayer — open Prayer"
           onPress={() => leave('Prayer')} activeOpacity={0.9}
           style={[{ marginHorizontal: 14, marginTop: 14,
             backgroundColor: CARD, borderRadius: 18, padding: 14,
@@ -329,7 +329,7 @@ export function ExploreOverlay({ page, surahN, juz, playing, paused,
         <View style={[{ backgroundColor: CARD, borderRadius: 18,
           paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row',
           alignItems: 'center', gap: 10 }, shadow]}>
-          <TouchableOpacity accessibilityLabel="Open Index"
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Index"
             onPress={() => onOpenIndex()} style={{ flex: 1 }}>
             <Text numberOfLines={1} style={{ fontSize: 16,
               fontWeight: '800', color: INK }}>
@@ -347,7 +347,7 @@ export function ExploreOverlay({ page, surahN, juz, playing, paused,
           <View style={[{ backgroundColor: CARD, borderRadius: 18,
             paddingHorizontal: 14, paddingVertical: 10,
             flexDirection: 'row', alignItems: 'center', gap: 12 }, shadow]}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               accessibilityLabel={playing && !paused
                 ? 'Pause recitation'
                 : `Play from this page, page ${page}, reciter ${reciter?.name}`}
@@ -366,7 +366,7 @@ export function ExploreOverlay({ page, surahN, juz, playing, paused,
                 {playing && !paused ? 'Playing' : 'Play from this page'}
                 {' '}· {reciter?.style}</Text>
             </View>
-            <TouchableOpacity accessibilityLabel="Change reciter"
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change reciter"
               onPress={cycleReciter}
               style={{ backgroundColor: PILL_BG, borderRadius: 999,
                 paddingHorizontal: 12, minHeight: 38,
@@ -383,7 +383,7 @@ export function ExploreOverlay({ page, surahN, juz, playing, paused,
               {EXPLORE_TABS.map((t) => {
                 const selected = t.name === 'Quran';
                 return (
-                  <TouchableOpacity key={t.name}
+                  <TouchableOpacity accessibilityRole="button" key={t.name}
                     accessibilityLabel={`${t.name} tab`}
                     accessibilityState={{ selected }}
                     onPress={() => (selected ? onClose() : leave(t.name))}
@@ -447,7 +447,8 @@ export function IndexPanel({ currentPage, currentSurah, onClose,
   const [tab, setTab] = useState<IndexTab>(initialTab);
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<SavedSort>('date');
-  const edition = MUSHAFS.find((m) => m.id === s.editionId) ?? MUSHAFS[0];
+  const edition = MUSHAFS.find(
+    (m) => m.id === s.editionId && m.selectable) ?? MUSHAFS[0];
   const copyName = resolveCopyName(s.prefs, edition.id, edition.name);
   const query = q.trim().toLowerCase();
 
@@ -528,14 +529,14 @@ export function IndexPanel({ currentPage, currentSurah, onClose,
     <View key={key} style={{ flexDirection: 'row', alignItems: 'center',
       backgroundColor: CARD, borderRadius: 16, paddingHorizontal: 14,
       paddingVertical: 11, marginVertical: 3.5 }}>
-      <TouchableOpacity accessibilityLabel={`Open ${title}`}
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open ${title}`}
         onPress={() => onOpenPage(page)} style={{ flex: 1 }}>
         <Text style={{ fontWeight: '800', fontSize: 15, color: INK }}>
           {title}</Text>
         <Text numberOfLines={2} style={{ color: '#9A8655', fontSize: 12.5,
           marginTop: 2 }}>{detail}</Text>
       </TouchableOpacity>
-      <TouchableOpacity accessibilityLabel={`Remove ${title}`}
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${title}`}
         onPress={onRemove}
         style={{ width: 40, height: 44, alignItems: 'center',
           justifyContent: 'center' }}>
@@ -556,7 +557,7 @@ export function IndexPanel({ currentPage, currentSurah, onClose,
               color: '#9A8655', marginTop: 1 }}>
               {copyName} · {edition.riwayah}</Text>
           </View>
-          <TouchableOpacity accessibilityLabel="Change Quran copy"
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change Quran copy"
             onPress={onChangeCopy} activeOpacity={0.85}
             style={{ backgroundColor: PILL_BG, borderRadius: 999,
               paddingHorizontal: 16, minHeight: 42,
@@ -569,7 +570,7 @@ export function IndexPanel({ currentPage, currentSurah, onClose,
         <View style={{ flexDirection: 'row', backgroundColor: PILL_BG,
           borderRadius: 999, padding: 3, marginTop: 14 }}>
           {INDEX_TABS.map((t) => (
-            <TouchableOpacity key={t.id} accessibilityLabel={`${t.label} tab`}
+            <TouchableOpacity accessibilityRole="button" key={t.id} accessibilityLabel={`${t.label} tab`}
               accessibilityState={{ selected: tab === t.id }}
               onPress={() => setTab(t.id)}
               style={{ flex: 1, borderRadius: 999, minHeight: 40,
@@ -604,7 +605,7 @@ export function IndexPanel({ currentPage, currentSurah, onClose,
               {sec.items.map((x) => {
                 const current = x.n === currentSurah;
                 return (
-                  <TouchableOpacity key={x.n}
+                  <TouchableOpacity accessibilityRole="button" key={x.n}
                     accessibilityLabel={`Read ${surahDisplayName(x.n)}, ${x.ayahs} ayahs, ${revelationPlace(x.n)}, page ${Math.min(604, x.page)}${current ? ', current surah' : ''}`}
                     accessibilityState={{ selected: current }}
                     onPress={() => onOpenPage(Math.min(604, x.page))}
@@ -654,7 +655,7 @@ export function IndexPanel({ currentPage, currentSurah, onClose,
                 const current = juzForPage(currentPage) === p.juz &&
                   Math.abs(currentPage - p.page) <= 2;
                 return (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     key={`${p.hizb}-${p.quarter}`}
                     accessibilityLabel={`${FRACTION_LABEL[p.quarter - 1]} of Hizb ${p.hizb}, quarter ${p.quarter}, page ${p.page}${p.exact ? '' : ', nearest page estimate'}`}
                     onPress={() => onOpenPage(p.page)}
@@ -738,19 +739,23 @@ export function IndexPanel({ currentPage, currentSurah, onClose,
 export const COPY_CATALOGUE: {
   id: string; segment: 'hafs' | 'other'; title: string; sub: string;
   size: string;
+  /** D2: only the licensed Hafs edition in hand is selectable.
+   *  Warsh/Qaloon and print-specific Hafs prints are catalogue-only
+   *  licence-pending — never opened with substitute artwork. */
+  selectable: boolean;
 }[] = [
   { id: 'hafs', segment: 'hafs', title: 'Hafs Narration — Madinah print',
-    sub: '2001 (1422H)', size: '~52 MB' },
+    sub: '2001 (1422H)', size: '~52 MB', selectable: true },
   { id: 'hafs-1985', segment: 'hafs',
     title: 'Hafs Narration — Madinah print', sub: '1985 (1405H)',
-    size: '~48 MB' },
+    size: '~48 MB', selectable: false },
   { id: 'hafs-2017', segment: 'hafs',
     title: 'Hafs Narration — Madinah print', sub: '2017 (1439H)',
-    size: '~55 MB' },
+    size: '~55 MB', selectable: false },
   { id: 'qaloon', segment: 'other', title: 'Qaloon Narration',
-    sub: 'King Fahd print', size: '~50 MB' },
+    sub: 'King Fahd print', size: '~50 MB', selectable: false },
   { id: 'warsh', segment: 'other', title: 'Warsh Narration',
-    sub: 'Madinah print · Arabic', size: '~50 MB' },
+    sub: 'Madinah print · Arabic', size: '~50 MB', selectable: false },
 ];
 export const copySubtitle = (id: string): string =>
   COPY_CATALOGUE.find((c) => c.id === id)?.sub ??
@@ -819,6 +824,7 @@ export function AddCopySheet({ onClose, onAdded }: {
     if (timer.current) clearInterval(timer.current);
   }, []);
   const startDownload = () => {
+    if (!entry?.selectable) return; // D2 licence-pending: never add
     setStage('downloading'); setProgress(0);
     timer.current = setInterval(() => {
       setProgress((p) => {
@@ -851,7 +857,7 @@ export function AddCopySheet({ onClose, onAdded }: {
   };
   const primaryBtn = (label: string, onPress: () => void,
     disabled = false) => (
-    <TouchableOpacity accessibilityLabel={label} disabled={disabled}
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} disabled={disabled}
       accessibilityState={{ disabled }} onPress={onPress}
       activeOpacity={0.85}
       style={{ flex: 1, backgroundColor: disabled ? '#D8C9A3' : BROWN,
@@ -862,7 +868,7 @@ export function AddCopySheet({ onClose, onAdded }: {
     </TouchableOpacity>
   );
   const ghostBtn = (label: string, onPress: () => void) => (
-    <TouchableOpacity accessibilityLabel={label} onPress={onPress}
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
       activeOpacity={0.85}
       style={{ borderRadius: 999, minHeight: 50, paddingHorizontal: 18,
         alignItems: 'center', justifyContent: 'center',
@@ -876,7 +882,7 @@ export function AddCopySheet({ onClose, onAdded }: {
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0,
       bottom: 0, zIndex: 80, backgroundColor: 'rgba(26,21,8,0.42)',
       justifyContent: 'flex-end' }}>
-      <TouchableOpacity accessibilityLabel="Cancel adding a copy"
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel adding a copy"
         onPress={stage === 'downloading' ? cancelDownload : onClose}
         style={{ flex: 1 }} />
       <View style={{ backgroundColor: '#FFFDF4',
@@ -891,7 +897,7 @@ export function AddCopySheet({ onClose, onAdded }: {
             {stage === 'list' ? 'Add a Quran Copy'
               : stage === 'done' ? 'Copy added'
               : entry?.title ?? 'Add a Quran Copy'}</Text>
-          <TouchableOpacity accessibilityLabel="Cancel"
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel"
             onPress={stage === 'downloading' ? cancelDownload : onClose}
             style={{ paddingHorizontal: 8, paddingVertical: 8 }}>
             <Text style={{ color: BROWN, fontSize: 15,
@@ -905,7 +911,7 @@ export function AddCopySheet({ onClose, onAdded }: {
               borderRadius: 999, padding: 3, marginTop: 12 }}>
               {([['hafs', 'Hafs Narration Prints'],
                 ['other', 'Other Narrations']] as const).map(([id, label]) => (
-                <TouchableOpacity key={id} accessibilityLabel={label}
+                <TouchableOpacity accessibilityRole="button" key={id} accessibilityLabel={label}
                   accessibilityState={{ selected: segment === id }}
                   onPress={() => setSegment(id)}
                   style={{ flex: 1, borderRadius: 999, minHeight: 42,
@@ -921,11 +927,15 @@ export function AddCopySheet({ onClose, onAdded }: {
               .map((c) => {
                 const owned = (s.copies ?? []).includes(c.id);
                 return (
-                  <TouchableOpacity key={c.id}
-                    accessibilityLabel={`${c.title}, ${c.sub}${owned ? ', already in your copies' : ''}`}
-                    onPress={() => {
+                  <TouchableOpacity key={c.id} accessibilityRole="button"
+                    disabled={!c.selectable}
+                    accessibilityState={{ disabled: !c.selectable }}
+                    accessibilityLabel={c.selectable
+                      ? `${c.title}, ${c.sub}${owned ? ', already in your copies' : ''}`
+                      : `${c.title}, ${c.sub}, licence pending, not selectable`}
+                    onPress={() => { if (c.selectable) {
                       setSelectedId(c.id); setName(''); setStage('detail');
-                    }}
+                    } }}
                     style={{ flexDirection: 'row', alignItems: 'center',
                       gap: 12, backgroundColor: CREAM, borderRadius: 16,
                       padding: 12, marginTop: 10, borderWidth: 1,
@@ -937,7 +947,9 @@ export function AddCopySheet({ onClose, onAdded }: {
                         color: INK }}>{c.title}</Text>
                       <Text style={{ fontSize: 12.5, color: '#9A8655',
                         marginTop: 2 }}>
-                        {c.sub} · 604 pages · {c.size}</Text>
+                        {c.selectable
+                          ? `${c.sub} · 604 pages · ${c.size}`
+                          : `${c.sub} · licence pending · not selectable — no substitute artwork`}</Text>
                       {owned && (
                         <Text style={{ fontSize: 12, color: BROWN,
                           fontWeight: '800', marginTop: 2 }}>
@@ -950,9 +962,10 @@ export function AddCopySheet({ onClose, onAdded }: {
               })}
             <Text style={{ fontSize: 12, color: '#9A8655', lineHeight: 17,
               marginTop: 14 }}>
-              Editions are listed by narration and print. Unlicensed
-              printed artwork is labelled in the reader — no substitute
-              print is ever shown as the real one.
+              Only the Hafs edition with artwork in hand is selectable.
+              Warsh, Qaloon and print-specific editions are
+              licence-pending and cannot be added or opened — Hafs
+              pages are never substituted under another riwayah/print.
             </Text>
           </>)}
 
@@ -1002,7 +1015,8 @@ export function AddCopySheet({ onClose, onAdded }: {
               <Text style={{ fontSize: 13.5, lineHeight: 20,
                 color: '#6E5518', marginTop: 6 }}>
                 {entry.title} · {entry.sub} · 604 pages · {entry.size}.
-                {'\n'}Simulated preview download — no file is fetched
+                {'\n'}Simulated preview download (simulated state only,
+                not offline) — no file is fetched
                 in the web preview; the native app downloads the
                 licensed edition for offline reading.
               </Text>
@@ -1045,7 +1059,8 @@ export function AddCopySheet({ onClose, onAdded }: {
             <Text style={{ fontSize: 15, lineHeight: 22, color: '#6E5518',
               marginTop: 16 }} accessibilityLiveRegion="polite">
               “{sanitiseCopyName(name)}” is in My Quran Copies and the
-              copies carousel, at page 1. Your other copies keep their
+              copies carousel, at page 1 (simulated download — not
+              offline in the preview). Your other copies keep their
               own places.
             </Text>
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
@@ -1068,7 +1083,9 @@ export function CopiesCarousel({ onOpenCopy }: {
 }) {
   const { s, update, setPref, go } = useApp();
   const { width, height } = useWindowDimensions();
-  const copies = MUSHAFS.filter((m) => (s.copies ?? []).includes(m.id));
+  // D2: legacy non-selectable copies never open in the carousel.
+  const copies = MUSHAFS.filter(
+    (m) => m.selectable && (s.copies ?? []).includes(m.id));
   const list = copies.length ? copies : [MUSHAFS[0]];
   const currentIdx = Math.max(0,
     list.findIndex((m) => m.id === s.editionId));
@@ -1118,7 +1135,7 @@ export function CopiesCarousel({ onOpenCopy }: {
               alignItems: 'center', paddingTop: 66,
               paddingHorizontal: 24 }}>
               <View style={{ width: coverW }}>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   accessibilityLabel={current
                     ? `Continue ${name} at page ${page}`
                     : `Open ${name}`}
@@ -1138,7 +1155,7 @@ export function CopiesCarousel({ onOpenCopy }: {
                       fontWeight: '800' }}>Current</Text>
                   </View>
                 )}
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   accessibilityLabel={`Edit copy ${name}`}
                   onPress={() => {
                     setEditingId(m.id); setDraftName(name);
@@ -1163,7 +1180,7 @@ export function CopiesCarousel({ onOpenCopy }: {
               <View style={{ flexDirection: 'row', gap: 10,
                 marginTop: 14, width: '100%', maxWidth: 380 }}>
                 {current ? (<>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     accessibilityLabel={`Continue reading ${name} at page ${page}`}
                     onPress={() => onOpenCopy(m.id, 'continue')}
                     activeOpacity={0.85}
@@ -1173,7 +1190,7 @@ export function CopiesCarousel({ onOpenCopy }: {
                     <Text style={{ color: '#FFF', fontSize: 15,
                       fontWeight: '800' }}>Continue · p.{page}</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     accessibilityLabel={`Start ${name} from Al-Fatihah`}
                     onPress={() => onOpenCopy(m.id, 'start')}
                     activeOpacity={0.85}
@@ -1185,7 +1202,7 @@ export function CopiesCarousel({ onOpenCopy }: {
                       fontWeight: '800' }}>Start</Text>
                   </TouchableOpacity>
                 </>) : (
-                  <TouchableOpacity accessibilityLabel={`Open ${name}`}
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open ${name}`}
                     onPress={() => onOpenCopy(m.id, 'open')}
                     activeOpacity={0.85}
                     style={{ flex: 1, backgroundColor: BROWN,
@@ -1205,7 +1222,7 @@ export function CopiesCarousel({ onOpenCopy }: {
       <View style={{ position: 'absolute', top: 10, left: 14, right: 14,
         flexDirection: 'row', alignItems: 'center',
         justifyContent: 'space-between' }} pointerEvents="box-none">
-        <TouchableOpacity accessibilityLabel="Close copies — back to tabs"
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close copies — back to tabs"
           onPress={() => go('Tools')} activeOpacity={0.85}
           style={[{ height: 42, borderRadius: 21, flexDirection: 'row',
             alignItems: 'center', paddingHorizontal: 14,
@@ -1224,7 +1241,7 @@ export function CopiesCarousel({ onOpenCopy }: {
           <Text style={{ color: PILL_TEXT, fontSize: 12,
             fontWeight: '800' }}>{dotsLabel}</Text>
         ) : list.map((m, i) => (
-          <TouchableOpacity key={m.id}
+          <TouchableOpacity accessibilityRole="button" key={m.id}
             accessibilityLabel={`Copy ${i + 1} of ${list.length}: ${resolveCopyName(s.prefs, m.id, m.name)}`}
             accessibilityState={{ selected: i === index }}
             onPress={() => goTo(i)}
@@ -1241,7 +1258,7 @@ export function CopiesCarousel({ onOpenCopy }: {
       {/* Add new copy */}
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 18,
         alignItems: 'center' }} pointerEvents="box-none">
-        <TouchableOpacity accessibilityLabel="Add a new Quran Copy"
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add a new Quran Copy"
           onPress={() => setAdding(true)} activeOpacity={0.85}
           style={[{ backgroundColor: PILL_BG, borderRadius: 999,
             paddingHorizontal: 24, minHeight: 50, flexDirection: 'row',
@@ -1282,7 +1299,7 @@ export function CopiesCarousel({ onOpenCopy }: {
                 minHeight: 52, color: INK, fontSize: 16, marginTop: 14 }} />
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 14,
               flexWrap: 'wrap' }}>
-              <TouchableOpacity accessibilityLabel="Save copy name"
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Save copy name"
                 onPress={() => {
                   const clean = sanitiseCopyName(draftName);
                   setPref(copyNamePrefKey(editing.id),
@@ -1296,7 +1313,7 @@ export function CopiesCarousel({ onOpenCopy }: {
                   fontSize: 15 }}>Save</Text>
               </TouchableOpacity>
               {editing.id !== s.editionId && (
-                <TouchableOpacity accessibilityLabel="Set as current copy"
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Set as current copy"
                   onPress={() => {
                     update({ editionId: editing.id }); setEditingId(null);
                   }}
@@ -1307,7 +1324,7 @@ export function CopiesCarousel({ onOpenCopy }: {
                     fontSize: 14 }}>Set current</Text>
                 </TouchableOpacity>
               )}
-              <TouchableOpacity accessibilityLabel="Cancel editing copy"
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel editing copy"
                 onPress={() => setEditingId(null)}
                 style={{ paddingHorizontal: 14, minHeight: 46,
                   justifyContent: 'center' }}>
@@ -1320,7 +1337,7 @@ export function CopiesCarousel({ onOpenCopy }: {
               Cover edition</Text>
             <CoverEditionPicker />
             {list.length > 1 && editing.id !== s.editionId && (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 accessibilityLabel={`Remove ${resolveCopyName(s.prefs, editing.id, editing.name)} from your copies`}
                 onPress={() => {
                   update({

@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.athargolden.app.data.AppStore
 import com.athargolden.app.data.ContentData
+import com.athargolden.app.data.LibraryCatalog
 import com.athargolden.app.model.DhikrItem
 import com.athargolden.app.model.PrayerDay
 import com.athargolden.app.theme.LocalTokens
@@ -130,7 +131,7 @@ fun DhikrHubScreen(store: AppStore, nav: Navigator) {
                     CoreTileItem("Counter", "Tasbih · walking · focus", "◎") {
                         nav.go("tasbih")
                     },
-                    CoreTileItem("Hisn al-Muslim", "132 chapters, grouped", "۞") {
+                    CoreTileItem("Hisn al-Muslim", "114 categories — text licence pending", "۞") {
                         nav.go("hisn")
                     },
                     CoreTileItem("40 Rabbana", "Quranic duas with references", "✦") {
@@ -371,10 +372,11 @@ fun HisnScreen(nav: Navigator) {
     val t = LocalTokens.current
     var query by remember { mutableStateOf("") }
     ScreenColumn {
-        HeroCard("Hisn al-Muslim", "132 chapters — Fortress of the Muslim")
+        HeroCard("Hisn al-Muslim",
+            "114 categories — chapter text licence pending")
         OutlinedTextField(
             value = query, onValueChange = { query = it },
-            label = { Text("Search chapters, e.g. travel, sleep, debt") },
+            label = { Text("Search categories, e.g. travel, sleep, debt") },
             modifier = Modifier.fillMaxWidth(), singleLine = true
         )
         TileRow("Morning adhkar", "Open the counted set") { nav.go("adhkarMorning") }
@@ -382,24 +384,32 @@ fun HisnScreen(nav: Navigator) {
         TileRow("After-salah azkar", "Open the counted set") {
             nav.go("adhkarAfterSalah")
         }
-        ContentData.hisnChapterGroups
-            .filter { query.isBlank() || it.contains(query, ignoreCase = true) }
-            .forEachIndexed { i, group ->
+        // Title only per category: no substitute dua is shown under
+        // a chapter until the licensed corpus lands (audit D3).
+        LibraryCatalog.hisnCategories
+            .withIndex()
+            .filter { (i, title) -> query.isBlank() ||
+                title.contains(query, ignoreCase = true) ||
+                (i + 1).toString() == query.trim() }
+            .forEach { (i, title) ->
                 AtharCard {
                     Text(
-                        "${i + 1}. $group", color = t.text,
+                        "${i + 1}. $title", color = t.text,
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        "Sourced duas with references; count context preserved " +
-                            "per chapter in the verified text.",
-                        color = t.muted, style = MaterialTheme.typography.bodyMedium
+                        "Title only — the chapter text is " +
+                            "licence-pending. No substitute dua is " +
+                            "shown under this chapter.",
+                        color = t.muted,
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
             }
         SourceNote(
-            "Chapter groups and the morning/evening/after-salah sets are live; " +
-                "the full 132-chapter verified text imports after scholarly review."
+            "All 114 category titles are loaded; the chapter texts " +
+                "import after licence + scholarly review. The " +
+                "morning/evening/after-salah sets above are sourced."
         )
     }
 }
@@ -473,27 +483,25 @@ fun NamesScreen() {
 }
 
 @Composable
-fun RabbanaScreen() {
+fun RabbanaScreen(nav: Navigator) {
     val t = LocalTokens.current
     ScreenColumn {
-        HeroCard("40 Rabbana Duas", "“Our Lord…” — duas from the Quran itself")
-        ContentData.rabbanaSample.forEach { dua ->
-            ScriptureCard {
-                Text(dua.title, color = t.goldText, fontWeight = FontWeight.Bold)
-                ArabicText(dua.arabic, 24f)
-                Text(
-                    dua.translation, color = t.mushafText,
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                Text(
-                    dua.source, color = t.muted,
-                    style = MaterialTheme.typography.bodySmall
-                )
+        HeroCard("40 Rabbana Duas",
+            "“Our Lord…” — 40 distinct duas from the Quran itself")
+        // All 40 references/titles (preview parity); tap opens the
+        // ayah in the reader so the Arabic is read in the Mushaf,
+        // never retyped here.
+        LibraryCatalog.rabbana.forEach { dua ->
+            TileRow("${dua.n}. ${dua.title}", "Quran ${dua.ref} · open in reader") {
+                val parts = dua.ref.split(":")
+                nav.openReader(
+                    parts.getOrNull(0)?.toIntOrNull() ?: 1,
+                    ayah = parts.getOrNull(1)?.toIntOrNull() ?: 1)
             }
         }
         SourceNote(
-            "Sourced sample with references; the full 40 ship after " +
-                "scholarly review."
+            "40 distinct Quranic supplications by reference; titles " +
+                "are original. Arabic text is read in the Mushaf."
         )
     }
 }

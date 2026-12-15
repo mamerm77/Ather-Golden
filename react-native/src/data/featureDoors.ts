@@ -12,6 +12,8 @@ export type FeatureDoor = {
   app: string; name: string; status: 'working' | 'ui' | 'placeholder';
   placement: string; slug: string; productionVisible: boolean;
   door: string | null; params?: Record<string, string | number>;
+  /** D2: catalogue-only until licensed (Warsh/Qaloon). */
+  licencePending?: boolean;
 };
 export const FEATURE_DOORS: FeatureDoor[] = [
   { app: "ATHAR", name: "Istighfar lifetime journey", status: "ui", placement: "Dhikr", slug: "istighfar", productionVisible: true, door: "Tasbih" },
@@ -28,7 +30,7 @@ export const FEATURE_DOORS: FeatureDoor[] = [
   { app: "ATHAR", name: "Recitation coach", status: "placeholder", placement: "Quran", slug: "coach", productionVisible: false, door: null },
   { app: "ATHAR", name: "Hifz spaced review", status: "placeholder", placement: "Quran", slug: "hifz", productionVisible: false, door: "Memorise" },
   { app: "ATHAR", name: "Mushaf Hafs", status: "ui", placement: "Quran", slug: "mushaf", productionVisible: true, door: "Cover" },
-  { app: "ATHAR", name: "Mushaf Warsh", status: "ui", placement: "Quran", slug: "mushaf", productionVisible: true, door: "Mushaf" },
+  { app: "ATHAR", name: "Mushaf Warsh", status: "ui", placement: "Quran", slug: "mushaf", productionVisible: false, door: "Mushaf", licencePending: true },
   { app: "ATHAR", name: "Mushaf Fahd", status: "ui", placement: "Quran", slug: "mushaf", productionVisible: true, door: "Mushaf" },
   { app: "ATHAR", name: "Ramadan mode", status: "ui", placement: "Home", slug: "ramadan", productionVisible: true, door: "Ramadan" },
   { app: "ATHAR", name: "Zakat calculator", status: "working", placement: "Home", slug: "zakat", productionVisible: true, door: "Zakat" },
@@ -105,7 +107,7 @@ export const FEATURE_DOORS: FeatureDoor[] = [
   { app: "Athkar", name: "Widget designer", status: "placeholder", placement: "Contextual", slug: "widgets", productionVisible: false, door: null },
   { app: "Athkar", name: "TV app", status: "placeholder", placement: "Contextual", slug: "dhikr", productionVisible: false, door: null },
   { app: "Athkar", name: "Hijri icon", status: "placeholder", placement: "Contextual", slug: "dhikr", productionVisible: false, door: null },
-  { app: "Golden Quran", name: "Qaloon riwayah", status: "placeholder", placement: "Quran", slug: "quran", productionVisible: false, door: "Mushaf" },
+  { app: "Golden Quran", name: "Qaloon riwayah", status: "placeholder", placement: "Quran", slug: "quran", productionVisible: false, door: "Mushaf", licencePending: true },
   { app: "Golden Quran", name: "Line-by-line Mushaf", status: "ui", placement: "Quran", slug: "mushaf", productionVisible: true, door: "Cover" },
   { app: "Golden Quran", name: "Topic colour-coding", status: "placeholder", placement: "Quran", slug: "quran", productionVisible: false, door: "Appearance" },
   { app: "Golden Quran", name: "Linguistics i'rab/morphology", status: "placeholder", placement: "Quran", slug: "linguistics", productionVisible: false, door: "BookCategory", params: {"id": "grammar"} },

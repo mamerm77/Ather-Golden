@@ -1,5 +1,8 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Share, Switch } from 'react-native';
+import {
+  View, Text, TouchableOpacity, ScrollView, Share, Switch,
+  Platform, SafeAreaView,
+} from 'react-native';
 import { useApp } from '../store/AppContext';
 import { QURAN_FONT, RADIUS, SPACE } from '../theme/themes';
 import { PhotorealCover } from './PhotorealCover';
@@ -28,6 +31,32 @@ export const PREVIEW_LABEL = 'Quran Tayiba · Web preview — native app in deve
  * at the top of the shell, so it can never cover content.
  */
 export const TAB_BAR_CLEARANCE = 112;
+
+/**
+ * H8 safe-area insets, OUTSIDE the content bands: on web the CSS
+ * env(safe-area-inset-*) values pad the container; on native
+ * SafeAreaView does the same. Children (reader bands, cover
+ * affordances, tab bar) therefore never sit under a notch or the
+ * home indicator, while artwork/grounds behind this container can
+ * still bleed edge-to-edge.
+ */
+export function SafeInsets({ children, style, pointerEvents }: any) {
+  if (Platform.OS === 'web') {
+    return (
+      <View pointerEvents={pointerEvents} style={[{ flex: 1,
+        paddingTop: 'env(safe-area-inset-top)' as any,
+        paddingBottom: 'env(safe-area-inset-bottom)' as any,
+        paddingLeft: 'env(safe-area-inset-left)' as any,
+        paddingRight: 'env(safe-area-inset-right)' as any }, style]}>
+        {children}
+      </View>
+    );
+  }
+  return (
+    <SafeAreaView pointerEvents={pointerEvents}
+      style={[{ flex: 1 }, style]}>{children}</SafeAreaView>
+  );
+}
 
 export function PreviewBanner() {
   const { theme } = useApp();
@@ -100,10 +129,11 @@ export function Screen({ title, sub, context, children, chrome, onShare }: {
   title: string; sub?: string; context?: string; children: React.ReactNode;
   chrome?: 'standard' | 'none'; onShare?: () => void;
 }) {
-  const { theme, s } = useApp();
+  const { theme, s, rtl } = useApp();
   const fs = (n: number) => scaledFont(n, s.prefs.appFontScale);
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: theme.page }}
+    <ScrollView style={{ flex: 1, backgroundColor: theme.page,
+      direction: rtl ? 'rtl' : 'ltr' } as any}
       contentContainerStyle={{ paddingBottom: TAB_BAR_CLEARANCE }}>
       {chrome !== 'none' && <TopBar onShare={onShare} />}
       <View style={{ paddingHorizontal: 16, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
@@ -166,7 +196,7 @@ export function MihrabArch({ children, variant = 'hero', style }: any) {
   }
   const shallow = variant === 'band';
   return (
-    <View style={[{ backgroundColor: '#1B2A4A', borderRadius: shallow ? 16 : 24,
+    <View style={[{ backgroundColor: theme.frame, borderRadius: shallow ? 16 : 24,
       borderWidth: 1.5, borderColor: theme.gold, overflow: 'hidden',
       paddingHorizontal: shallow ? 18 : 30, paddingBottom: 18,
       paddingTop: shallow ? 14 : 30, marginVertical: 8 }, style]}>{children}</View>
@@ -178,8 +208,8 @@ export function Medallion({ label, size = 40 }: { label: string; size?: number }
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 1.5,
       borderColor: theme.gold, alignItems: 'center', justifyContent: 'center',
-      backgroundColor: '#FBF3DC' }}>
-      <Text style={{ color: BROWN, fontWeight: '800', fontSize: size > 36 ? 15 : 12.5 }}>{label}</Text>
+      backgroundColor: theme.mushaf }}>
+      <Text style={{ color: theme.goldText, fontWeight: '800', fontSize: size > 36 ? 15 : 12.5 }}>{label}</Text>
     </View>
   );
 }
@@ -202,7 +232,9 @@ export const SectionTitle = ({ children, action, onAction }: any) => {
       fontWeight: '800', color: theme.text, paddingRight: 8 }}>{children}</Text>
     {!!action && (
       <TouchableOpacity onPress={onAction} accessibilityLabel={action}
-        style={{ flexShrink: 0, paddingVertical: 6 }}>
+        hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+        style={{ flexShrink: 0, paddingVertical: 6, minHeight: 44,
+          justifyContent: 'center' }}>
         <Text numberOfLines={1} style={{ color: theme.goldText, fontWeight: '700',
           fontSize: scaledFont(14, s.prefs.appFontScale) }}>{action} ›</Text>
       </TouchableOpacity>
@@ -240,12 +272,12 @@ export const Btn = ({ label, onPress, ghost, onDark, style }: any) => {
   const { theme, s } = useApp();
   return (
   <TouchableOpacity onPress={onPress} accessibilityLabel={label}
-    style={[{ backgroundColor: ghost ? theme.card : BROWN,
-      borderColor: ghost ? theme.border : BROWN, borderWidth: 1,
+    style={[{ backgroundColor: ghost ? theme.card : theme.primary,
+      borderColor: ghost ? theme.border : theme.primary, borderWidth: 1,
       borderRadius: 999, paddingVertical: 12, paddingHorizontal: 20,
       margin: 4, minHeight: 46, alignItems: 'center', justifyContent: 'center' },
       ghost ? shadow : {}, style]}>
-    <Text numberOfLines={2} style={{ color: ghost ? (onDark ? '#FFF' : theme.text) : '#FFF',
+    <Text numberOfLines={2} style={{ color: ghost ? (onDark ? theme.onPrimary : theme.text) : theme.onPrimary,
       fontWeight: '700', fontSize: scaledFont(15, s.prefs.appFontScale),
       textAlign: 'center' }}>{label}</Text>
   </TouchableOpacity>
@@ -254,14 +286,18 @@ export const Btn = ({ label, onPress, ghost, onDark, style }: any) => {
 export const Row = ({ children, style }: any) => (
   <View style={[{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }, style]}>{children}</View>
 );
-export const Badge = ({ label, center, onDark }: any) => (
-  <View style={{ backgroundColor: onDark ? BROWN : '#FBF3DC', borderRadius: 999,
+export const Badge = ({ label, center, onDark }: any) => {
+  const { theme } = useApp();
+  return (
+  <View style={{ backgroundColor: onDark ? theme.primary : theme.mushaf, borderRadius: 999,
     paddingHorizontal: 10, paddingVertical: 4,
     alignSelf: center ? 'center' : 'flex-start', maxWidth: '100%' }}>
-    <Text numberOfLines={2} style={{ fontSize: 10.5, fontWeight: '800', color: onDark ? '#FFF' : BROWN,
+    <Text numberOfLines={2} style={{ fontSize: 10.5, fontWeight: '800',
+      color: onDark ? theme.onPrimary : theme.goldText,
       letterSpacing: 0.5, textAlign: 'center' }}>{label}</Text>
   </View>
-);
+  );
+};
 
 /** Filter chip: white pill, brown when selected. */
 export function Chip({ label, selected, onPress }: any) {
@@ -269,10 +305,10 @@ export function Chip({ label, selected, onPress }: any) {
   return (
     <TouchableOpacity onPress={onPress} accessibilityLabel={label}
       accessibilityState={{ selected: !!selected }}
-      style={[{ backgroundColor: selected ? BROWN : theme.card, borderRadius: 999,
+      style={[{ backgroundColor: selected ? theme.primary : theme.card, borderRadius: 999,
         paddingHorizontal: 15, paddingVertical: 9, marginRight: 8, marginVertical: 4, maxWidth: '100%',
-        minHeight: 40, justifyContent: 'center' }, selected ? {} : shadow]}>
-      <Text style={{ color: selected ? '#FFF' : theme.text, fontWeight: '700',
+        minHeight: 44, justifyContent: 'center' }, selected ? {} : shadow]}>
+      <Text style={{ color: selected ? theme.onPrimary : theme.text, fontWeight: '700',
         fontSize: scaledFont(14, s.prefs.appFontScale), textAlign: 'center' }}>{label}</Text>
     </TouchableOpacity>
   );
@@ -317,7 +353,7 @@ export function ListRow({ glyph = '›', label, value, route, params, onPress }:
         lineHeight: fs(20), fontWeight: '600', paddingRight: 8 }}>{label}</Text>
       {!!value && <Text numberOfLines={1} style={{ color: theme.muted, fontSize: fs(13),
         marginRight: 6, flexShrink: 1, maxWidth: '42%', textAlign: 'right' }}>{value}</Text>}
-      {(route || onPress) && <Text style={{ color: '#B9B9BE', fontSize: 19 }}>›</Text>}
+      {(route || onPress) && <Text style={{ color: theme.muted, fontSize: 19 }}>›</Text>}
     </>
   );
   const style = [{ flexDirection: 'row' as const, alignItems: 'center' as const, minHeight: 56,
@@ -346,7 +382,7 @@ export function ToggleRow({ glyph = '◆', label, detail, pref }: any) {
         {!!detail && <Muted>{detail}</Muted>}
       </View>
       <Switch value={value} onValueChange={(v) => setPref(pref, v)}
-        accessibilityLabel={label} trackColor={{ true: BROWN, false: '#D8D8DC' }} />
+        accessibilityLabel={label} trackColor={{ true: theme.primary, false: theme.border }} />
     </View>
   );
 }
@@ -356,7 +392,7 @@ export function ProgressBar({ pct, height = 6 }: { pct: number; height?: number 
   return (
     <View style={{ height, backgroundColor: theme.border, borderRadius: height / 2,
       overflow: 'hidden', marginVertical: 8 }}>
-      <View style={{ height, borderRadius: height / 2, backgroundColor: BROWN,
+      <View style={{ height, borderRadius: height / 2, backgroundColor: theme.primary,
         width: `${Math.min(100, Math.max(0, pct))}%` }} />
     </View>
   );
@@ -368,7 +404,7 @@ export function Ring({ pct, size = 120, label }: { pct: number; size?: number; l
   const clamped = Math.min(100, Math.max(0, pct));
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 10,
-      borderColor: clamped >= 100 ? BROWN : '#EADFC2', alignItems: 'center',
+      borderColor: clamped >= 100 ? theme.primary : theme.mushafBorder, alignItems: 'center',
       justifyContent: 'center', backgroundColor: theme.card }}>
       <Text style={{ fontSize: size / 4.2, fontWeight: '800', color: theme.text }}>
         {Math.round(clamped)}%
@@ -394,23 +430,25 @@ export function CoverArt({ width = 190, sub = 'Quran Tayiba' }: any) {
  * cover photograph; other books keep the original colour-block medallion
  * so a hadith or dua book never wears the Mushaf's cover.
  */
-export function BookCover({ title, color = '#1B2A4A', width = 92,
+export function BookCover({ title, color, width = 92,
   photoreal = false }: any) {
+  const { theme } = useApp();
+  const coverColor = color ?? theme.frame;
   if (photoreal) {
     return <PhotorealCover width={width} height={width * 1.42}
       variant="thumb" radius={10} />;
   }
   return (
-    <View style={[{ width, height: width * 1.42, borderRadius: 10, backgroundColor: color,
-      borderWidth: 1.5, borderColor: '#C29A3B', padding: 7 }, shadow]}>
-      <View style={{ flex: 1, borderWidth: 1, borderColor: 'rgba(232,199,102,0.7)',
+    <View style={[{ width, height: width * 1.42, borderRadius: 10, backgroundColor: coverColor,
+      borderWidth: 1.5, borderColor: theme.gold, padding: 7 }, shadow]}>
+      <View style={{ flex: 1, borderWidth: 1, borderColor: theme.gold,
         borderRadius: 6, alignItems: 'center', justifyContent: 'center', padding: 6 }}>
         <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1.5,
-          borderColor: '#E8C766', alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 8, height: 8, backgroundColor: '#E8C766',
+          borderColor: theme.gold, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 8, height: 8, backgroundColor: theme.gold,
             transform: [{ rotate: '45deg' }] }} />
         </View>
-        <Text numberOfLines={3} style={{ color: '#FFF', fontSize: 11, fontWeight: '800',
+        <Text numberOfLines={3} style={{ color: theme.onPrimary, fontSize: 11, fontWeight: '800',
           textAlign: 'center', marginTop: 8 }}>{title}</Text>
       </View>
     </View>
@@ -436,11 +474,11 @@ export function Sequence({ steps, active }: { steps: string[]; active: number })
       {steps.map((step, i) => (
         <Row key={step}>
           <View style={{ borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6,
-            backgroundColor: i === active ? BROWN : theme.card }}>
+            backgroundColor: i === active ? theme.primary : theme.card }}>
             <Text style={{ fontSize: 12.5, fontWeight: '700',
-              color: i === active ? '#FFF' : theme.muted }}>{i + 1}. {step}</Text>
+              color: i === active ? theme.onPrimary : theme.muted }}>{i + 1}. {step}</Text>
           </View>
-          {i < steps.length - 1 && <Text style={{ color: '#B9B9BE', marginHorizontal: 4 }}>›</Text>}
+          {i < steps.length - 1 && <Text style={{ color: theme.muted, marginHorizontal: 4 }}>›</Text>}
         </Row>
       ))}
     </Row>
@@ -459,7 +497,7 @@ export function LanguagePill({ onDark = false }: { onDark?: boolean }) {
       activeOpacity={0.85}
       onPress={() => setPref('language', nextLanguage(language))}
       style={[{ flexDirection: 'row', alignItems: 'center', gap: 6,
-        borderRadius: 999, paddingHorizontal: 14, minHeight: 42,
+        borderRadius: 999, paddingHorizontal: 14, minHeight: 44,
         borderWidth: 1,
         borderColor: onDark ? 'rgba(232,199,102,0.55)' : theme.border,
         backgroundColor: onDark ? 'rgba(14,24,48,0.55)' : theme.card },
@@ -516,13 +554,13 @@ export function FontScaleSlider() {
           style={{ flex: 1, height: 44, justifyContent: 'center' }}>
           <View pointerEvents="none" style={{ height: 6, borderRadius: 3,
             backgroundColor: theme.border }}>
-            <View style={{ height: 6, borderRadius: 3, backgroundColor: BROWN,
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.primary,
               width: `${frac * 100}%` }} />
           </View>
           <View pointerEvents="none" style={{ position: 'absolute',
             left: `${frac * 100}%`, marginLeft: -13, width: 26, height: 26,
             borderRadius: 13, backgroundColor: theme.card, borderWidth: 2,
-            borderColor: BROWN, alignItems: 'center', justifyContent: 'center',
+            borderColor: theme.primary, alignItems: 'center', justifyContent: 'center',
             shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 5,
             shadowOffset: { width: 0, height: 2 }, elevation: 3 }}>
             <Text style={{ color: theme.goldText, fontSize: 11,

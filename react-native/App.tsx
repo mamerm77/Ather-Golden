@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Platform } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { AppProvider, useApp, TABS, Tab } from './src/store/AppContext';
-import { PreviewBanner, BROWN } from './src/components/ui';
+import { PreviewBanner, SafeInsets } from './src/components/ui';
 import { QURAN_FONT } from './src/theme/themes';
 import { MushafPage, Cover, SurahIndex, PAGE_CREAM } from './src/screens/MushafReader';
 import { Search } from './src/screens/GoldenQuran';
@@ -47,7 +47,7 @@ const TAB_GLYPHS: Record<Tab, string> = {
 };
 
 function Shell() {
-  const { route, tab, setTab, theme } = useApp();
+  const { route, tab, setTab, theme, t, rtl } = useApp();
   const screen = () => {
     switch (route.name) {
       // Golden flow roots
@@ -142,6 +142,10 @@ function Shell() {
       backgroundColor: route.name === 'Cover' ? '#131F38'
         : route.name === 'Quran' ? PAGE_CREAM : theme.page }}>
       <StatusBar style={route.name === 'Cover' || theme.dark ? 'light' : 'dark'} />
+      {/* H8: insets outside the chrome. Immersive Cover/Quran handle
+          their own safe areas over edge-to-edge artwork, so the
+          shell inset applies only to the tabbed screens. */}
+      <ShellInsets immersive={immersive}>
       {/* Preview label in normal layout flow at the top, above the
           screen: always clearly visible, never overlaying content or
           buttons. (It previously floated above the tab bar and
@@ -150,7 +154,7 @@ function Shell() {
           also provides the status-bar inset TopBar relies on. */}
       {!immersive && (
       <View style={{ width: '100%', maxWidth: 560, paddingHorizontal: 16,
-        paddingTop: Platform.OS === 'web' ? 10 : 48 }}>
+        paddingTop: 10 }}>
         <PreviewBanner />
       </View>
       )}
@@ -162,7 +166,8 @@ function Shell() {
       {!immersive && (
       <View style={{ position: 'absolute', bottom: 18, width: '100%', maxWidth: 560,
         paddingHorizontal: 16, alignItems: 'center' }} pointerEvents="box-none">
-        <View style={{ flexDirection: 'row', width: '100%', backgroundColor: theme.card,
+        <View style={{ flexDirection: 'row', direction: rtl ? 'rtl' : 'ltr',
+          width: '100%', backgroundColor: theme.card,
           borderRadius: 999, padding: 6,
           shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 18,
           shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
@@ -175,18 +180,28 @@ function Shell() {
                   justifyContent: 'center', borderRadius: 999,
                   backgroundColor: selected ? theme.mushaf : 'transparent' }}>
                 <Text style={{ fontSize: 20, lineHeight: 23, fontWeight: '800',
-                  color: selected ? BROWN : theme.muted }}>{TAB_GLYPHS[name]}</Text>
+                  color: selected ? theme.goldText : theme.muted }}>{TAB_GLYPHS[name]}</Text>
                 <Text numberOfLines={1} style={{ fontSize: 11.5, lineHeight: 14,
-                  color: selected ? BROWN : theme.muted,
-                  fontWeight: selected ? '800' : '600' }}>{name}</Text>
+                  color: selected ? theme.goldText : theme.muted,
+                  fontWeight: selected ? '800' : '600' }}>{t(name)}</Text>
               </TouchableOpacity>
             );
           })}
         </View>
       </View>
       )}
+      </ShellInsets>
     </View>
   );
+}
+
+/** Safe-area wrapper for tabbed screens; immersive Cover/Quran
+ *  manage their own insets over edge-to-edge artwork. */
+function ShellInsets({ immersive, children }: any) {
+  const style = { flex: 1, width: '100%', alignItems: 'center',
+    position: 'relative' } as const;
+  if (immersive) return <View style={style}>{children}</View>;
+  return <SafeInsets style={style}>{children}</SafeInsets>;
 }
 
 /**

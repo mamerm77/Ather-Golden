@@ -231,7 +231,7 @@ private fun arabicIndic(n: Int): String =
  * outer corner (odd right, even left) and hizb/exit/toolbar/
  * follow-along ordinary auto-hiding chrome. On short screens
  * the bands scale down first (top = min(44, max(36, H*44/844)),
- * bottom = min(56, max(48, H*56/844))) and the chrome inside
+ * bottom = min(56, max(46, H*56/844))) and the chrome inside
  * them scales with the space left after the 16dp offset and
  * 2dp ink clearance, so every default bar stays inside its
  * band, clear of the ink, at any height. Pages 1-2 are exempt:
@@ -260,7 +260,7 @@ private fun mushafGeometry(
     statusInsetDp: Float, navInsetDp: Float
 ): MushafGeometry {
     val topBase = (heightDp * 44f / 844f).coerceIn(36f, 44f)
-    val bottomBase = (heightDp * 56f / 844f).coerceIn(48f, 56f)
+    val bottomBase = (heightDp * 56f / 844f).coerceIn(46f, 56f)
     val topBand = topBase + (statusInsetDp - 14f).coerceAtLeast(0f)
     val bottomBand = bottomBase + (navInsetDp - 14f).coerceAtLeast(0f)
     // Merged chrome stacks (see MushafGeometry doc): one 26dp

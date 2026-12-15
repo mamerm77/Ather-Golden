@@ -29,3 +29,12 @@ test('simulated downloads never end as plain Downloaded', () => {
   for (const f of ['../screens/GoldenLibrary.tsx', '../screens/video2.tsx'])
     assert.ok(!read(f).includes('doneLabel="Downloaded"'), f);
 });
+
+test('D2/D3/M12 guards in screens', () => {
+  const v1 = read('../screens/video1.tsx');
+  assert.ok(v1.includes('selectable: false'));
+  assert.ok(!read('../screens/GoldenTools.tsx').includes('Internal QA'));
+  const v4 = read('../data/video4Logic.ts');
+  assert.ok(!v4.includes('HISN_SAMPLES') && !v4.includes('189'));
+  assert.ok(read('../services/mushafSvg.ts').includes('MAX_MEMORY_PAGES'));
+});

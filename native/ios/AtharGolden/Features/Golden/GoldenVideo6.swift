@@ -4,6 +4,7 @@ import SwiftUI
 /// reading, audio storage, notifications, language, about/premium,
 /// prayer method/offsets, location. Sacred content never locked.
 public struct GoldenVideo6SettingsView: View {
+    @EnvironmentObject private var theme: ThemeManager
     @Environment(\.agTokens) private var t
     @State private var query = ""
     @AppStorage("ag.v6.scheme") private var scheme = "Beige"
@@ -33,6 +34,24 @@ public struct GoldenVideo6SettingsView: View {
     private let languages = ["العربية","English","Indonesia","हिन्दी","اردو","Türkçe","Shqip","Français","Deutsch","Azərbaycanca","বাংলা","کوردی","简体中文","Pulaar","Español","Русский","Português","Bahasa Melayu"]
     private let methods = ["UAE (18.2°/18.2°)","Muslim World League (18°/17°)","Umm al-Qura (18.5°/90 min)","Egyptian (19.5°/17.5°)","Karachi (18°/18°)","ISNA (15°/15°)","Custom angles"]
     private let cities = ["Dubai","Abu Dhabi","Sharjah","Makkah","Madinah","Riyadh","Cairo","London"]
+    /// Scheme consumer: mapped onto launch design packs.
+    private func applyScheme(_ s: String) {
+        switch s {
+        case "Grey": theme.packID = "deen-black"
+        case "Green": theme.packID = "emerald-majeed"
+        case "Turquoise": theme.packID = "athar-emerald"
+        case "Blue", "Purple": theme.packID = "nihayet-night"
+        default: theme.packID = "golden"
+        }
+    }
+    /// Dark consumer via ThemeManager appearance.
+    private func applyDark(_ s: String) {
+        switch s {
+        case "Always dark": theme.appearance = .dark
+        case "Off": theme.appearance = .light
+        default: theme.appearance = .system
+        }
+    }
     private func show(_ s:String)->Bool{ query.isEmpty || s.lowercased().contains(query.lowercased()) }
     public var body: some View {
         GScreen("Settings", subtitle: "Guest profile · sacred content free forever", showBack: true) {
@@ -40,8 +59,12 @@ public struct GoldenVideo6SettingsView: View {
             if show("Appearance colour dark icon font") { GCard { VStack(alignment:.leading,spacing:10){
                 Text("Appearance").font(.headline)
                 Picker("Colour scheme", selection:$scheme){ ForEach(schemes,id:\.self){Text($0).tag($0)} }
+                    .onChange(of: scheme) { applyScheme($0) }
                 Picker("App icon colour", selection:$iconColor){ ForEach(schemes,id:\.self){Text($0).tag($0)} }
                 Picker("Dark mode", selection:$darkMode){ ForEach(["Off","Auto by device","Auto at sunset","Always dark"],id:\.self){Text($0).tag($0)} }
+                    .onChange(of: darkMode) { applyDark($0) }
+                Text("Colour scheme applies to the app design pack. Auto at sunset follows the device for now — prayer-based switching is not built yet. App icon colour is saved only; alternate icons are not built yet.")
+                    .font(.caption).foregroundColor(t.mutedColor)
                 Text("Font size is in Appearance; Mushaf type stays KFGQPC.").font(.caption).foregroundColor(t.mutedColor)
             } } }
             if show("Reading layout page tajweed marks clock") { GCard { VStack(alignment:.leading,spacing:10){
@@ -55,12 +78,17 @@ public struct GoldenVideo6SettingsView: View {
             } } }
             if show("Audio offline storage cache download") { GCard { VStack(alignment:.leading,spacing:10){
                 Text("Audio & storage").font(.headline)
-                Text("Cache \(cacheMb) MB · offline packs show real sizes before download.").font(.subheadline)
-                Button("Download all recitation") { }
-                Button("Delete cache", role:.destructive){ cacheMb = 0 }
+                Text("Printed-page cache: \(TayibaMushafSVG.cachedPageCount) of 604 pages on this device. Offline packs show real sizes before download.").font(.subheadline)
+                NavigationLink { DownloadsView() } label: {
+                    Text("Download all recitation — licensed packs only")
+                }
+                Text("Deleting the page cache is in Downloads; nothing here fakes a size or a deletion.")
+                    .font(.caption).foregroundColor(t.mutedColor)
             } } }
             if show("Notifications prayer hadith verse athkar wird weekly") { GCard { VStack(alignment:.leading,spacing:10){
                 Text("Notifications").font(.headline)
+                Text("Prayer alerts schedule from Prayer settings when notifications are on. The categories below are saved preferences only — not scheduled yet, they send nothing.")
+                    .font(.caption).foregroundColor(t.mutedColor)
                 Toggle("All notifications", isOn:$notifMaster)
                 Group{ Toggle("Prayer",isOn:$notifPrayer); Toggle("Hadith",isOn:$notifHadith)
                 Toggle("Daily verse",isOn:$notifVerse); Toggle("Athkar",isOn:$notifAthkar)

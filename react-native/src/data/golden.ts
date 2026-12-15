@@ -30,6 +30,8 @@ export const ATHKAR_SETS: AthkarSet[] = [
     { ar: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ', tr: 'Glory and praise be to Allah, as many as His creation, as pleases Him, as heavy as His Throne, and as much as the ink of His words.', count: 3, src: 'Muslim 2726' },
     { ar: 'اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي', tr: 'O Allah, grant me health in my body, my hearing, and my sight.', count: 3, src: 'Abu Dawud 5090' },
     { ar: 'حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ، عَلَيْهِ تَوَكَّلْتُ، وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ', tr: 'Allah is sufficient for me; there is no god but He. In Him I trust, Lord of the Mighty Throne.', count: 7, src: 'Abu Dawud 5081' },
+    { ar: 'اللَّهُمَّ إِنِّي أَصْبَحْتُ أُشْهِدُكَ وَأُشْهِدُ حَمَلَةَ عَرْشِكَ', tr: 'O Allah, this morning I call You and the bearers of Your Throne to witness.', count: 4, src: 'Abu Dawud 5069' },
+    { ar: 'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ', tr: 'I seek refuge in Allah’s perfect words from the evil of what He created.', count: 3, src: 'Muslim 2708' },
   ]},
   { id: 'evening', title: 'Evening Athkar', ar: 'أذكار المساء', when: 'After Asr', glyph: '☾', items: [
     { ar: 'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ', tr: 'We have entered the evening and the dominion belongs to Allah; all praise is for Allah.', count: 1, src: 'Muslim 2723' },
@@ -47,6 +49,7 @@ export const ATHKAR_SETS: AthkarSet[] = [
     { ar: 'اللَّهُمَّ قِنِي عَذَابَكَ يَوْمَ تَبْعَثُ عِبَادَكَ', tr: 'O Allah, shield me from Your punishment on the Day You resurrect Your servants.', count: 3, src: 'At-Tirmidhi 3398' },
     { ar: 'بِاسْمِكَ رَبِّي وَضَعْتُ جَنْبِي، وَبِكَ أَرْفَعُهُ', tr: 'In Your name, my Lord, I lay down my side, and by You I raise it.', count: 1, src: 'Al-Bukhari 6320' },
     { ar: 'اللَّهُمَّ أَسْلَمْتُ نَفْسِي إِلَيْكَ، وَفَوَّضْتُ أَمْرِي إِلَيْكَ', tr: 'O Allah, I submit myself to You and entrust my affair to You.', count: 1, src: 'Al-Bukhari 247' },
+    { ar: 'قُلْ هُوَ اللَّهُ أَحَدٌ', tr: 'Al-Ikhlas (112) with Al-Falaq and An-Nas — recite the three short surahs, three times.', count: 3, src: 'Abu Dawud 5082' },
   ]},
   { id: 'after-salah', title: 'After Salah', ar: 'أذكار بعد الصلاة', when: 'After each prayer', glyph: '◉', items: [
     { ar: 'أَسْتَغْفِرُ اللَّهَ', tr: 'I seek Allah’s forgiveness.', count: 3, src: 'Muslim 591' },
@@ -56,6 +59,7 @@ export const ATHKAR_SETS: AthkarSet[] = [
     { ar: 'لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', tr: 'There is no god but Allah alone, with no partner; His is the dominion and praise, and He has power over all things.', count: 1, src: 'Muslim 593' },
     { ar: 'اللَّهُمَّ لَا مَانِعَ لِمَا أَعْطَيْتَ، وَلَا مُعْطِيَ لِمَا مَنَعْتَ', tr: 'O Allah, none can withhold what You give, and none can give what You withhold.', count: 1, src: 'Al-Bukhari 844' },
     { ar: 'اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ', tr: 'O Allah, help me to remember You, thank You, and worship You excellently.', count: 1, src: 'Abu Dawud 1522' },
+    { ar: 'لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ يُحْيِي وَيُمِيتُ', tr: 'There is no god but Allah alone, with no partner; His is the dominion and praise; He gives life and death.', count: 10, src: 'At-Tirmidhi 3474' },
   ]},
   { id: 'awrad', title: 'Daily Awrad', ar: 'الأوراد اليومية', when: 'Any time', glyph: '❋', items: [
     { ar: 'لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ', tr: 'There is no god but Allah alone, with no partner.', count: 100, src: 'Al-Bukhari 3293' },
@@ -83,16 +87,19 @@ export const ALERT_HADITH = [
   { id: 'h5', ar: 'مَنْ قَرَأَ حَرْفًا مِنْ كِتَابِ اللَّهِ فَلَهُ بِهِ حَسَنَةٌ', text: 'Whoever reads a letter from the Book of Allah earns a good deed for it.', src: 'At-Tirmidhi 2910', grade: 'Hasan sahih', surah: 36 },
 ];
 
+/** Counts are loaded catalogue rows only (recount vs libraryData +
+ *  Tayiba JSON + MUSHAFS) — never double-counted, never full-set
+ *  claims. GoldenLibrary recomputes prints/translations live. */
 export const BOOK_CATEGORIES = [
-  { id: 'prints', name: 'Quran Prints', glyph: '▤', count: 12, color: '#16233F' },
-  { id: 'tafsir', name: 'Tafsir', glyph: '✎', count: 18, color: '#14532D' },
-  { id: 'translations', name: 'Translations', glyph: '◈', count: 42, color: '#6D1B4E' },
-  { id: 'hadith', name: 'Hadith', glyph: '❋', count: 24, color: '#7A3B06' },
+  { id: 'prints', name: 'Quran Prints', glyph: '▤', count: 7, color: '#16233F' },
+  { id: 'tafsir', name: 'Tafsir', glyph: '✎', count: 12, color: '#14532D' },
+  { id: 'translations', name: 'Translations', glyph: '◈', count: 30, color: '#6D1B4E' },
+  { id: 'hadith', name: 'Hadith', glyph: '❋', count: 12, color: '#7A3B06' },
   { id: 'causes', name: 'Causes of Revelation', glyph: '☀', count: 6, color: '#004D5A' },
-  { id: 'meanings', name: 'Meanings of Words', glyph: 'Aa', count: 9, color: '#3E2723' },
+  { id: 'meanings', name: 'Meanings of Words', glyph: 'Aa', count: 8, color: '#3E2723' },
   { id: 'grammar', name: 'Grammar (I‘rab)', glyph: '§', count: 7, color: '#263238' },
-  { id: 'morphology', name: 'Morphology (Sarf)', glyph: '◆', count: 5, color: '#4A148C' },
-  { id: 'balaghah', name: 'Balaghah (Rhetoric)', glyph: '✦', count: 4, color: '#880E4F' },
+  { id: 'morphology', name: 'Morphology (Sarf)', glyph: '◆', count: 6, color: '#4A148C' },
+  { id: 'balaghah', name: 'Balaghah (Rhetoric)', glyph: '✦', count: 6, color: '#880E4F' },
   { id: 'dua', name: 'Dua & Adhkar', glyph: '❋', count: 8, color: '#7A3B06' },
   { id: 'seerah', name: 'Seerah & History', glyph: '☾', count: 6, color: '#004D5A' },
   { id: 'foundations', name: 'Foundations & Kids', glyph: '✎', count: 8, color: '#263238' },
@@ -106,30 +113,35 @@ export const SUGGESTED_BOOKS = [
   { title: 'Foundations & Qaida', meta: 'Learn pathway', color: '#263238', route: 'Foundations' },
 ];
 
-export const AUDIO_SECTIONS: { id: string; title: string; reciters: { name: string; meta: string; surah: number }[] }[] = [
+/** editionId = verified public islamic.network audio edition for
+ *  THAT reciter/style; null = no verified stream in hand, so the row
+ *  plays the labelled Alafasy sample voice and says so (D5). */
+export type AudioReciterRow = { name: string; meta: string; surah: number;
+  editionId: string | null; bitrate?: number };
+export const AUDIO_SECTIONS: { id: string; title: string; reciters: AudioReciterRow[] }[] = [
   { id: 'suggested', title: 'Suggested', reciters: [
-    { name: 'Mishary Rashid Alafasy', meta: 'Murattal · full Mushaf', surah: 1 },
-    { name: 'Saad Al-Ghamdi', meta: 'Murattal · full Mushaf', surah: 36 },
+    { name: 'Mishary Rashid Alafasy', meta: 'Murattal · full Mushaf', surah: 1, editionId: 'ar.alafasy', bitrate: 128 },
+    { name: 'Saad Al-Ghamdi', meta: 'Murattal · full Mushaf', surah: 36, editionId: null },
   ]},
   { id: 'murattal', title: 'Murattal', reciters: [
-    { name: 'Mahmoud Khalil Al-Husary', meta: 'Murattal · teaching pace', surah: 2 },
-    { name: 'Abdul Rahman Al-Sudais', meta: 'Murattal · Haramain', surah: 18 },
-    { name: 'Maher Al-Muaiqly', meta: 'Murattal · Haramain', surah: 67 },
+    { name: 'Mahmoud Khalil Al-Husary', meta: 'Murattal · teaching pace', surah: 2, editionId: 'ar.husary', bitrate: 128 },
+    { name: 'Abdul Rahman Al-Sudais', meta: 'Murattal · Haramain', surah: 18, editionId: 'ar.abdurrahmaansudais', bitrate: 192 },
+    { name: 'Maher Al-Muaiqly', meta: 'Murattal · Haramain', surah: 67, editionId: 'ar.mahermuaiqly', bitrate: 128 },
   ]},
   { id: 'mujawwad', title: 'Mujawwad', reciters: [
-    { name: 'Abdul Basit Abdul Samad', meta: 'Mujawwad · classic', surah: 55 },
-    { name: 'Mohamed Siddiq El-Minshawi', meta: 'Mujawwad · classic', surah: 12 },
+    { name: 'Abdul Basit Abdul Samad', meta: 'Mujawwad · classic', surah: 55, editionId: null },
+    { name: 'Mohamed Siddiq El-Minshawi', meta: 'Mujawwad · classic', surah: 12, editionId: null },
   ]},
   { id: 'hadr', title: 'Hadr (fast pace)', reciters: [
-    { name: 'Ibrahim Al-Akhdar', meta: 'Hadr · revision pace', surah: 78 },
+    { name: 'Ibrahim Al-Akhdar', meta: 'Hadr · revision pace', surah: 78, editionId: null },
   ]},
   { id: 'learning', title: 'Learning & Repetition', reciters: [
-    { name: 'Husary — Muallim', meta: 'Repeat-after-me · hifz', surah: 112 },
-    { name: 'Ayah-by-ayah drills', meta: 'Loop ranges · Memorise', surah: 1 },
+    { name: 'Husary — Muallim', meta: 'Repeat-after-me · hifz', surah: 112, editionId: null },
+    { name: 'Ayah-by-ayah drills', meta: 'Loop ranges · Memorise', surah: 1, editionId: 'ar.alafasy', bitrate: 128 },
   ]},
   { id: 'translated', title: 'Translated Recitation', reciters: [
-    { name: 'Arabic + English', meta: 'Verse then meaning', surah: 1 },
-    { name: 'Arabic + Urdu', meta: 'Verse then meaning', surah: 36 },
+    { name: 'Arabic + English', meta: 'Verse then meaning', surah: 1, editionId: null },
+    { name: 'Arabic + Urdu', meta: 'Verse then meaning', surah: 36, editionId: null },
   ]},
 ];
 

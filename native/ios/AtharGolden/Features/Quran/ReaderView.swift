@@ -21,6 +21,10 @@ public struct ReaderView: View {
     @State private var ayahs: [Ayah] = []
     @State private var loading = true
     @State private var mode: Mode = .flowing
+    /// Video6 layout consumer: "Vertical" hides translation by
+    /// default, "Vertical with translation" shows it; the toggle
+    /// below still overrides per session.
+    @AppStorage("ag.v6.layout") private var v6Layout = "Pages"
     @State private var showTranslation = true
     @State private var showTransliteration = false
     @State private var peeked: Set<Int> = []
@@ -58,6 +62,7 @@ public struct ReaderView: View {
             if audio.isPlaying || audio.isFollowAlong { miniPlayer }
         }
         .toolbar { readerToolbar }
+        .onAppear { showTranslation = v6Layout != "Vertical" }
         .navigationBarHidden(fullscreen)
         .overlay(alignment: .topTrailing) {
             if fullscreen {

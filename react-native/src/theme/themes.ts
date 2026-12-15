@@ -155,3 +155,138 @@ export const darkVariantOf = (t: ThemePack): ThemePack => {
 };
 export const LAUNCH_PACKS = THEMES.filter((t) => t.launch);
 export const RETAINED_PACKS = THEMES.filter((t) => !t.launch);
+
+/* ------------------------------------------------------------------ */
+/* Audit fixes 2026-12-16 (H1/H2): colour-scheme + dark-mode          */
+/* resolution and core-label localisation. Pure logic, unit-tested    */
+/* in src/components/auditFix.test.mjs. Kept in this module because   */
+/* it is resolved together with the theme pack in AppContext.         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Colour schemes (Settings → Appearance, video6): each re-tints the
+ * pack's primary/gold identity. The Mushaf cream and scripture ink
+ * are never re-tinted. `beige` is the Golden default (no change).
+ * Accents are darkened variants of the swatch colours so small text
+ * stays legible on light cards; on dark packs the lighter `dark`
+ * variant is used.
+ */
+export const COLOR_SCHEME_ACCENTS: Record<string,
+  { primary: string; goldText: string; dark: string }> = {
+  beige: { primary: '#8A5A12', goldText: '#8A5A12', dark: '#E8C766' },
+  grey: { primary: '#4B4B52', goldText: '#4B4B52', dark: '#C9C9D1' },
+  green: { primary: '#1E7A4C', goldText: '#17603C', dark: '#7FC97F' },
+  turquoise: { primary: '#0E7C7E', goldText: '#0B6365', dark: '#5FD3D0' },
+  red: { primary: '#B33A3A', goldText: '#93302F', dark: '#F09A9A' },
+  blue: { primary: '#2B5EA7', goldText: '#244E8A', dark: '#9DBFE8' },
+  purple: { primary: '#6C4AB6', goldText: '#573B96', dark: '#C4AEEF' },
+};
+
+export function applyColorScheme(t: ThemePack, schemeId: unknown): ThemePack {
+  const id = String(schemeId ?? 'beige');
+  const accent = COLOR_SCHEME_ACCENTS[id];
+  if (!accent || id === 'beige') return t;
+  const primary = t.dark ? accent.dark : accent.primary;
+  return {
+    ...t,
+    primary,
+    primaryPressed: primary,
+    gold: primary,
+    goldText: t.dark ? accent.dark : accent.goldText,
+    accent: primary,
+  };
+}
+
+/**
+ * Dark-mode resolution (Settings → Appearance `darkMode`, plus the
+ * older `autoDarkByDevice` opt-in). 'Auto at sunset' is approximated
+ * in this preview as 18:00–06:00 local time; the native app uses the
+ * city's Maghrib (labelled as such in Settings).
+ */
+export function resolveDark(prefs: Record<string, unknown>,
+  deviceScheme: unknown, localHour: number): boolean {
+  const mode = String(prefs?.darkMode ?? 'Off');
+  if (mode === 'Always dark') return true;
+  if (mode === 'Auto by device') return deviceScheme === 'dark';
+  if (mode === 'Auto at sunset') return localHour >= 18 || localHour < 6;
+  return prefs?.autoDarkByDevice === true && deviceScheme === 'dark';
+}
+
+/** Languages whose UI mirrors right-to-left. */
+export const RTL_LANGUAGES = ['العربية', 'اردو', 'فارسی', 'עברית', 'کوردی'] as const;
+export const isRtlLanguage = (language: unknown): boolean =>
+  (RTL_LANGUAGES as readonly string[]).includes(String(language ?? ''));
+
+/**
+ * Core-label localisation (H1): tabs and the main Settings/Dashboard
+ * headings are translated for Arabic, Urdu, Persian and Hebrew, and
+ * those languages (plus Sorani Kurdish) mirror the layout RTL.
+ * Every other language is labelled in Settings as not applied in
+ * this preview — labels stay English rather than pretending.
+ * Keys are the English label; missing keys fall back to English.
+ */
+export const CORE_LABELS: Record<string, Record<string, string>> = {
+  'العربية': {
+    Dashboard: 'الرئيسية', Books: 'الكتب', Audio: 'الصوتيات',
+    Alerts: 'التنبيهات', Tools: 'الأدوات', Quran: 'القرآن',
+    Settings: 'الإعدادات', Appearance: 'المظهر', Reading: 'القراءة',
+    Language: 'اللغة', Notifications: 'الإشعارات',
+    'Prayer settings': 'إعدادات الصلاة', Location: 'الموقع',
+    'Continue Reading': 'متابعة القراءة', 'Daily Ayah': 'آية اليوم',
+    Today: 'اليوم', 'All Tabs': 'كل الأقسام', Features: 'المزايا',
+    'Open the Mushaf': 'افتح المصحف', Copies: 'النسخ',
+    'Account & Sync': 'الحساب والمزامنة', Display: 'العرض',
+    Mushaf: 'المصحف', Support: 'الدعم',
+    'Language, Hijri & Storage': 'اللغة والهجري والتخزين',
+    'Notifications & Progress': 'الإشعارات والتقدم',
+  },
+  'اردو': {
+    Dashboard: 'ہوم', Books: 'کتابیں', Audio: 'آڈیو',
+    Alerts: 'اطلاعات', Tools: 'اوزار', Quran: 'قرآن',
+    Settings: 'ترتیبات', Appearance: 'ظاہری شکل', Reading: 'مطالعہ',
+    Language: 'زبان', Notifications: 'اطلاعات',
+    'Prayer settings': 'نماز کی ترتیبات', Location: 'مقام',
+    'Continue Reading': 'مطالعہ جاری رکھیں', 'Daily Ayah': 'آج کی آیت',
+    Today: 'آج', 'All Tabs': 'تمام حصے', Features: 'خصوصیات',
+    'Open the Mushaf': 'مصحف کھولیں', Copies: 'نسخے',
+    'Account & Sync': 'اکاؤنٹ اور ہم آہنگی', Display: 'ڈسپلے',
+    Mushaf: 'مصحف', Support: 'مدد',
+    'Language, Hijri & Storage': 'زبان، ہجری اور اسٹوریج',
+    'Notifications & Progress': 'اطلاعات اور پیش رفت',
+  },
+  'فارسی': {
+    Dashboard: 'خانه', Books: 'کتاب‌ها', Audio: 'صوتی',
+    Alerts: 'اعلان‌ها', Tools: 'ابزارها', Quran: 'قرآن',
+    Settings: 'تنظیمات', Appearance: 'ظاهر', Reading: 'خواندن',
+    Language: 'زبان', Notifications: 'اعلان‌ها',
+    'Prayer settings': 'تنظیمات نماز', Location: 'موقعیت',
+    'Continue Reading': 'ادامه خواندن', 'Daily Ayah': 'آیه امروز',
+    Today: 'امروز', 'All Tabs': 'همه بخش‌ها', Features: 'امکانات',
+    'Open the Mushaf': 'باز کردن مصحف', Copies: 'نسخه‌ها',
+    'Account & Sync': 'حساب و همگام‌سازی', Display: 'نمایش',
+    Mushaf: 'مصحف', Support: 'پشتیبانی',
+    'Language, Hijri & Storage': 'زبان، هجری و ذخیره‌سازی',
+    'Notifications & Progress': 'اعلان‌ها و پیشرفت',
+  },
+  'עברית': {
+    Dashboard: 'בית', Books: 'ספרים', Audio: 'שמע',
+    Alerts: 'התראות', Tools: 'כלים', Quran: 'קוראן',
+    Settings: 'הגדרות', Appearance: 'מראה', Reading: 'קריאה',
+    Language: 'שפה', Notifications: 'התראות',
+    'Prayer settings': 'הגדרות תפילה', Location: 'מיקום',
+    'Continue Reading': 'המשך קריאה', 'Daily Ayah': 'פסוק היום',
+    Today: 'היום', 'All Tabs': 'כל הלשוניות', Features: 'תכונות',
+    'Open the Mushaf': 'פתח את המוסחף', Copies: 'עותקים',
+    'Account & Sync': 'חשבון וסנכרון', Display: 'תצוגה',
+    Mushaf: 'מוסחף', Support: 'תמיכה',
+    'Language, Hijri & Storage': 'שפה, היג׳רי ואחסון',
+    'Notifications & Progress': 'התראות והתקדמות',
+  },
+};
+
+/** Languages with core labels translated in this preview. */
+export const LOCALISED_LANGUAGES = Object.keys(CORE_LABELS);
+
+export function translateCore(language: unknown, english: string): string {
+  return CORE_LABELS[String(language ?? '')]?.[english] ?? english;
+}

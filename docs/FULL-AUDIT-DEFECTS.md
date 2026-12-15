@@ -223,3 +223,36 @@ holder/licence/territory/term/evidence per asset. Flagging ≠ clearance.
 7. Performance: lazy routes, cover assets not base64, virtualised lists,
    LRU caches, debounced partial persistence.
 8. Docs regeneration from one coverage matrix; spec §23 recount.
+
+## 11. Fix round 2026-12-16 (Mohammed: fix all reported issues)
+
+Fixed in code: C1 full-screen cover landing (carousel behind Copies);
+D2 Warsh/Qaloon/non-Hafs non-selectable preview+native, never
+substituted; D3 Hisn/Awrad placeholders removed (114/7 titles,
+licence-pending, no substitute dua); H1 ar/ur/fa/he core labels+RTL,
+others labelled not-applied; H2/H3 dark/scheme/page-colour/marks/
+keep-awake/auto-next/translation/word-by-word wired, rest labelled
+not-applied; prayer method/Asr/offsets + Hijri adjust applied
+(Dashboard + helpers); H4 date-keyed today reset; H5 per-reciter
+streams for verified editions, sample-voice labels + error surfacing
+elsewhere; H6 44pt reader/map targets; H7 theme colours in audited
+screens; H8 safe-area; M1 hizb every page; M2 pages1-2 fallback;
+M10 real juz starts; hadith deduped 29 unique; athkar expanded
+sourced; Names provenance; catalogue counts de-duplicated; render
+caps/show-more; LRU caches; SVG sanitiser hardened; simulated
+downloads labelled; Internal QA removed from product nav; Zakat
+unprefilled+persisted; native 79-book/40-Rabbana/114-Hisn catalogue,
+Android prayer notifications+permission, Video6 consumers,
+persistence corrupt backup, band floor, iOS icon, widget App Group,
+watch sample label; CI actions pinned, path filters, native tests in
+CI; Android OutlinePill/import compile errors and iOS Swift escape/
+bundle-ID errors fixed (kotlinc type-check 0 errors, swiftc -parse
+clean; CI rerun is proof). Rights register: docs/RIGHTS-REGISTER.md.
+
+Truly blocked (not code): licence clearance + scholarly review
+(register gates), signing certificates/TestFlight/Play (owner),
+real leaderboard backend/accounts, full licensed corpora
+(Hisn/Awrad/books/translations/tafsir/reciters), full localisation
+beyond core labels, sunset-accurate dark, WatchConnectivity sync,
+non-prayer notification schedulers, bundle lazy-loading/base64-cover
+refactor (H9/H10 partial: render caps + LRU done).

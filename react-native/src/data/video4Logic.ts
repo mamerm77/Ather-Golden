@@ -4,10 +4,9 @@
  * khatmah, qibla sample map, statistics/insights, smart reminders,
  * Explore doors and the generic misbaha share text.
  *
- * Honesty rules: full-set counts (Morning 24 … Awrad 189) describe the
- * complete sets; the phrases bundled in this preview are a small
- * sourced SAMPLE and every Hisn/Awrad sample text is labelled
- * licence-pending in the UI — never presented as the licensed corpus.
+ * Honesty rules (D3/D7): athkar counts are shown sample-first
+ * ("10 of 24 sample"); Hisn/Awrad carry NO substitute dua at all —
+ * title + licence-pending only, and no invented Awrad dua total.
  * Mosque pins are a labelled sample (no live claim); statistics are
  * computed only from on-device records. Original wording throughout.
  */
@@ -16,18 +15,23 @@
 export type AthkarCategory = {
   id: string; title: string; ar: string; when: string; glyph: string;
   /** Phrases in the complete set (recording 4 counts). */
-  fullCount: number;
+  /** Complete-set count where known; null = not claimed. */
+  fullCount: number | null;
 };
 export const ATHKAR_CATEGORIES: AthkarCategory[] = [
   { id: 'morning', title: 'Morning Athkar', ar: 'أذكار الصباح', when: 'After Fajr', glyph: '☀', fullCount: 24 },
   { id: 'evening', title: 'Evening Athkar', ar: 'أذكار المساء', when: 'After Asr', glyph: '☾', fullCount: 22 },
   { id: 'sleep', title: 'Sleep Athkar', ar: 'أذكار النوم', when: 'Before sleeping', glyph: '✦', fullCount: 15 },
   { id: 'after-salah', title: 'After Salah', ar: 'أذكار بعد الصلاة', when: 'After each prayer', glyph: '◉', fullCount: 15 },
-  { id: 'awrad', title: 'Daily Awrad', ar: 'الأوراد اليومية', when: 'Any time', glyph: '❋', fullCount: 189 },
+  { id: 'awrad', title: 'Daily Awrad', ar: 'الأوراد اليومية', when: 'Any time', glyph: '❋', fullCount: null },
   { id: 'favorites', title: 'Favorites', ar: 'المفضلة', when: 'Your starred athkar', glyph: '★', fullCount: 0 },
 ];
 export const athkarCategory = (id: string) =>
   ATHKAR_CATEGORIES.find((c) => c.id === id) ?? ATHKAR_CATEGORIES[0];
+/** D7 honest count format: sample first, e.g. "8 of 24 sample". */
+export const sampleCountLabel = (sample: number, full: number | null) =>
+  full && full > sample ? `${sample} of ${full} sample`
+    : `${sample} sample`;
 
 /** Daily reminder sheet options (preference only in the preview;
  *  delivery is a native surface — labelled as such in the UI). */
@@ -42,19 +46,13 @@ export const DAILY_REMINDER_OPTIONS = [
 export const reminderLabel = (id: unknown) =>
   DAILY_REMINDER_OPTIONS.find((o) => o.id === id)?.label ?? 'After Fajr';
 
-/* ---------------- Hisn al-Muslim: full category list ----------------
- * ~100 occasion titles (generic occasion names). Each carries ONE
- * short sourced sample phrase as a placeholder; the chapter's full
- * licensed text is pending and labelled licence-pending in the UI. */
-export type HisnSample = { ar: string; tr: string; count: number; src: string };
-const HISN_SAMPLES: HisnSample[] = [
-  { ar: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', tr: 'In the name of Allah, the Most Merciful, the Most Compassionate.', count: 1, src: 'Quran 1:1' },
-  { ar: 'الْحَمْدُ لِلَّهِ', tr: 'All praise is for Allah.', count: 1, src: 'Quran 1:2' },
-  { ar: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', tr: 'Glory and praise be to Allah.', count: 3, src: 'Muslim 2692' },
-  { ar: 'أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ', tr: 'I seek Allah’s forgiveness and turn to Him in repentance.', count: 3, src: 'Al-Bukhari 6307' },
-  { ar: 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', tr: 'There is no power and no strength except with Allah.', count: 1, src: 'Al-Bukhari 4205' },
-  { ar: 'اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ', tr: 'O Allah, send blessings upon Muhammad ﷺ.', count: 1, src: 'Muslim 384' },
-];
+/* ---------------- Hisn al-Muslim: category titles only ------------
+ * D3: occasion titles (generic names) with NO bundled dua text.
+ * The earlier cycled placeholder phrases under unrelated chapters
+ * are removed; text arrives only with the licensed corpus. */
+export const HISN_LICENCE_NOTE =
+  'Title only — the chapter text is licence-pending. No substitute ' +
+  'dua is shown under this chapter.';
 const HISN_TITLES = [
   'When waking up', 'When wearing a garment', 'When wearing a new garment',
   'For the one who wears a new garment', 'Before undressing',
@@ -104,10 +102,10 @@ const HISN_TITLES = [
   'Fear of harming something with the eye', 'When frightened',
   'Slaughtering an animal', 'Repelling the devil’s whispers',
 ];
-export type HisnCategory = { id: string; n: number; title: string; sample: HisnSample };
+export type HisnCategory = { id: string; n: number; title: string;
+  licencePending: true };
 export const HISN_CATEGORIES: HisnCategory[] = HISN_TITLES.map((title, i) => ({
-  id: `hisn-${i + 1}`, n: i + 1, title,
-  sample: HISN_SAMPLES[i % HISN_SAMPLES.length],
+  id: `hisn-${i + 1}`, n: i + 1, title, licencePending: true as const,
 }));
 
 /** Diacritic-insensitive fold for Arabic + Latin search. */
@@ -119,26 +117,28 @@ export function searchHisn(query: string): HisnCategory[] {
   const q = fold4(query);
   if (!q) return HISN_CATEGORIES;
   return HISN_CATEGORIES.filter((c) =>
-    fold4(c.title).includes(q) || fold4(c.sample.ar).includes(q)
-    || fold4(c.sample.tr).includes(q) || fold4(c.sample.src).includes(q)
-    || String(c.n) === q);
+    fold4(c.title).includes(q) || String(c.n) === q);
 }
 
-/* ---------------- Awrad book: 7 sections, 189 duas ---------------- */
+/* ---------------- Awrad book: 7 section titles only --------------
+ * D3: no substitute sample dua per section and no invented dua
+ * total (the old invented total/per-section counts are removed). */
+export const AWRAD_LICENCE_NOTE =
+  'Section title only — the awrad text is licence-pending. No ' +
+  'substitute dua is shown in this section.';
 export type AwradSection = {
-  id: string; n: number; title: string; ar: string; duas: number;
-  detail: string; sample: HisnSample;
+  id: string; n: number; title: string; ar: string;
+  detail: string; licencePending: true;
 };
 export const AWRAD_SECTIONS: AwradSection[] = [
-  { id: 'awrad-1', n: 1, title: 'Opening & praise', ar: 'الافتتاح والحمد', duas: 30, detail: 'Begin with gratitude and praise', sample: HISN_SAMPLES[1] },
-  { id: 'awrad-2', n: 2, title: 'Seeking forgiveness', ar: 'الاستغفار', duas: 28, detail: 'Istighfar and turning back', sample: HISN_SAMPLES[3] },
-  { id: 'awrad-3', n: 3, title: 'Blessings on the Prophet ﷺ', ar: 'الصلاة على النبي ﷺ', duas: 27, detail: 'Salawat through the day', sample: HISN_SAMPLES[5] },
-  { id: 'awrad-4', n: 4, title: 'Protection & refuge', ar: 'الحفظ والاستعاذة', duas: 26, detail: 'Refuge from every harm', sample: HISN_SAMPLES[4] },
-  { id: 'awrad-5', n: 5, title: 'Provision & gratitude', ar: 'الرزق والشكر', duas: 26, detail: 'Asking, thanking, trusting', sample: HISN_SAMPLES[2] },
-  { id: 'awrad-6', n: 6, title: 'Family & community', ar: 'الأهل والمجتمع', duas: 26, detail: 'Duas for loved ones and the ummah', sample: HISN_SAMPLES[0] },
-  { id: 'awrad-7', n: 7, title: 'Closing & trust', ar: 'الختام والتوكل', duas: 26, detail: 'Hand the day back to Allah', sample: HISN_SAMPLES[4] },
+  { id: 'awrad-1', n: 1, title: 'Opening & praise', ar: 'الافتتاح والحمد', detail: 'Begin with gratitude and praise', licencePending: true },
+  { id: 'awrad-2', n: 2, title: 'Seeking forgiveness', ar: 'الاستغفار', detail: 'Istighfar and turning back', licencePending: true },
+  { id: 'awrad-3', n: 3, title: 'Blessings on the Prophet ﷺ', ar: 'الصلاة على النبي ﷺ', detail: 'Salawat through the day', licencePending: true },
+  { id: 'awrad-4', n: 4, title: 'Protection & refuge', ar: 'الحفظ والاستعاذة', detail: 'Refuge from every harm', licencePending: true },
+  { id: 'awrad-5', n: 5, title: 'Provision & gratitude', ar: 'الرزق والشكر', detail: 'Asking, thanking, trusting', licencePending: true },
+  { id: 'awrad-6', n: 6, title: 'Family & community', ar: 'الأهل والمجتمع', detail: 'Duas for loved ones and the ummah', licencePending: true },
+  { id: 'awrad-7', n: 7, title: 'Closing & trust', ar: 'الختام والتوكل', detail: 'Hand the day back to Allah', licencePending: true },
 ];
-export const AWRAD_TOTAL = AWRAD_SECTIONS.reduce((a, s) => a + s.duas, 0); // 189
 
 /* ---------------- Athkar reader ---------------- */
 export type ReaderItem = { ar: string; tr: string; count: number; src: string };
@@ -410,7 +410,7 @@ export const EXPLORE_V4: ExploreEntry[] = [
   { glyph: '☾', label: 'Evening Athkar', detail: '22 phrases', route: 'AthkarCounter', params: { id: 'evening' } },
   { glyph: '✦', label: 'Sleep Athkar', detail: '15 phrases', route: 'AthkarCounter', params: { id: 'sleep' } },
   { glyph: '◉', label: 'After Salah', detail: '15 phrases', route: 'AthkarCounter', params: { id: 'after-salah' } },
-  { glyph: '❋', label: 'Daily Awrad', detail: '7 sections · 189 duas', route: 'AthkarCounter', params: { id: 'awrad-book' } },
+  { glyph: '❋', label: 'Daily Awrad', detail: '7 sections · text licence pending', route: 'AthkarCounter', params: { id: 'awrad-book' } },
   { glyph: '★', label: 'Favorites', detail: 'Your starred athkar', route: 'AthkarCounter', params: { id: 'favorites' } },
   { glyph: '▤', label: 'Hisn al-Muslim', detail: `${HISN_CATEGORIES.length} categories`, route: 'Athkar' },
   { glyph: '☰', label: 'Khatmah', detail: 'Wird · % · resume', route: 'Khatmah' },

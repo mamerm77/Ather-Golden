@@ -113,21 +113,8 @@ public enum V4Athkar {
         ("Closing", "الختام", 33, "Seal the wird with gratitude"),
     ]
 
-    /// Hisn al-Muslim category list. Sample-labelled: the
-    /// chapter groups are shown, the verified 132-chapter text
-    /// ships after scholarly review / licensed import.
-    public static let hisnCategories: [(title: String, sample: String)] = [
-        ("Morning & evening", "Sample · sourced sets above"),
-        ("Sleep & waking", "Sample · sourced sets above"),
-        ("Prayer & mosque", "Sample list · text after review"),
-        ("Home & family", "Sample list · text after review"),
-        ("Travel", "Sample list · text after review"),
-        ("Food & drink", "Sample list · text after review"),
-        ("Illness & ruqyah", "Sample list · text after review"),
-        ("Distress & debt", "Sample list · text after review"),
-        ("Weather & nature", "Sample list · text after review"),
-        ("Death & condolence", "Sample list · text after review"),
-    ]
+    /// Hisn al-Muslim: 114 category titles in LibraryCatalog;
+    /// chapter text licence-pending, title only (audit D3).
 }
 
 // MARK: - Explore hub (video4 entries)
@@ -378,24 +365,18 @@ public struct GoldenAthkar4View: View {
     private var hisnSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             GSectionTitle("Hisn al-Muslim",
-                          trailing: "Sample list")
+                          trailing: "114 categories")
             GCard {
-                VStack(spacing: 2) {
-                    ForEach(Array(V4Athkar.hisnCategories.enumerated()),
-                            id: \.offset) { i, group in
-                        NavigationLink { HisnView() } label: {
-                            GRow(icon: "shield", title: group.title,
-                                 subtitle: group.sample)
-                        }
-                        if i < V4Athkar.hisnCategories.count - 1 {
-                            Divider()
-                        }
-                    }
+                NavigationLink { HisnView() } label: {
+                    GRow(icon: "shield",
+                         title: "All 114 categories",
+                         subtitle: "Title only — chapter text "
+                             + "licence-pending, no substitute dua")
                 }
             }
-            Text("Hisn category list (sample): the 132 chapters "
-                 + "ship after scholarly review of the verified "
-                 + "text; the sets above are sourced samples.")
+            Text("Hisn titles are loaded; the chapter texts ship "
+                 + "after licence + scholarly review. The sets "
+                 + "above are sourced samples.")
                 .font(.caption).foregroundColor(t.mutedColor)
         }
     }

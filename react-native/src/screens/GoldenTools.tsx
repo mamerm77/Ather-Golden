@@ -68,7 +68,7 @@ export function Tools() {
       <ListRow glyph="▦" label="Dashboard" value="Landing · all tabs · today"
         route="Dashboard" />
       {/* ATHAR daily home + full feature map: first doors, never buried. */}
-      <TouchableOpacity accessibilityLabel="ATHAR Daily Home"
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="ATHAR Daily Home"
         onPress={() => go('Home')}
         style={{ backgroundColor: '#1B2A4A', borderRadius: 20, padding: 18,
           marginTop: 10, borderWidth: 1.5, borderColor: '#C29A3B',
@@ -200,7 +200,6 @@ export function Tools() {
         <Tile glyph="☰" label="All Features" detail="144 + Tayiba" route="Directory" />
       </CoreGrid>
       <ListRow glyph="⚙" label="Settings" value="Account · Mushaf · alerts" route="Settings" />
-      <ListRow glyph="⌕" label="Internal QA — Feature Index" value="Not product navigation" route="Index" />
     </Screen>
   );
 }

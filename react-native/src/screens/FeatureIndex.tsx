@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import {
   Screen, Card, Band, QuietFooter, H, P, Muted, Btn, Row, Badge, Medallion,
@@ -8,7 +8,8 @@ import { useApp } from '../store/AppContext';
 import { RADIUS } from '../theme/themes';
 
 /**
- * INTERNAL QA ONLY — not product navigation (blueprint §0, §3.1).
+ * INTERNAL QA / DEV ONLY — not product navigation (M12: no product
+ * door links here; reachable only by direct dev route).
  * The Feature Index is an audit tool: it proves coverage of the 144
  * consolidated features against the registry. It has no tab and no door
  * on any product surface; its single entry is the labelled QA row in
@@ -34,6 +35,8 @@ export function Index() {
   const [app, setApp] = useState('All');
   const [status, setStatus] = useState('All');
   const [q, setQ] = useState('');
+  const [shown, setShown] = useState(40);
+  const lastNav = useRef<{ key: string; at: number }>({ key: '', at: 0 });
   const counts = {
     working: FEATURES.filter((f) => f.status === 'working').length,
     ui: FEATURES.filter((f) => f.status === 'ui').length,
@@ -74,10 +77,17 @@ export function Index() {
         ))}
       </Row>
 
-      <Band n={2} title={`${list.length} shown`} hint="Canonical home = where the feature lives in the five tabs." />
-      {list.map((f, i) => (
+      <Band n={2} title={`${Math.min(shown, list.length)} of ${list.length} shown`} hint="Canonical home = where the feature lives in the five tabs." />
+      {list.slice(0, shown).map((f, i) => (
         <TouchableOpacity key={`${f.app}-${f.name}-${i}`}
-          onPress={() => go('Feature', { name: f.name, app: f.app, status: f.status })}
+          accessibilityRole="button"
+          onPress={() => {
+            const key = `${f.app}-${f.name}`; const now = Date.now();
+            if (lastNav.current.key === key &&
+                now - lastNav.current.at < 700) return;
+            lastNav.current = { key, at: now };
+            go('Feature', { name: f.name, app: f.app, status: f.status });
+          }}
           accessibilityLabel={`${f.name}, ${f.status}`}>
           <Card style={{ paddingVertical: 12 }}>
             <Row>
@@ -91,6 +101,10 @@ export function Index() {
           </Card>
         </TouchableOpacity>
       ))}
+      {shown < list.length && (
+        <Btn ghost label={`Show more (${shown} of ${list.length} shown)`}
+          onPress={() => setShown((v) => v + 40)} />
+      )}
       {list.length === 0 && <Card><P>No features match these filters.</P></Card>}
 
       <QuietFooter>

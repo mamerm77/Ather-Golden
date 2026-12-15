@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// watchOS companion (separate XcodeGen target): next prayer, Qibla bearing,
-/// tasbih with Digital Crown, daily ayah. Syncs via WatchConnectivity /
-/// App Group; complication uses WidgetKit accessory families.
-/// NOTE: placeholder target source — build/sign on macOS with Xcode.
+/// watchOS companion (separate XcodeGen target). PLACEHOLDER:
+/// WatchConnectivity/App Group sync is not built yet, so prayer
+/// and ayah values below are labelled sample in the UI itself —
+/// never presented as live. Tasbih counting works locally.
 @main
 struct AtharGoldenWatchApp: App {
     var body: some Scene {
@@ -17,9 +17,10 @@ struct WatchRootView: View {
         TabView {
             VStack(spacing: 6) {
                 Image(systemName: "moon.stars.fill").foregroundColor(.yellow)
-                Text("Maghrib").font(.headline)
-                Text("18:04").font(.title3.bold()).foregroundColor(.green)
-                Text("Qibla 258°").font(.caption).foregroundColor(.secondary)
+                Text("Next prayer").font(.headline)
+                Text("Sample — watch sync not connected yet")
+                    .font(.caption).foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
             }
             VStack(spacing: 8) {
                 Text("أَسْتَغْفِرُ اللَّهَ").font(.headline)
@@ -29,8 +30,7 @@ struct WatchRootView: View {
             }
             VStack(spacing: 6) {
                 Text("Daily ayah").font(.caption).foregroundColor(.secondary)
-                Text("Ar-Ra'd 13:28").font(.headline)
-                Text("In the remembrance of Allah do hearts find rest.")
+                Text("Sample — opens in the iPhone app until watch sync ships.")
                     .font(.caption).multilineTextAlignment(.center)
             }
         }

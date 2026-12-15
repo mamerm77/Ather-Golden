@@ -24,6 +24,7 @@ import {
   EXTRA_TRANSLATIONS, type LibraryBook,
 } from '../data/libraryData';
 import { HADITH } from '../data/content';
+import { reciterAudioUrl, sampleVoiceLabel } from '../services/api';
 
 const shadow = { shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 10,
   shadowOffset: { width: 0, height: 3 }, elevation: 2 } as const;
@@ -61,18 +62,25 @@ export function Books() {
       {!!msg && <Muted>{msg}</Muted>}
       <Shelf>
         {MUSHAFS.filter((m) => s.copies.includes(m.id)).map((m) => (
-          <TouchableOpacity key={m.id}
-            accessibilityLabel={resolveCopyName(s.prefs, m.id, m.name)}
-            onPress={() => { update({ editionId: m.id }); go('Cover'); }}
+          <TouchableOpacity key={m.id} accessibilityRole="button"
+            disabled={!m.selectable}
+            accessibilityState={{ disabled: !m.selectable }}
+            accessibilityLabel={m.selectable
+              ? resolveCopyName(s.prefs, m.id, m.name)
+              : `${m.name}, licence pending, not selectable`}
+            onPress={() => { if (m.selectable) {
+              update({ editionId: m.id }); go('Cover'); } }}
             style={{ marginRight: 16, width: 118 }}>
             <CoverArt width={118} sub={resolveCopyName(s.prefs, m.id, m.name)} />
             <Text numberOfLines={2} style={{ fontSize: 13, fontWeight: '800',
               color: theme.text, marginTop: 7 }}>
               {resolveCopyName(s.prefs, m.id, m.name)}</Text>
-            <Muted numberOfLines={2}>{m.id === s.editionId ? '● Current · ' : ''}{m.riwayah}</Muted>
+            <Muted numberOfLines={2}>{!m.selectable
+              ? 'Licence pending · not selectable'
+              : `${m.id === s.editionId ? '● Current · ' : ''}${m.riwayah}`}</Muted>
           </TouchableOpacity>
         ))}
-        <TouchableOpacity onPress={addCopy} accessibilityLabel="Add new Quran copy"
+        <TouchableOpacity accessibilityRole="button" onPress={addCopy}  accessibilityLabel="Add new Quran copy"
           style={[{ width: 118, height: 186, borderRadius: 14, backgroundColor: theme.card,
             alignItems: 'center', justifyContent: 'center' }, shadow]}>
           <Text style={{ fontSize: 34, color: BROWN, fontWeight: '800' }}>+</Text>
@@ -89,13 +97,14 @@ export function Books() {
           or Navy Tall Full Frame. Saved and applied everywhere.</Muted>
       </Card>
 
-      <SectionTitle>Downloaded</SectionTitle>
-      {MUSHAFS.filter((m) => s.downloaded.includes(m.id)).map((m) => (
+      <SectionTitle>Downloaded (simulated in preview)</SectionTitle>
+      {MUSHAFS.filter((m) => m.selectable && s.downloaded.includes(m.id)).map((m) => (
         <ListRow key={m.id} glyph="↓" label={resolveCopyName(s.prefs, m.id, m.name)}
-          value={`Page ${s.mushafPositions?.[m.id] || 1} · offline`}
+          value={`Page ${s.mushafPositions?.[m.id] || 1} · simulated download — not offline`}
           onPress={() => { update({ editionId: m.id }); go('Quran'); }} />
       ))}
-      {s.downloaded.length === 0 && <Card><P>Nothing downloaded yet.</P></Card>}
+      {s.downloaded.length === 0 && <Card><P>Nothing downloaded yet —
+        preview downloads are simulated and never offline.</P></Card>}
 
       <SectionTitle>My generations</SectionTitle>
       <Card>
@@ -125,7 +134,7 @@ export function Books() {
               const saved = (s.savedBooks ?? []).includes(b.title);
               return (
                 <View key={b.title} style={{ marginRight: 14, width: 104 }}>
-                  <TouchableOpacity onPress={() => go(b.route)}
+                  <TouchableOpacity accessibilityRole="button" onPress={() => go(b.route)}
                     accessibilityLabel={b.title}>
                     <BookCover title={b.title} color={b.color} width={100}
                       photoreal={b.route === 'Cover'} />
@@ -134,7 +143,7 @@ export function Books() {
                     <Muted numberOfLines={2}>{b.meta}</Muted>
                   </TouchableOpacity>
                   <Row style={{ flexWrap: 'nowrap', marginTop: 4 }}>
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       accessibilityLabel={saved ? `Remove ${b.title} from saved` : `Save ${b.title} to your list`}
                       accessibilityState={{ selected: saved }}
                       onPress={() => update({ savedBooks: saved
@@ -144,7 +153,7 @@ export function Books() {
                       <Text style={{ color: BROWN, fontWeight: '800', fontSize: 13 }}>
                         {saved ? '★ Saved' : '☆ Save'}</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       accessibilityLabel={`Dismiss suggestion ${b.title}`}
                       onPress={() => update({ dismissedBooks:
                         [...(s.dismissedBooks ?? []), b.title] })}
@@ -192,15 +201,20 @@ export function Books() {
         <Card><P>No book matches “{bookQuery.trim()}” in the loaded
           catalogue. Try “tafsir”, “Bukhari” or “grammar”.</P></Card>
       )}
-      <Muted>{totalBooks} books and editions loaded in the catalogue
-        below. “Catalogue loaded” means real metadata is here and the
-        full text awaits a licensed import — nothing is faked as
-        downloaded.</Muted>
+      <Muted>{totalBooks} catalogue rows, counted once each:
+        {' '}{LIBRARY_BOOKS.length} library books + {MUSHAFS.length} Mushaf
+        editions (1 selectable, rest licence-pending) +
+        {' '}{TAYIBA_TRANSLATIONS.length + EXTRA_TRANSLATIONS.length} translations.
+        “Catalogue loaded” means real metadata is here and the full
+        text awaits a licensed import — nothing is faked as downloaded,
+        and preview downloads are simulated.</Muted>
 
       <SectionTitle>Categories</SectionTitle>
       {BOOK_CATEGORIES.map((c) => (
         <ListRow key={c.id} glyph={c.glyph} label={c.name}
-          value={`${categoryCount(c.id)} books loaded`}
+          value={c.id === 'prints'
+            ? `${categoryCount(c.id)} editions · 1 selectable · rest licence pending`
+            : `${categoryCount(c.id)} books loaded`}
           route="BookCategory" params={{ id: c.id }} />
       ))}
 
@@ -262,8 +276,10 @@ export function BookCategory({ params }: any) {
       {cat.id === 'prints' ? (
         MUSHAFS.map((m) => (
           <ListRow key={m.id} glyph="▤" label={m.name}
-            value={`${m.riwayah} · ${m.pages} pages · ${m.note}`}
-            route="Cover" />
+            value={m.selectable
+              ? `${m.riwayah} · ${m.pages} pages · ${m.note}`
+              : `${m.riwayah} · licence pending · not selectable — no substitute print is shown`}
+            route={m.selectable ? 'Cover' : undefined} />
         ))
       ) : cat.id === 'translations' ? (
         <>
@@ -311,13 +327,16 @@ export function BookCategory({ params }: any) {
 export function AudioScreen() {
   const { s, update, go, theme, setPref } = useApp();
   const [playing, setPlaying] = useState('');
+  const [audioError, setAudioError] = useState('');
   const [newList, setNewList] = useState('');
   const [audioQuery, setAudioQuery] = useState('');
   const audioSections = filterAudioSections(AUDIO_SECTIONS, audioQuery);
   const soundRef = useRef<any>(null);
   useEffect(() => () => { soundRef.current?.unloadAsync().catch(() => {}); }, []);
 
-  const togglePlay = async (key: string, surah: number) => {
+  const togglePlay = async (key: string, surah: number,
+    editionId: string | null, bitrate?: number) => {
+    setAudioError('');
     try {
       if (playing === key) {
         await soundRef.current?.pauseAsync();
@@ -330,12 +349,14 @@ export function AudioScreen() {
       const ayah = SURAHS.slice(0, Math.max(0, surah - 1))
         .reduce((sum, x) => sum + x.ayahs, 1);
       const { sound } = await Audio.Sound.createAsync(
-        { uri: `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${ayah}.mp3` },
+        { uri: reciterAudioUrl(editionId, bitrate, ayah) },
         { shouldPlay: true });
       soundRef.current = sound;
       setPlaying(key);
     } catch {
       setPlaying('');
+      setAudioError('Recitation could not be loaded — check your ' +
+        'connection and try again. Nothing is playing.');
     }
   };
 
@@ -486,6 +507,7 @@ export function AudioScreen() {
         </Card>
       ))}
       <SectionTitle>Reciters by category</SectionTitle>
+      {!!audioError && <Card><P>{audioError}</P></Card>}
       {audioSections.map((sec) => (
         <View key={sec.id}>
           <SectionTitle>{sec.title}</SectionTitle>
@@ -495,8 +517,9 @@ export function AudioScreen() {
               <View key={key} style={[{ flexDirection: 'row', alignItems: 'center',
                 backgroundColor: theme.card, borderRadius: 16, padding: 14,
                 marginVertical: 4, minHeight: 68 }, shadow]}>
-                <TouchableOpacity onPress={() => togglePlay(key, r.surah)}
-                  accessibilityLabel={`${playing === key ? 'Pause' : 'Play'} ${r.name}`}
+                <TouchableOpacity accessibilityRole="button"
+                  onPress={() => togglePlay(key, r.surah, r.editionId, r.bitrate)}
+                  accessibilityLabel={`${playing === key ? 'Pause' : 'Play'} ${r.name}${r.editionId ? '' : ', sample voice Mishary Rashid Alafasy'}`}
                   style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: BROWN,
                     alignItems: 'center', justifyContent: 'center' }}>
                   <Text style={{ color: '#FFF', fontSize: 17, fontWeight: '800' }}>
@@ -505,12 +528,16 @@ export function AudioScreen() {
                 </TouchableOpacity>
                 <View style={{ flex: 1, marginLeft: 13, paddingRight: 6 }}>
                   <Text numberOfLines={2} style={{ fontWeight: '800', fontSize: 15.5, color: theme.text }}>{r.name}</Text>
-                  <Muted>{r.meta}</Muted>
+                  <Muted>{r.meta}{sampleVoiceLabel(r.editionId)
+                    ? ` · ${sampleVoiceLabel(r.editionId)}` : ''}</Muted>
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 6 }}>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     accessibilityLabel={`Visit ${r.name}`}
-                    onPress={() => go('Player', { surah: r.surah })}
+                    onPress={() => go('Player', { surah: r.surah,
+                      ...(r.editionId && TAYIBA_RECITERS.some(
+                        (t) => t.id === r.editionId)
+                        ? { reciterId: r.editionId } : {}) })}
                     style={{ backgroundColor: '#FBF3DC', borderRadius: 999,
                       paddingHorizontal: 12, minHeight: 36,
                       justifyContent: 'center' }}>
@@ -527,8 +554,10 @@ export function AudioScreen() {
           })}
         </View>
       ))}
-      <Muted style={{ marginTop: 12 }}>Reciter catalogue is licensed in the
-        native app; preview streams a sample ayah per row.</Muted>
+      <Muted style={{ marginTop: 12 }}>Rows with a verified public
+        islamic.network edition stream that reciter; rows without one
+        play the labelled Alafasy sample voice. Full licensed audio
+        lands in the native app.</Muted>
     </Screen>
   );
 }
@@ -545,6 +574,7 @@ export function Alerts() {
   const [shared, setShared] = useState('');
   const [status, setStatus] = useState<Record<string, string>>({});
   const [webOpen, setWebOpen] = useState<string | null>(null);
+  const [shown, setShown] = useState(8);
   const share = (h: typeof ALERT_FEED[number]) => {
     Share.share({ message: `${h.text}\n— ${h.src}` }).catch(() => {});
     setShared(h.id);
@@ -555,7 +585,7 @@ export function Alerts() {
         <Chip label={`${Math.max(0, ALERT_FEED.length - s.alertsRead.length)} unread · ${ALERT_FEED.length} loaded`} selected />
         <Chip label="Notification settings" onPress={() => go('NotificationsSettings')} />
       </Row>
-      {ALERT_FEED.map((h) => {
+      {ALERT_FEED.slice(0, shown).map((h) => {
         const read = s.alertsRead.includes(h.id);
         return (
           <Card key={h.id} style={read ? { opacity: 0.72 } : undefined}>
@@ -618,7 +648,7 @@ export function Alerts() {
                   <Text style={{ flex: 1, fontWeight: '800', color: BROWN,
                     fontSize: 13 }}>
                     In-app web · dorar.net (third-party source)</Text>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     accessibilityLabel="Close source web view"
                     onPress={() => setWebOpen(null)} style={{ padding: 6 }}>
                     <Text style={{ color: BROWN, fontWeight: '800' }}>✕</Text>
@@ -648,6 +678,12 @@ export function Alerts() {
           </Card>
         );
       })}
+      {shown < ALERT_FEED.length && (
+        <Btn ghost label={`Show more hadith (${shown} of ${ALERT_FEED.length} sample shown)`}
+          onPress={() => setShown((v) => v + 8)} />
+      )}
+      <Muted>{ALERT_FEED.length} of {HADITH.length} sourced hadith sample
+        in this feed — full collections are licence-pending.</Muted>
       <ListRow glyph="▤" label="Hadith collections" value="Grading shown" route="Hadith" />
     </Screen>
   );

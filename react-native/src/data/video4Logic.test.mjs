@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ATHKAR_CATEGORIES, DAILY_REMINDER_OPTIONS, reminderLabel,
-  HISN_CATEGORIES, searchHisn, AWRAD_SECTIONS, AWRAD_TOTAL,
+  HISN_CATEGORIES, searchHisn, AWRAD_SECTIONS, sampleCountLabel,
   readerProgress, readerTap, athkarShareText,
   khatmahPct, readUpToOptions, applyReadUpTo, markWirdDonePage,
   dailyWirdList, qiblaBearing4, distanceToKaabaKm, compassPoint,
@@ -16,24 +16,25 @@ import {
   EXPLORE_V4, misbahaShareText, misbahaShareFor, MISBAHA_SHARE_OPTIONS,
 } from './video4Logic.ts';
 
-test('athkar category counts: Morning24 Evening22 Sleep15 After15 Awrad189 + Favorites', () => {
+test('athkar counts sample-first; Awrad claims no invented total', () => {
   const byId = Object.fromEntries(ATHKAR_CATEGORIES.map((c) => [c.id, c.fullCount]));
   assert.deepEqual(
     [byId.morning, byId.evening, byId.sleep, byId['after-salah'], byId.awrad],
-    [24, 22, 15, 15, 189]);
+    [24, 22, 15, 15, null]);
+  assert.equal(sampleCountLabel(8, 24), '8 of 24 sample');
   assert.ok(ATHKAR_CATEGORIES.some((c) => c.id === 'favorites'));
   assert.ok(DAILY_REMINDER_OPTIONS.length >= 5);
   assert.equal(reminderLabel('after-asr'), 'After Asr');
   assert.equal(reminderLabel('bogus'), 'After Fajr');
 });
 
-test('Hisn: ~100 titled categories, sourced samples, search', () => {
+test('Hisn D3: titles only, licence-pending, no substitute dua', () => {
   assert.ok(HISN_CATEGORIES.length >= 100, `${HISN_CATEGORIES.length}`);
   assert.equal(new Set(HISN_CATEGORIES.map((c) => c.title)).size,
     HISN_CATEGORIES.length);
   for (const c of HISN_CATEGORIES) {
-    assert.ok(c.title && c.sample.ar && c.sample.tr && c.sample.src);
-    assert.ok(c.sample.count >= 1);
+    assert.ok(c.title && c.licencePending === true);
+    assert.equal(c.sample, undefined);
   }
   assert.equal(searchHisn('').length, HISN_CATEGORIES.length);
   assert.ok(searchHisn('travel').length >= 3);
@@ -41,11 +42,13 @@ test('Hisn: ~100 titled categories, sourced samples, search', () => {
   assert.equal(searchHisn('zzzz-no-match').length, 0);
 });
 
-test('Awrad book: 7 sections totalling 189 duas', () => {
+test('Awrad D3: 7 section titles, no invented count, no sample dua', () => {
   assert.equal(AWRAD_SECTIONS.length, 7);
-  assert.equal(AWRAD_TOTAL, 189);
-  assert.equal(AWRAD_SECTIONS.reduce((a, s) => a + s.duas, 0), 189);
-  for (const s of AWRAD_SECTIONS) assert.ok(s.duas > 0 && s.sample.src);
+  for (const s of AWRAD_SECTIONS) {
+    assert.ok(s.title && s.licencePending === true);
+    assert.equal(s.duas, undefined);
+    assert.equal(s.sample, undefined);
+  }
 });
 
 test('athkar reader progress + tap advance/finish + share text', () => {
@@ -181,7 +184,7 @@ test('explore grid entries cover video4 doors with routes', () => {
     assert.ok(labels.includes(need), need);
   for (const e of EXPLORE_V4) assert.ok(e.route && e.detail);
   assert.ok(EXPLORE_V4.find((e) => e.label === 'Daily Awrad')
-    .detail.includes('189'));
+    .detail.includes('licence pending'));
 });
 
 test('misbaha share is generic — no contacts, no score', () => {

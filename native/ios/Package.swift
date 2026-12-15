@@ -12,7 +12,7 @@ let package = Package(
     platforms: [.iOS(.v16)],
     products: [.library(name: "AtharGolden", targets: ["AtharGolden"])],
     targets: [
-        .target(name: "AtharGolden", path: "AtharGolden", exclude: ["Info.plist"]),
+        .target(name: "AtharGolden", path: "AtharGolden", exclude: ["Info.plist", "AtharGolden.entitlements", "Resources"]),
         .testTarget(name: "AtharGoldenTests", dependencies: ["AtharGolden"], path: "Tests"),
     ]
 )

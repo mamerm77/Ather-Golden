@@ -1,6 +1,10 @@
 package com.athargolden.app.screens
 
 import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.os.Build
+import android.Manifest
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -60,9 +64,11 @@ import androidx.compose.ui.unit.sp
 import com.athargolden.app.data.AppStore
 import com.athargolden.app.data.ContentData
 import com.athargolden.app.data.FeaturePlacement
+import com.athargolden.app.data.LibraryCatalog
 import com.athargolden.app.data.SurahCatalog
 import com.athargolden.app.model.Bookmark
 import com.athargolden.app.model.MushafEdition
+import com.athargolden.app.service.PrayerNotifications
 import com.athargolden.app.service.PrayerService
 import com.athargolden.app.service.QuranService
 import com.athargolden.app.theme.LocalTokens
@@ -976,13 +982,18 @@ fun GoldenAudioListScreen(store: AppStore, nav: Navigator) {
 
 // ---------------------------------------------------------------- Books tab
 
-private val BOOK_CATEGORIES = listOf(
-    Triple("Quran prints", "▦", 14), Triple("Tafsir", "۞", 6),
-    Triple("Translations", "✦", 8), Triple("Hadith", "۞", 9),
-    Triple("Causes of revelation", "✦", 3), Triple("Meanings of words", "✿", 4),
-    Triple("Grammar", "✿", 3), Triple("Morphology", "◈", 3),
-    Triple("Balaghah", "✿", 2)
-)
+// 79-book catalogue (LibraryCatalog, preview parity) + Quran
+// prints / translations shelves. Counts are derived, never typed.
+private val BOOK_CATEGORIES: List<Triple<String, String, Int>>
+    get() = listOf(
+        Triple("Quran prints", "▦",
+            ContentData.mushafEditions.count { it.productionVisible }),
+        Triple("Translations", "✦",
+            ContentData.translationsSample.size)
+    ) + LibraryCatalog.categoryKeys.map { key ->
+        Triple(LibraryCatalog.categoryLabel(key), "۞",
+            LibraryCatalog.booksIn(key).size)
+    }
 
 /** Books: Library — My Quran Copies / Downloaded / Suggested + categories. */
 @Composable
@@ -1123,11 +1134,13 @@ fun GoldenBooksScreen(store: AppStore, nav: Navigator) {
             }
             else -> {
                 GoldenSection("Suggested for you")
-                Text("A sample shelf. Saving adds a title to your list " +
-                    "on this device — it does not download the book.",
+                Text("From the ${LibraryCatalog.books.size}-book catalogue. " +
+                    "Saving adds a title to your list on this device — " +
+                    "it does not download the book.",
                     color = t.muted)
-                val suggested = listOf("Tafsir Ibn Kathir (abridged)",
-                    "Riyad as-Salihin", "Hisn al-Muslim", "40 Rabbana duas")
+                val suggested = LibraryCatalog.books
+                    .filter { it.access == "in-app" }
+                    .take(6).map { it.title }
                 fun slug(name: String) = name.lowercase()
                     .replace(Regex("[^a-z0-9]+"), "-").trim('-')
                 val visible = suggested.filter {
@@ -1158,7 +1171,7 @@ fun GoldenBooksScreen(store: AppStore, nav: Navigator) {
                                 Text(name, color = t.text,
                                     fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                                 Text(if (saved) "Saved to your list ✓"
-                                    else "Suggested · sample shelf", color = t.muted)
+                                    else "Suggested · catalogue", color = t.muted)
                             }
                             Text("›", color = t.muted, fontSize = 20.sp,
                                 fontWeight = FontWeight.Bold)
@@ -1208,34 +1221,78 @@ fun GoldenBooksScreen(store: AppStore, nav: Navigator) {
 fun GoldenBookCategoryScreen(store: AppStore, nav: Navigator) {
     val t = LocalTokens.current
     val category = store.choice("bookCategory", "Quran prints")
-    val titles: List<String> = when (category) {
-        "Quran prints" -> ContentData.mushafEditions.map { it.name }
-        "Tafsir" -> ContentData.tafsirSample
-        "Translations" -> ContentData.translationsSample.map { it.first }
-        "Hadith" -> ContentData.hadithCollections
-        "Causes of revelation" -> listOf("Asbab an-Nuzul — al-Wahidi (reviewed import)",
-            "Lubab an-Nuqul — as-Suyuti (reviewed import)")
-        "Meanings of words" -> listOf("Gharib al-Quran glossary", "Word-by-word meanings")
-        "Grammar" -> listOf("I'rab al-Quran", "Arabic grammar for Quran readers")
-        "Morphology" -> listOf("Sarf of Quranic words", "Root & pattern index")
-        "Balaghah" -> listOf("Balaghah of the Quran", "Rhetorical devices index")
-        else -> listOf(category)
-    }
+    var query by remember { mutableStateOf("") }
+    val key = LibraryCatalog.categoryKeys.firstOrNull {
+        LibraryCatalog.categoryLabel(it) == category }
     ScreenColumn {
         GoldenTitle(category)
-        Text("${titles.size} titles · licensed/reviewed texts only; " +
-            "unlicensed editions stay out of production.", color = t.muted)
-        titles.forEach { title ->
-            val edition = ContentData.mushafEditions.firstOrNull { it.name == title }
-            GoldenRow("▦", title, when {
-                edition == null -> category
-                edition.productionVisible -> "Open copy · page ${store.mushafPositions[edition.id] ?: 1}"
-                else -> "Licensed edition in preparation"
-            }) {
-                if (edition != null && edition.productionVisible) {
-                    store.setSelectedEdition(edition.id); nav.openMushaf(edition.id)
-                } else if (category == "Hadith") nav.go("hadith")
-                else nav.go("studyReader")
+        if (key != null) {
+            val all = LibraryCatalog.booksIn(key)
+            Text("${all.size} titles in the " +
+                "${LibraryCatalog.books.size}-book catalogue · " +
+                "access is labelled per book; catalogue titles " +
+                "await a licensed full-text import.", color = t.muted)
+            OutlinedTextField(query, { query = it },
+                label = { Text("Search these ${all.size} titles") },
+                modifier = Modifier.fillMaxWidth(), singleLine = true)
+            all.filter { query.isBlank() ||
+                it.title.contains(query, true) ||
+                it.author.contains(query, true) }
+            .forEach { book ->
+                WhiteCard {
+                    Text(book.title, color = t.text,
+                        fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("${book.author} · ${book.era} · ${book.language}",
+                        color = t.muted, fontSize = 13.sp)
+                    Text(book.about, color = t.text, fontSize = 14.sp)
+                    Text(book.contents.joinToString(" · "),
+                        color = t.muted, fontSize = 13.sp)
+                    Text(book.accessLabel, color = t.primary,
+                        fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    if (book.access == "in-app") {
+                        OutlinePill("Open") {
+                            when (book.route) {
+                                "Hadith" -> nav.go("hadith")
+                                "Athkar" -> nav.go("athkar")
+                                "Search" -> nav.openSearch(book.title)
+                                "Foundations" ->
+                                    if (book.category == "seerah")
+                                        nav.go("seerah")
+                                    else nav.go("guide")
+                                else -> nav.go("studyReader")
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            val titles: List<String> = when (category) {
+                "Quran prints" -> ContentData.mushafEditions.map { it.name }
+                "Translations" ->
+                    ContentData.translationsSample.map { it.first }
+                else -> listOf(category)
+            }
+            Text("${titles.size} titles · licensed/reviewed texts " +
+                "only; unlicensed editions are not selectable.",
+                color = t.muted)
+            titles.forEach { title ->
+                val edition = ContentData.mushafEditions
+                    .firstOrNull { it.name == title }
+                GoldenRow("▦", title, when {
+                    edition == null -> category
+                    edition.productionVisible ->
+                        "Open copy · page " +
+                            "${store.mushafPositions[edition.id] ?: 1}"
+                    else -> "Licensed edition in preparation — " +
+                        "not selectable"
+                }) {
+                    if (edition != null && edition.productionVisible) {
+                        store.setSelectedEdition(edition.id)
+                        nav.openMushaf(edition.id)
+                    } else if (edition == null) nav.go("catalogues")
+                    // Unlicensed riwayah/print: no-op by design —
+                    // never open Hafs under a Warsh/Qaloon name.
+                }
             }
         }
     }
@@ -1687,30 +1744,85 @@ fun GoldenReadingScreen(store: AppStore, nav: Navigator) {
     }
 }
 
-/** Notification toggles: full set, persisted; scheduling planned. */
+/**
+ * Notification toggles. Prayer alerts really schedule (permission
+ * requested here, never at first launch; alarms set from today's
+ * fetched timings). The other categories are preferences only
+ * until their schedulers ship — labelled as such, never implied
+ * to be sending.
+ */
 @Composable
 fun GoldenNotificationsScreen(store: AppStore, nav: Navigator) {
     val t = LocalTokens.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var status by remember { mutableStateOf("") }
+    fun schedulePrayer() {
+        scope.launch {
+            status = runCatching {
+                val day = PrayerService.fetchDay(
+                    store.latitude, store.longitude, store.methodId,
+                    store.asrHanafi, store.hijriAdjust)
+                val n = PrayerNotifications.scheduleToday(context, day)
+                if (n > 0) "Prayer alerts scheduled for $n " +
+                    "remaining prayer(s) today."
+                else "No prayer alerts scheduled — permission " +
+                    "not granted, or today's prayers have passed."
+            }.getOrElse {
+                "Could not fetch prayer times to schedule alerts " +
+                    "(offline?). Nothing was scheduled."
+            }
+        }
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) schedulePrayer()
+        else status = "Notification permission denied — prayer " +
+            "alerts cannot be sent. You can grant it in system " +
+            "Settings."
+    }
     ScreenColumn {
         GoldenTitle("Notifications")
         Text("${notificationOnCount(store)} on · preferences saved on this device",
             color = t.muted)
         goldenNotificationSpecs(store.cityName).forEach { spec ->
-            ToggleRow(spec.title, spec.subtitle,
-                store.flag(spec.key, spec.defaultOn)) {
-                store.setFlag(spec.key, it)
+            ToggleRow(spec.title,
+                if (spec.key == "notifPrayer") spec.subtitle
+                else spec.subtitle + " · not scheduled yet",
+                store.flag(spec.key, spec.defaultOn)) { on ->
+                store.setFlag(spec.key, on)
+                if (spec.key == "notifPrayer") {
+                    if (on) {
+                        if (PrayerNotifications.hasPermission(context))
+                            schedulePrayer()
+                        else if (Build.VERSION.SDK_INT >= 33)
+                            permissionLauncher.launch(
+                                Manifest.permission.POST_NOTIFICATIONS)
+                        else schedulePrayer()
+                    } else {
+                        PrayerNotifications.cancelAll(context)
+                        status = "Prayer alerts cancelled."
+                    }
+                }
             }
         }
-        ToggleRow("Fajr alarm", "Wake-up alarm before Fajr", store.fajrAlarmEnabled) {
+        ToggleRow("Fajr alarm",
+            "Wake-up alarm before Fajr · not scheduled yet",
+            store.fajrAlarmEnabled) {
             store.setFajrAlarm(it)
         }
         WhiteCard {
-            Text("Scheduling planned", color = t.text,
+            Text("What actually sends", color = t.text,
                 fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Text("These preferences are saved now. Notification " +
-                "scheduling is not built yet, so nothing is sent — " +
-                "including prayer alerts — until it ships and you " +
-                "grant permission.", color = t.muted)
+            Text("Prayer alerts schedule for today when you turn " +
+                "them on and grant permission (exact when Android " +
+                "allows, otherwise within a few minutes). Hadith, " +
+                "daily verse, athkar, wird, weekly report and the " +
+                "Fajr alarm are saved preferences only — their " +
+                "schedulers are not built yet, so they send " +
+                "nothing.", color = t.muted)
+            if (status.isNotBlank()) Text(status, color = t.primary,
+                fontWeight = FontWeight.SemiBold)
         }
         GoldenRow("☾", "Adhan & prayer settings", "Method, madhab, adjustments") {
             nav.go("adhan")
@@ -1787,7 +1899,7 @@ fun GoldenAthkarScreen(store: AppStore, nav: Navigator) {
             Triple("▦", "Hisn al-Muslim", "hisn")
         ).forEach { (icon, title, route) ->
             GoldenRow(icon, title, when (route) {
-                "hisn" -> "132 chapters · fortress of the Muslim"
+                "hisn" -> "114 categories · text licence pending"
                 "athkarFavorites" -> {
                     val n = favouriteAthkar(store).size
                     if (n == 0) "Star athkar to keep them here"

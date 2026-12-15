@@ -3,10 +3,13 @@ export const AZKAR_SETS = [
  {id:'morning',title:'Morning Azkar',when:'After Fajr',items:[
   {ar:'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ',tr:'We have entered the morning and the dominion belongs to Allah.',count:1,src:'Muslim 2723'},
   {ar:'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ',tr:'Glory and praise be to Allah.',count:100,src:'Muslim 2692'},
-  {ar:'اللَّهُمَّ بِكَ أَصْبَحْنَا وَبِكَ أَمْسَيْنَا',tr:'O Allah, by You we enter morning and evening.',count:1,src:'At-Tirmidhi 3391'}]},
+  {ar:'اللَّهُمَّ بِكَ أَصْبَحْنَا وَبِكَ أَمْسَيْنَا',tr:'O Allah, by You we enter morning and evening.',count:1,src:'At-Tirmidhi 3391'},
+  {ar:'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا',tr:'O Allah, I ask You for beneficial knowledge, pure provision, and accepted deeds.',count:1,src:'Ibn Majah 925'},
+  {ar:'حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ، عَلَيْهِ تَوَكَّلْتُ، وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ',tr:'Allah is sufficient for me; there is no god but He. In Him I trust, Lord of the Mighty Throne.',count:7,src:'Abu Dawud 5081'}]},
  {id:'evening',title:'Evening Azkar',when:'After Asr',items:[
   {ar:'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ',tr:'We have entered the evening and the dominion belongs to Allah.',count:1,src:'Muslim 2723'},
-  {ar:'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ',tr:'I seek refuge in Allah’s perfect words from the evil of what He created.',count:3,src:'Muslim 2708'}]},
+  {ar:'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ',tr:'I seek refuge in Allah’s perfect words from the evil of what He created.',count:3,src:'Muslim 2708'},
+  {ar:'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ',tr:'In the name of Allah, with whose name nothing on earth or in heaven can harm.',count:3,src:'Abu Dawud 5088'}]},
  {id:'after-salah',title:'Azkar After Salah',when:'After each prayer',items:[
   {ar:'أَسْتَغْفِرُ اللَّهَ',tr:'I seek Allah’s forgiveness.',count:3,src:'Muslim 591'},
   {ar:'سُبْحَانَ اللَّهِ',tr:'Glory be to Allah.',count:33,src:'Muslim 595'},
@@ -266,9 +269,18 @@ export const RABBANA: RabbanaDua[] = [
  }
 ];
 export const NAMES = 'Ar-Rahman Ar-Raheem Al-Malik Al-Quddus As-Salam Al-Mumin Al-Muhaymin Al-Aziz Al-Jabbar Al-Mutakabbir Al-Khaliq Al-Bari Al-Musawwir Al-Ghaffar Al-Qahhar Al-Wahhab Ar-Razzaq Al-Fattah Al-Alim Al-Qabid Al-Basit Al-Khafid Ar-Rafi Al-Muizz Al-Mudhill As-Sami Al-Basir Al-Hakam Al-Adl Al-Latif Al-Khabir Al-Halim Al-Azim Al-Ghafoor Ash-Shakoor Al-Ali Al-Kabeer Al-Hafeez Al-Muqeet Al-Haseeb Al-Jaleel Al-Kareem Ar-Raqeeb Al-Mujeeb Al-Wasi Al-Hakeem Al-Wadood Al-Majeed Al-Baith Ash-Shaheed Al-Haqq Al-Wakeel Al-Qawiyy Al-Mateen Al-Waliyy Al-Hameed Al-Muhsi Al-Mubdi Al-Mueed Al-Muhyi Al-Mumeet Al-Hayy Al-Qayyoom Al-Wajid Al-Maajid Al-Waahid As-Samad Al-Qaadir Al-Muqtadir Al-Muqaddim Al-Muakhkhir Al-Awwal Al-Aakhir Az-Zaahir Al-Baatin Al-Waali Al-Mutaali Al-Barr At-Tawwaab Al-Muntaqim Al-Afuww Ar-Raoof Maalik-ul-Mulk Dhul-Jalaali wal-Ikraam Al-Muqsit Al-Jaami Al-Ghaniyy Al-Mughni Al-Maani Ad-Daarr An-Naafi An-Noor Al-Haadi Al-Badee Al-Baaqi Al-Waarith Ar-Rasheed As-Saboor'.split(' ');
+/** Provenance for the 99 Names list/glosses: traditional enumeration
+ *  (hadith of the ninety-nine names, Al-Bukhari 2736 · Muslim 2677);
+ *  short glosses are original wording in this preview. The full
+ *  sourced explanation set (Dorar) is licence/attribution-pending —
+ *  never presented as cleared. */
+export const NAMES_SOURCE =
+  'Traditional 99-name enumeration (Al-Bukhari 2736 · Muslim 2677); ' +
+  'short glosses original to this preview; expanded sourced ' +
+  'explanations licence-pending.';
 export type HadithItem = { text: string; src: string; grade: string;
   collection: string; ar: string };
-/** Sourced hadith sample set (24) with grading per hadith. Short
+/** Sourced hadith sample set with grading per hadith (unique refs; count = HADITH.length, shown as sample). Short
  *  texts in original translation wording; full collections are
  *  catalogue-loaded in Books and licence-pending for full text. */
 export const HADITH: HadithItem[] = [
@@ -427,11 +439,11 @@ export const HADITH: HadithItem[] = [
   "ar": "مَنْ دَلَّ عَلَى خَيْرٍ فَلَهُ مِثْلُ أَجْرِ فَاعِلِهِ"
  },
  {
-  "text": "Cleanliness is half of faith (see Muslim 223) and prayer is light, charity is proof, patience is illumination.",
-  "src": "Muslim 223",
+  "text": "Do not belittle any good deed, even meeting your brother with a cheerful face.",
+  "src": "Muslim 2626",
   "grade": "Sahih",
   "collection": "Muslim",
-  "ar": "وَالصَّلَاةُ نُورٌ، وَالصَّدَقَةُ بُرْهَانٌ"
+  "ar": "لَا تَحْقِرَنَّ مِنَ الْمَعْرُوفِ شَيْئًا"
  },
  {
   "text": "Be in this world as though you were a stranger or a traveller.",
@@ -439,20 +451,45 @@ export const HADITH: HadithItem[] = [
   "grade": "Sahih",
   "collection": "Bukhari",
   "ar": "كُنْ فِي الدُّنْيَا كَأَنَّكَ غَرِيبٌ أَوْ عَابِرُ سَبِيلٍ"
- }
+ },
+ { "text": "The best of you are those who are best to their families, and I am the best of you to my family.",
+   "src": "At-Tirmidhi 3895", "grade": "Sahih", "collection": "Tirmidhi",
+   "ar": "خَيْرُكُمْ خَيْرُكُمْ لِأَهْلِهِ" },
+ { "text": "Removing something harmful from the road is charity.",
+   "src": "Al-Bukhari 2989 · Muslim 1009", "grade": "Sahih",
+   "collection": "Bukhari & Muslim", "ar": "وَيُمِيطُ الأَذَى عَنِ الطَّرِيقِ صَدَقَةٌ" },
+ { "text": "Feed the hungry, visit the sick, and free the captive.",
+   "src": "Al-Bukhari 5373", "grade": "Sahih", "collection": "Bukhari",
+   "ar": "أَطْعِمُوا الْجَائِعَ، وَعُودُوا الْمَرِيضَ" },
+ { "text": "Allah is Gentle and loves gentleness in all things.",
+   "src": "Al-Bukhari 6927 · Muslim 2165", "grade": "Sahih",
+   "collection": "Bukhari & Muslim", "ar": "إِنَّ اللَّهَ رَفِيقٌ يُحِبُّ الرِّفْقَ فِي الأَمْرِ كُلِّهِ" },
+ { "text": "The merciful are shown mercy by the Most Merciful; be merciful to those on earth.",
+   "src": "At-Tirmidhi 1924", "grade": "Hasan sahih", "collection": "Tirmidhi",
+   "ar": "الرَّاحِمُونَ يَرْحَمُهُمُ الرَّحْمَنُ" }
 ];
 export const FOUNDATIONS = ['5 Pillars of Islam','How to make Wudu — step by step','How to Pray — rakats Fard/Sunnah/Nafl/Witr','Six Kalimas with pronunciation','Ayat al-Kursi memorisation','99 Names — meanings and virtues','Qaida Noorania — letters to words','Kids: Arabic alphabet to full words'];
 export const CALM = ['Breathing — 4-4-6 calm','Sleep wind-down adhkar','Rain / nature sounds (licensed audio placeholder)','Anxiety: duas and grounding','Grief: mercy, no streaks'];
 export const SEERAH = ['Makkah: revelation begins','Migration to Madinah','Badr and Uhud — lessons','Treaty of Hudaybiyyah','Conquest of Makkah — mercy','Farewell Sermon'];
-export const MUSHAFS = [
- {id:'hafs',name:'Mushaf Hafs',riwayah:"Hafs 'an 'Asim",pages:604,note:'Madinah print 2001 (1422H) — printed Mushaf al-Madinah SVG pages (KFQC Hafs, quran-ws)'},
- {id:'hafs-1985',name:'Mushaf Hafs 1985',riwayah:"Hafs 'an 'Asim",pages:604,note:'Madinah print 1985 (1405H) — same Hafs page artwork in preview; print-specific artwork licence pending'},
- {id:'hafs-2017',name:'Mushaf Hafs 2017',riwayah:"Hafs 'an 'Asim",pages:604,note:'Madinah print 2017 (1439H) — same Hafs page artwork in preview; print-specific artwork licence pending'},
- {id:'warsh',name:'Mushaf Warsh',riwayah:"Warsh 'an Nafi'",pages:604,note:'Warsh edition — licensed page artwork pending, labelled text fallback'},
- {id:'fahd',name:'Mushaf Fahd',riwayah:'King Fahd Complex print',pages:604,note:'Fahd Complex edition — licence verification required'},
- {id:'qaloon',name:'Mushaf Qaloon',riwayah:"Qaloon 'an Nafi'",pages:604,note:'Golden Quran delta — Qaloon edition placeholder'},
- {id:'indopak',name:'Mushaf Indo-Pak',riwayah:'Indo-Pak script',pages:604,note:'Tarteel / Dua & Azkar delta — Indo-Pak script placeholder'},
+export type MushafEdition = {
+  id: string; name: string; riwayah: string; pages: number; note: string;
+  /** Only editions with licensed artwork in hand may be selected.
+   *  D2: Warsh/Qaloon and every non-Hafs / print-specific edition is
+   *  catalogue-only until its own licensed artwork arrives — Hafs
+   *  pages must NEVER be substituted under another riwayah/print. */
+  selectable: boolean; licencePending: boolean;
+};
+export const MUSHAFS: MushafEdition[] = [
+ {id:'hafs',name:'Mushaf Hafs',riwayah:"Hafs 'an 'Asim",pages:604,selectable:true,licencePending:false,note:'Madinah print 2001 (1422H) — printed Mushaf al-Madinah SVG pages (KFQC Hafs, quran-ws)'},
+ {id:'hafs-1985',name:'Mushaf Hafs 1985',riwayah:"Hafs 'an 'Asim",pages:604,selectable:false,licencePending:true,note:'Licence pending — print-specific 1985 (1405H) artwork not in hand; not selectable, no substitute print shown'},
+ {id:'hafs-2017',name:'Mushaf Hafs 2017',riwayah:"Hafs 'an 'Asim",pages:604,selectable:false,licencePending:true,note:'Licence pending — print-specific 2017 (1439H) artwork not in hand; not selectable, no substitute print shown'},
+ {id:'warsh',name:'Mushaf Warsh',riwayah:"Warsh 'an Nafi'",pages:604,selectable:false,licencePending:true,note:'Licence pending — Warsh artwork not in hand; not selectable, Hafs is never substituted for Warsh'},
+ {id:'fahd',name:'Mushaf Fahd',riwayah:'King Fahd Complex print',pages:604,selectable:false,licencePending:true,note:'Licence pending — Fahd Complex edition not verified; not selectable, no substitute print shown'},
+ {id:'qaloon',name:'Mushaf Qaloon',riwayah:"Qaloon 'an Nafi'",pages:604,selectable:false,licencePending:true,note:'Licence pending — Qaloon artwork not in hand; not selectable, Hafs is never substituted for Qaloon'},
+ {id:'indopak',name:'Mushaf Indo-Pak',riwayah:'Indo-Pak script',pages:604,selectable:false,licencePending:true,note:'Licence pending — Indo-Pak script artwork not in hand; not selectable, no substitute script shown'},
 ];
+export const isSelectableMushaf = (id: string) =>
+  MUSHAFS.some((m) => m.id === id && m.selectable);
 export const RECITERS = ['Mishary Rashid Alafasy','Abdul Rahman Al-Sudais','Saad Al-Ghamdi','Maher Al-Muaiqly','Abdul Basit Abdul Samad','Husary (Murattal)'];
 export const TRANSLATIONS = ['Saheeh International (EN)','Pickthall (EN)','Urdu — Jalandhry','Urdu — Maududi','Indonesian','Bangla','Turkish','French'];
 export const TAFSEERS = ['Ibn Kathir (abridged)','As-Saadi','Al-Jalalayn','Tafseer Muyassar'];

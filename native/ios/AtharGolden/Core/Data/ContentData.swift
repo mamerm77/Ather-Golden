@@ -1,7 +1,6 @@
 import Foundation
 
-/// Bundled sample content. Every item carries its source; full Hisn (132
-/// chapters), hadith (9 collections), 99 Names and Rabbana sets ship only
+/// Bundled sample content. Every item carries its source; Hisn (114 categories, title only), hadith (9 collections), 99 Names and Rabbana sets ship only
 /// after scholarly review of licensed/verified texts. Samples below are
 /// well-known, sourced texts — not a substitute for that review.
 public enum ContentData {
@@ -64,14 +63,7 @@ public enum ContentData {
         ("الْخَالِق", "Al-Khaliq", "The Creator"), ("الْبَارِئ", "Al-Bari'", "The Originator"),
     ]
 
-    // MARK: 40 Rabbana duas (sample with references; full set after review)
-    public static let rabbanaSample: [DuaItem] = [
-        DuaItem(title: "Rabbana — good in both worlds", arabic: "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", translation: "Our Lord, give us good in this world and good in the Hereafter, and shield us from the punishment of the Fire.", source: "Quran 2:201"),
-        DuaItem(title: "Rabbana — do not let hearts deviate", arabic: "رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِن لَّدُنكَ رَحْمَةً", translation: "Our Lord, do not let our hearts deviate after You have guided us; grant us mercy from Yourself.", source: "Quran 3:8"),
-        DuaItem(title: "Rabbana — grant us spouses and offspring", arabic: "رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا", translation: "Our Lord, grant us from our spouses and offspring comfort to our eyes, and make us leaders of the righteous.", source: "Quran 25:74"),
-        DuaItem(title: "Rabbana — forgive us and our parents", arabic: "رَبَّنَا اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ", translation: "Our Lord, forgive me, my parents, and the believers on the Day the account is established.", source: "Quran 14:41"),
-        DuaItem(title: "Rabbana — patience and firm feet", arabic: "رَبَّنَا أَفْرِغْ عَلَيْنَا صَبْرًا وَثَبِّتْ أَقْدَامَنَا", translation: "Our Lord, pour patience upon us and make our feet firm.", source: "Quran 2:250"),
-    ]
+    // 40 Rabbana references + 114 Hisn titles: LibraryCatalog.
 
     // MARK: Catalogues — honesty rule: counts come from the licensed manifest.
     // Targets from the consolidated spec (200 reciters / 60 translations /
@@ -100,8 +92,4 @@ public enum ContentData {
         "Sahih al-Bukhari", "Sahih Muslim", "Sunan Abi Dawud", "Jami' at-Tirmidhi",
         "Sunan an-Nasa'i", "Sunan Ibn Majah", "Muwatta Malik", "Musnad Ahmad", "Riyad as-Salihin",
     ]
-    public static let hisnChapterGroups: [String] = [
-        "Morning & evening", "Sleep & waking", "Prayer & mosque", "Home & family", "Travel",
-        "Food & drink", "Illness & ruqyah", "Distress & debt", "Weather & nature", "Death & condolence",
-    ] // 132 chapters total in the verified Hisn text (placeholder until licensed/reviewed import).
 }

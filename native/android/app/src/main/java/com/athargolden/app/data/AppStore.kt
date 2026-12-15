@@ -127,8 +127,15 @@ class AppStore(context: Context) {
 
     // Golden rebuild: one reader (edition + mode preserve exact ayah),
     // due-now azkar length, excused prayers, completion quieting, share privacy.
+    // Only licensed/live editions are selectable. A persisted
+    // Warsh/Qaloon (or any licence-pending) id from an older build
+    // falls back to Hafs — never read Hafs under another riwayah.
     var selectedEditionId by mutableStateOf(
-        prefs.getString("selectedEdition", "hafs-madani") ?: "hafs-madani"
+        (prefs.getString("selectedEdition", "hafs-madani")
+            ?: "hafs-madani").takeIf { id ->
+            ContentData.mushafEditions.any {
+                it.id == id && it.productionVisible } }
+            ?: "hafs-madani"
     ); private set
     var readerMode by mutableStateOf(prefs.getString("readerMode", "MUSHAF") ?: "MUSHAF")
         private set
@@ -300,6 +307,10 @@ class AppStore(context: Context) {
     }
     fun setCompanion(name: String) { companionName = name; put { putString("companion", name) } }
     fun setSelectedEdition(id: String) {
+        // Non-selectable until licensed (Warsh/Qaloon/prints):
+        // ignore rather than substitute Hafs artwork/text.
+        if (ContentData.mushafEditions.none {
+                it.id == id && it.productionVisible }) return
         selectedEditionId = id; put { putString("selectedEdition", id) }
     }
     @JvmName("updateReaderMode") fun setReaderMode(name: String) { readerMode = name; put { putString("readerMode", name) } }
@@ -333,13 +344,25 @@ class AppStore(context: Context) {
     fun setFajrAlarm(v: Boolean) { fajrAlarmEnabled = v; put { putBoolean("fajrAlarm", v) } }
 
     // ---- JSON list persistence ----
-    private fun loadJournal(): List<JournalEntry> = runCatching {
-        val arr = JSONArray(prefs.getString("journal", "[]"))
+    /** Corrupt JSON is never silently wiped: the raw blob is kept
+     *  under "<key>.corrupt-backup" before any later save can
+     *  overwrite it, so user data stays recoverable. */
+    private fun backupCorrupt(key: String) {
+        val raw = prefs.getString(key, null) ?: return
+        if (prefs.getString("$key.corrupt-backup", null) != raw) {
+            put { putString("$key.corrupt-backup", raw) }
+        }
+    }
+    private fun <T> loadJsonList(key: String, parse: (JSONArray) -> List<T>): List<T> =
+        runCatching { parse(JSONArray(prefs.getString(key, "[]"))) }
+            .getOrElse { backupCorrupt(key); emptyList() }
+    private fun loadJournal(): List<JournalEntry> =
+        loadJsonList("journal") { arr ->
         List(arr.length()) { i ->
             val o = arr.getJSONObject(i)
             JournalEntry(o.optLong("d"), o.optString("t"), o.optString("b"))
         }
-    }.getOrDefault(emptyList())
+    }
 
     private fun saveJournal() {
         val arr = JSONArray()
@@ -347,13 +370,13 @@ class AppStore(context: Context) {
         put { putString("journal", arr.toString()) }
     }
 
-    private fun loadLegacy(): List<LegacyLetter> = runCatching {
-        val arr = JSONArray(prefs.getString("legacy", "[]"))
+    private fun loadLegacy(): List<LegacyLetter> =
+        loadJsonList("legacy") { arr ->
         List(arr.length()) { i ->
             val o = arr.getJSONObject(i)
             LegacyLetter(o.optString("r"), o.optString("t"), o.optString("b"), o.optBoolean("s", true))
         }
-    }.getOrDefault(emptyList())
+    }
 
     private fun saveLegacy() {
         val arr = JSONArray()
@@ -363,14 +386,14 @@ class AppStore(context: Context) {
         put { putString("legacy", arr.toString()) }
     }
 
-    private fun loadLedger(): List<LedgerEntry> = runCatching {
-        val arr = JSONArray(prefs.getString("ledger", "[]"))
+    private fun loadLedger(): List<LedgerEntry> =
+        loadJsonList("ledger") { arr ->
         List(arr.length()) { i ->
             val o = arr.getJSONObject(i)
             LedgerEntry(o.optLong("d"), o.optString("c"), o.optDouble("a"),
                 o.optString("cur", "AED"), o.optString("n"))
         }
-    }.getOrDefault(emptyList())
+    }
 
     private fun saveLedger() {
         val arr = JSONArray()
@@ -381,15 +404,15 @@ class AppStore(context: Context) {
         put { putString("ledger", arr.toString()) }
     }
 
-    private fun loadPlaylists(): List<Playlist> = runCatching {
-        val arr = JSONArray(prefs.getString("playlists", "[]"))
+    private fun loadPlaylists(): List<Playlist> =
+        loadJsonList("playlists") { arr ->
         List(arr.length()) { i ->
             val o = arr.getJSONObject(i)
             val refs = o.optJSONArray("refs") ?: JSONArray()
             Playlist(o.optString("name"), List(refs.length()) { refs.optString(it) },
                 o.optInt("repeat", 1), o.optDouble("speed", 1.0))
         }
-    }.getOrDefault(emptyList())
+    }
 
     private fun savePlaylists() {
         val arr = JSONArray()

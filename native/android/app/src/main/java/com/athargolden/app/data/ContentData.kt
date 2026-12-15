@@ -7,7 +7,7 @@ import com.athargolden.app.model.MushafEdition
 
 /**
  * Bundled sample content mirroring iOS `Core/Data/ContentData.swift`.
- * Every item carries its source; full Hisn (132 chapters), hadith
+ * Every item carries its source; Hisn (114 categories, title only), hadith
  * (9 collections), 99 Names and Rabbana sets ship only after scholarly
  * review of licensed/verified texts. Samples are well-known, sourced
  * texts — not a substitute for that review.
@@ -122,29 +122,7 @@ object ContentData {
         Triple("الْبَارِئ", "Al-Bari'", "The Originator")
     )
 
-    // MARK: 40 Rabbana duas (sample with references; full set after review)
-    val rabbanaSample = listOf(
-        DuaItem("Rabbana — good in both worlds",
-            "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ",
-            "Our Lord, give us good in this world and good in the Hereafter, and shield us from the punishment of the Fire.",
-            "Quran 2:201"),
-        DuaItem("Rabbana — do not let hearts deviate",
-            "رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِن لَّدُنكَ رَحْمَةً",
-            "Our Lord, do not let our hearts deviate after You have guided us; grant us mercy from Yourself.",
-            "Quran 3:8"),
-        DuaItem("Rabbana — grant us spouses and offspring",
-            "رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا",
-            "Our Lord, grant us from our spouses and offspring comfort to our eyes, and make us leaders of the righteous.",
-            "Quran 25:74"),
-        DuaItem("Rabbana — forgive us and our parents",
-            "رَبَّنَا اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ",
-            "Our Lord, forgive me, my parents, and the believers on the Day the account is established.",
-            "Quran 14:41"),
-        DuaItem("Rabbana — patience and firm feet",
-            "رَبَّنَا أَفْرِغْ عَلَيْنَا صَبْرًا وَثَبِّتْ أَقْدَامَنَا",
-            "Our Lord, pour patience upon us and make our feet firm.",
-            "Quran 2:250")
-    )
+    // 40 Rabbana references + 114 Hisn titles: LibraryCatalog.
 
     // MARK: Catalogues — honesty rule: counts come from the licensed manifest.
     // Targets (200 reciters / 60 translations / 70 tafsirs) are goals,
@@ -180,8 +158,4 @@ object ContentData {
         "Sahih al-Bukhari", "Sahih Muslim", "Sunan Abi Dawud", "Jami' at-Tirmidhi",
         "Sunan an-Nasa'i", "Sunan Ibn Majah", "Muwatta Malik", "Musnad Ahmad", "Riyad as-Salihin"
     )
-    val hisnChapterGroups: List<String> = listOf(
-        "Morning & evening", "Sleep & waking", "Prayer & mosque", "Home & family", "Travel",
-        "Food & drink", "Illness & ruqyah", "Distress & debt", "Weather & nature", "Death & condolence"
-    ) // 132 chapters total in the verified Hisn text (placeholder until licensed/reviewed import).
 }

@@ -149,6 +149,16 @@ import com.athargolden.app.screens.GoldenRamadanMakeupScreen
 import com.athargolden.app.screens.GoldenToolsExploreScreen
 import com.athargolden.app.screens.GoldenZakatScreen
 import com.athargolden.app.screens.GoldenVideo6SettingsScreen
+import com.athargolden.app.screens.GoldenVideo4Screen
+import com.athargolden.app.screens.GoldenAthkar4Screen
+import com.athargolden.app.screens.GoldenAthkarReader4Screen
+import com.athargolden.app.screens.GoldenAwrad4Screen
+import com.athargolden.app.screens.GoldenKhatmah4Screen
+import com.athargolden.app.screens.GoldenQibla4Screen
+import com.athargolden.app.screens.GoldenStatistics4Screen
+import com.athargolden.app.screens.GoldenMisbahaCompletion4Screen
+import com.athargolden.app.screens.GoldenMapPicker5Screen
+import com.athargolden.app.screens.GoldenPlaceDetail5Screen
 import com.athargolden.app.data.ContentData
 import com.athargolden.app.theme.LocalTokens
 
@@ -505,7 +515,7 @@ private fun DestinationScreen(
         "istighfar" -> IstighfarScreen(store, nav)
         "hisn" -> HisnScreen(nav)
         "names" -> GoldenNames99Screen(store, nav)
-        "rabbana" -> RabbanaScreen()
+        "rabbana" -> RabbanaScreen(nav)
         "moments" -> MomentsScreen(nav)
         "ruqyah" -> RuqyahScreen(store, nav)
         "personalDuas" -> PersonalDuasScreen(store)

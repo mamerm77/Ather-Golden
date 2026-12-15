@@ -17,8 +17,9 @@ struct PrayerEntry: TimelineEntry {
 
 struct PrayerProvider: TimelineProvider {
     func placeholder(in context: Context) -> PrayerEntry {
-        PrayerEntry(date: Date(), nextPrayer: "Maghrib", nextTime: "18:04",
-                    hijri: "—", dailyAyahRef: "Ar-Ra'd 13:28")
+        PrayerEntry(date: Date(), nextPrayer: "Next prayer",
+                    nextTime: "—", hijri: "—",
+                    dailyAyahRef: "Daily ayah")
     }
     func getSnapshot(in context: Context, completion: @escaping (PrayerEntry) -> Void) {
         completion(load())
@@ -32,7 +33,7 @@ struct PrayerProvider: TimelineProvider {
         let defaults = UserDefaults(suiteName: "group.com.athargolden.app")
         return PrayerEntry(
             date: Date(),
-            nextPrayer: defaults?.string(forKey: "widget.nextPrayer") ?? "Maghrib",
+            nextPrayer: defaults?.string(forKey: "widget.nextPrayer") ?? "Open the app",
             nextTime: defaults?.string(forKey: "widget.nextTime") ?? "—",
             hijri: defaults?.string(forKey: "widget.hijri") ?? "—",
             dailyAyahRef: defaults?.string(forKey: "widget.dailyAyahRef") ?? "Daily ayah")

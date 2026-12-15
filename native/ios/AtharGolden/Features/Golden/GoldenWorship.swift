@@ -101,19 +101,14 @@ public struct GoldenAthkarView: View {
                      title: "Athkar sets & Awrad",
                      subtitle: "Morning 24 · Evening 22 · Sleep 15 · After 15 · Awrad 189")
             }
-            GSectionTitle("Hisn al-Muslim")
+            GSectionTitle("Hisn al-Muslim", trailing: "114 categories")
             GCard {
-                VStack(spacing: 2) {
-                    ForEach(ContentData.hisnChapterGroups, id: \.self) { group in
-                        NavigationLink { HisnView() } label: {
-                            GRow(icon: "shield", title: group,
-                                 subtitle: "Fortress of the Muslim chapters")
-                        }
-                        if group != ContentData.hisnChapterGroups.last { Divider() }
-                    }
+                NavigationLink { HisnView() } label: {
+                    GRow(icon: "shield", title: "All 114 categories",
+                         subtitle: "Title only — text licence-pending")
                 }
             }
-            Text("132 Hisn chapters ship after scholarly review of the verified text; the sets above are sourced samples.")
+            Text("114 Hisn categories — title only, chapter text licence-pending; the sets above are sourced samples.")
                 .font(.caption).foregroundColor(t.mutedColor)
 
             GCard {

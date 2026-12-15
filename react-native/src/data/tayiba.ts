@@ -23,7 +23,9 @@ export type TayibaTranslation = {
 export type TayibaTafsir = {
   id: string; nameAr: string; name: string; about: string;
 };
-export type TayibaName = { n: number; ar: string; tr: string; en: string };
+export type TayibaName = { n: number; ar: string; tr: string; en: string;
+  /** D11 provenance, carried on every row. */
+  source: string };
 export type TayibaDua = { topic: string; title: string; ref: string };
 export type TayibaReciter = {
   id: string; name: string; style: string; bitrate: number;
@@ -33,7 +35,16 @@ export type TayibaReciter = {
 export const TAYIBA_THEMES = themesJson as TayibaTheme[];
 export const TAYIBA_TRANSLATIONS = translationsJson as TayibaTranslation[];
 export const TAYIBA_TAFSIRS = tafsirsJson as TayibaTafsir[];
-export const TAYIBA_NAMES = namesJson as TayibaName[];
+/** D11: provenance for the Names catalogue (see NAMES_SOURCE in
+ *  content.ts). Glosses are short original wording; expanded sourced
+ *  explanations remain licence/attribution-pending. */
+export const TAYIBA_NAMES_SOURCE =
+  'Traditional 99-name enumeration (Al-Bukhari 2736 · Muslim 2677); ' +
+  'short glosses original to this preview; expanded sourced ' +
+  'explanations licence-pending.';
+export const TAYIBA_NAMES: TayibaName[] = (namesJson as
+  { n: number; ar: string; tr: string; en: string }[])
+  .map((n) => ({ ...n, source: TAYIBA_NAMES_SOURCE }));
 export const TAYIBA_DUAS = duasJson as TayibaDua[];
 export const TAYIBA_RECITERS = recitersJson as TayibaReciter[];
 

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Platform, Share, Text, TouchableOpacity, View } from 'react-native';
 import {
   Screen, Card, Btn, Row, Muted, P, Ar, Chip, SectionTitle, ListRow,
-  ToggleRow, BROWN, PREVIEW_LABEL, FontScaleSlider,
+  ToggleRow, PREVIEW_LABEL, FontScaleSlider,
 } from '../components/ui';
 import { LANGUAGES } from '../components/goldenGaps';
 import { CoverEditionPicker } from '../components/PhotorealCover';
@@ -42,17 +42,17 @@ const shadow = { shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 10,
 
 /** Settings: Account & Sync, Mushaf, Notifications/Progress, Language/Hijri/Storage, Support. */
 export function SettingsHome() {
-  const { s, setPref, go, theme } = useApp();
+  const { s, setPref, go, theme, t, rtl } = useApp();
   const [msg, setMsg] = useState('');
   return (
-    <Screen title="Settings" context="Guest-first · sacred content free forever">
+    <Screen title={t('Settings')} context="Guest-first · sacred content free forever">
       <SettingsSearchGuest />
-      <SectionTitle>Account & Sync</SectionTitle>
+      <SectionTitle>{t('Account & Sync')}</SectionTitle>
       <ToggleRow glyph="◎" label="Account & sync" pref="accountSync"
         detail={s.prefs.accountSync ? 'Sync preference on — no account/backend yet, data stays on device' : 'Guest mode, everything on device'} />
       <ListRow glyph="✎" label="My duas & loved ones" value="Private" route="Personal" />
 
-      <SectionTitle>Display</SectionTitle>
+      <SectionTitle>{t('Display')}</SectionTitle>
       <ToggleRow glyph="◐" label="Auto dark by device" pref="autoDarkByDevice"
         detail="Follow your device's light/dark appearance. Off (default): always the chosen design pack. The Mushaf page stays cream either way" />
       <Card>
@@ -62,23 +62,23 @@ export function SettingsHome() {
         <P style={{ marginTop: 8 }}>Sample: Continue reading · Juz’ 1 · page 1</P>
       </Card>
 
-      <SectionTitle>Mushaf</SectionTitle>
-      <ListRow glyph="◈" label="Appearance" value="Colour · font · tajweed" route="Appearance" />
-      <ListRow glyph="▤" label="Reading" value="Translation · scroll" route="ReadingSettings" />
+      <SectionTitle>{t('Mushaf')}</SectionTitle>
+      <ListRow glyph="◈" label={t('Appearance')} value="Colour · font · tajweed" route="Appearance" />
+      <ListRow glyph="▤" label={t('Reading')} value="Translation · scroll" route="ReadingSettings" />
       <ListRow glyph="文" label="Translations" value="Choose meaning" route="Translations" />
       <ListRow glyph="▤" label="Tafsir" value="Choose commentary" route="TafsirPicker" />
       <ListRow glyph="◈" label="Themes" value="25 + System" route="TayibaThemes" />
       <ListRow glyph="⇄" label="Quran copy" value="Switch edition" route="Appearance" />
       <ListRow glyph="❋" label="Design packs" value="Golden main" route="Designs" />
 
-      <SectionTitle>Notifications & Progress</SectionTitle>
-      <ListRow glyph="♪" label="Notifications"
+      <SectionTitle>{t('Notifications & Progress')}</SectionTitle>
+      <ListRow glyph="♪" label={t('Notifications')}
         value={`${notificationsOnCount(s.prefs)} on`} route="NotificationsSettings" />
       <ListRow glyph="◎" label="Progress Levels" value="As it changes" route="ProgressLevels" />
       <ListRow glyph="◎" label="Statistics" value="Reading · athkar · misbaha" route="Stats" />
       <ListRow glyph="✓" label="Tracker & qada" value="Mercy first" route="Tracker" />
 
-      <SectionTitle>Language, Hijri & Storage</SectionTitle>
+      <SectionTitle>{t('Language, Hijri & Storage')}</SectionTitle>
       <Card>
         <Text style={{ fontWeight: '800', fontSize: 16, color: theme.text }}>Language</Text>
         <Row style={{ marginTop: 6 }}>
@@ -87,7 +87,9 @@ export function SettingsHome() {
               onPress={() => setPref('language', l)} />
           ))}
         </Row>
-        <Muted>Full RTL mirroring ships in the native app.</Muted>
+        <Muted>{rtl
+          ? 'Core labels are translated and the layout mirrors right-to-left in this preview; remaining screens stay English until full localisation.'
+          : 'Arabic, Urdu, Persian and Hebrew translate core labels and mirror right-to-left in this preview. Other languages are not applied in preview — labels stay English.'}</Muted>
       </Card>
       <Card>
         <Text style={{ fontWeight: '800', fontSize: 16, color: theme.text }}>Hijri adjustment</Text>
@@ -98,15 +100,17 @@ export function SettingsHome() {
               onPress={() => setPref('hijriAdjust', d)} />
           ))}
         </Row>
+        <Muted>Applied to the Hijri date on the Dashboard and in
+          calendar calculations.</Muted>
       </Card>
       <ListRow glyph="↓" label="Storage & downloads" value={`${s.downloaded.length} copies offline`} route="AudioSettings" />
       <ListRow glyph="文" label="Language (18)" value={String(s.prefs.language)} route="LanguageSettings" />
-      <ListRow glyph="☾" label="Prayer settings" value="Method · Asr · offsets" route="PrayerSettings" />
-      <ListRow glyph="◎" label="Location" value={s.location} route="LocationSettings" />
+      <ListRow glyph="☾" label={t('Prayer settings')} value="Method · Asr · offsets" route="PrayerSettings" />
+      <ListRow glyph="◎" label={t('Location')} value={s.location} route="LocationSettings" />
       <ListRow glyph="♡" label="About & Premium" value="Sacred free forever" route="AboutPremium" />
       {!!msg && <Muted>{msg}</Muted>}
 
-      <SectionTitle>Support</SectionTitle>
+      <SectionTitle>{t('Support')}</SectionTitle>
       <ListRow glyph="♡" label="Supporter / tips" value="Sacred content free"
         onPress={() => setMsg('Supporter options open in the native app — nothing sacred is ever paywalled.')} />
       <ListRow glyph="✎" label="Contact us" value="Feedback" route="Contact" />
@@ -118,7 +122,8 @@ export function SettingsHome() {
       <ListRow glyph="⌕" label="Internal QA — Feature Index" value="Not product navigation" route="Index" />
       <Card>
         <P>{PREVIEW_LABEL}. Settings apply live in this preview where
-          wired; native-only surfaces are labelled, never faked.</P>
+          wired; anything else is labelled “not applied in preview”,
+          never faked.</P>
         <Btn ghost label="Open Tools" onPress={() => go('Tools')} />
       </Card>
     </Screen>
@@ -142,11 +147,13 @@ export function Appearance() {
               onPress={() => setPref('mushafTint', c)}
               style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: c,
                 borderWidth: s.prefs.mushafTint === c ? 3 : 1,
-                borderColor: s.prefs.mushafTint === c ? BROWN : '#D8D8DC',
+                borderColor: s.prefs.mushafTint === c ? theme.primary : theme.border,
                 marginRight: 10, marginVertical: 4 }} />
           ))}
         </Row>
-        <Muted>Cream is for scripture; night page keeps contrast in the native app.</Muted>
+        <Muted>Applies to the reader ground and text fallback; the
+          printed page artwork keeps its printed cream. Night page
+          flips fallback ink for contrast.</Muted>
       </Card>
 
       <SectionTitle>Quran cover</SectionTitle>
@@ -164,7 +171,7 @@ export function Appearance() {
             onPress={() => update({ themeId: t.id })}
             style={[{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.card,
               borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10, margin: 4,
-              borderWidth: s.themeId === t.id ? 2 : 0, borderColor: BROWN }, shadow]}>
+              borderWidth: s.themeId === t.id ? 2 : 0, borderColor: theme.primary }, shadow]}>
             <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: t.primary,
               marginRight: 8 }} />
             <Text style={{ fontWeight: '800', color: theme.text }}>
@@ -189,13 +196,13 @@ export function Appearance() {
               })}
               style={{ flexDirection: 'row', alignItems: 'center',
                 paddingVertical: 11, minHeight: 52,
-                borderBottomWidth: 1, borderBottomColor: '#F0E9D8' }}>
+                borderBottomWidth: 1, borderBottomColor: theme.mushafBorder }}>
               <View style={{ flex: 1, paddingRight: 10 }}>
                 <Text numberOfLines={2} style={{ fontWeight: '800', fontSize: 15.5,
                   color: theme.text }}>{m.name}</Text>
                 <Muted>{m.riwayah} · {m.pages} pages · saved page {s.mushafPositions?.[m.id] || 1}</Muted>
               </View>
-              <Text numberOfLines={1} style={{ color: current ? BROWN : '#9A9AA0',
+              <Text numberOfLines={1} style={{ color: current ? theme.goldText : theme.muted,
                 fontWeight: '800', fontSize: 13, flexShrink: 0 }}>
                 {current ? '● Current' : 'Use'}
               </Text>
@@ -223,9 +230,9 @@ export function Appearance() {
       </Card>
 
       <ToggleRow glyph="✦" label="Tajweed colours" pref="tajweed"
-        detail="Colour-coded rules on the Mushaf page" />
+        detail="Not applied in preview — needs licensed tajweed data; the printed page is never recoloured by guesswork" />
       <ToggleRow glyph="◆" label="Topic markers" pref="topicMarkers"
-        detail="Margin markers where a topic begins" />
+        detail="Not applied in preview — margin markers arrive with the licensed topic dataset" />
 
       <SectionTitle>Page transparency</SectionTitle>
       <Card>
@@ -236,7 +243,7 @@ export function Appearance() {
           ))}
         </Row>
         <View style={{ opacity: transparency / 100, backgroundColor: String(s.prefs.mushafTint),
-          borderWidth: 1, borderColor: '#C29A3B', borderRadius: 14, padding: 16, marginTop: 8 }}>
+          borderWidth: 1, borderColor: theme.gold, borderRadius: 14, padding: 16, marginTop: 8 }}>
           <Ar onCream center size={fontSize}>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</Ar>
         </View>
       </Card>
@@ -286,17 +293,17 @@ export function ReadingSettings() {
         move it; position is remembered.
       </Muted>
       <ToggleRow glyph="Aa" label="Show translation" pref="showTranslation"
-        detail="Meaning under each ayah" />
+        detail="Daily-ayah meaning, and the ayah sheet opens on its translation" />
       <ToggleRow glyph="✎" label="Transliteration" pref="showTransliteration"
-        detail="Pronunciation guide in the reader" />
+        detail="Not applied in preview — needs a licensed transliteration dataset" />
       <ToggleRow glyph="◆" label="Word by word" pref="wordByWord"
-        detail="Tap a word for meaning and grammar" />
+        detail="The ayah sheet opens on the word-by-word i'rab panel" />
       <ToggleRow glyph="↓" label="Auto-scroll" pref="autoScroll"
-        detail="Gentle scroll while listening" />
+        detail="Not applied in preview — the reader is a physical book; follow-along already seats each page" />
       <ToggleRow glyph="☀" label="Keep screen on" pref="keepScreenOn"
-        detail="While reading or counting" />
+        detail="While reading. Web preview uses the browser Wake Lock where allowed; native applies it in the app" />
       <ToggleRow glyph="◷" label="Visible clock" pref="visibleClock"
-        detail="Show the time in the Mushaf reader" />
+        detail="Show the time in the Mushaf reader header" />
       <ListRow glyph="▤" label="Open Mushaf page" value="See it live" route="Quran" />
       <ListRow glyph="◈" label="Appearance" value="Colour · font" route="Appearance" />
       <Muted style={{ marginTop: 8 }}>Position is kept by surah:ayah across
@@ -321,9 +328,10 @@ export function NotificationsSettings() {
           pref={k.key} detail={k.detail} />
       ))}
       <Muted style={{ marginTop: 8 }}>Choices are saved on this device.
-        Real scheduling — prayer alerts, fasting eves, weekly summary —
-        runs in the native app; this web preview never sends
-        notifications. No streak-shame, no engagement bait.</Muted>
+        Not applied in preview: real scheduling — prayer alerts,
+        fasting eves, weekly summary — runs in the native app; this
+        web preview never sends notifications. No streak-shame, no
+        engagement bait.</Muted>
     </Screen>
   );
 }

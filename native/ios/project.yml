@@ -16,6 +16,16 @@ targets:
     type: application
     platform: iOS
     sources: [AtharGolden]
+    entitlements:
+      path: AtharGolden/AtharGolden.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.athargolden.app]
+    settings:
+      base:
+        # Placeholder original mark (emerald/gold arch) until final
+        # artwork is approved; asset exists so builds have an icon.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        PRODUCT_BUNDLE_IDENTIFIER: com.athargolden.AtharGolden
     dependencies:
       - target: AtharGoldenWidgets
         embed: true
@@ -37,18 +47,46 @@ targets:
     type: app-extension
     platform: iOS
     sources: [Widgets]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.athargolden.AtharGolden.widgets
+    entitlements:
+      path: Widgets/AtharGoldenWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.athargolden.app]
     info:
       path: Widgets/Info.plist
       properties:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  AtharGoldenTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.athargolden.AtharGolden.tests
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: AtharGolden
   AtharGoldenWatch:
     type: application
     platform: watchOS
     sources: [Watch]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.athargolden.AtharGolden.watchkitapp
     info:
       path: Watch/Info.plist
       properties:
         CFBundleDisplayName: Quran Tayiba
         WKApplication: true
         WKCompanionAppBundleIdentifier: com.athargolden.AtharGolden
+
+schemes:
+  AtharGolden:
+    build:
+      targets:
+        AtharGolden: all
+    test:
+      targets: [AtharGoldenTests]

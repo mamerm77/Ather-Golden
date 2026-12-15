@@ -7,7 +7,7 @@ import {
   LIBRARY_BOOKS, booksInCategory, searchBooks,
   EXTRA_TRANSLATIONS, EXTRA_RECITERS, EXTRA_TAFSIRS,
 } from './libraryData.ts';
-import { RABBANA, HADITH } from './content.ts';
+import { RABBANA, HADITH, MUSHAFS } from './content.ts';
 import { ATHKAR_SETS, BOOK_CATEGORIES } from './golden.ts';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -46,6 +46,8 @@ test('Rabbana is 40 distinct duas, Hadith 24 sourced, Athkar expanded', () => {
   assert.equal(new Set(RABBANA.map((d) => d.ref)).size, 40);
   assert.equal(new Set(RABBANA.map((d) => d.title)).size, 40);
   assert.ok(HADITH.length >= 24);
+  assert.equal(new Set(HADITH.map((h) => h.src)).size, HADITH.length,
+    'hadith refs must be unique (Muslim 223 de-duplicated)');
   for (const h of HADITH) assert.ok(h.text && h.src && h.grade && h.ar);
   const byId = Object.fromEntries(ATHKAR_SETS.map((s) => [s.id, s.items.length]));
   assert.ok(byId.morning >= 8 && byId.evening >= 7
@@ -54,10 +56,17 @@ test('Rabbana is 40 distinct duas, Hadith 24 sourced, Athkar expanded', () => {
     for (const i of s.items) assert.ok(i.ar && i.tr && i.src && i.count >= 1);
 });
 
-test('catalogue metadata loaded beyond selectable lists', () => {
+test('catalogue metadata de-duplicated (D8), counts honest', () => {
   assert.ok(EXTRA_TRANSLATIONS.length >= 16);
-  assert.ok(EXTRA_RECITERS.length >= 14);
-  assert.ok(EXTRA_TAFSIRS.length >= 7);
+  assert.ok(EXTRA_RECITERS.length >= 9);
+  assert.ok(EXTRA_TAFSIRS.length >= 5);
+  const shelf = new Set(LIBRARY_BOOKS.map((b) => b.title.toLowerCase()));
+  for (const t of EXTRA_TAFSIRS)
+    assert.ok(!shelf.has(t.name.toLowerCase()), `double-counted ${t.name}`);
+  for (const cat of BOOK_CATEGORIES) {
+    if (cat.id === 'prints' || cat.id === 'translations') continue;
+    assert.equal(cat.count, booksInCategory(cat.id).length, cat.id);
+  }
   const names = JSON.parse(read('./tayiba/names.json'));
   const duas = JSON.parse(read('./tayiba/duas.json'));
   const reciters = JSON.parse(read('./tayiba/reciters.json'));
@@ -69,4 +78,11 @@ test('catalogue metadata loaded beyond selectable lists', () => {
 
 test('every App route has a canonical tab (no stranded tiles)', () => {
   for (const r of routes) assert.ok(canonical.has(r), `${r} has no canonical tab`);
+});
+
+test('D2: only Hafs selectable; Warsh/Qaloon licence-pending', () => {
+  assert.deepEqual(MUSHAFS.filter((m) => m.selectable).map((m) => m.id),
+    ['hafs']);
+  for (const id of ['warsh', 'qaloon', 'indopak', 'fahd'])
+    assert.ok(MUSHAFS.find((m) => m.id === id).licencePending, id);
 });

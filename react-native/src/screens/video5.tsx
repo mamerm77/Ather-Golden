@@ -148,21 +148,24 @@ export function MapPickerV5() {
           const active = p.id === selectedId;
           const size = active ? 38 : 30;
           return (
-            <TouchableOpacity key={p.id}
+            <TouchableOpacity key={p.id} accessibilityRole="button"
               accessibilityLabel={`${p.name}, ${formatDist(p.distKm)}, sample`}
               accessibilityState={{ selected: active }}
               onPress={() => setSelectedId(p.id)}
               style={{ position: 'absolute',
                 left: `${Math.min(94, Math.max(6, p.x + pan.x / 4))}%` as any,
                 top: `${Math.min(90, Math.max(10, p.y + pan.y / 4))}%` as any,
-                marginLeft: -size / 2, marginTop: -size / 2,
-                width: size, height: size, borderRadius: size / 2,
+                marginLeft: -22, marginTop: -22, width: 44, height: 44,
+                alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: size, height: size,
+                borderRadius: size / 2,
                 backgroundColor: CAT_COLOR[p.category],
                 alignItems: 'center', justifyContent: 'center',
                 borderWidth: active ? 3 : 2,
                 borderColor: active ? '#E8C766' : '#FFF' }}>
-              <Text style={{ color: '#FFF', fontSize: active ? 16 : 13,
-                fontWeight: '800' }}>{catGlyph(p.category)}</Text>
+                <Text style={{ color: '#FFF', fontSize: active ? 16 : 13,
+                  fontWeight: '800' }}>{catGlyph(p.category)}</Text>
+              </View>
             </TouchableOpacity>
           );
         })}
@@ -173,7 +176,7 @@ export function MapPickerV5() {
             SATELLITE (SAMPLE) · {nearby} nearby (sample) · {radius} km
           </Text>
         </View>
-        <TouchableOpacity accessibilityLabel="Search this area"
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Search this area"
           onPress={searchArea}
           style={{ position: 'absolute', bottom: 12, alignSelf: 'center',
             left: '28%', right: '28%', backgroundColor: areaDirty ? BROWN : '#FFF',
@@ -244,7 +247,7 @@ export function MapPickerV5() {
               only, never a live result.</P></Card>
           )}
           {list.map((p) => (
-            <TouchableOpacity key={p.id} accessibilityLabel={p.name}
+            <TouchableOpacity accessibilityRole="button" key={p.id} accessibilityLabel={p.name}
               onPress={() => setSelectedId(p.id)}
               style={[{ flexDirection: 'row', backgroundColor: '#FFF',
                 borderRadius: 18, padding: 12, marginVertical: 5 }, shadow]}>

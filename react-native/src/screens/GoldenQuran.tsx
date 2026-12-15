@@ -9,6 +9,8 @@ import { RECITERS } from '../data/content';
 import { SURAH_AR, SUGGESTED_BOOKS, ARABIC_TOPICS } from '../data/golden';
 import { useApp } from '../store/AppContext';
 import { QURAN_FONT } from '../theme/themes';
+import { fetchJson } from '../services/api';
+import { juzStartPage } from '../services/prayerTime';
 
 // Mushaf reader / cover / surah index live in MushafReader.tsx (layout
 // matched to the Golden Quran recording); re-exported for compatibility.
@@ -28,6 +30,8 @@ export function Search({ params }: any) {
   const [hits, setHits] = useState<any[]>([]);
   const [hitCount, setHitCount] = useState<number | null>(null);
   const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState('');
+  const [hitsShown, setHitsShown] = useState(20);
   useEffect(() => {
     if (mode !== 'Ayah' || q.trim().length < 2) {
       setHits([]); setHitCount(null); return;
@@ -38,14 +42,19 @@ export function Search({ params }: any) {
       const arabic = /[\u0600-\u06FF]/.test(q);
       const edition = arabic ? 'quran-uthmani'
         : String(s.prefs.translationId || 'en.sahih');
-      fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(q.trim())}/all/${edition}`)
-        .then((r) => r.json())
+      setSearchError(''); setHitsShown(20);
+      fetchJson(`https://api.alquran.cloud/v1/search/${encodeURIComponent(q.trim())}/all/${edition}`)
         .then((j) => {
           if (!live) return;
-          setHits((j.data?.matches ?? []).slice(0, 50));
-          setHitCount(j.data?.count ?? 0);
+          if (!Array.isArray(j.data?.matches)) throw new Error('shape');
+          setHits(j.data.matches.slice(0, 50));
+          setHitCount(j.data.count ?? j.data.matches.length);
         })
-        .catch(() => { if (live) { setHits([]); setHitCount(0); } })
+        .catch(() => { if (live) {
+          setHits([]); setHitCount(null);
+          setSearchError('Ayah search could not be loaded — check ' +
+            'your connection and try again.');
+        } })
         .finally(() => { if (live) setSearching(false); });
     }, 450);
     return () => { live = false; clearTimeout(t); };
@@ -64,7 +73,7 @@ export function Search({ params }: any) {
       <View style={{ flexDirection: 'row', backgroundColor: '#FFF', borderRadius: 999,
         padding: 4, marginVertical: 8 }}>
         {['Page', 'Surah', 'Ayah', 'Reciter'].map((m) => (
-          <TouchableOpacity key={m} onPress={() => setMode(m)} accessibilityLabel={`${m} search`}
+          <TouchableOpacity accessibilityRole="button" key={m} onPress={() => setMode(m)} accessibilityLabel={`${m} search`}
             style={{ flex: 1, borderRadius: 999, paddingVertical: 10, alignItems: 'center',
               backgroundColor: mode === m ? BROWN : 'transparent' }}>
             <Text numberOfLines={1} style={{ fontWeight: '800', fontSize: 14.5,
@@ -103,8 +112,9 @@ export function Search({ params }: any) {
           {q.trim().length < 2 && (
             <Muted>Type at least two letters — e.g. “patience” or “الصبر”.</Muted>
           )}
-          {hits.map((h: any) => (
-            <TouchableOpacity key={h.number}
+          {!!searchError && <Card><P>{searchError}</P></Card>}
+          {hits.slice(0, hitsShown).map((h: any) => (
+            <TouchableOpacity accessibilityRole="button" key={h.number}
               accessibilityLabel={`Open ${h.surah.englishName} ${h.surah.number}:${h.numberInSurah}`}
               onPress={() => openPage(SURAHS[h.surah.number - 1].page)}
               style={[{ backgroundColor: '#FFF', borderRadius: 16,
@@ -115,6 +125,10 @@ export function Search({ params }: any) {
                 : <P style={{ marginTop: 8 }}>{h.text}</P>}
             </TouchableOpacity>
           ))}
+          {hitsShown < hits.length && (
+            <Btn ghost label={`Show more results (${hitsShown} of ${hits.length} loaded)`}
+              onPress={() => setHitsShown((v) => v + 20)} />
+          )}
           {!searching && hitCount === 0 && q.trim().length >= 2 && (
             <Card><P>No ayah matches “{q}”.</P></Card>
           )}
@@ -131,7 +145,7 @@ export function Search({ params }: any) {
           <SectionTitle>Arabic Topics</SectionTitle>
           <Row>
             {ARABIC_TOPICS.map((t) => (
-              <TouchableOpacity key={t} accessibilityLabel={`Topic ${t}`}
+              <TouchableOpacity accessibilityRole="button" key={t} accessibilityLabel={`Topic ${t}`}
                 onPress={() => { setQ(t); setChip('Quran Text'); }}
                 style={[{ backgroundColor: '#FFF', borderRadius: 16, paddingHorizontal: 18,
                   paddingVertical: 14, margin: 4 }, shadow]}>
@@ -147,7 +161,7 @@ export function Search({ params }: any) {
           <ScrollView horizontal showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ paddingVertical: 6, paddingRight: 8 }}>
             {SUGGESTED_BOOKS.map((b) => (
-              <TouchableOpacity key={b.title} onPress={() => go(b.route)}
+              <TouchableOpacity accessibilityRole="button" key={b.title} onPress={() => go(b.route)}
                 accessibilityLabel={b.title} style={{ marginRight: 14, width: 96 }}>
                 <BookCover title={b.title} color={b.color} width={96}
                   photoreal={b.route === 'Cover'} />
@@ -160,12 +174,12 @@ export function Search({ params }: any) {
           <SectionTitle>Juz’</SectionTitle>
           <Row>
             {Array.from({ length: 30 }, (_, i) => i + 1).map((j) => (
-              <Chip key={j} label={String(j)} onPress={() => openPage((j - 1) * 20 + 1)} />
+              <Chip key={j} label={String(j)} onPress={() => openPage(juzStartPage(j))} />
             ))}
           </Row>
 
           <SectionTitle>Suggestions</SectionTitle>
-          <TouchableOpacity onPress={() => go('Reader', { surah: 2 })}
+          <TouchableOpacity accessibilityRole="button" onPress={() => go('Reader', { surah: 2 })}
             accessibilityLabel="Ayat Al-Kursi">
             <Card style={{ backgroundColor: '#FDF6E0', borderWidth: 1, borderColor: '#C29A3B' }}>
               <Badge label="AYAT AL-KURSI · 2:255" />
@@ -177,7 +191,7 @@ export function Search({ params }: any) {
           </TouchableOpacity>
           {(chip === 'All' || chip === 'Surah' || chip === 'Quran Text') &&
             surahHits.slice(0, query ? 30 : 12).map((x) => (
-              <TouchableOpacity key={x.n} onPress={() => openPage(x.page)}
+              <TouchableOpacity accessibilityRole="button" key={x.n} onPress={() => openPage(x.page)}
                 accessibilityLabel={`Read ${x.name}`}
                 style={[{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF',
                   borderRadius: 16, padding: 14, marginVertical: 4, minHeight: 64 }, shadow]}>

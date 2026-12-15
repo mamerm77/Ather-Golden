@@ -14,7 +14,17 @@ public enum Persistence {
     }
     public static func load<T: Codable>(_ type: T.Type, key: String) -> T? {
         guard let data = UserDefaults.standard.data(forKey: "ag.\(key)") else { return nil }
-        return try? JSONDecoder().decode(type, from: data)
+        do {
+            return try JSONDecoder().decode(type, from: data)
+        } catch {
+            // Never silently wipe: keep the corrupt blob under a
+            // backup key before any later save overwrites it.
+            let backupKey = "ag.\(key).corrupt-backup"
+            if UserDefaults.standard.data(forKey: backupKey) != data {
+                UserDefaults.standard.set(data, forKey: backupKey)
+            }
+            return nil
+        }
     }
     public static func fileURL(_ name: String) -> URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -25,7 +35,39 @@ public enum Persistence {
     }
     public static func loadFile<T: Codable>(_ type: T.Type, name: String) -> T? {
         guard let data = try? Data(contentsOf: fileURL(name)) else { return nil }
-        return try? JSONDecoder().decode(type, from: data)
+        do {
+            return try JSONDecoder().decode(type, from: data)
+        } catch {
+            let backup = fileURL(name + ".corrupt-backup")
+            if (try? Data(contentsOf: backup)) != data {
+                try? data.write(to: backup)
+            }
+            return nil
+        }
+    }
+}
+
+
+// MARK: - Widget App Group writer
+/// Writes the next prayer + Hijri date the WidgetKit extension
+/// reads (group.com.athargolden.app). Called on every prayer
+/// refresh and at launch from the saved day; without the App
+/// Group entitlement (signing) the suite is nil and this no-ops.
+public enum WidgetDataWriter {
+    public static let suiteName = "group.com.athargolden.app"
+    public static func write(day: PrayerDay) {
+        guard let defaults = UserDefaults(suiteName: suiteName)
+        else { return }
+        if let next = day.nextPrayer() {
+            defaults.set(next.name, forKey: "widget.nextPrayer")
+            let f = DateFormatter()
+            f.dateFormat = "HH:mm"
+            f.timeZone = day.calendar.timeZone
+            defaults.set(f.string(from: next.date),
+                         forKey: "widget.nextTime")
+        }
+        defaults.set("\(day.hijriDay) \(day.hijriMonth) \(day.hijriYear)",
+                     forKey: "widget.hijri")
     }
 }
 

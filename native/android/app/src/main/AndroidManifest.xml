@@ -41,6 +41,10 @@
             </intent-filter>
         </activity>
 
+        <receiver
+            android:name=".service.PrayerAlertReceiver"
+            android:exported="false" />
+
         <!-- Home-screen widget (prayer / daily ayah). Glance migration path
              documented in README-Android.md; RemoteViews keeps zero deps. -->
         <receiver

@@ -1332,23 +1332,23 @@ export const EXTRA_TRANSLATIONS = [
   ['Thai','King Fahd Complex'],['Tamil','Jan Turst Foundation'],
   ['Malayalam','Abdul Hameed & Kunhi Mohammed'],
 ].map(([language, author]) => ({ language, author }));
+/* D8 de-duplicated: reciters already selectable (Tayiba JSON) or in
+ * AUDIO_SECTIONS are NOT repeated here, so catalogue counts never
+ * double-count the same person. */
 export const EXTRA_RECITERS = [
-  ['Saad Al-Ghamdi','Murattal'],['Yasser Al-Dosari','Murattal'],
-  ['Bandar Baleelah','Murattal'],['Abdullah Awad Al-Juhani','Murattal'],
+  ['Yasser Al-Dosari','Murattal'],
+  ['Bandar Baleelah','Murattal'],
+  ['Abdullah Awad Al-Juhani','Murattal'],
   ['Salah Al-Budair','Murattal'],['Ali Jaber','Murattal'],
   ['Muhammad Al-Luhaidan','Murattal'],['Nasser Al-Qatami','Murattal'],
   ['Idris Abkar','Murattal'],['Khalid Al-Jalil','Murattal'],
-  ['Abdul Basit Abdul Samad','Mujawwad'],
-  ['Mohamed Siddiq El-Minshawi','Mujawwad'],
-  ['Mahmoud Khalil Al-Husary','Muallim (teaching)'],
-  ['Ibrahim Al-Akhdar','Hadr'],
 ].map(([name, style]) => ({ name, style }));
+/* D8 de-duplicated: only tafsirs NOT already on the library tafsir
+ * shelf or in the selectable Tayiba list — no double-counting. */
 export const EXTRA_TAFSIRS = [
-  ['Tafsir Ibn Kathir (abridged)','Ibn Kathir, 14th c.'],
-  ["Tafsir as-Sa'di",'Abd al-Rahman as-Saadi, 20th c.'],
-  ['Tafsir at-Tabari','At-Tabari, 9th–10th c.'],
-  ['Tafsir al-Qurtubi','Al-Qurtubi, 13th c.'],
-  ['Tafsir al-Baydawi','Al-Baydawi, 13th c.'],
-  ['Tafsir an-Nasafi','An-Nasafi, 13th–14th c.'],
-  ['Tafsir Ibn Ashur','Ibn Ashur, 20th c.'],
+  ['Tafsir al-Wasit','Muhammad Sayyid Tantawi, 20th c.'],
+  ['Fi Zilal al-Quran','Sayyid Qutb, 20th c.'],
+  ['Tafsir al-Maraghi','Ahmad Mustafa al-Maraghi, 20th c.'],
+  ["Adwa' al-Bayan",'Muhammad al-Amin ash-Shanqiti, 20th c.'],
+  ["Ruh al-Ma'ani",'Mahmud al-Alusi, 19th c.'],
 ].map(([name, about]) => ({ name, about }));

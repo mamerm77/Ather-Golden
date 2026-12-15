@@ -75,6 +75,24 @@ final class AtharGoldenTests: XCTestCase {
         XCTAssertTrue(production.contains { $0.id == "flowing" })
     }
 
+    func testLibraryCatalogueParity() {
+        XCTAssertEqual(LibraryCatalog.books.count, 79)
+        XCTAssertEqual(LibraryCatalog.books.filter { $0.access == "in-app" }.count, 45)
+        XCTAssertEqual(LibraryCatalog.books.filter { $0.access == "stream" }.count, 3)
+        XCTAssertEqual(LibraryCatalog.books.filter { $0.access == "catalogue" }.count, 31)
+        XCTAssertEqual(LibraryCatalog.rabbana.count, 40)
+        XCTAssertEqual(Set(LibraryCatalog.rabbana.map(\.ref)).count, 40)
+        XCTAssertEqual(LibraryCatalog.hisnCategories.count, 114)
+        // Warsh/Qaloon never production-selectable; store guard
+        // rejects them even if a picker offered them.
+        let store = AppStore()
+        let before = store.preferredEditionID
+        store.preferredEditionID = "warsh"
+        XCTAssertEqual(store.preferredEditionID, before)
+        store.preferredEditionID = "qaloon"
+        XCTAssertEqual(store.preferredEditionID, before)
+    }
+
     func testOnboardingSevenSteps() {
         XCTAssertEqual(OnboardingView.stepCount, 7)
     }

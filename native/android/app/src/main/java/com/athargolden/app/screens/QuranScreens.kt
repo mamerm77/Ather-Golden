@@ -539,7 +539,8 @@ fun ReaderScreen(
     }
     var showEditions by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
-    var showTranslation by remember { mutableStateOf(true) }
+    var showTranslation by remember {
+        mutableStateOf(store.flag("showTranslation", true)) }
     var showAudioButtons by remember { mutableStateOf(true) }
     val player = remember { MediaPlayer() }
     DisposableEffect(Unit) { onDispose { runCatching { player.release() } } }

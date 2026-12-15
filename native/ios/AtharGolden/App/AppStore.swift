@@ -85,7 +85,18 @@ public final class AppStore: ObservableObject {
     /// Off in production; toggled only in Me → About → Internal QA.
     @Published public var qaModeEnabled: Bool { didSet { save(qaModeEnabled, "qaMode") } }
     /// Preferred Mushaf edition (onboarding step 6 / edition sheet).
-    @Published public var preferredEditionID: String { didSet { save(preferredEditionID, "edition") } }
+    @Published public var preferredEditionID: String {
+        didSet {
+            // Guard every write, not just the pickers.
+            if !ContentData.mushafEditions.contains(where: {
+                $0.id == preferredEditionID
+                    && $0.isLicensedForProduction }) {
+                preferredEditionID = oldValue
+                return
+            }
+            save(preferredEditionID, "edition")
+        }
+    }
     /// Remembered adhkar set length: 2 / 5 / 10 minutes (blueprint §4.5).
     @Published public var adhkarMinutes: Int { didSet { save(adhkarMinutes, "adhkarMinutes") } }
     /// Today's intention (onboarding step 7 / Home first-run), private.
@@ -137,10 +148,20 @@ public final class AppStore: ObservableObject {
         hideCountsOnShare = Persistence.load(Bool.self, key: "hideCounts") ?? true
         onboarded = Persistence.load(Bool.self, key: "onboarded") ?? false
         qaModeEnabled = Persistence.load(Bool.self, key: "qaMode") ?? false
-        preferredEditionID = Persistence.load(String.self, key: "edition") ?? "flowing"
+        // Licence-pending riwayahs (Warsh/Qaloon/…) are never
+        // selectable; a persisted one falls back, never Hafs-
+        // substituted under another riwayah's name.
+        preferredEditionID = {
+            let saved = Persistence.load(String.self, key: "edition")
+                ?? "flowing"
+            return ContentData.mushafEditions.contains {
+                $0.id == saved && $0.isLicensedForProduction }
+                ? saved : "flowing"
+        }()
         adhkarMinutes = Persistence.load(Int.self, key: "adhkarMinutes") ?? 5
         intentionToday = Persistence.load(String.self, key: "intention") ?? ""
         excusedToday = Persistence.load([String].self, key: "excused") ?? []
+        if let prayerDay { WidgetDataWriter.write(day: prayerDay) }
     }
 
     /// Due adhkar set for the current hour (daily spine, blueprint §4.2):
@@ -190,6 +211,7 @@ public final class AppStore: ObservableObject {
             let day = try await AladhanService.timings(city: city, country: country, method: methodID)
             await MainActor.run {
                 prayerDay = day; prayerError = nil
+                WidgetDataWriter.write(day: day)
                 if notificationsOn { NotificationService.schedulePrayerAlerts(day: day) }
             }
         } catch {

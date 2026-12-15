@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import {
   Screen, Card, Row, Muted, P, Btn, Badge, SectionTitle, ListRow,
@@ -24,6 +24,15 @@ export function Directory() {
   const { go, theme } = useApp();
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('All');
+  const [shown, setShown] = useState(40);
+  // M3: duplicate-tap guard — same door within 700ms pushes once.
+  const lastNav = useRef<{ key: string; at: number }>({ key: '', at: 0 });
+  const goOnce = (key: string, route: string, params?: any) => {
+    const now = Date.now();
+    if (lastNav.current.key === key && now - lastNav.current.at < 700) return;
+    lastNav.current = { key, at: now };
+    go(route, params);
+  };
   const query = q.trim().toLowerCase();
   const match = (name: string, app: string) =>
     !query || name.toLowerCase().includes(query) ||
@@ -61,20 +70,22 @@ export function Directory() {
             onPress={() => setStatus(st)} />
         ))}
       </Row>
-      <Muted>{list.length} shown</Muted>
+      <Muted>{Math.min(shown, list.length)} of {list.length} shown</Muted>
 
       {PLACEMENTS.map((placement) => {
-        const rows = list.filter((f) => f.placement === placement);
+        const rows = list.slice(0, shown)
+          .filter((f) => f.placement === placement);
         if (rows.length === 0) return null;
         return (
           <View key={placement}>
             <SectionTitle>{placement} · {rows.length}</SectionTitle>
             {rows.map((f) => (
               <TouchableOpacity key={`${f.app}-${f.name}`}
-                accessibilityLabel={`${f.name}, ${f.status}${f.door ? `, opens ${f.door}` : ', status and plan'}`}
+                accessibilityRole="button"
+                accessibilityLabel={`${f.name}${f.licencePending ? ', licence pending, not selectable' : ''}, ${f.status}${f.door ? `, opens ${f.door}` : ', status and plan'}`}
                 onPress={() => f.door
-                  ? go(f.door, f.params)
-                  : go('Feature', {
+                  ? goOnce(`${f.app}-${f.name}`, f.door, f.params)
+                  : goOnce(`${f.app}-${f.name}`, 'Feature', {
                       name: f.name, app: f.app, status: f.status,
                       via: 'directory',
                     })}>
@@ -82,7 +93,8 @@ export function Directory() {
                   <Row>
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontWeight: '700', fontSize: 15,
-                        color: '#111' }}>{f.name}</Text>
+                        color: '#111' }}>{f.name}{f.licencePending
+                          ? ' — licence pending, not selectable' : ''}</Text>
                       <Muted>{f.app} · {f.door
                         ? `opens ${f.door}` : 'status & plan — no screen yet'}</Muted>
                     </View>
@@ -94,6 +106,10 @@ export function Directory() {
           </View>
         );
       })}
+      {shown < list.length && (
+        <Btn ghost label={`Show more features (${shown} of ${list.length} shown)`}
+          onPress={() => setShown((v) => v + 40)} />
+      )}
       {list.length === 0 && (
         <Card><P>No features match. Try “khatmah”, “qibla” or “ATHAR”.</P></Card>
       )}

@@ -71,7 +71,7 @@ const SheetTitle = ({ children }: any) => (
 );
 function Stepper({ label, value, onChange, min = 0, max = 99999 }: any) {
   const btn = (t: string, d: number) => (
-    <TouchableOpacity accessibilityLabel={`${label} ${d > 0 ? 'increase' : 'decrease'}`}
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${label} ${d > 0 ? 'increase' : 'decrease'}`}
       onPress={() => onChange(Math.min(max, Math.max(min, value + d)))}
       style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#F2F2F4',
         alignItems: 'center', justifyContent: 'center' }}>
@@ -178,7 +178,7 @@ export function MisbahaV3({ initialDhikr }: { initialDhikr?: string }) {
       </Row>
 
       {/* Tap-anywhere counting surface with the bead ring. */}
-      <TouchableOpacity accessibilityLabel={`Count ${dhikr.tr}, ${session} this session`}
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Count ${dhikr.tr}, ${session} this session`}
         activeOpacity={0.92} onPress={tap}
         style={[{ backgroundColor: '#FFF', borderRadius: 24, padding: 18,
           marginVertical: 10, alignItems: 'center' }, shadow]}>
@@ -300,7 +300,7 @@ function DhikrList({ back, all, current, pick, targets, setTargets, custom, setC
       {list.map((d: any) => (
         <Card key={d.id}>
           <Row style={{ flexWrap: 'nowrap' }}>
-            <TouchableOpacity style={{ flex: 1, paddingRight: 8 }}
+            <TouchableOpacity accessibilityRole="button" style={{ flex: 1, paddingRight: 8 }}
               accessibilityLabel={`Count ${d.tr}`} onPress={() => pick(d.id)}>
               {!!d.ar && <Ar size={24}>{d.ar}</Ar>}
               <Text style={{ fontWeight: '800', fontSize: 15.5, color: '#111' }}>
@@ -959,6 +959,7 @@ export function CalendarV3() {
 export function NamesV3() {
   const { go } = useApp();
   const [q, setQ] = useState('');
+  const [shown, setShown] = useState(33);
   const [open, setOpen] = useState<number | null>(null);
   const list = TAYIBA_NAMES.filter((n) => !q
     || n.tr.toLowerCase().includes(q.toLowerCase())
@@ -971,8 +972,8 @@ export function NamesV3() {
         placeholderTextColor="#9A9AA0" accessibilityLabel="Search names" style={input} />
       <Muted>{list.length} of 99 names</Muted>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
-        {list.map((n) => (
-          <TouchableOpacity key={n.n} accessibilityLabel={`${n.tr}, ${n.en}`}
+        {list.slice(0, shown).map((n) => (
+          <TouchableOpacity accessibilityRole="button" key={n.n} accessibilityLabel={`${n.tr}, ${n.en}`}
             accessibilityState={{ selected: open === n.n }}
             onPress={() => setOpen(open === n.n ? null : n.n)}
             style={[{ width: '31.5%', margin: '0.8%', borderRadius: 16, padding: 12,
@@ -988,6 +989,10 @@ export function NamesV3() {
           </TouchableOpacity>
         ))}
       </View>
+      {shown < list.length && (
+        <Btn ghost label={`Show more names (${Math.min(shown, list.length)} of ${list.length} shown)`}
+          onPress={() => setShown((v) => v + 33)} />
+      )}
       {list.length === 0 && <Card><P>No name matches “{q}”.</P></Card>}
       {!!selected && (
         <Card style={{ backgroundColor: '#FDF6E0', borderWidth: 1, borderColor: '#C29A3B' }}>
@@ -1007,10 +1012,7 @@ export function NamesV3() {
             <Btn ghost label="Count in Misbaha" onPress={() => go('Misbaha')} />
           </Row>
           <Muted style={{ textAlign: 'center' }}>
-            Source: names & meanings catalogue as labelled in the app data;
-            Dorar (dorar.net) is the reference source for the expanded
-            explanations in the native app — licence/attribution to verify
-            before release. Preview shows the short meaning only.
+            Source: {selected.source}
           </Muted>
         </Card>
       )}
@@ -1020,16 +1022,24 @@ export function NamesV3() {
 
 /* ================= Zakat ================= */
 export function ZakatV3() {
+  // M13: no prefilled example figures. Inputs start empty and are
+  // persisted on device (prefs JSON) so they survive leaving.
+  const [saved, setSaved] = usePrefJson<Record<string, string>>(
+    'v3ZakatInputs', {});
+  const fieldState = (key: string) => [
+    saved[key] ?? '',
+    (v: string) => setSaved({ ...saved, [key]: v }),
+  ] as const;
   const [mode, setMode] = useState<'simple' | 'advanced'>('simple');
-  const [cash, setCash] = useState('100000');
-  const [goldGrams, setGoldGrams] = useState('0');
+  const [cash, setCash] = fieldState('cash');
+  const [goldGrams, setGoldGrams] = fieldState('goldGrams');
   const [karat, setKarat] = useState(24);
-  const [goldPrice, setGoldPrice] = useState('320');
-  const [silverGrams, setSilverGrams] = useState('0');
-  const [silverPrice, setSilverPrice] = useState('4');
-  const [business, setBusiness] = useState('0');
-  const [receivables, setReceivables] = useState('0');
-  const [debts, setDebts] = useState('0');
+  const [goldPrice, setGoldPrice] = fieldState('goldPrice');
+  const [silverGrams, setSilverGrams] = fieldState('silverGrams');
+  const [silverPrice, setSilverPrice] = fieldState('silverPrice');
+  const [business, setBusiness] = fieldState('business');
+  const [receivables, setReceivables] = fieldState('receivables');
+  const [debts, setDebts] = fieldState('debts');
   const [basis, setBasis] = useState<'gold' | 'silver'>('gold');
   const num = (v: string) => Math.max(0, parseFloat(v) || 0);
   const z = zakatCalc({
@@ -1045,6 +1055,7 @@ export function ZakatV3() {
       <Text style={{ fontWeight: '700', color: '#111' }}>{label}</Text>
       {!!hint && <Muted>{hint}</Muted>}
       <TextInput value={v} onChangeText={f} keyboardType="numeric"
+        placeholder="0" placeholderTextColor="#9A9AA0"
         accessibilityLabel={label} style={input} />
     </Card>
   );
@@ -1055,6 +1066,8 @@ export function ZakatV3() {
         <Chip label="Simple" selected={mode === 'simple'} onPress={() => setMode('simple')} />
         <Chip label="Advanced" selected={mode === 'advanced'} onPress={() => setMode('advanced')} />
       </Row>
+      <Muted>Enter your own figures — nothing is prefilled. Inputs are
+        saved on this device only.</Muted>
       {field('Cash & savings (AED)', cash, setCash)}
       {mode === 'simple' && field('Gold, silver & business assets (AED)', business,
         setBusiness, 'Simple mode: enter their combined value directly.')}
@@ -1073,11 +1086,11 @@ export function ZakatV3() {
             <Muted>Value = grams × karat/24 × 24k price per gram.</Muted>
           </Card>
           {field('Gold price, 24k (AED per gram)', goldPrice, setGoldPrice,
-            'Manual / sample price — no live price API is connected in this preview. Enter today’s price from a trusted source.')}
+            'Enter today’s price from a trusted source — no live price API is connected, and no sample price is prefilled.')}
           <SectionTitle>Silver & other assets</SectionTitle>
           {field('Silver owned (grams)', silverGrams, setSilverGrams)}
           {field('Silver price (AED per gram)', silverPrice, setSilverPrice,
-            'Manual / sample price — no live price API is connected in this preview.')}
+            'Enter today’s price from a trusted source — no live price API is connected, and no sample price is prefilled.')}
           {field('Business & trade goods (AED)', business, setBusiness)}
           {field('Money owed to you, expected back (AED)', receivables, setReceivables)}
         </>
@@ -1089,9 +1102,9 @@ export function ZakatV3() {
           <Chip label="Gold — 85g" selected={basis === 'gold'} onPress={() => setBasis('gold')} />
           <Chip label="Silver — 595g" selected={basis === 'silver'} onPress={() => setBasis('silver')} />
         </Row>
-        <Muted>Nisab ({basis}): {money(z.nisab)}
-          {mode === 'simple' && basis === 'silver'
-            ? ' — uses the sample silver price; switch to Advanced to edit prices.' : ''}</Muted>
+        <Muted>{z.nisab > 0
+          ? `Nisab (${basis}): ${money(z.nisab)}`
+          : `Enter the ${basis} price in Advanced to compute the nisab — no sample price is used.`}</Muted>
       </Card>
       <Card style={{ backgroundColor: '#FBF3DC', borderWidth: 1, borderColor: '#C29A3B' }}>
         <SectionTitle>Summary</SectionTitle>
@@ -1115,11 +1128,14 @@ export function ZakatV3() {
           </Row>
         ))}
         <Text style={{ fontSize: 24, fontWeight: '800', color: BROWN, marginTop: 12 }}>
-          {z.aboveNisab ? `Zakat due: ${money(z.due)}` : 'Below nisab — no zakat due on this amount'}
+          {z.nisab <= 0
+            ? 'Enter a metal price to see the result'
+            : z.aboveNisab ? `Zakat due: ${money(z.due)}`
+            : 'Below nisab — no zakat due on this amount'}
         </Text>
         <Muted>Assumes the wealth has been held a full lunar year (hawl) above
-          nisab. Prices above are manual/sample in this preview — a live
-          price feed is licence-gated for the native app. Edge cases
+          nisab. Prices are the ones you entered — a live price feed is
+          licence-gated for the native app. Edge cases
           (jewellery, pensions, shares) need scholarly review; this is a
           calculator, not a fatwa.</Muted>
         <Btn ghost label="Share summary" onPress={() => shareText(
@@ -1277,7 +1293,7 @@ export function QaidaV3() {
         const isDone = done.includes(i);
         const open = unlocked(i);
         return (
-          <TouchableOpacity key={l.title} disabled={!open}
+          <TouchableOpacity accessibilityRole="button" key={l.title} disabled={!open}
             accessibilityLabel={`Lesson ${i + 1}: ${l.title}${open ? '' : ', locked'}`}
             onPress={() => go('QaidaLesson', { i })}
             style={[{ flexDirection: 'row', alignItems: 'center', minHeight: 64,
@@ -1327,7 +1343,7 @@ export function QaidaLessonV3({ params }: any) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
         {lesson.tiles.map((t, ti) => (
           <View key={ti} style={{ width: `${100 / cols}%`, padding: 4 }}>
-            <TouchableOpacity accessibilityLabel={`Practise ${t.tr ?? t.ar}`}
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Practise ${t.tr ?? t.ar}`}
               onPress={() => setCard(t)}
               style={{ backgroundColor: '#FFFDF4', borderRadius: 16, borderWidth: 1,
                 borderColor: '#EAD9AC', minHeight: 84, alignItems: 'center',
@@ -1459,7 +1475,7 @@ export function KidsV3({ back }: { back?: () => void }) {
         <SectionTitle>Choose the letter “{item.name}”</SectionTitle>
         <Row style={{ justifyContent: 'center' }}>
           {options.map((o) => (
-            <TouchableOpacity key={o.ar} accessibilityLabel={`Choose ${o.name}`}
+            <TouchableOpacity accessibilityRole="button" key={o.ar} accessibilityLabel={`Choose ${o.name}`}
               onPress={() => setPicked(o.ar)}
               style={[{ width: 92, height: 92, borderRadius: 20, margin: 6,
                 alignItems: 'center', justifyContent: 'center',
@@ -1506,7 +1522,7 @@ export function KidsV3({ back }: { back?: () => void }) {
         return (
           <View key={w.id} style={{ alignItems: i % 2 ? 'flex-end' : 'flex-start',
             paddingHorizontal: 18 }}>
-            <TouchableOpacity disabled={!open}
+            <TouchableOpacity accessibilityRole="button" disabled={!open}
               accessibilityLabel={`${w.name}${open ? '' : ', locked'}`}
               onPress={() => { setWorldIdx(i); setStep(0); setPicked(null); }}
               style={[{ width: 128, height: 128, borderRadius: 64, marginVertical: 7,

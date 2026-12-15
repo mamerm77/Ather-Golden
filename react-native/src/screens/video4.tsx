@@ -15,7 +15,8 @@ import {
 import { PRAYER_CITIES, prayerCity } from '../data/imuslim360';
 import {
   ATHKAR_CATEGORIES, athkarCategory, DAILY_REMINDER_OPTIONS, reminderLabel,
-  HISN_CATEGORIES, searchHisn, AWRAD_SECTIONS, AWRAD_TOTAL,
+  HISN_CATEGORIES, searchHisn, AWRAD_SECTIONS, HISN_LICENCE_NOTE,
+  AWRAD_LICENCE_NOTE, sampleCountLabel,
   readerProgress, readerTap, athkarShareText, type ReaderItem,
   khatmahPct, khatmahPerDay, readUpToOptions, applyReadUpTo,
   markWirdDonePage, dailyWirdList,
@@ -34,9 +35,9 @@ import { DHIKR_DEFAULTS } from '../data/video3Logic';
  * preview only. Enhances Athkar / AthkarCounter / KhatmahDetails /
  * QiblaMosques / Statistics / Tools Explore in place (GoldenWorship
  * and GoldenTools delegate here; routes unchanged except the new
- * MapPicker door). Full-set counts (Morning 24 … Awrad 189) sit next
- * to an honest sample label: bundled phrases are a small sourced
- * sample, Hisn/Awrad sample texts are licence-pending, mosque pins
+ * MapPicker door). Counts are sample-first ("10 of 24 sample");
+ * Hisn/Awrad show title + licence-pending only (no substitute dua,
+ * no invented totals), mosque pins
  * and the “200 nearby” figure are a labelled sample with no live
  * claim, and statistics/insights use on-device records only.
  */
@@ -78,7 +79,7 @@ function StarButton({ item }: { item: ReaderItem }) {
   const key = athkarKey(item);
   const starred = (s.athkarFavourites ?? []).includes(key);
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       accessibilityLabel={starred ? 'Remove from favorites' : 'Add to favorites'}
       accessibilityState={{ selected: starred }}
       onPress={() => update({
@@ -108,7 +109,7 @@ export function DailyReminderSheet({ visible, onClose }: any) {
         on this device; delivery is a native-app surface — this preview
         does not schedule notifications.</Muted>
       {DAILY_REMINDER_OPTIONS.map((o) => (
-        <TouchableOpacity key={o.id} accessibilityLabel={`Remind me ${o.label}`}
+        <TouchableOpacity accessibilityRole="button" key={o.id} accessibilityLabel={`Remind me ${o.label}`}
           accessibilityState={{ selected: selected === o.id }}
           onPress={() => setPref('v4AthkarReminder', o.id)}
           style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56,
@@ -134,11 +135,11 @@ export function AthkarHubV4() {
   const { s, go } = useApp();
   const [query, setQuery] = useState('');
   const [reminder, setReminder] = useState(false);
-  const [showAllHisn, setShowAllHisn] = useState(false);
+  const [hisnShownCount, setHisnShownCount] = useState(24);
   const results = searchAthkar(ATHKAR_SETS, query);
   const favourites = favouriteAthkar(ATHKAR_SETS, s.athkarFavourites ?? []);
   const hisn = searchHisn(query);
-  const hisnShown = query.trim() || showAllHisn ? hisn : hisn.slice(0, 24);
+  const hisnShown = hisn.slice(0, query.trim() ? 48 : hisnShownCount);
   return (
     <Screen title="Athkar"
       context="Morning, evening and every moment — counted gently, place kept">
@@ -160,7 +161,7 @@ export function AthkarHubV4() {
               style={[{ flexDirection: 'row', alignItems: 'center',
                 backgroundColor: '#FFF', borderRadius: 16, padding: 14,
                 marginVertical: 4 }, shadow]}>
-              <TouchableOpacity style={{ flex: 1, paddingRight: 6 }}
+              <TouchableOpacity accessibilityRole="button" style={{ flex: 1, paddingRight: 6 }}
                 accessibilityLabel={`${r.setTitle}, phrase ${r.index + 1}`}
                 onPress={() => go('AthkarCounter', { id: r.setId, index: r.index })}>
                 <Text numberOfLines={2} style={{ fontFamily: QURAN_FONT,
@@ -179,9 +180,12 @@ export function AthkarHubV4() {
           const isFav = cat.id === 'favorites';
           const sampleItems = ATHKAR_SETS.find((x) => x.id === cat.id)?.items ?? [];
           const total = isFav ? favourites.length : cat.fullCount;
+          const badge = isFav ? `${total} starred`
+            : cat.id === 'awrad' ? '7 sections · licence pending'
+            : sampleCountLabel(sampleItems.length, cat.fullCount);
           const done = Math.min(s.athkarDone[cat.id] || 0, sampleItems.length);
           return (
-            <TouchableOpacity key={cat.id} accessibilityLabel={cat.title}
+            <TouchableOpacity accessibilityRole="button" key={cat.id} accessibilityLabel={cat.title}
               onPress={() => go('AthkarCounter',
                 { id: cat.id === 'awrad' ? 'awrad-book' : cat.id })}
               style={[{ width: '48%', backgroundColor: '#FFF', borderRadius: 20,
@@ -190,7 +194,7 @@ export function AthkarHubV4() {
                 <Text style={{ fontSize: 26, color: BROWN, fontWeight: '800' }}>
                   {cat.glyph}
                 </Text>
-                <Badge label={isFav ? `${total} starred` : `${total} phrases`} />
+                <Badge label={badge} />
               </Row>
               <Text numberOfLines={2} style={{ fontSize: 16.5, lineHeight: 21,
                 fontWeight: '800', color: '#111', marginTop: 8 }}>{cat.title}</Text>
@@ -201,7 +205,9 @@ export function AthkarHubV4() {
                 {isFav
                   ? (total ? 'Tap to count your favorites'
                     : 'Star a dhikr to keep it here')
-                  : `${cat.when} · sample ${sampleItems.length} on device`}
+                  : cat.id === 'awrad'
+                    ? `${cat.when} · text licence pending`
+                    : `${cat.when} · ${sampleCountLabel(sampleItems.length, cat.fullCount)} on device`}
               </Muted>
               {!isFav && sampleItems.length > 0 && (
                 <ProgressBar pct={(done / sampleItems.length) * 100} height={5} />
@@ -210,9 +216,9 @@ export function AthkarHubV4() {
           );
         })}
       </View>
-      <Muted>Counts are the complete sets. This preview bundles a small
-        sourced sample of each set — the full licensed corpus is pending,
-        and sample phrases are labelled in the reader.</Muted>
+      <Muted>Badges are sample-first: e.g. “10 of 24 sample” means 10
+        sourced phrases are on this device from a 24-phrase set. The
+        full licensed corpus is pending.</Muted>
 
       <Card>
         <Row style={{ flexWrap: 'nowrap' }}>
@@ -228,7 +234,7 @@ export function AthkarHubV4() {
       </Card>
 
       {/* Awrad book cover */}
-      <TouchableOpacity accessibilityLabel="Daily Awrad book, 7 sections, 189 duas"
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Daily Awrad book, 7 sections, text licence pending"
         onPress={() => go('AthkarCounter', { id: 'awrad-book' })}
         style={[{ backgroundColor: '#1B2A4A', borderRadius: 24, padding: 22,
           marginVertical: 10, borderWidth: 1.5, borderColor: '#C29A3B',
@@ -238,7 +244,7 @@ export function AthkarHubV4() {
           color: '#FFF', writingDirection: 'rtl' }}>الأوراد اليومية</Text>
         <Text style={{ fontSize: 21, fontWeight: '800', color: '#FFF' }}>Daily Awrad</Text>
         <Text style={{ color: '#C9D2E4', fontSize: 13.5, marginTop: 4 }}>
-          7 sections · {AWRAD_TOTAL} duas
+          7 sections · text licence pending
         </Text>
         <View style={{ backgroundColor: BROWN, borderRadius: 999,
           paddingHorizontal: 26, paddingVertical: 11, marginTop: 14 }}>
@@ -247,17 +253,16 @@ export function AthkarHubV4() {
       </TouchableOpacity>
 
       <SectionTitle>Hisn al-Muslim</SectionTitle>
-      <Muted>Fortress of the Muslim — {HISN_CATEGORIES.length} categories.
-        Sample texts are licence-pending placeholders, labelled in the
-        reader; search above filters the full list.</Muted>
+      <Muted>Fortress of the Muslim — {HISN_CATEGORIES.length} category
+        titles. {HISN_LICENCE_NOTE} Search above filters titles.</Muted>
       {hisnShown.map((c) => (
         <ListRow key={c.id} glyph={String(c.n)} label={c.title}
-          value="Sample · licence pending"
+          value="Title only · licence pending"
           onPress={() => go('AthkarCounter', { id: c.id })} />
       ))}
-      {!query.trim() && !showAllHisn && (
-        <Btn ghost label={`Show all ${HISN_CATEGORIES.length} Hisn categories`}
-          onPress={() => setShowAllHisn(true)} />
+      {hisnShown.length < hisn.length && (
+        <Btn ghost label={`Show more Hisn categories (${hisnShown.length} of ${hisn.length} shown)`}
+          onPress={() => setHisnShownCount((v) => v + 24)} />
       )}
       {!!query.trim() && hisn.length === 0 && (
         <Card><P>No Hisn category matches “{query.trim()}”.</P></Card>
@@ -275,7 +280,7 @@ function AwradBook() {
   const [open, setOpen] = useState(false);
   const [reminder, setReminder] = useState(false);
   return (
-    <Screen title="Daily Awrad" context="7 sections · 189 duas — a book for the day">
+    <Screen title="Daily Awrad" context="7 sections · text licence pending — a book for the day">
       <View style={[{ backgroundColor: '#1B2A4A', borderRadius: 28, padding: 30,
         borderWidth: 2, borderColor: '#C29A3B', alignItems: 'center',
         marginVertical: 10 }, shadow]}>
@@ -286,7 +291,7 @@ function AwradBook() {
         </Text>
         <Text style={{ fontSize: 25, fontWeight: '800', color: '#FFF' }}>Daily Awrad</Text>
         <Text style={{ color: '#C9D2E4', fontSize: 14, marginTop: 6, textAlign: 'center' }}>
-          7 sections · {AWRAD_TOTAL} duas · sample texts licence-pending
+          7 sections · {AWRAD_LICENCE_NOTE}
         </Text>
         {!open && (
           <Btn label="Open" onPress={() => setOpen(true)}
@@ -297,8 +302,8 @@ function AwradBook() {
         <>
           <SectionTitle>Sections</SectionTitle>
           {AWRAD_SECTIONS.map((sec) => (
-            <TouchableOpacity key={sec.id}
-              accessibilityLabel={`Section ${sec.n}, ${sec.title}, ${sec.duas} duas`}
+            <TouchableOpacity accessibilityRole="button" key={sec.id}
+              accessibilityLabel={`Section ${sec.n}, ${sec.title}, text licence pending`}
               onPress={() => go('AthkarCounter', { id: sec.id })}
               style={[{ flexDirection: 'row', alignItems: 'center',
                 backgroundColor: '#FFF', borderRadius: 16, padding: 14,
@@ -309,9 +314,9 @@ function AwradBook() {
                 <Text style={{ fontWeight: '800', fontSize: 15.5, color: '#111' }}>
                   {sec.title}
                 </Text>
-                <Muted>{sec.detail} · sample text licence-pending</Muted>
+                <Muted>{sec.detail} · title only · licence pending</Muted>
               </View>
-              <Badge label={`${sec.duas} duas`} />
+              <Badge label="LICENCE PENDING" />
               <Text style={{ color: '#B9B9BE', fontSize: 19, marginLeft: 6 }}>›</Text>
             </TouchableOpacity>
           ))}
@@ -337,20 +342,19 @@ function AwradBook() {
 /* ================= Athkar reader ================= */
 type ResolvedSet = {
   id: string; title: string; when: string; items: ReaderItem[];
-  fullCount: number; sampleNote: string | null;
+  fullCount: number | null; sampleNote: string | null;
+  licenceOnly?: boolean;
 };
 function resolveSet(id: string, favourites: ReaderItem[]): ResolvedSet {
   const hisn = HISN_CATEGORIES.find((c) => c.id === id);
   if (hisn) return { id, title: hisn.title, when: `Hisn al-Muslim · category ${hisn.n}`,
-    items: [hisn.sample], fullCount: 1,
-    sampleNote: 'Sample text — licence pending. This placeholder is not ' +
-      'the chapter’s full licensed text.' };
+    items: [], fullCount: null, licenceOnly: true,
+    sampleNote: HISN_LICENCE_NOTE };
   const sec = AWRAD_SECTIONS.find((x) => x.id === id);
   if (sec) return { id, title: sec.title,
-    when: `Daily Awrad · section ${sec.n} of 7 · ${sec.duas} duas`,
-    items: [sec.sample], fullCount: sec.duas,
-    sampleNote: `Section of ${sec.duas} duas — preview sample text, ` +
-      'licence pending; the full licensed section is not bundled yet.' };
+    when: `Daily Awrad · section ${sec.n} of 7`,
+    items: [], fullCount: null, licenceOnly: true,
+    sampleNote: AWRAD_LICENCE_NOTE };
   if (id === 'favorites') return { id, title: 'Favorites',
     when: 'Your starred athkar', items: favourites,
     fullCount: favourites.length, sampleNote: null };
@@ -358,10 +362,9 @@ function resolveSet(id: string, favourites: ReaderItem[]): ResolvedSet {
   const base = ATHKAR_SETS.find((x) => x.id === cat.id) ?? ATHKAR_SETS[0];
   return { id: cat.id, title: cat.title, when: cat.when, items: base.items,
     fullCount: cat.fullCount,
-    sampleNote: cat.fullCount > base.items.length
-      ? `Full set: ${cat.fullCount} phrases. Preview sample: ` +
-        `${base.items.length} sourced phrases on this device — full ` +
-        'licensed corpus pending.'
+    sampleNote: cat.fullCount && cat.fullCount > base.items.length
+      ? `${sampleCountLabel(base.items.length, cat.fullCount)} — ` +
+        'sourced phrases on this device; full licensed corpus pending.'
       : null };
 }
 
@@ -381,6 +384,21 @@ export function AthkarReaderV4({ params }: any) {
 
   if (id === 'awrad-book') return <AwradBook />;
 
+  if (set.licenceOnly) {
+    return (
+      <Screen title={set.title} context={`${set.when} · licence pending`}>
+        <Card style={{ alignItems: 'center', paddingVertical: 30 }}>
+          <Badge label="LICENCE PENDING" />
+          <Text style={{ fontSize: 20, fontWeight: '800', color: '#111',
+            marginTop: 12, textAlign: 'center' }}>{set.title}</Text>
+          <Muted style={{ textAlign: 'center', paddingHorizontal: 12,
+            marginTop: 8 }}>{set.sampleNote}</Muted>
+          <Btn label="All athkar" onPress={() => go('Athkar')}
+            style={{ marginTop: 14, alignSelf: 'stretch' }} />
+        </Card>
+      </Screen>
+    );
+  }
   if (set.items.length === 0) {
     return (
       <Screen title={set.title} context="Your starred athkar">
@@ -448,7 +466,8 @@ export function AthkarReaderV4({ params }: any) {
   return (
     <Screen title={set.title}
       context={`${set.when} · phrase ${i + 1} of ${set.items.length}` +
-        (set.fullCount > set.items.length ? ` sample (${set.fullCount} in full set)` : '')}>
+        (set.fullCount && set.fullCount > set.items.length
+          ? ` · ${sampleCountLabel(set.items.length, set.fullCount)}` : '')}>
       {!!set.sampleNote && (
         <Card style={{ backgroundColor: '#FBF3DC', borderWidth: 1, borderColor: '#C29A3B' }}>
           <Muted>{set.sampleNote}</Muted>
@@ -476,7 +495,7 @@ export function AthkarReaderV4({ params }: any) {
       </Card>
 
       <View style={{ alignItems: 'center', marginVertical: 14 }}>
-        <TouchableOpacity onPress={tap}
+        <TouchableOpacity accessibilityRole="button" onPress={tap}
           accessibilityLabel={`Count, ${Math.max(0, item.count - c)} remaining`}
           style={[{ width: 168, height: 168, borderRadius: 84, backgroundColor: BROWN,
             alignItems: 'center', justifyContent: 'center' }, shadow]}>
@@ -636,7 +655,7 @@ export function KhatmahDetailsV4() {
         <ScrollView style={{ maxHeight: 280, marginVertical: 10 }}
           showsVerticalScrollIndicator={false}>
           {readUpToOptions(k.currentPage, 120).map((p) => (
-            <TouchableOpacity key={p} accessibilityLabel={`Read up to page ${p}`}
+            <TouchableOpacity accessibilityRole="button" key={p} accessibilityLabel={`Read up to page ${p}`}
               accessibilityState={{ selected: wheelPage === p }}
               onPress={() => setWheelPage(p)}
               style={{ alignItems: 'center', paddingVertical: 10,
@@ -763,25 +782,32 @@ export function QiblaV4() {
             borderRadius: 9, backgroundColor: '#2E7CF6', borderWidth: 3,
             borderColor: '#FFF' }} />
           {pins.map((p) => (
-            <TouchableOpacity key={p.id}
+            <TouchableOpacity key={p.id} accessibilityRole="button"
               accessibilityLabel={`${p.name}, ${p.distKm} km, sample`}
               onPress={() => setSelected({ name: p.name, dist: `${p.distKm} km (sample)` })}
               style={{ position: 'absolute', ...place(p.x, p.y),
-                marginLeft: -11, marginTop: -11, width: 22, height: 22,
-                borderRadius: 11, backgroundColor: 'rgba(138,90,18,0.85)',
+                marginLeft: -22, marginTop: -22, width: 44, height: 44,
+                alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 22, height: 22, borderRadius: 11,
+                backgroundColor: 'rgba(138,90,18,0.85)',
                 alignItems: 'center', justifyContent: 'center',
                 borderWidth: 1.5, borderColor: '#FFF' }}>
-              <Text style={{ color: '#FFF', fontSize: 10, fontWeight: '800' }}>☾</Text>
+                <Text style={{ color: '#FFF', fontSize: 10, fontWeight: '800' }}>☾</Text>
+              </View>
             </TouchableOpacity>
           ))}
           {named.map((m) => (
-            <TouchableOpacity key={m.name} accessibilityLabel={`${m.name}, ${m.dist}`}
+            <TouchableOpacity key={m.name} accessibilityRole="button"
+              accessibilityLabel={`${m.name}, ${m.dist}`}
               onPress={() => setSelected({ name: m.name, dist: m.dist })}
               style={{ position: 'absolute', ...place(m.x, m.y),
-                marginLeft: -15, marginTop: -15, width: 30, height: 30,
-                borderRadius: 15, backgroundColor: BROWN, alignItems: 'center',
+                marginLeft: -22, marginTop: -22, width: 44, height: 44,
+                alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 30, height: 30, borderRadius: 15,
+                backgroundColor: BROWN, alignItems: 'center',
                 justifyContent: 'center', borderWidth: 2, borderColor: '#FFF' }}>
-              <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }}>☾</Text>
+                <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }}>☾</Text>
+              </View>
             </TouchableOpacity>
           ))}
           <View style={{ position: 'absolute', top: 10, left: 10,
@@ -1116,7 +1142,7 @@ export function MisbahaShareSheet({ visible, onClose, dhikrName, goal }: any) {
         </Muted>
       </View>
       {MISBAHA_SHARE_OPTIONS.map((o) => (
-        <TouchableOpacity key={o.id} accessibilityLabel={o.label}
+        <TouchableOpacity accessibilityRole="button" key={o.id} accessibilityLabel={o.label}
           onPress={() => {
             if (o.id !== 'not-now') shareText(misbahaShareFor(o.id, dhikrName));
             onClose();
