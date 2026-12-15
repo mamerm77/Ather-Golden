@@ -5,7 +5,7 @@ import {
 import {
   AnchorSpec, ChromeId, ChromeOffset, LONG_PRESS_MS, SizePx, VecPx,
   anchorTopLeft, clampOffsetPx, dragEndOffset, isLongPressCancelled,
-  placedOffsetPx,
+  placedOffsetPx, readerChromeGeometry,
 } from './chromeLayout';
 
 /**
@@ -109,11 +109,19 @@ export function DraggableChrome(props: DraggableChromeProps) {
   const finishDrag = (persist: boolean) => {
     const p = propsRef.current;
     if (persist && liveRef.current) {
+      // Snap rows are this screen's band defaults (header /
+      // khatmah rows, footer / toolbar rows), scaled with the
+      // reserved bands — not fixed reference-height rows.
+      const geo = readerChromeGeometry(p.screen.h);
       p.onPersist(dragEndOffset({
         offsetPx: liveRef.current,
         anchor: p.anchor,
         el: sizeRef.current,
         screen: p.screen,
+        snap: {
+          topRows: geo.snapTopRows,
+          bottomRowInsets: geo.snapBottomRowInsets,
+        },
       }));
       hapticTick();
     }

@@ -339,11 +339,15 @@ private final class TayibaZoomScrollView: UIScrollView {
 
 /// WKWebView rendering one sanitized printed page, hosted in a
 /// zooming `UIScrollView`. The SVG is inlined (never loaded as a
-/// remote document) and fit to the leaf by filling it (see
-/// the bridge script): cropped to its ink for minimal margins,
-/// then stretched to the full leaf width and height with
-/// `preserveAspectRatio="none"` on pages 3-604 (Mohammed's
-/// choice C). Pages 1-2 are exempt: exact aspect
+/// remote document) and fit to its frame by filling it (see
+/// the bridge script): cropped to its ink, then stretched to
+/// the frame width and height with
+/// `preserveAspectRatio="none"` on pages 3-604. That frame
+/// is the page box between the reserved header/footer cream
+/// bands (MushafReaderGeometry in GoldenQuran: 14pt side
+/// margins, width capped at 12% horizontal stretch), so the
+/// fill never overlaps the bars and the words barely
+/// stretch. Pages 1-2 are exempt: exact aspect
 /// `xMidYMid meet`, centred in large cream margins, unzoomed. Recomputed on every
 /// resize/rotation. The web view's own
 /// scrolling/zoom stays disabled and the viewport stays
@@ -904,9 +908,10 @@ private struct TayibaSVGWebView: UIViewRepresentable {
                     svg.setAttribute('viewBox',cx1+' '+cy1+' '+(cx2-cx1)+' '+(cy2-cy1));
                 }
               }
-              // Pages 3-604 fill fit (Mohammed's choice C):
-              // ink-cropped page fills leaf width/height, 'none',
-              // minimal margins. Pages 1-2 exempt: exact aspect
+              // Pages 3-604 fill fit: ink-cropped page fills
+              // its frame (the page box between the header/
+              // footer bands), 'none'. Pages 1-2 exempt:
+              // exact aspect
               // 'xMidYMid meet', centred in large cream margins
               // (10% sides / 12% top-bottom, clamped), unzoomed,
               // never stretched. Re-run on resize/rotation.

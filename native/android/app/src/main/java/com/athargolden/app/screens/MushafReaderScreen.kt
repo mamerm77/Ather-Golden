@@ -16,6 +16,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -30,11 +31,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -81,6 +84,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -98,6 +102,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -131,12 +136,14 @@ import kotlin.math.sin
 
 /**
  * Golden Mushaf reader, rebuilt to Mohammed's screen recording with
- * original assets only: full-bleed cream page (no tab bar, no card
- * inset), floating top pills — left bookmark + "Juz' n", centre grid
- * icon, right surah name — 15-line justified Uthmani text at ~18dp
- * margins and ~27sp, circled ayah markers, ornate surah header band
- * with centred Basmala wherever a surah begins, bottom-right
- * "Quarter of Hizb · Page" pill.
+ * original assets only: cream leaf with reserved header/footer
+ * bands (MushafGeometry — shown bars never overlap the ink, the
+ * page box sits between the bands with 14dp side margins), top
+ * pills in the top band — left bookmark + "Juz' n", play/grid
+ * circles, right surah name — circled ayah markers, ornate surah
+ * header band with centred Basmala wherever a surah begins, and
+ * the always-visible page-number pill in the bottom band's outer
+ * corner.
  *
  * Exact printed page (Quran Tayiba merge, 2026-12-15): each leaf
  * is the KFQC Hafs Madinah SVG (604 pages, cdn.quran.ws v1.1.1)
@@ -194,6 +201,99 @@ private fun dragProgress(dxPx: Float, widthPx: Float): Float {
 
 private fun arabicIndic(n: Int): String =
     n.toString().map { c -> "٠١٢٣٤٥٦٧٨٩"[c - '0'] }.joinToString("")
+
+/**
+ * Reserved-band page geometry (Mohammed, 2026-12-15): the header
+ * and footer live in cream bands that RESERVE layout — shown bars
+ * never overlap Quran ink, and the printed page (pages 3-604)
+ * fits in the box between the bands instead of running
+ * full-screen underneath semi-transparent overlays.
+ *
+ * Bands (shared spec): top 96dp, bottom 152dp, side margin 14dp.
+ * A band includes its system-bar inset with a 14dp allowance:
+ * if the status/navigation inset exceeds 14dp the band grows by
+ * the excess, so the header/footer clear the system bars and
+ * still never reach the ink. On short screens the bands scale
+ * down first (top = min(96, max(56, H*96/844)), bottom =
+ * min(152, max(80, H*152/844))) and the chrome inside them
+ * scales with the space left after the 14dp inset allowance, so
+ * every default bar stays inside its band at any height.
+ * Pages 1-2 are exempt: exact aspect in large cream margins,
+ * unchanged. Long-press drag (DraggableChrome.kt) still moves
+ * any bar to a remembered place; only the defaults moved into
+ * the bands.
+ */
+private data class MushafGeometry(
+    val topBand: Dp,
+    val bottomBand: Dp,
+    val headerTop: Dp,
+    val headerHeight: Dp,
+    val khatmahTop: Dp,
+    val khatmahHeight: Dp,
+    val footerBottom: Dp,
+    val footerHeight: Dp,
+    val toolbarBottom: Dp,
+    val toolbarHeight: Dp,
+    val followBottom: Dp,
+    val followHeight: Dp,
+    /** Pages 3-604 ink box: between the bands, centred. */
+    val pageBoxWidth: Dp,
+    val pageBoxHeight: Dp,
+    val topFontScale: Float,
+    val bottomFontScale: Float
+)
+
+private fun mushafGeometry(
+    widthDp: Float, heightDp: Float,
+    statusInsetDp: Float, navInsetDp: Float
+): MushafGeometry {
+    val topBase = (heightDp * 96f / 844f).coerceIn(56f, 96f)
+    val bottomBase = (heightDp * 152f / 844f).coerceIn(80f, 152f)
+    val topBand = topBase + (statusInsetDp - 14f).coerceAtLeast(0f)
+    val bottomBand = bottomBase + (navInsetDp - 14f).coerceAtLeast(0f)
+    // Chrome stacks: header 42 + gap 5 + khatmah/clock row 30 on
+    // top; footer 36 + gap 5 + toolbar 42 + gap 5 + follow 36 at
+    // the bottom, each starting 4dp clear of its system bar
+    // (18dp from the edge when the inset is within the 14dp
+    // allowance). Each stack scales only when its band cannot
+    // hold it at full size; band growth by the inset excess
+    // preserves the available stack height exactly.
+    val topScale = ((topBase - 18f) / 77f).coerceIn(0.4f, 1f)
+    val bottomScale = ((bottomBase - 18f) / 124f).coerceIn(0.4f, 1f)
+    val headerTop = maxOf(18f, statusInsetDp + 4f)
+    val headerHeight = 42f * topScale
+    val footerBottom = maxOf(18f, navInsetDp + 4f)
+    val footerHeight = 36f * bottomScale
+    val toolbarHeight = 42f * bottomScale
+    val boxHeight = (heightDp - topBand - bottomBand).coerceAtLeast(1f)
+    // Printed ink aspect 341/548 = 0.622; width capped so the
+    // horizontal stretch never exceeds 1.12x (words do not
+    // stretch on tall phones), and never closer than the 14dp
+    // side margin to either edge.
+    val boxWidth = minOf(widthDp - 28f, boxHeight * 0.622f * 1.12f)
+        .coerceAtLeast(1f)
+    return MushafGeometry(
+        topBand = topBand.dp,
+        bottomBand = bottomBand.dp,
+        headerTop = headerTop.dp,
+        headerHeight = headerHeight.dp,
+        khatmahTop = (headerTop + headerHeight + 5f * topScale).dp,
+        khatmahHeight = (30f * topScale).dp,
+        footerBottom = footerBottom.dp,
+        footerHeight = footerHeight.dp,
+        toolbarBottom = (footerBottom + footerHeight + 5f * bottomScale).dp,
+        toolbarHeight = toolbarHeight.dp,
+        followBottom = (footerBottom + footerHeight + 5f * bottomScale +
+            toolbarHeight + 5f * bottomScale).dp,
+        followHeight = (36f * bottomScale).dp,
+        pageBoxWidth = boxWidth.dp,
+        pageBoxHeight = boxHeight.dp,
+        // Type shrinks less than the pills on very short screens
+        // so labels stay legible inside the scaled chrome.
+        topFontScale = topScale.coerceIn(0.72f, 1f),
+        bottomFontScale = bottomScale.coerceIn(0.72f, 1f)
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -294,11 +394,12 @@ fun GoldenMushafScreen(
             else -> toggleChrome()
         }
     }
-    // Header/footer bars (Mohammed clarification, 2026-12-15):
-    // semi-transparent overlays over a full-screen page — they
-    // reserve no layout. Auto-hide is ON by default and the
-    // bars (top pills, khatmah, clock, toolbar, exit/tabs,
-    // edge tabs, follow-along) are HIDDEN on entry; centre
+    // Header/footer bars (Mohammed, 2026-12-15): they live in
+    // reserved cream bands above/below the page box (see
+    // MushafGeometry) and never overlap Quran ink when shown.
+    // Auto-hide is ON by default and the bars (top pills,
+    // khatmah, clock, toolbar, exit/tabs, follow-along) are
+    // HIDDEN on entry; centre
     // tap/click (or top/bottom edge swipe) shows them and they
     // auto-hide after the Reading-settings delay (default 4s).
     // Page turns stay hidden and do not reset the countdown,
@@ -625,10 +726,11 @@ fun GoldenMushafScreen(
 
     // Long-press-to-move chrome groups (DraggableChrome.kt): each
     // remembers its last place in the store (chromePos_<id>); with
-    // nothing remembered the offset is zero and every bar sits
-    // exactly where it always has. Khatmah+clock and toolbar+
-    // follow-along share a group, so dragging either part moves
-    // both together.
+    // nothing remembered the offset is zero and every bar sits at
+    // its default place inside the reserved cream bands (see
+    // MushafGeometry). Khatmah+clock share one compact row and
+    // toolbar+follow-along share a group, so dragging either
+    // part moves both together.
     val headerChrome = rememberDraggableChrome(
         "header", store, readerSize, onChromeDragging)
     val khatmahChrome = rememberDraggableChrome(
@@ -642,7 +744,14 @@ fun GoldenMushafScreen(
     val pageNumberChrome = rememberDraggableChrome(
         "pageNumber", store, readerSize, onChromeDragging)
 
-    Box(
+    val density = LocalDensity.current
+    val statusInsetDp = with(density) {
+        WindowInsets.statusBars.getTop(this).toDp().value
+    }
+    val navInsetDp = with(density) {
+        WindowInsets.navigationBars.getBottom(this).toDp().value
+    }
+    BoxWithConstraints(
         Modifier.fillMaxSize().background(DeskColor)
             .onSizeChanged { readerWidthPx = it.width; readerSize = it }
             // Observe-only touch watcher (Initial pass, consumes
@@ -728,6 +837,15 @@ fun GoldenMushafScreen(
                 )
             }
     ) {
+        // Reserved bands for this exact window (rotation, split
+        // screen and system-bar insets all re-derive the geometry;
+        // the page box and every chrome default follow it).
+        val geometry = mushafGeometry(
+            widthDp = maxWidth.value,
+            heightDp = maxHeight.value,
+            statusInsetDp = statusInsetDp,
+            navInsetDp = navInsetDp
+        )
         val progress = turn.value.coerceIn(0f, 1f)
         val target = turnTarget ?: (leaf + turnDir)
         // Next: current sheet lifts off the target beneath. Previous:
@@ -742,6 +860,7 @@ fun GoldenMushafScreen(
         fun leafContent(which: Int) {
             LeafContent(
                 store = store,
+                geometry = geometry,
                 leaf = which,
                 cache = cache,
                 errors = errors,
@@ -866,9 +985,9 @@ fun GoldenMushafScreen(
             RibbonMarker()
         }
 
-        // Semi-transparent overlay bars: the page runs full-screen
-        // underneath; Appearance transparency still applies, capped
-        // so even "Solid" lets the page show through slightly.
+        // Bars in the reserved bands: Appearance transparency
+        // still applies to the pills themselves, capped so even
+        // "Solid" lets the cream band show through slightly.
         val barAlpha = when (store.choice("chromeTransparency", "Solid")) {
             "Soft" -> 0.80f
             "Glass" -> 0.60f
@@ -877,44 +996,29 @@ fun GoldenMushafScreen(
         val pillBg = PillBeige.copy(alpha = barAlpha)
         val pillBorder = PillBeigeBorder.copy(alpha = barAlpha)
 
-        // ---- Edge turn tabs (bars only): left fore-edge tab turns
-        // to the next leaf, right spine tab turns back. The tap zones
-        // beneath them work whether the bars are showing or not.
-        AnimatedVisibility(
-            visible = barsVisible && leaf in LEAF_TITLE until LEAF_BACK,
-            enter = fadeIn(), exit = fadeOut(),
-            modifier = Modifier.align(Alignment.CenterStart)
-        ) {
-            EdgeTurnTab(symbol = "›", label = "Next page") {
-                resetBarsTimer(); turnPage(1)
-            }
-        }
-        AnimatedVisibility(
-            visible = barsVisible && leaf in (LEAF_COVER + 1)..LEAF_END,
-            enter = fadeIn(), exit = fadeOut(),
-            modifier = Modifier.align(Alignment.CenterEnd)
-        ) {
-            EdgeTurnTab(symbol = "‹", label = "Previous page") {
-                resetBarsTimer(); turnPage(-1)
-            }
-        }
+        // No edge turn tabs: side chrome would sit over the ink
+        // (the side margin is only 14dp). The fore-edge/spine tap
+        // zones and the finger-following drag turn the leaf with
+        // the bars shown or hidden, exactly as before.
 
-        // ---- Top info bar (preview layout, auto-hiding overlay
-        // on scripture leaves; centre tap toggles all bars):
-        // left bookmark + "Juz' N" pill, then the overlapping
-        // play / contents-grid circles tucked into the surah-name
-        // pill on the right. 42dp beige pills, 14sp bold ink.
+        // ---- Top info bar (auto-hiding, default inside the
+        // reserved top band): left bookmark + "Juz' N" pill, then
+        // the overlapping play / contents-grid circles tucked
+        // into the surah-name pill on the right. 42dp beige pills
+        // at full band size, scaled down on short screens.
         AnimatedVisibility(
             visible = onScripture && barsVisible,
             enter = fadeIn() + slideInVertically { -it },
             exit = fadeOut() + slideOutVertically { -it },
-            // Default place (status bar + 28dp) as wrapper padding,
-            // then the long-press drag offset: with nothing
-            // remembered this is the exact former layout. The row
-            // spans the width, so it mainly travels vertically.
+            // Default place in the top band (clear of the status
+            // bar, above the ink) as wrapper padding, then the
+            // long-press drag offset. The row spans the width
+            // between the 14dp side margins, so it mainly travels
+            // vertically when dragged.
             modifier = Modifier.align(Alignment.TopCenter)
-                .statusBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, top = 28.dp)
+                .padding(
+                    start = 14.dp, end = 14.dp,
+                    top = geometry.headerTop)
                 .then(headerChrome.chromeModifier())
         ) {
             val first = data?.ayahs?.firstOrNull()
@@ -928,7 +1032,8 @@ fun GoldenMushafScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
-                    Modifier.height(42.dp).shadow(3.dp, RoundedCornerShape(50))
+                    Modifier.height(geometry.headerHeight)
+                        .shadow(3.dp, RoundedCornerShape(50))
                         .clip(RoundedCornerShape(50)).background(pillBg)
                         .border(1.dp, pillBorder, RoundedCornerShape(50)),
                     verticalAlignment = Alignment.CenterVertically
@@ -965,7 +1070,8 @@ fun GoldenMushafScreen(
                         Text(
                             "Juz' ${data?.juz ?: "–"}",
                             color = PillInk, fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp, maxLines = 1
+                            fontSize = (12f * geometry.topFontScale).sp,
+                            maxLines = 1
                         )
                     }
                 }
@@ -973,7 +1079,8 @@ fun GoldenMushafScreen(
                 // Play circle overlaps the grid circle, which
                 // overlaps the surah pill (preview margins -14/-16).
                 Box(
-                    Modifier.offset(x = 10.dp).zIndex(2f).size(42.dp)
+                    Modifier.offset(x = 10.dp).zIndex(2f)
+                        .size(geometry.headerHeight)
                         .shadow(3.dp, RoundedCornerShape(50))
                         .clip(RoundedCornerShape(50)).background(pillBg)
                         .border(1.dp, pillBorder, RoundedCornerShape(50))
@@ -992,11 +1099,12 @@ fun GoldenMushafScreen(
                         if (playingRef == firstRef && firstRef.isNotEmpty())
                             "❚❚" else "▶",
                         color = PillInk, fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
+                        fontSize = (15f * geometry.topFontScale).sp
                     )
                 }
                 Box(
-                    Modifier.offset(x = 12.dp).zIndex(1f).size(42.dp)
+                    Modifier.offset(x = 12.dp).zIndex(1f)
+                        .size(geometry.headerHeight)
                         .shadow(3.dp, RoundedCornerShape(50))
                         .clip(RoundedCornerShape(50)).background(pillBg)
                         .border(1.dp, pillBorder, RoundedCornerShape(50))
@@ -1005,7 +1113,7 @@ fun GoldenMushafScreen(
                     contentAlignment = Alignment.Center
                 ) { GridGlyph(color = PillInk) }
                 Row(
-                    Modifier.height(42.dp).widthIn(max = 176.dp)
+                    Modifier.height(geometry.headerHeight).widthIn(max = 132.dp)
                         .shadow(3.dp, RoundedCornerShape(50))
                         .clip(RoundedCornerShape(50)).background(pillBg)
                         .border(1.dp, pillBorder, RoundedCornerShape(50))
@@ -1017,110 +1125,135 @@ fun GoldenMushafScreen(
                         .padding(horizontal = 13.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("‹", color = PillInk, fontSize = 13.sp)
+                    Text("‹", color = PillInk,
+                        fontSize = (13f * geometry.topFontScale).sp)
                     Spacer(Modifier.width(7.dp))
                     Text(
                         data?.surahEnglish?.ifBlank { "Quran" } ?: "Quran",
                         color = PillInk, fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp, maxLines = 1,
+                        fontSize = (12f * geometry.topFontScale).sp,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
         }
 
-        // ---- Khatmah bar + visible clock: overlays between the
-        // top pills and the foot pill. Neither is clickable and
-        // the long-press drag observer consumes nothing until it
+        // ---- Khatmah + visible clock: ONE compact row under
+        // the header, still inside the reserved top band (30dp
+        // at full band size). Neither part is clickable and the
+        // long-press drag observer consumes nothing until it
         // lifts, so page turns, taps and pinch zoom pass straight
-        // through as before; a long press on either moves the pair
-        // together (one remembered place). Neither covers the top
-        // info bar or the foot page pill by default. The khatmah
-        // bar shows only while a khatmah is active (same flag/
-        // default as the Khatmah screen), at the Appearance
-        // transparency choice (Solid/Soft/Glass = 92/80/60%
-        // opacity, bars auto-hide).
+        // through; a long press on the row moves khatmah and
+        // clock together (one remembered place). The khatmah
+        // pill shows only while a khatmah is active (same flag/
+        // default as the Khatmah screen); the clock only while
+        // its Reading-settings toggle is on. While the printed
+        // page is unavailable the row yields its place to the
+        // fallback retry pill (LeafContent), so the two never
+        // stack over each other or the ink.
         val khatmahActive = store.flag("khatmahActive", true)
+        val showClock = visibleClock && clockText.isNotBlank()
         AnimatedVisibility(
-            visible = onScripture && khatmahActive && barsVisible,
+            visible = onScripture && barsVisible &&
+                (khatmahActive || showClock) &&
+                svgFailed[page] != true,
             enter = fadeIn() + slideInVertically { -it },
             exit = fadeOut() + slideOutVertically { -it },
             modifier = Modifier.align(Alignment.TopCenter)
-                .statusBarsPadding()
-                .padding(start = 28.dp, end = 28.dp, top = 76.dp)
-                .then(khatmahChrome.chromeModifier(part = "khatmah"))
-        ) {
-            val perDay = khatmahPerDay(store.khatmahDays)
-            val wirdStart = ((store.khatmahPage - 1) / perDay) * perDay + 1
-            val wirdEnd = (wirdStart + perDay - 1).coerceAtMost(604)
-            val khatmahFraction =
-                ((store.khatmahPage - 1).toFloat() / 604f).coerceIn(0f, 1f)
-            Column(
-                Modifier.widthIn(max = 420.dp)
-                    .fillMaxWidth()
-                    .shadow(3.dp, RoundedCornerShape(50))
-                    .clip(RoundedCornerShape(50)).background(pillBg)
-                    .border(1.dp, pillBorder, RoundedCornerShape(50))
-                    .semantics {
-                        contentDescription = "Khatmah " +
-                            "${(khatmahFraction * 100).toInt()} percent, " +
-                            "current wird pages $wirdStart to $wirdEnd"
-                    }
-                    .padding(horizontal = 13.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "Khatmah ${(khatmahFraction * 100).toInt()}%",
-                        color = PillInk, fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp, maxLines = 1)
-                    Text(
-                        if (wirdStart == wirdEnd) "Wird page $wirdStart"
-                        else "Wird pages $wirdStart–$wirdEnd",
-                        color = PillInk, fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp, maxLines = 1)
-                }
-                LinearProgressIndicator(
-                    progress = { khatmahFraction },
-                    color = Color(0xFF8A5A12),
-                    trackColor = PillBeigeBorder.copy(alpha = 0.55f),
-                    modifier = Modifier.fillMaxWidth().height(5.dp)
-                        .clip(RoundedCornerShape(50)))
-            }
-        }
-        AnimatedVisibility(
-            visible = onScripture && visibleClock &&
-                clockText.isNotBlank() && barsVisible,
-            enter = fadeIn() + slideInVertically { -it },
-            exit = fadeOut() + slideOutVertically { -it },
-            modifier = Modifier.align(Alignment.TopEnd)
-                .statusBarsPadding()
                 .padding(
-                    end = 16.dp,
-                    top = if (khatmahActive) 121.dp else 76.dp)
-                .then(khatmahChrome.chromeModifier(part = "clock"))
+                    start = 14.dp, end = 14.dp,
+                    top = geometry.khatmahTop)
+                .then(khatmahChrome.chromeModifier())
         ) {
-            Box(
-                Modifier.shadow(3.dp, RoundedCornerShape(50))
-                    .clip(RoundedCornerShape(50)).background(pillBg)
-                    .border(1.dp, pillBorder, RoundedCornerShape(50))
-                    .semantics { contentDescription = "Time $clockText" }
-                    .padding(horizontal = 11.dp, vertical = 5.dp)
+            Row(
+                Modifier.fillMaxWidth()
+                    .height(geometry.khatmahHeight),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(clockText, color = PillInk,
-                    fontWeight = FontWeight.Bold, fontSize = 12.sp,
-                    maxLines = 1)
+                if (khatmahActive) {
+                    val perDay = khatmahPerDay(store.khatmahDays)
+                    val wirdStart =
+                        ((store.khatmahPage - 1) / perDay) * perDay + 1
+                    val wirdEnd =
+                        (wirdStart + perDay - 1).coerceAtMost(604)
+                    val khatmahFraction =
+                        ((store.khatmahPage - 1).toFloat() / 604f)
+                            .coerceIn(0f, 1f)
+                    Row(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .shadow(3.dp, RoundedCornerShape(50))
+                            .clip(RoundedCornerShape(50))
+                            .background(pillBg)
+                            .border(1.dp, pillBorder, RoundedCornerShape(50))
+                            .semantics {
+                                contentDescription = "Khatmah " +
+                                    "${(khatmahFraction * 100).toInt()} " +
+                                    "percent, current wird pages " +
+                                    "$wirdStart to $wirdEnd"
+                            }
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement =
+                            Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "Khatmah ${(khatmahFraction * 100).toInt()}%",
+                            color = PillInk,
+                            fontWeight = FontWeight.Bold,
+                            fontSize =
+                                (11f * geometry.topFontScale).sp,
+                            maxLines = 1)
+                        LinearProgressIndicator(
+                            progress = { khatmahFraction },
+                            color = Color(0xFF8A5A12),
+                            trackColor =
+                                PillBeigeBorder.copy(alpha = 0.55f),
+                            modifier = Modifier.weight(1f)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(50)))
+                        Text(
+                            if (wirdStart == wirdEnd) "Wird $wirdStart"
+                            else "Wird $wirdStart–$wirdEnd",
+                            color = PillInk,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize =
+                                (11f * geometry.topFontScale).sp,
+                            maxLines = 1)
+                    }
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+                if (showClock) {
+                    Box(
+                        Modifier.fillMaxHeight()
+                            .shadow(3.dp, RoundedCornerShape(50))
+                            .clip(RoundedCornerShape(50))
+                            .background(pillBg)
+                            .border(1.dp, pillBorder, RoundedCornerShape(50))
+                            .semantics {
+                                contentDescription = "Time $clockText"
+                            }
+                            .padding(horizontal = 11.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(clockText, color = PillInk,
+                            fontWeight = FontWeight.Bold,
+                            fontSize =
+                                (12f * geometry.topFontScale).sp,
+                            maxLines = 1)
+                    }
+                }
             }
         }
 
-        // ---- Foot page pill (preview layout): diamond · bordered
-        // page number · diamond, 36dp beige, on the outer corner
-        // of the spread — bottom-right on odd pages, bottom-left
-        // on even, extreme corner (8dp side inset). Page
+        // ---- Foot page pill: diamond · bordered page number ·
+        // diamond, 36dp beige at full band size, on the outer
+        // corner of the spread inside the reserved bottom band
+        // — bottom-right on odd pages, bottom-left on even,
+        // extreme corner (8dp side inset, clear of the nav bar
+        // and below the ink). Page
         // number ONLY; hizb is a separate auto-hiding pill
         // on the opposite corner (below).
         // ALWAYS VISIBLE (Mohammed clarification): deliberately
@@ -1141,12 +1274,13 @@ fun GoldenMushafScreen(
                 if (evenPage) Alignment.BottomStart
                 else Alignment.BottomEnd
             )
-                .navigationBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 28.dp)
+                .padding(
+                    start = 8.dp, end = 8.dp,
+                    bottom = geometry.footerBottom)
                 .then(pageNumberChrome.chromeModifier())
         ) {
             Row(
-                Modifier.height(36.dp)
+                Modifier.height(geometry.footerHeight)
                     .shadow(3.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(pillBg)
                     .border(1.dp, pillBorder, RoundedCornerShape(50))
@@ -1160,7 +1294,8 @@ contentDescription = "Page $page of 604. Go to page"
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("◇", color = Color(0xFFC29A3B), fontSize = 10.sp)
+                Text("◇", color = Color(0xFFC29A3B),
+                    fontSize = (10f * geometry.bottomFontScale).sp)
                 Box(
                     Modifier.border(
                         1.4.dp, Color(0xFFC29A3B), RoundedCornerShape(10.dp)
@@ -1168,15 +1303,19 @@ contentDescription = "Page $page of 604. Go to page"
                 ) {
                     Text(
                         "$page", color = PillInk,
-                        fontWeight = FontWeight.Bold, fontSize = 13.5.sp
+                        fontWeight = FontWeight.Bold,
+                        fontSize =
+                            (13.5f * geometry.bottomFontScale).sp
                     )
                 }
-                Text("◇", color = Color(0xFFC29A3B), fontSize = 10.sp)
+                Text("◇", color = Color(0xFFC29A3B),
+                    fontSize = (10f * geometry.bottomFontScale).sp)
             }
         }
 
         // ---- Hizb pill: separate from the fixed page number,
-        // opposite bottom corner, ordinary auto-hiding chrome.
+        // opposite bottom corner of the bottom band, ordinary
+        // auto-hiding chrome.
         AnimatedVisibility(
             visible = onScripture && barsVisible && data != null,
             enter = fadeIn() + slideInVertically { it },
@@ -1185,12 +1324,13 @@ contentDescription = "Page $page of 604. Go to page"
                 if (evenPage) Alignment.BottomEnd
                 else Alignment.BottomStart
             )
-                .navigationBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 28.dp)
+                .padding(
+                    start = 8.dp, end = 8.dp,
+                    bottom = geometry.footerBottom)
                 .then(hizbChrome.chromeModifier())
         ) {
             Box(
-                Modifier.height(36.dp)
+                Modifier.height(geometry.footerHeight)
                     .shadow(3.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(pillBg)
                     .border(1.dp, pillBorder, RoundedCornerShape(50))
@@ -1207,13 +1347,15 @@ contentDescription = "Page $page of 604. Go to page"
                         "Quarter ${it.quarterInHizb} of Hizb ${it.hizb}"
                     } ?: "",
                     color = PillInk, fontWeight = FontWeight.Bold,
-                    fontSize = 12.5.sp, maxLines = 1
+                    fontSize = (12.5f * geometry.bottomFontScale).sp,
+                    maxLines = 1
                 )
             }
         }
 
         // ---- Exit pill on every open leaf (title, scripture,
-        // end): part of the auto-hiding footer; centre tap or an
+        // end): centre of the footer's row in the bottom band,
+        // part of the auto-hiding footer; centre tap or an
         // edge swipe always brings it back. The closed covers
         // carry their own always-visible "‹ Tabs" pill below.
         AnimatedVisibility(
@@ -1221,12 +1363,12 @@ contentDescription = "Page $page of 604. Go to page"
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + slideOutVertically { it },
             modifier = Modifier.align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 28.dp)
+                .padding(bottom = geometry.footerBottom)
                 .then(exitChrome.chromeModifier())
         ) {
             Box(
-                Modifier.shadow(3.dp, RoundedCornerShape(50))
+                Modifier.height(geometry.footerHeight)
+                    .shadow(3.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(pillBg)
                     .border(1.dp, pillBorder, RoundedCornerShape(50))
                     .clickable(role = Role.Button) {
@@ -1237,12 +1379,14 @@ contentDescription = "Page $page of 604. Go to page"
                             if (onExit != null) "Close the book, back to the tabs"
                             else "Close the book, back"
                     }
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     if (onExit != null) "‹ Tabs" else "‹ Back",
                     color = PillInk, fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp, maxLines = 1
+                    fontSize = (12f * geometry.bottomFontScale).sp,
+                    maxLines = 1
                 )
             }
         }
@@ -1302,76 +1446,85 @@ contentDescription = "Page $page of 604. Go to page"
             }
         }
 
-        // ---- Tap toolbar (above the page pill). Long-press drag
-        // moves it together with the follow-along bar below.
+        // ---- Tap toolbar: in the bottom band, above the footer
+        // row and below the follow-along row. Long-press drag
+        // moves it together with the follow-along bar.
         AnimatedVisibility(
             visible = barsVisible && leaf != LEAF_COVER && leaf != LEAF_BACK,
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + slideOutVertically { it },
             modifier = Modifier.align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 70.dp)
+                .padding(
+                    start = 14.dp, end = 14.dp,
+                    bottom = geometry.toolbarBottom)
                 .then(toolbarChrome.chromeModifier(part = "toolbar"))
         ) {
             Row(
-                Modifier.shadow(4.dp, RoundedCornerShape(50))
+                Modifier.height(geometry.toolbarHeight)
+                    .horizontalScroll(rememberScrollState())
+                    .shadow(4.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50))
                     .background(t.card.copy(alpha = barAlpha))
                     .border(
                         1.dp, t.border.copy(alpha = barAlpha),
                         RoundedCornerShape(50)
                     )
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val first = data?.ayahs?.firstOrNull()
                 val firstRef = if (first != null && first.surahNumber > 0) {
                     "${first.surahNumber}:${first.numberInSurah}"
                 } else ""
-                ToolbarItem("‹", "Back") {
+                ToolbarItem(geometry.bottomFontScale, "‹", "Back") {
                     if (onExit != null) onExit() else nav.back()
                 }
-                ToolbarItem("☰", "Contents") { nav.go("surahIndex") }
+                ToolbarItem(geometry.bottomFontScale, "☰", "Contents") { nav.go("surahIndex") }
                 ToolbarItem(
+                    geometry.bottomFontScale,
                     if (playingRef == firstRef && firstRef.isNotEmpty()) "❚❚" else "▶",
                     "Listen"
                 ) {
                     resetBarsTimer()
                     if (firstRef.isNotEmpty()) playRef(firstRef)
                 }
-                ToolbarItem("☆", "Bookmarks") { nav.go("bookmarks") }
-                ToolbarItem("⌕", "Search") { nav.openSearch() }
+                ToolbarItem(geometry.bottomFontScale, "☆", "Bookmarks") { nav.go("bookmarks") }
+                ToolbarItem(geometry.bottomFontScale, "⌕", "Search") { nav.openSearch() }
                 // One-touch font zoom (iMuslim360 mirror): each tap
-                // steps the Arabic size; the printed SVG leaf keeps
-                // its exact proportions (pinch zooms that leaf).
-                ToolbarItem("A−", "Font −") {
+                // steps the Arabic size; the printed SVG leaf is
+                // sized by the band geometry (pinch zooms it).
+                ToolbarItem(geometry.bottomFontScale, "A−", "Font −") {
                     resetBarsTimer()
                     store.setArabicFontSize(
                         store.arabicFontSize - READER_FONT_STEP_SP)
                 }
-                ToolbarItem("A+", "Font +") {
+                ToolbarItem(geometry.bottomFontScale, "A+", "Font +") {
                     resetBarsTimer()
                     store.setArabicFontSize(
                         store.arabicFontSize + READER_FONT_STEP_SP)
                 }
-                ToolbarItem("⚙", "Settings") { nav.go("settings") }
+                ToolbarItem(geometry.bottomFontScale, "⚙", "Settings") { nav.go("settings") }
             }
         }
 
-        // ---- Follow-along recitation controls (above the toolbar,
-        // with the bars): prev/play/next ayah, highlight-follow and
-        // repeat-ayah toggles. Playback advances ayah by ayah and
-        // turns the leaf at the page end while follow is on.
+        // ---- Follow-along recitation controls: ONE compact row
+        // in the bottom band above the toolbar (36dp at full
+        // band size; the explanatory text of the shared
+        // FollowAlongBar lives on the study screens, not over
+        // the Mushaf). Prev/play/next ayah, highlight-follow and
+        // repeat-ayah toggles; playback advances ayah by ayah
+        // and turns the leaf at the page end while follow is on.
         AnimatedVisibility(
             visible = barsVisible && onScripture,
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + slideOutVertically { it },
             modifier = Modifier.align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 130.dp, start = 16.dp, end = 16.dp)
+                .padding(
+                    start = 14.dp, end = 14.dp,
+                    bottom = geometry.followBottom)
                 .then(
                     toolbarChrome.chromeModifier(
-                        part = "follow", shape = RoundedCornerShape(20.dp)
+                        part = "follow", shape = RoundedCornerShape(50)
                     )
                 )
         ) {
@@ -1381,60 +1534,99 @@ contentDescription = "Page $page of 604. Go to page"
                 ?: emptyList()
             val anchorRef = playingRef.ifBlank { highlightRef }
             val anchorIndex = pageRefs.indexOf(anchorRef)
-            Box(
-                Modifier.shadow(4.dp, RoundedCornerShape(20.dp))
-                    .clip(RoundedCornerShape(20.dp))
+            Row(
+                Modifier.height(geometry.followHeight)
+                    .horizontalScroll(rememberScrollState())
+                    .shadow(4.dp, RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(50))
                     .background(t.card.copy(alpha = barAlpha))
                     .border(
                         1.dp, t.border.copy(alpha = barAlpha),
-                        RoundedCornerShape(20.dp)
+                        RoundedCornerShape(50)
                     )
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                FollowAlongBar(
-                    playingRef = playingRef,
-                    followAlong = store.followAlongHighlight(),
-                    repeatAyah = store.repeatAyah(),
-                    onPrevious = {
-                        resetBarsTimer()
-                        val target = pageRefs.getOrNull(anchorIndex - 1)
-                            ?: pageRefs.firstOrNull()
-                        if (target != null) {
-                            highlightRef = target
-                            playRef(target)
-                        }
-                    },
-                    onTogglePlay = {
-                        resetBarsTimer()
-                        when {
-                            playingRef.isNotBlank() -> stopPlayback()
-                            anchorRef.isNotBlank() -> playRef(anchorRef)
-                            pageRefs.isNotEmpty() -> playRef(pageRefs.first())
-                        }
-                    },
-                    onNext = {
-                        resetBarsTimer()
-                        val target = pageRefs.getOrNull(anchorIndex + 1)
-                        if (target != null) {
-                            highlightRef = target
-                            playRef(target)
-                        } else if (leaf in 0..602) {
-                            pendingPagePlay = true
-                            turnPage(1)
-                        }
-                    },
-                    onToggleFollow = {
-                        resetBarsTimer()
-                        store.setFollowAlongHighlight(it)
-                        if (it && playingRef.isNotBlank()) {
-                            highlightRef = playingRef
-                        }
-                    },
-                    onToggleRepeat = {
-                        resetBarsTimer()
-                        store.setRepeatAyah(it)
+                FollowPill(
+                    "‹ Prev", selected = false,
+                    fontScale = geometry.bottomFontScale,
+                    description = "Previous ayah"
+                ) {
+                    resetBarsTimer()
+                    val target = pageRefs.getOrNull(anchorIndex - 1)
+                        ?: pageRefs.firstOrNull()
+                    if (target != null) {
+                        highlightRef = target
+                        playRef(target)
                     }
-                )
+                }
+                FollowPill(
+                    if (playingRef.isNotBlank()) {
+                        "❚❚ $playingRef"
+                    } else {
+                        "▶ Follow"
+                    },
+                    selected = playingRef.isNotBlank(),
+                    fontScale = geometry.bottomFontScale,
+                    description = if (playingRef.isNotBlank()) {
+                        "Pause recitation"
+                    } else {
+                        "Play follow-along recitation"
+                    }
+                ) {
+                    resetBarsTimer()
+                    when {
+                        playingRef.isNotBlank() -> stopPlayback()
+                        anchorRef.isNotBlank() -> playRef(anchorRef)
+                        pageRefs.isNotEmpty() ->
+                            playRef(pageRefs.first())
+                    }
+                }
+                FollowPill(
+                    "Next ›", selected = false,
+                    fontScale = geometry.bottomFontScale,
+                    description = "Next ayah"
+                ) {
+                    resetBarsTimer()
+                    val target = pageRefs.getOrNull(anchorIndex + 1)
+                    if (target != null) {
+                        highlightRef = target
+                        playRef(target)
+                    } else if (leaf in 0..602) {
+                        pendingPagePlay = true
+                        turnPage(1)
+                    }
+                }
+                val followOn = store.followAlongHighlight()
+                FollowPill(
+                    "Highlight", selected = followOn,
+                    fontScale = geometry.bottomFontScale,
+                    description = if (followOn) {
+                        "Highlight following, on"
+                    } else {
+                        "Highlight following, off"
+                    }
+                ) {
+                    resetBarsTimer()
+                    store.setFollowAlongHighlight(!followOn)
+                    if (!followOn && playingRef.isNotBlank()) {
+                        highlightRef = playingRef
+                    }
+                }
+                val repeatOn = store.repeatAyah()
+                FollowPill(
+                    "Repeat", selected = repeatOn,
+                    fontScale = geometry.bottomFontScale,
+                    description = if (repeatOn) {
+                        "Repeat ayah, on"
+                    } else {
+                        "Repeat ayah, off"
+                    }
+                ) {
+                    resetBarsTimer()
+                    store.setRepeatAyah(!repeatOn)
+                }
             }
         }
     }
@@ -1505,12 +1697,12 @@ private fun mushafPageColor(store: AppStore): Color {
 }
 
 /**
- * One full-bleed cream page (reference page 8): narrow margins, the
- * 15-line Madani block filling the page in very large thin-stroke
- * KFGQPC Uthmanic Hafs with elongated joins, justified RTL, header
- * band + Basmala at every surah start on the page. Appearance font
- * size scales the block (28 = reference size); auto-fit only shrinks
- * if a page would overflow its leaf.
+ * Text fallback page, sized by the caller to the page box between
+ * the reserved bands: the 15-line Madani block filling that box
+ * in KFGQPC Uthmanic Hafs, justified RTL, header band + Basmala
+ * at every surah start on the page. Appearance font size scales
+ * the block (28 = reference size); auto-fit only shrinks if a
+ * page would overflow its box.
  */
 @Composable
 private fun MushafPageContent(
@@ -1533,9 +1725,9 @@ private fun MushafPageContent(
                     onPageTap(offset.x / size.width.coerceAtLeast(1))
                 })
             }
-            // Minimal margins on every side: the bars overlay the
-            // page and auto-hide, they reserve no space.
-            .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
+            // No inset of its own: the caller already placed this
+            // box between the bands with the 14dp side margin, so
+            // the text block fills the ink box exactly.
     ) {
         // 15 lines filling the text area at reference size: line
         // height 1.72x keeps the KFGQPC glyphs very large (thin
@@ -1677,9 +1869,10 @@ private fun MushafPageContent(
                     }
                 }
                 error != null -> Column(
-                    Modifier.fillMaxWidth().padding(top = 80.dp),
+                    Modifier.fillMaxSize().padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement =
+                        Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
                 ) {
                     Text(
                         "Could not load page $page", color = t.mushafText,
@@ -1696,7 +1889,8 @@ private fun MushafPageContent(
                 else -> Text(
                     "Loading page $page…", color = t.muted,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 80.dp)
+                    modifier = Modifier.align(Alignment.Center)
+                        .padding(24.dp)
                 )
             }
         }
@@ -1905,6 +2099,7 @@ private fun OrnamentDivider() {
 @Composable
 private fun LeafContent(
     store: AppStore,
+    geometry: MushafGeometry,
     leaf: Int,
     cache: Map<Int, QuranService.MushafPageData>,
     errors: Map<Int, String>,
@@ -1930,17 +2125,13 @@ private fun LeafContent(
         LEAF_BACK -> BackCoverLeaf(onPageTap)
         else -> {
             val p = (leaf + 1).coerceIn(1, 604)
-            if (svgFailed[p] != true) {
-                // Exact printed Madinah page (SVG ayahPolygon
-                // bridge), full height with a 14dp margin each
-                // side so no character touches the frame, edge
-                // stacks or ribbon; header/footer are
-                // semi-transparent auto-hiding overlays.
-                Box(
-                    Modifier.fillMaxSize()
-                        .background(mushafPageColor(store))
-                        .padding(horizontal = 14.dp)
-                ) {
+            // Cream leaf full-screen; the ink sits between the
+            // reserved bands (pages 3-604) or, for the opening
+            // spread, in its unchanged large-margin exact-aspect
+            // layout (pages 1-2). Header/footer defaults live in
+            // the bands, so shown bars never overlap the ink.
+            @Composable
+            fun printedLeaf() {
                 MadinahSvgPage(
                     page = p,
                     pageColor = mushafPageColor(store),
@@ -1949,52 +2140,108 @@ private fun LeafContent(
                     reloadTick = reloadTick,
                     callbacks = MadinahLeafCallbacks(
                         onAyahTap = { surah, ayahNo, fraction ->
-                            onSvgAyahTap(p, surah, ayahNo, fraction)
+                            onSvgAyahTap(
+                                p, surah, ayahNo, fraction)
                         },
                         onPageTap = leafCallbacks.onPageTap,
                         onDragStart = leafCallbacks.onDragStart,
                         onDrag = leafCallbacks.onDrag,
                         onDragEnd = leafCallbacks.onDragEnd,
-                        onDragCancel = leafCallbacks.onDragCancel,
-                        onEdgeSwipeShow = leafCallbacks.onEdgeSwipeShow
+                        onDragCancel =
+                            leafCallbacks.onDragCancel,
+                        onEdgeSwipeShow =
+                            leafCallbacks.onEdgeSwipeShow
                     ),
                     onUnavailable = onSvgUnavailable
                 )
-                }
-            } else {
-            // Fallback: KFGQPC Uthmanic Hafs text page (exact face),
-            // with a way back to the printed page once online.
-            Box(Modifier.fillMaxSize()) {
-            MushafPageContent(
-                store = store,
-                page = p,
-                data = cache[p],
-                error = errors[p],
-                highlightRef = highlightRef,
-                onPageTap = onPageTap,
-                onAyahTap = onAyahTap,
-                onRetry = { onRetry(p) }
-            )
+            }
             Box(
-                Modifier.align(Alignment.BottomCenter)
-                    .padding(bottom = 92.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(PillBeige)
-                    .border(1.dp, PillBeigeBorder, RoundedCornerShape(50))
-                    .clickable(role = Role.Button) { onRetry(p) }
-                    .semantics {
-                        contentDescription =
-                            "Printed page unavailable. Retry download."
-                    }
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                Modifier.fillMaxSize()
+                    .background(mushafPageColor(store))
             ) {
-                Text(
-                    "Printed page unavailable · Retry",
-                    color = PillInk, fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp
-                )
-            }
-            }
+                if (svgFailed[p] != true) {
+                    if (p <= 2) {
+                        // Opening spread unchanged: full leaf with
+                        // the 14dp side inset; the SVG fit inside
+                        // keeps exact aspect in large cream
+                        // margins (MadinahSvgPage.kt).
+                        Box(
+                            Modifier.fillMaxSize()
+                                .padding(horizontal = 14.dp)
+                        ) {
+                            printedLeaf()
+                        }
+                    } else {
+                        // Printed page in the box between the
+                        // bands: width capped at 1.12x stretch,
+                        // at least 14dp from either edge, centred.
+                        // The WebView is exactly this box, so the
+                        // SVG 'none' fit fills it and nothing else.
+                        Box(
+                            Modifier.align(Alignment.TopCenter)
+                                .padding(top = geometry.topBand)
+                                .width(geometry.pageBoxWidth)
+                                .height(geometry.pageBoxHeight)
+                        ) {
+                            printedLeaf()
+                        }
+                    }
+                } else {
+                    // Fallback: KFGQPC Uthmanic Hafs text page
+                    // (exact face) fitted between the bands at
+                    // the same page-box width, so the header and
+                    // footer clear it exactly as they clear the
+                    // printed page.
+                    Box(
+                        Modifier.align(Alignment.TopCenter)
+                            .padding(top = geometry.topBand)
+                            .width(geometry.pageBoxWidth)
+                            .height(geometry.pageBoxHeight)
+                    ) {
+                        MushafPageContent(
+                            store = store,
+                            page = p,
+                            data = cache[p],
+                            error = errors[p],
+                            highlightRef = highlightRef,
+                            onPageTap = onPageTap,
+                            onAyahTap = onAyahTap,
+                            onRetry = { onRetry(p) }
+                        )
+                    }
+                    // Retry pill takes the khatmah row's place in
+                    // the top band (that row hides while the
+                    // fallback shows), never over the ink.
+                    Box(
+                        Modifier.align(Alignment.TopCenter)
+                            .padding(top = geometry.khatmahTop)
+                            .height(geometry.khatmahHeight)
+                            .clip(RoundedCornerShape(50))
+                            .background(PillBeige)
+                            .border(
+                                1.dp, PillBeigeBorder,
+                                RoundedCornerShape(50))
+                            .clickable(role = Role.Button) {
+                                onRetry(p)
+                            }
+                            .semantics {
+                                contentDescription =
+                                    "Printed page unavailable. " +
+                                        "Retry download."
+                            }
+                            .padding(horizontal = 14.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "Printed page unavailable · Retry",
+                            color = PillInk,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize =
+                                (12f * geometry.topFontScale).sp,
+                            maxLines = 1
+                        )
+                    }
+                }
             }
         }
     }
@@ -2310,7 +2557,7 @@ private fun EdgeStack(
 private fun GutterShadow() {
     Box(Modifier.fillMaxSize()) {
         Box(
-            Modifier.align(Alignment.CenterEnd).width(18.dp).fillMaxHeight()
+            Modifier.align(Alignment.CenterEnd).width(14.dp).fillMaxHeight()
                 .background(
                     Brush.horizontalGradient(
                         0f to Color.Transparent,
@@ -2373,33 +2620,6 @@ private fun RibbonMarker() {
     }
 }
 
-/** Small bars-only fore-edge/spine tab that turns one leaf. */
-@Composable
-private fun EdgeTurnTab(
-    symbol: String,
-    label: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    val t = LocalTokens.current
-    Box(
-        modifier.padding(horizontal = 4.dp)
-            .shadow(3.dp, RoundedCornerShape(50))
-            .clip(RoundedCornerShape(50))
-            .background(t.card.copy(alpha = 0.88f))
-            .border(1.dp, t.border, RoundedCornerShape(50))
-            .clickable(role = Role.Button) { onClick() }
-            .semantics { contentDescription = label }
-            .padding(horizontal = 9.dp, vertical = 14.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            symbol, color = t.primary, fontSize = 20.sp,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-
 // ------------------------------------------------------------------ glyphs
 
 /** Original bookmark ribbon glyph (filled when the page is marked). */
@@ -2439,19 +2659,60 @@ private fun GridGlyph(color: Color) {
 }
 
 @Composable
-private fun ToolbarItem(symbol: String, label: String, onClick: () -> Unit) {
+private fun ToolbarItem(
+    fontScale: Float, symbol: String, label: String,
+    onClick: () -> Unit
+) {
     val t = LocalTokens.current
     Column(
         Modifier.clip(RoundedCornerShape(50))
             .clickable(role = Role.Button) { onClick() }
             .semantics { contentDescription = label }
-            .padding(horizontal = 9.dp, vertical = 3.dp),
+            .padding(horizontal = 9.dp, vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(symbol, color = t.primary, fontSize = 15.sp,
+        Text(symbol, color = t.primary,
+            fontSize = (15f * fontScale).sp,
             fontWeight = FontWeight.Bold)
-        Text(label, color = t.muted, fontSize = 9.sp,
+        Text(label, color = t.muted,
+            fontSize = (9f * fontScale).sp,
             fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** One compact pill in the reader's follow-along row. */
+@Composable
+private fun FollowPill(
+    label: String,
+    selected: Boolean,
+    fontScale: Float,
+    description: String,
+    onClick: () -> Unit
+) {
+    val t = LocalTokens.current
+    Box(
+        Modifier.clip(RoundedCornerShape(50))
+            .background(
+                if (selected) t.primary.copy(alpha = 0.16f)
+                else Color.Transparent
+            )
+            .border(
+                1.dp,
+                if (selected) t.primary else t.border,
+                RoundedCornerShape(50)
+            )
+            .clickable(role = Role.Button) { onClick() }
+            .semantics { contentDescription = description }
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            label,
+            color = if (selected) t.primary else t.muted,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = (11.5f * fontScale).sp,
+            maxLines = 1
+        )
     }
 }
 

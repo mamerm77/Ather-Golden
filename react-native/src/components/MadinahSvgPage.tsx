@@ -4,6 +4,7 @@ import {
   cropToInk, loadMushafPage, prefetchAdjacentSvg,
 } from '../services/mushafSvg';
 import { pageFitDecision } from './pageFit';
+import { readerChromeGeometry } from './chromeLayout';
 import {
   MAX_ZOOM, MIN_ZOOM, SNAP_ZOOM, ViewTransform, Vec,
   clampOffset, clampZoom, decayFactor, easeOutCubic, focalZoom,
@@ -82,9 +83,10 @@ type Anim = { id: number; kind: string; target: ViewTransform };
 
 export function MadinahSvgPage(p: MadinahSvgPageProps) {
   const [markup, setMarkup] = useState<string | null>(null);
-  // Choice C fitting (pageFit.ts): the page fills the full
-  // container; container size from layout, recomputed on
-  // resize/orientation.
+  // Band fitting (pageFit.ts): the page box sits between the
+  // reserved top/bottom chrome bands with 14pt+ side margins
+  // and capped stretch; container size from layout, recomputed
+  // on resize/orientation.
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
   const fit = pageFitDecision({
     containerW: containerSize.w, containerH: containerSize.h, page: p.page,
@@ -95,7 +97,7 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
   const hostRef = useRef<any>(null);
   const containerRef = useRef<any>(null);
   const viewRef = useRef<ViewTransform>({ ...IDENTITY });
-  // Zoom viewport = the full container (the page fills it).
+  // Zoom viewport = the page box between the bands.
   const sizeRef = useRef({ w: 0, h: 0 });
   useEffect(() => {
     if (fit.box.width > 0)
@@ -370,9 +372,10 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
   const localPoint = (clientX: number, clientY: number): Vec => {
     const rect = containerRef.current?.getBoundingClientRect?.();
     if (!rect) return { x: clientX, y: clientY };
-    // Stage coordinates: subtract the fit margins (14pt sides on
-    // full-fit pages; large margins on opening pages 1-2) so pinch
-    // focal point / double-tap land under the fingers.
+    // Stage coordinates: subtract the fit margins (top band +
+    // 14pt-or-more sides on full-fit pages; large margins on
+    // opening pages 1-2) so pinch focal point / double-tap land
+    // under the fingers.
     const f = pageFitDecision({
       containerW: rect.width, containerH: rect.height,
       page: propsRef.current.page,
@@ -669,8 +672,8 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
       (p.barsVisible === false
         ? '; tap the centre or swipe from an edge to show page bars' : ''),
     style: {
-      // Full container, always (choice C). Zoom transform paints on
-      // this same element.
+      // The page box between the reserved bands. Zoom transform
+      // paints on this same element.
       position: 'absolute',
       ...(containerSize.w > 0
         ? { left: fit.box.marginX, top: fit.box.marginY,
@@ -690,12 +693,21 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
     dangerouslySetInnerHTML: { __html: markup ?? '' },
   });
 
+  // Zoom pill lives in a reserved band, never over the page
+  // text: in the toolbar group's top row in the bottom band at
+  // normal heights, above the toolbar on shorter screens, or in
+  // the top band's second row when the bottom band is full
+  // (chromeLayout.ts readerChromeGeometry).
+  const chromeGeo = readerChromeGeometry(containerSize.h);
+  const zoomBtnSize = Math.max(12, chromeGeo.zoomH - 4);
   const zoomBtn = (glyph: string, label: string, onPress: () => void) => (
     <TouchableOpacity key={label} accessibilityLabel={label}
+      hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
       onPressIn={p.onControl} onPress={onPress}
-      style={{ width: 24, height: 24, borderRadius: 12,
+      style={{ width: zoomBtnSize, height: zoomBtnSize,
+        borderRadius: zoomBtnSize / 2,
         alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: '#6E5518', fontSize: 13, fontWeight: '800' }}>
+      <Text style={{ color: '#6E5518', fontSize: 12, fontWeight: '800' }}>
         {glyph}</Text>
     </TouchableOpacity>
   );
@@ -720,10 +732,13 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
       }}>
       {stage}
       {!markup && (
-        <View pointerEvents="none" style={{ position: 'absolute', top: 0,
-          left: 0, right: 0, bottom: 0, alignItems: 'center',
-          justifyContent: 'center' }}>
-          <View style={{ width: '96%', height: '96%',
+        <View pointerEvents="none" style={{ position: 'absolute',
+          ...(containerSize.w > 0
+            ? { left: fit.box.marginX, top: fit.box.marginY,
+                width: fit.box.width, height: fit.box.height }
+            : { top: 0, left: 0, right: 0, bottom: 0 }),
+          alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: '100%', height: '100%',
             borderRadius: 8, backgroundColor: '#F3EAD3',
             alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: '#9A8655', fontSize: 14.5,
@@ -734,17 +749,21 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
         </View>
       )}
       {p.interactive && !!markup && p.barsVisible !== false && (
-        <View style={{ position: 'absolute', bottom: 6, alignSelf: 'center',
+        <View style={{ position: 'absolute',
+          ...(chromeGeo.zoomPlacement === 'top'
+            ? { top: chromeGeo.zoomTop, right: chromeGeo.zoomRight }
+            : { bottom: chromeGeo.zoomBottom, alignSelf: 'center' }),
+          height: chromeGeo.zoomH,
           flexDirection: 'row', alignItems: 'center',
           backgroundColor: 'rgba(240,225,192,0.88)', borderRadius: 999,
           shadowColor: '#4A3408', shadowOpacity: 0.18, shadowRadius: 8,
           shadowOffset: { width: 0, height: 2 }, elevation: 4,
-          paddingHorizontal: 4, paddingVertical: 2, zIndex: 5 }}>
+          paddingHorizontal: 3, paddingVertical: 2, zIndex: 5 }}>
           {zoomBtn('−', 'Zoom out', () => zoomBy(-0.35))}
           <TouchableOpacity accessibilityLabel="Fit page to screen"
             onPressIn={p.onControl} onPress={resetZoom}
-            style={{ minWidth: 36, alignItems: 'center', paddingVertical: 3 }}>
-            <Text style={{ color: '#6E5518', fontSize: 11,
+            style={{ minWidth: 30, alignItems: 'center', paddingVertical: 2 }}>
+            <Text style={{ color: '#6E5518', fontSize: 10.5,
               fontWeight: '800' }}>{Math.round(labelZoom * 100)}%</Text>
           </TouchableOpacity>
           {zoomBtn('+', 'Zoom in', () => zoomBy(0.35))}

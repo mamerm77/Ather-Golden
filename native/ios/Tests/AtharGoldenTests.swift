@@ -107,4 +107,62 @@ final class AtharGoldenTests: XCTestCase {
         XCTAssertFalse(FeatureCatalog.search("zakat").isEmpty)
         XCTAssertFalse(FeatureCatalog.search("", app: "ATHAR").isEmpty)
     }
+
+    /// Reserved header/footer cream bands (2026-12-15): bands
+    /// include the safe-area inset and grow past 14pt of it,
+    /// pages 3-604 sit between them with 14pt side margins
+    /// and at most 12% horizontal stretch, and the default
+    /// bar rows fit inside the bands on tall and short
+    /// screens alike.
+    func testMushafReaderGeometryBands() {
+        // iPhone 14 Plus: 428x926, safe 59/34.
+        let plus = MushafReaderGeometry(
+            safeSize: CGSize(width: 428, height: 926 - 59 - 34),
+            safeInsets: EdgeInsets(top: 59, leading: 0,
+                                   bottom: 34, trailing: 0))
+        XCTAssertEqual(plus.topBand, 141, accuracy: 0.01)
+        XCTAssertEqual(plus.bottomBand, 172, accuracy: 0.01)
+        XCTAssertEqual(plus.usableTop, 82, accuracy: 0.01)
+        XCTAssertEqual(plus.usableBottom, 138, accuracy: 0.01)
+        XCTAssertEqual(plus.pageBox.minY, 141, accuracy: 0.01)
+        XCTAssertEqual(plus.pageBox.width, 400, accuracy: 0.01)
+        XCTAssertEqual(plus.pageBox.height, 613, accuracy: 0.01)
+        XCTAssertEqual(plus.pageBox.minX, 14, accuracy: 0.01)
+
+        // iPhone SE: 375x667, safe 20/0 — bands scale down,
+        // width capped by the 12% stretch limit, centred.
+        let se = MushafReaderGeometry(
+            safeSize: CGSize(width: 375, height: 667 - 20),
+            safeInsets: EdgeInsets(top: 20, leading: 0,
+                                   bottom: 0, trailing: 0))
+        XCTAssertEqual(se.topBand, 667 * 96 / 844 + 6,
+                       accuracy: 0.01)
+        XCTAssertEqual(se.bottomBand, 667 * 152 / 844,
+                       accuracy: 0.01)
+        XCTAssertEqual(se.pageBox.width,
+                       se.pageBox.height * 0.622 * 1.12,
+                       accuracy: 0.01)
+        XCTAssertGreaterThan(se.pageBox.minX, 14)
+
+        for geometry in [plus, se] {
+            // Stretch cap and side margin on every screen.
+            XCTAssertLessThanOrEqual(
+                geometry.pageBox.width / geometry.pageBox.height,
+                0.622 * 1.12 + 0.001)
+            XCTAssertGreaterThanOrEqual(geometry.pageBox.minX, 14)
+            // Default rows fit their bands: header + compact
+            // khatmah/clock row above the box, follow-along +
+            // toolbar + footer below it.
+            let top = geometry.topChrome(hasKhatmahRow: true)
+            XCTAssertLessThanOrEqual(
+                2 + top.header + top.gap + top.row + 4,
+                geometry.usableTop + 0.01)
+            let bottom = geometry.bottomChrome(
+                hasFollowAlong: true)
+            XCTAssertLessThanOrEqual(
+                bottom.follow + bottom.gap + bottom.toolbar
+                    + bottom.gap + bottom.foot + 4 + 4,
+                geometry.usableBottom + 0.01)
+        }
+    }
 }

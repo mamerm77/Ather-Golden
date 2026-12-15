@@ -160,9 +160,13 @@ public struct AthkarStarButton: View {
 
 // MARK: - Reader overlays (khatmah bar + visible clock)
 
-/// Khatmah progress over the open page, between the top pills
-/// and the foot pill. Absent with no active khatmah. The pill
-/// takes touches in the reader (long-press-drag moves the
+/// Compact khatmah progress row in the reader's reserved
+/// top cream band, under the header pills: one 30pt row
+/// (icon, percent, wird pages, progress rule) so header +
+/// row fit the band without overlapping the page contents;
+/// `height` compresses on short screens. Absent with no
+/// active khatmah. The pill takes touches in the reader
+/// (long-press-drag moves the
 /// khatmah/clock row, tap toggles the bars — DraggableChrome
 /// in GoldenQuran); page turns, zoom and ayah taps elsewhere
 /// on the page are unaffected.
@@ -174,7 +178,11 @@ public struct GoldenReaderKhatmahBar: View {
     @AppStorage("ag.khatmah.days") private var days = 30
     @AppStorage("ag.golden.pageTransparency") private var transparency = 0.0
     public let page: Int
-    public init(page: Int) { self.page = page }
+    public let height: CGFloat
+    public init(page: Int, height: CGFloat = 30) {
+        self.page = page
+        self.height = height
+    }
 
     private var clampedPage: Int { min(max(1, page), 604) }
     private var perDay: Int {
@@ -184,27 +192,29 @@ public struct GoldenReaderKhatmahBar: View {
 
     public var body: some View {
         if active {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Image(systemName: "book.pages")
-                        .font(.system(size: 13, weight: .semibold))
-                    Text("Khatmah \(Int((progress * 100).rounded()))%")
-                        .font(.system(size: 14, weight: .bold))
-                        .monospacedDigit()
-                    Text("Wird pages \(clampedPage)–\(min(604, clampedPage + perDay - 1))")
-                        .font(.system(size: 13, weight: .semibold))
-                        .monospacedDigit()
-                }
-                .foregroundColor(Color(hex: GoldenSpec.pillInk))
+            HStack(spacing: 7) {
+                Image(systemName: "book.pages")
+                    .font(.system(size: 12, weight: .semibold))
+                Text("Khatmah \(Int((progress * 100).rounded()))%")
+                    .font(.system(size: 13, weight: .bold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                Text("Wird \(clampedPage)–\(min(604, clampedPage + perDay - 1))")
+                    .font(.system(size: 12, weight: .semibold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 GoldProgressRule(progress: progress)
+                    .frame(width: 36)
             }
-            .padding(.horizontal, 14).padding(.vertical, 10)
-            .frame(maxWidth: 320, alignment: .leading)
+            .foregroundColor(Color(hex: GoldenSpec.pillInk))
+            .padding(.horizontal, 12)
+            .frame(height: height)
             .background(Color(hex: GoldenSpec.pillBeige))
-            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .clipShape(Capsule())
             .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
             .opacity(min(1, max(0.55, 1 - transparency * 0.5)))
-            .contentShape(RoundedRectangle(cornerRadius: 16))
+            .contentShape(Capsule())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(
                 "Khatmah \(Int((progress * 100).rounded())) percent. "
@@ -214,13 +224,15 @@ public struct GoldenReaderKhatmahBar: View {
     }
 }
 
-/// Small clock pill in the reader chrome, only when Reading
+/// Small clock pill in the reader's top band (same compact
+/// row height as the khatmah bar), only when Reading
 /// settings → Visible clock is on. Updates every minute;
 /// like the khatmah bar it takes touches in the reader
 /// (long-press-drag moves the row, tap toggles the bars).
 public struct GoldenReaderClockPill: View {
     @AppStorage("ag.golden.visibleClock") private var visibleClock = false
-    public init() {}
+    public let height: CGFloat
+    public init(height: CGFloat = 30) { self.height = height }
     public var body: some View {
         if visibleClock {
             TimelineView(.periodic(from: .now, by: 60)) { context in
@@ -232,7 +244,7 @@ public struct GoldenReaderClockPill: View {
                         .monospacedDigit()
                 }
                 .foregroundColor(Color(hex: GoldenSpec.pillInk))
-                .padding(.horizontal, 12).frame(height: 36)
+                .padding(.horizontal, 12).frame(height: height)
                 .background(Color(hex: GoldenSpec.pillBeige))
                 .clipShape(Capsule())
                 .shadow(color: .black.opacity(0.10), radius: 8, y: 2)

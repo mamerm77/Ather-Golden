@@ -515,8 +515,12 @@ private fun pageHtml(svg: String, page: Int, bgHex: String, highlightRef: String
 (function(){
   var svg=document.querySelector('#page svg');
   if(!svg) return;
-  // Pages 3-604: Mohammed choice C full-screen fill,
-  // preserveAspectRatio 'none', minimal margins via ink crop.
+  // Pages 3-604: fill the page box the reader sized between
+  // the reserved header/footer bands (width capped at 1.12x
+  // horizontal stretch, 14dp side margins — MushafGeometry in
+  // MushafReaderScreen.kt), preserveAspectRatio 'none', ink
+  // crop below. This WebView IS that box, so filling it here
+  // can never run under the header/footer bars.
   // Pages 1-2 exempt: exact aspect 'xMidYMid meet', centred in
   // large cream margins (10% sides / 12% top-bottom, clamped),
   // unzoomed, never stretched. Manual WebView pinch still works.
@@ -615,7 +619,10 @@ private fun pageHtml(svg: String, page: Int, bgHex: String, highlightRef: String
 }
 
 /**
- * One printed Madinah leaf inside the physical book. States:
+ * One printed Madinah leaf inside the physical book, sized by
+ * the caller: pages 3-604 get exactly the page box between the
+ * reserved cream bands, pages 1-2 the full leaf (their large
+ * exact-aspect margins are applied in the page script). States:
  * loading (cream leaf + honest label) -> exact SVG page, or
  * [onUnavailable] so the reader swaps in the KFGQPC text fallback.
  * [reloadTick] re-attempts a failed download.

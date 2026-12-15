@@ -17,8 +17,9 @@ import { MadinahSvgPage } from '../components/MadinahSvgPage';
 import { DraggableChrome } from '../components/DraggableChrome';
 import {
   ChromeId, ChromeOffset, chromePrefKey, parseChromePos,
-  serializeChromePos,
+  readerChromeGeometry, serializeChromePos,
 } from '../components/chromeLayout';
+import { pageFitDecision } from '../components/pageFit';
 import { PhotorealCover } from '../components/PhotorealCover';
 import type { CoverVariant } from '../components/PhotorealCover';
 import { prefetchAdjacentSvg } from '../services/mushafSvg';
@@ -41,12 +42,17 @@ import {
  * the photorealistic navy-leather / gilt-medallion photograph
  * (assets/cover.jpg); chrome is original code-drawn artwork. Reader is full-bleed cream
  * with NO app
- * header and NO tab bar (App.tsx hides both on this route). The page
- * fills the whole screen — full height and width, minimal margins,
- * pages 3-604 (choice C; components/pageFit.ts); pages 1-2 exempt:
- * exact aspect, centred, large margins, unzoomed; the beige info
- * pills (top, Tabs, khatmah/clock) are translucent overlays
- * that reserve no layout, are hidden by default, and auto-hide
+ * header and NO tab bar (App.tsx hides both on this route).
+ * Cream bands are reserved above/below the page box (top 96 /
+ * bottom 152 at 844pt, scaled on shorter screens;
+ * components/pageFit.ts) and every bar lives inside them at its
+ * default, so header/footer never overlap the Quran contents;
+ * the page box fits between the bands with 14pt+ side margins
+ * and stretch capped at ~12%, so the words do not stretch
+ * (390x844: box 362x596, ~2.5% vertical stretch). Pages 1-2
+ * exempt: exact aspect, centred, large margins, unzoomed. The
+ * beige info pills (top, Tabs, khatmah/clock) sit in the bands,
+ * are hidden by default, and auto-hide
  * after a delay (Reading settings: 2/4/6/10s) — only a centre
  * tap/click or a swipe in from the top/bottom edge shows them;
  * page turns and drags never pop them up. The foot page-number
@@ -62,7 +68,7 @@ import {
  * together; tap or long-press an ayah for its menu.
  */
 export const PAGE_CREAM = '#FFF9EA';
-// Translucent beige overlay: the page runs underneath the bars.
+// Translucent beige pills, sitting in the reserved cream bands.
 const PILL_BG = 'rgba(240,225,192,0.88)';
 const PILL_TEXT = '#6E5518';
 const GOLD = '#C29A3B';
@@ -279,11 +285,13 @@ const prevLeaf = (pos: number) =>
   pos === TITLE_LEAF ? null : pos === 1 ? TITLE_LEAF : pos - 1;
 const isPrinted = (pos: number) => pos >= 1 && pos <= 604;
 
-/** Spine gutter shading down the bound (right, RTL) edge of a leaf. */
+/** Spine gutter shading down the bound (right, RTL) edge of a
+ * leaf, kept inside the 14pt side margin so it never shades
+ * the printed ink (which starts 14pt from the edge). */
 function SpineGutter() {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top: 0,
-      bottom: 0, right: 0, width: 16, zIndex: 5,
+      bottom: 0, right: 0, width: 12, zIndex: 5,
       ...(Platform.OS === 'web' ? {
         backgroundImage:
           'linear-gradient(to left, rgba(92,64,14,0.30), rgba(92,64,14,0.10) 45%, rgba(92,64,14,0) 100%)',
@@ -302,13 +310,19 @@ function SpineGutter() {
  * thins as you read; turned leaves accumulate at the right (spine) side
  * and thicken. Widths are driven by page/604 by the caller.
  */
-function EdgeStack({ side, thickness }: {
+function EdgeStack({ side, thickness, top, bottom }: {
   side: 'left' | 'right'; thickness: number;
+  /** Reserved band heights: the stack runs beside the page box
+   *  only, never up/down into the header/footer bands. */
+  top: number; bottom: number;
 }) {
-  const lines = Math.max(1, Math.floor(thickness / 2.2));
+  // Capped at 10pt wide from a 1pt inset: inside the 14pt side
+  // margin, clear of the ink on both edges.
+  const w = Math.min(10, Math.max(3, thickness));
+  const lines = Math.max(1, Math.floor(w / 2.2));
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: 14,
-      bottom: 14, [side]: 1, width: Math.max(3, thickness), zIndex: 20,
+    <View pointerEvents="none" style={{ position: 'absolute', top,
+      bottom, [side]: 1, width: w, zIndex: 20,
       backgroundColor: '#EFE0B8', borderRadius: 2,
       shadowColor: '#5C400E', shadowOpacity: 0.35, shadowRadius: 4,
       shadowOffset: { width: side === 'left' ? -2 : 2, height: 0 },
@@ -532,7 +546,7 @@ type PageFaceProps = {
 };
 
 /**
- * One leaf face of the physical book: a printed page (full-bleed cream,
+ * One leaf face of the physical book: a printed page (cream leaf,
  * justified Uthmani text, no vertical scroll — the leaf is the page), or
  * the title / back-inside / back-cover end leaves. Rendered twice during
  * a turn: the turning leaf on top, the revealed leaf underneath.
@@ -585,28 +599,33 @@ function PageFace(p: PageFaceProps) {
     );
   };
 
-  // The info bars are translucent overlays that reserve no layout:
-  // the printed artwork fills the whole leaf edge-to-edge (choice
-  // C; cropToInk removes the SVG's own whitespace). Fallback text
-  // keeps only a small safe padding so its first/last lines sit
-  // clear of the status area and home indicator.
-  void winW; void winH;
+  // The printed artwork fills the page box between the reserved
+  // bands (cropToInk removes the SVG's own whitespace). The text
+  // fallback fits between the same bands: padded by the top/
+  // bottom bands and the side margin, so its first/last lines
+  // sit clear of every header/footer bar. Opening pages keep
+  // their large margins on all sides.
+  const fit = pageFitDecision({
+    containerW: winW, containerH: winH, page: pos,
+  });
   // Font-zoomed text fallback scrolls instead of clipping lines;
   // at 100% (and for the printed page) the leaf never scrolls.
   const Outer: any = !useSvg && p.presetZoom > 1 ? ScrollView : View;
   return (
     <Outer style={{ flex: 1, backgroundColor: PAGE_CREAM, overflow: 'hidden',
-      paddingHorizontal: useSvg ? 0 : 16,
-      paddingTop: useSvg ? 0 : 14,
-      paddingBottom: useSvg ? 0 : 14 }}
+      paddingHorizontal: useSvg ? 0 : fit.box.marginX + 6,
+      paddingTop: useSvg ? 0 : fit.box.marginY + 6,
+      paddingBottom: useSvg ? 0 : fit.box.bottomBand + 6 }}
       contentContainerStyle={!useSvg && p.presetZoom > 1
-        ? { paddingBottom: 28 } : undefined}>
-      {/* Hairline gilt frame inset — text fallback only; never drawn
-          over the printed ink, which runs edge-to-edge. */}
+        ? { paddingBottom: fit.box.bottomBand + 6 } : undefined}>
+      {/* Hairline gilt frame around the text box — text fallback
+          only, on the page-box bounds between the bands; never
+          drawn over the printed ink or into the chrome bands. */}
       {!useSvg && (
-        <View pointerEvents="none" style={{ position: 'absolute', top: 6,
-          left: 6, right: 6, bottom: 6, borderWidth: 1,
-          borderColor: '#EAD9AC', borderRadius: 20 }} />
+        <View pointerEvents="none" style={{ position: 'absolute',
+          top: fit.box.marginY, left: fit.box.marginX,
+          right: fit.box.marginX, bottom: fit.box.bottomBand,
+          borderWidth: 1, borderColor: '#EAD9AC', borderRadius: 20 }} />
       )}
       {useSvg ? (
         <View style={{ flex: 1, alignSelf: 'stretch' }}>
@@ -763,10 +782,10 @@ export function MushafPage() {
   const [failedPages, setFailedPages] = useState<Record<number, boolean>>({});
   const requestedRef = useRef<Set<number>>(new Set());
   const [chrome, setChrome] = useState(false);
-  // --- Auto-hiding overlay bars ------------------------------------
+  // --- Auto-hiding band bars ---------------------------------------
   // Chrome (top pills, Tabs/exit pill, khatmah/clock, zoom pill)
-  // and the toolbar overlay the full-screen page, reserve no
-  // layout, and auto-hide by default: hidden on entry, a centre
+  // and the toolbar live in the reserved bands above/below the
+  // page box and auto-hide by default: hidden on entry, a centre
   // tap/click or a swipe in from the top/bottom edge shows them
   // (centre tap toggles bars + toolbar together), then they
   // fade+slide out after the Reading-settings delay (default 4s).
@@ -861,11 +880,13 @@ export function MushafPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoHideBars, autoHideDelaySec]);
   useEffect(() => clearHideTimer, [clearHideTimer]);
+  // Slide fully into/out of the reserved bands when hiding.
+  const chromeGeo = readerChromeGeometry(height);
   const barsTopSlide = barsAnim.interpolate({
-    inputRange: [0, 1], outputRange: [-72, 0],
+    inputRange: [0, 1], outputRange: [-(chromeGeo.topBand + 12), 0],
   });
   const barsBottomSlide = barsAnim.interpolate({
-    inputRange: [0, 1], outputRange: [72, 0],
+    inputRange: [0, 1], outputRange: [chromeGeo.bottomBand + 12, 0],
   });
   // Translucent beige, softened further by the Appearance
   // transparency preference (never below a legible floor).
@@ -929,20 +950,23 @@ export function MushafPage() {
   const autoOpenTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Page-8 reference (Al-Baqarah 49–57): KFGQPC Uthmanic Hafs large
-  // with thin strokes, 15 lines filling the full page height. The
-  // bars overlay the page and reserve nothing, so the line pitch is
-  // derived from the whole screen minus the fallback text's small
-  // safe padding (14 top + 14 bottom + label): pitch = height / 15, and
-  // the face is sized to that pitch (pitch / 1.42 — the printed
-  // ratio of line pitch to em size), capped by width so a line still
-  // holds a Madinah line of text. At 390x844: pitch 52, font 34.
-  // The Appearance font-size option scales the face from there.
+  // with thin strokes, 15 lines filling the page box between the
+  // reserved bands. The fallback line pitch is derived from the
+  // box height (minus the fallback label line and frame padding):
+  // pitch = boxHeight / 15, and the face is sized to that pitch
+  // (pitch / 1.42 — the printed ratio of line pitch to em size),
+  // capped by box width so a line still holds a Madinah line of
+  // text. At 390x844: box 362x596, pitch 37, font 26. The
+  // Appearance font-size option scales the face from there.
   const prefScale = (Number(s.prefs.fontSize) || 30) / 30;
-  // Minus safe padding and the fallback label line above the text.
-  const textAreaH = Math.max(height - 28 - 24, 450);
+  const pageBox = pageFitDecision({
+    containerW: width, containerH: height, page: pos,
+  }).box;
+  // Minus the fallback label line and frame padding in the box.
+  const textAreaH = Math.max(pageBox.height - 24 - 12, 150);
   const fillPitch = Math.floor(textAreaH / 15);
-  const fontSize = Math.round(Math.min(64, Math.max(20,
-    Math.min(width * 0.086, fillPitch / 1.42) * prefScale *
+  const fontSize = Math.round(Math.min(64, Math.max(12,
+    Math.min(pageBox.width * 0.086, fillPitch / 1.42) * prefScale *
       fontZoom.scale)));
   const lineHeight = Math.max(fillPitch, Math.round(fontSize * 1.42));
   const bookW = Math.min(width, 560);
@@ -1481,12 +1505,19 @@ export function MushafPage() {
       hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
       onPressIn={control} onPress={chromeGuard(onPress)}
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center',
-        minHeight: 38, borderRadius: 999,
+        minHeight: Math.max(14, chromeGeo.toolbarRowH - 4),
+        borderRadius: 999,
         backgroundColor: active ? '#FBF3DC' : 'transparent' }}>
-      <Text style={{ fontSize: 15, lineHeight: 17,
+      <Text style={{ fontSize: chromeGeo.toolbarTwoLine ? 14 : 13,
+        lineHeight: chromeGeo.toolbarTwoLine ? 15 : 14,
         color: active ? BROWN : '#3A2E12', fontWeight: '700' }}>{glyph}</Text>
-      <Text numberOfLines={1} style={{ fontSize: 8.5, lineHeight: 10,
-        color: active ? BROWN : '#6E6E73', fontWeight: '700' }}>{label}</Text>
+      {/* Glyph-only on short screens so both toolbar rows still
+          fit the scaled bottom band; the label stays as the
+          accessibility label. */}
+      {chromeGeo.toolbarTwoLine && (
+        <Text numberOfLines={1} style={{ fontSize: 8, lineHeight: 9,
+          color: active ? BROWN : '#6E6E73', fontWeight: '700' }}>{label}</Text>
+      )}
     </TouchableOpacity>
   );
 
@@ -1504,14 +1535,18 @@ export function MushafPage() {
           if (Date.now() < suppressUntil.current) return;
           turn(dir);
         }}
-        style={{ position: 'absolute', top: 56, bottom: 56, [side]: 0,
-          width: 46, zIndex: 30, alignItems: 'center',
+        style={{ position: 'absolute', top: chromeGeo.topBand,
+          bottom: chromeGeo.bottomBand, [side]: 0,
+          width: 46, zIndex: 30,
+          alignItems: side === 'left' ? 'flex-start' : 'flex-end',
           justifyContent: 'center' }}>
         {barsVisible && available && (
-          <View pointerEvents="none" style={{ width: 24, height: 36,
-            borderRadius: 15, backgroundColor: 'rgba(240,225,192,0.92)',
+          // Chevron kept inside the 14pt side margin, off the ink.
+          <View pointerEvents="none" style={{ width: 12, height: 36,
+            marginHorizontal: 1, borderRadius: 6,
+            backgroundColor: 'rgba(240,225,192,0.92)',
             alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: PILL_TEXT, fontSize: 16,
+            <Text style={{ color: PILL_TEXT, fontSize: 12,
               fontWeight: '800' }}>{side === 'left' ? '›' : '‹'}</Text>
           </View>
         )}
@@ -1591,8 +1626,10 @@ export function MushafPage() {
         </Animated.View>
       </View>
 
-      <EdgeStack side="left" thickness={leftStack} />
-      <EdgeStack side="right" thickness={rightStack} />
+      <EdgeStack side="left" thickness={leftStack}
+        top={chromeGeo.topBand} bottom={chromeGeo.bottomBand} />
+      <EdgeStack side="right" thickness={rightStack}
+        top={chromeGeo.topBand} bottom={chromeGeo.bottomBand} />
       <BookmarkRibbon bookmarked={pageBookmarked} onPressIn={control}
         notchColor={pos === BACK_COVER_LEAF ? '#0E1830'
           : isPrinted(pos) ? PAGE_CREAM : '#16233F'}
@@ -1600,15 +1637,17 @@ export function MushafPage() {
       {edgeZone('left')}
       {edgeZone('right')}
 
-      {/* Top pills inset 28pt from the top edge: bookmark+Juz' ·
-          grid · surah name. Translucent overlay, auto-hides by
-          default; no layout reserved. Khatmah/clock just below.
-          Long-press drags the whole header bar to a remembered
-          place (anchor insets are 2pt tighter than the pills' —
-          the wrapper's transparent drag border). */}
+      {/* Header pills in the reserved top band (pill top ~14,
+          h ~38 at reference height): bookmark+Juz' · play · grid
+          · surah name. Auto-hides by default; khatmah/clock row
+          just below, still inside the band. Long-press drags the
+          whole header bar to a remembered place (anchor insets
+          are 2pt tighter than the pills' — the wrapper's
+          transparent drag border). */}
       <DraggableChrome {...chromeDragProps('header')}
-        anchor={{ left: 12, top: 26 }}
-        initialSize={{ w: Math.max(0, width - 24), h: 42 }}
+        anchor={{ left: 12, top: chromeGeo.headerTop }}
+        initialSize={{ w: Math.max(0, width - 24),
+          h: chromeGeo.headerWrapperH }}
         slideY={barsTopSlide}
         pointerEvents={barsVisible ? 'auto' : 'none'}
         accessibilityLabel="Header bar"
@@ -1625,11 +1664,13 @@ export function MushafPage() {
           onPress={chromeGuard(() => {
             if (isPrinted(pos)) toggleBookmark(pageBookmarkKey);
           })}
-          style={[pillStyle, { minHeight: 38, paddingHorizontal: 11,
+          style={[pillStyle, { height: chromeGeo.headerPillH,
+            minHeight: chromeGeo.headerPillH, paddingHorizontal: 11,
             flexShrink: 0, backgroundColor: pillBg }]}>
           <BookmarkIcon filled={pageBookmarked} size={12} />
           <Text numberOfLines={1}
-            style={[pillText, { marginLeft: 5, fontSize: 13 }]}>Juz’ {juz}</Text>
+            style={[pillText, { marginLeft: 5,
+              fontSize: chromeGeo.headerFont }]}>Juz’ {juz}</Text>
         </TouchableOpacity>
         <View style={{ flex: 1 }} />
         <TouchableOpacity accessibilityLabel={playing && !paused ? 'Pause recitation'
@@ -1639,8 +1680,11 @@ export function MushafPage() {
           onPressIn={control}
           onPress={chromeGuard(() => { if (playing) void togglePause();
             else startFollow(); })}
-          style={[pillStyle, { width: 38, height: 38, minHeight: 38,
-            borderRadius: 19, paddingHorizontal: 0, justifyContent: 'center',
+          style={[pillStyle, { width: chromeGeo.headerPillH,
+            height: chromeGeo.headerPillH,
+            minHeight: chromeGeo.headerPillH,
+            borderRadius: chromeGeo.headerPillH / 2,
+            paddingHorizontal: 0, justifyContent: 'center',
             flexShrink: 0, backgroundColor: pillBg,
             opacity: isPrinted(pos) ? 1 : 0.45 }]}>
           <Text style={{ color: PILL_TEXT, fontSize: 14, fontWeight: '800' }}>
@@ -1649,38 +1693,49 @@ export function MushafPage() {
         <TouchableOpacity accessibilityLabel="Surah index"
           hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           onPressIn={control} onPress={chromeGuard(() => go('SurahIndex'))}
-          style={[pillStyle, { width: 38, height: 38, minHeight: 38,
-            borderRadius: 19, paddingHorizontal: 0, justifyContent: 'center',
+          style={[pillStyle, { width: chromeGeo.headerPillH,
+            height: chromeGeo.headerPillH,
+            minHeight: chromeGeo.headerPillH,
+            borderRadius: chromeGeo.headerPillH / 2,
+            paddingHorizontal: 0, justifyContent: 'center',
             flexShrink: 0, backgroundColor: pillBg }]}>
           <GridIcon />
         </TouchableOpacity>
         <TouchableOpacity accessibilityLabel={`${surahDisplayName(surahN)} — open surah index`}
           hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           onPressIn={control} onPress={chromeGuard(() => go('SurahIndex'))}
-          style={[pillStyle, { minHeight: 38, paddingHorizontal: 11,
+          style={[pillStyle, { height: chromeGeo.headerPillH,
+            minHeight: chromeGeo.headerPillH, paddingHorizontal: 11,
             flexShrink: 1, minWidth: 0, backgroundColor: pillBg }]}>
-          <Text style={{ color: PILL_TEXT, fontSize: 13, marginRight: 6 }}>‹</Text>
+          <Text style={{ color: PILL_TEXT,
+            fontSize: chromeGeo.headerFont, marginRight: 6 }}>‹</Text>
           <Text numberOfLines={1} ellipsizeMode="tail"
-            style={[pillText, { fontSize: 13, flexShrink: 1 }]}>
+            style={[pillText, { fontSize: chromeGeo.headerFont,
+              flexShrink: 1 }]}>
             {surahDisplayName(surahN)}</Text>
         </TouchableOpacity>
       </DraggableChrome>
 
-      {/* Khatmah bar (video 2.8) + visible clock (2.10): slim overlay
-          below the top information pills. Shrink-wrapped around the
-          pill(s) so touches elsewhere pass straight through to page
-          turn / pinch zoom / ayah taps; only the pill itself is
-          touchable, for long-press drag to a remembered place
-          (ordinary tap does nothing). The Appearance transparency
-          preference softens it. Absent entirely when no khatmah is
-          active and the clock is off. */}
+      {/* Khatmah bar (video 2.8) + visible clock (2.10) as ONE
+          compact row below the header, still inside the top band
+          (pill h ~28, ends ~88 of 96 at reference height):
+          khatmah text (truncates) · inline progress · clock,
+          side by side. Shrink-wrapped around the pill so touches
+          elsewhere pass through to page turn / pinch zoom / ayah
+          taps; only the pill itself is touchable, for long-press
+          drag to a remembered place (ordinary tap does nothing).
+          When the zoom pill takes the top band's second row on
+          short screens, this row's max width leaves it clear.
+          Absent entirely when no khatmah is active and the clock
+          is off. */}
       {(() => {
         const bar = isPrinted(pos) ? khatmahBar(s.khatmah) : null;
         if (!bar && !visibleClock) return null;
+        const zoomInTopRow = chromeGeo.zoomPlacement === 'top';
         return (
           <DraggableChrome {...chromeDragProps('khatmah')}
-            anchor={{ centerX: true, top: 70 }}
-            initialSize={{ w: 280, h: bar && visibleClock ? 68 : 38 }}
+            anchor={{ centerX: true, top: chromeGeo.khatmahTop }}
+            initialSize={{ w: 280, h: chromeGeo.khatmahWrapperH }}
             slideY={barsTopSlide} liftRadius={24}
             pointerEvents={barsVisible ? 'auto' : 'none'}
             accessible
@@ -1690,48 +1745,45 @@ export function MushafPage() {
             accessibilityElementsHidden={!barsVisible}
             importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
             style={{ zIndex: 39, alignItems: 'center',
-              maxWidth: Math.max(0, width - 48),
+              maxWidth: Math.max(0, width - (zoomInTopRow ? 200 : 48)),
               opacity: barsAnim as any }}>
-            {bar && (
-              <View
-                style={{ backgroundColor: pillBg,
-                  borderRadius: 999, paddingHorizontal: 12,
-                  paddingVertical: 5, maxWidth: '100%',
-                  shadowColor: '#4A3408', shadowOpacity: 0.18,
-                  shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
-                  elevation: 4 }}>
-                <Text numberOfLines={1} style={{ color: PILL_TEXT,
-                  fontSize: 11.5, fontWeight: '800', textAlign: 'center' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center',
+              gap: 8, height: chromeGeo.khatmahPillH,
+              backgroundColor: pillBg, borderRadius: 999,
+              paddingHorizontal: 12, maxWidth: '100%',
+              shadowColor: '#4A3408', shadowOpacity: 0.18,
+              shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
+              elevation: 4 }}>
+              {bar && (<>
+                <Text numberOfLines={1} ellipsizeMode="tail"
+                  style={{ color: PILL_TEXT, flexShrink: 1,
+                    fontSize: chromeGeo.khatmahFont, fontWeight: '800' }}>
                   Khatmah {Math.round(bar.pct)}% · Wird {bar.wirdNumber} ·
                   pages {bar.wirdFrom}–{bar.wirdTo}
                 </Text>
-                <View style={{ height: 4, borderRadius: 2, marginTop: 5,
-                  backgroundColor: 'rgba(110,85,24,0.25)', overflow: 'hidden' }}>
+                <View style={{ width: 52, height: 4, borderRadius: 2,
+                  flexShrink: 0, overflow: 'hidden',
+                  backgroundColor: 'rgba(110,85,24,0.25)' }}>
                   <View style={{ height: 4, borderRadius: 2,
                     width: `${Math.min(100, bar.pct)}%`,
                     backgroundColor: BROWN }} />
                 </View>
-              </View>
-            )}
-            {visibleClock && (
-              <View style={{ backgroundColor: pillBg,
-                borderRadius: 999, paddingHorizontal: 11,
-                paddingVertical: 4, marginTop: bar ? 6 : 0,
-                shadowColor: '#4A3408', shadowOpacity: 0.18,
-                shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
-                elevation: 4 }}>
+              </>)}
+              {visibleClock && (
                 <Text numberOfLines={1} style={{ color: PILL_TEXT,
-                  fontSize: 14, fontWeight: '800' }}>
+                  flexShrink: 0, fontSize: chromeGeo.khatmahFont + 1.5,
+                  fontWeight: '800' }}>
                   {now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
                 </Text>
-              </View>
-            )}
+              )}
+            </View>
           </DraggableChrome>
         );
       })()}
 
-      {/* Foot page-number pill inset 28pt from the bottom edge —
-          odd pages right, even pages left (book spread). ALWAYS
+      {/* Foot page-number pill in the reserved bottom band
+          (pill bottom ~14, h ~34 at reference height) — odd
+          pages right, even pages left (book spread). ALWAYS
           visible (Mohammed 2026-12-15): no barsAnim opacity/slide
           and no accessibility hiding tied to barsVisible, so it
           never fades with the auto-hiding chrome around it.
@@ -1739,21 +1791,25 @@ export function MushafPage() {
           wins on every page (parity corner is only the default
           until first moved). Ordinary tap does nothing. */}
       <DraggableChrome {...chromeDragProps('pageNumber')}
-        anchor={{ right: 6, bottom: 26 }}
+        anchor={{ right: 6, bottom: chromeGeo.footerBottom }}
         defaultAnchor={(isPrinted(pos) ? pos % 2 === 1
             : pos !== BACK_COVER_LEAF)
-          ? { right: 6, bottom: 26 } : { left: 6, bottom: 26 }}
-        initialSize={{ w: 84, h: 38 }}
+          ? { right: 6, bottom: chromeGeo.footerBottom }
+          : { left: 6, bottom: chromeGeo.footerBottom }}
+        initialSize={{ w: 84, h: chromeGeo.footerWrapperH }}
         pointerEvents="auto"
         accessible
         accessibilityLabel={`Page ${pagePillLabel}. Long-press and drag to move the page number.`}
         style={{ zIndex: 40 }}>
-        <View style={[pillStyle, { minHeight: 34, paddingHorizontal: 9,
+        <View style={[pillStyle, { height: chromeGeo.footerPillH,
+          minHeight: chromeGeo.footerPillH, paddingHorizontal: 9,
           gap: 5, backgroundColor: pillBg }]}>
           <Diamond size={6} filled={false} />
           <View style={{ borderWidth: 1.4, borderColor: GOLD, borderRadius: 10,
-            paddingHorizontal: 9, paddingVertical: 2 }}>
-            <Text style={[pillText, { fontSize: 13.5 }]}>{pagePillLabel}</Text>
+            paddingHorizontal: 9,
+            paddingVertical: chromeGeo.footerPillH >= 30 ? 2 : 0 }}>
+            <Text style={[pillText,
+              { fontSize: chromeGeo.footerFont }]}>{pagePillLabel}</Text>
           </View>
           <Diamond size={6} filled={false} />
         </View>
@@ -1765,8 +1821,8 @@ export function MushafPage() {
           long-press drag to a remembered place (tap does nothing). */}
       {hizbPillLabel && (
         <DraggableChrome {...chromeDragProps('hizb')}
-          anchor={{ centerX: true, bottom: 26 }}
-          initialSize={{ w: 180, h: 38 }}
+          anchor={{ centerX: true, bottom: chromeGeo.footerBottom }}
+          initialSize={{ w: 180, h: chromeGeo.footerWrapperH }}
           slideY={barsBottomSlide}
           pointerEvents={barsVisible ? 'auto' : 'none'}
           accessible
@@ -1774,24 +1830,27 @@ export function MushafPage() {
           accessibilityElementsHidden={!barsVisible}
           importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
           style={{ zIndex: 40, opacity: barsAnim as any }}>
-          <View style={[pillStyle, { minHeight: 34, paddingHorizontal: 11,
+          <View style={[pillStyle, { height: chromeGeo.footerPillH,
+            minHeight: chromeGeo.footerPillH, paddingHorizontal: 11,
             backgroundColor: pillBg }]}>
-            <Text style={[pillText, { fontSize: 12.5 }]}>{hizbPillLabel}</Text>
+            <Text numberOfLines={1} style={[pillText,
+              { fontSize: chromeGeo.footerFont - 1 }]}>{hizbPillLabel}</Text>
           </View>
         </DraggableChrome>
       )}
 
       {/* Exit: tabs are hidden in the reader, so a labelled Home/Tabs
           pill sits opposite the foot page pill — as an auto-hiding
-          overlay like the other bars (centre tap / edge swipe
+          band bar like the others (centre tap / edge swipe
           brings it back). Long-press drags it to a remembered
           place, which then wins over the parity corner. */}
       <DraggableChrome {...chromeDragProps('exit')}
-        anchor={{ left: 14, bottom: 26 }}
+        anchor={{ left: 14, bottom: chromeGeo.footerBottom }}
         defaultAnchor={(isPrinted(pos) ? pos % 2 === 1
             : pos !== BACK_COVER_LEAF)
-          ? { left: 14, bottom: 26 } : { right: 14, bottom: 26 }}
-        initialSize={{ w: 88, h: 38 }}
+          ? { left: 14, bottom: chromeGeo.footerBottom }
+          : { right: 14, bottom: chromeGeo.footerBottom }}
+        initialSize={{ w: 88, h: chromeGeo.footerWrapperH }}
         slideY={barsBottomSlide}
         pointerEvents={barsVisible ? 'auto' : 'none'}
         accessibilityElementsHidden={!barsVisible}
@@ -1801,20 +1860,29 @@ export function MushafPage() {
           accessibilityLabel="Exit reader — back to tabs and Home. Long-press and drag to move."
           onPressIn={control}
           onPress={chromeGuard(() => go('Tools'))}
-          style={[pillStyle, { minHeight: 34, paddingHorizontal: 11, gap: 5,
+          style={[pillStyle, { height: chromeGeo.footerPillH,
+            minHeight: chromeGeo.footerPillH, paddingHorizontal: 11, gap: 5,
             backgroundColor: pillBg }]}>
           <Text style={{ color: PILL_TEXT, fontSize: 14, fontWeight: '800' }}>⌂</Text>
-          <Text style={[pillText, { fontSize: 12.5 }]}>Tabs</Text>
+          <Text style={[pillText,
+            { fontSize: chromeGeo.footerFont - 1 }]}>Tabs</Text>
         </TouchableOpacity>
       </DraggableChrome>
 
-      {/* Toolbar just above the inset footer row, shown/hidden
-          together with the bars. Long-press drags the whole
-          toolbar group to a remembered place. */}
+      {/* Toolbar group inside the bottom band, above the footer
+          row: reserved zoom/caption row + follow row + toolbar
+          row (wrapper bottom ~54, h ~91 at reference height, so
+          the group ends ~145 of the 152 band and never reaches
+          the page box). Shown/hidden together with the bars;
+          long-press drags the whole group to a remembered place.
+          The idle caption is dropped to make room; a playing
+          follow caption shares the zoom row, truncated clear of
+          the centred zoom pill. */}
       {chrome && (
         <DraggableChrome {...chromeDragProps('toolbar')}
-          anchor={{ left: 12, bottom: 66 }}
-          initialSize={{ w: Math.max(0, width - 24), h: 122 }}
+          anchor={{ left: 12, bottom: chromeGeo.toolbarBottom }}
+          initialSize={{ w: Math.max(0, width - 24),
+            h: chromeGeo.toolbarWrapperH }}
           slideY={barsBottomSlide} liftRadius={30}
           pointerEvents={barsVisible ? 'auto' : 'none'}
           accessibilityLabel="Reader toolbar"
@@ -1825,8 +1893,9 @@ export function MushafPage() {
             opacity: barsAnim as any,
             flexDirection: 'column-reverse' }}>
           <View style={{ flexDirection: 'row',
+            height: chromeGeo.toolbarRowH,
             backgroundColor: 'rgba(255,255,255,0.92)',
-            borderRadius: 999, padding: 4, shadowColor: '#000',
+            borderRadius: 999, padding: 2, shadowColor: '#000',
             shadowOpacity: 0.16, shadowRadius: 18,
             shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
             {toolBtn('⌂', 'Tools', () => go('Tools'))}
@@ -1850,8 +1919,10 @@ export function MushafPage() {
           {/* Follow-along controls: scope, prev/next ayah, speed,
               repeat, stop. Highlight advances ayah by ayah. */}
           <View style={{ flexDirection: 'row', alignItems: 'center',
+            height: chromeGeo.toolbarRowH,
             backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 999,
-            padding: 4, marginBottom: 6, shadowColor: '#000',
+            padding: 2, marginBottom: chromeGeo.toolbarGap,
+            shadowColor: '#000',
             shadowOpacity: 0.16, shadowRadius: 18,
             shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
             {toolBtn('⇄', reciteScope === 'page' ? 'Page' : 'Surah',
@@ -1871,12 +1942,20 @@ export function MushafPage() {
               reciteRepeat !== 1)}
             {toolBtn('■', 'Stop', () => { void stopAudio(); })}
           </View>
-          <Text numberOfLines={1} style={{ textAlign: 'center',
-            color: '#6E5518', fontSize: 10, marginTop: 5, fontWeight: '600' }}>
-            {playing
-              ? `Following ${followLabel} · ${reciteScope} scope · ${reciteSpeed}×${reciteRepeat > 1 ? ` · repeat ${reciteRepeat}×` : ''}${paused ? ' · paused' : ''}`
-              : `Web preview · A+ font zoom ${fontZoom.label} (tap to cycle) · tap an ayah · pinch to zoom · long-press a bar to move it`}
-          </Text>
+          {chromeGeo.toolbarSpacerH > 0 && (
+            <View style={{ height: chromeGeo.toolbarSpacerH,
+              marginBottom: chromeGeo.toolbarSpacerGap,
+              justifyContent: 'center' }}>
+              {!!playing && (
+                <Text numberOfLines={1} ellipsizeMode="tail"
+                  style={{ color: '#6E5518', fontSize: 10,
+                    fontWeight: '600', paddingLeft: 10,
+                    maxWidth: '38%' }}>
+                  {`Following ${followLabel} · ${reciteScope} scope · ${reciteSpeed}×${reciteRepeat > 1 ? ` · repeat ${reciteRepeat}×` : ''}${paused ? ' · paused' : ''}`}
+                </Text>
+              )}
+            </View>
+          )}
         </DraggableChrome>
       )}
 

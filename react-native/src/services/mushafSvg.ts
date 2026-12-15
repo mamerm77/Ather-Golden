@@ -113,7 +113,8 @@ async function loadMushafPageUncached(
   svg.setAttribute('width', '100%');
   svg.setAttribute('height', '100%');
   svg.setAttribute('style', 'display:block;width:100%;height:100%');
-  // Choice C full fit on pages 3-604; opening spread (1-2) exact
+  // Band fit on pages 3-604 (page box between the reserved
+  // chrome bands, stretch capped); opening spread (1-2) exact
   // aspect, centred, large margins — never stretched/zoomed.
   svg.setAttribute('preserveAspectRatio',
     page <= 2 ? 'xMidYMid meet' : 'none');
@@ -145,7 +146,8 @@ async function loadMushafPageUncached(
  * and visible artwork, clamped to the declared box so off-page
  * decoration cannot widen it), padded by 2 units, so the artwork's
  * own whitespace never becomes page margin. The cropped ink then
- * fills the full screen (preserveAspectRatio="none", choice C) on
+ * fills the page box between the reserved bands
+ * (preserveAspectRatio="none", stretch capped ~12%) on
  * pages 3-604. Pages 1-2 are never cropped (polygon bounds would
  * cut the surah band/first row): declared viewBox kept whole,
  * exact aspect ("xMidYMid meet") centred in large margins.
