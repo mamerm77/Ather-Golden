@@ -849,7 +849,40 @@ private struct TayibaSVGWebView: UIViewRepresentable {
               // background plates ignored, clamped to declared box),
               // then dynamically fit the cropped ink to the leaf
               // (fit() below).
-              {
+              // Pages 1-2 never cropped: ayah polygons start below
+              // the surah band/Basmala (page 2 first polygon
+              // y=46.08, declared box y=-198.48), so polygon-bounds
+              // cropping amputates the first row. Declared viewBox
+              // kept whole in large margins.
+              if(\(page)<=2){
+                // True-ink crop incl. surah band/Basmala/frame:
+                // polygons alone start below the band (page 2
+                // y=46.08) and amputate the first row. Map each
+                // bbox into viewBox coords via CTMs (nested
+                // transforms), union, pad, clamp to declared.
+                var db0=(svg.getAttribute('viewBox')||'0 0 345 550').trim().split(/\s+/).map(Number);
+                var ix1=Infinity,iy1=Infinity,ix2=-Infinity,iy2=-Infinity;
+                var sc=svg.getCTM();
+                svg.querySelectorAll('path,rect,circle,ellipse,polygon,text').forEach(function(el){
+                  try{var b=el.getBBox();if(!b.width||!b.height)return;
+                    var m=el.getCTM();
+                    if(!m||!sc){ix1=Math.min(ix1,b.x);iy1=Math.min(iy1,b.y);
+                      ix2=Math.max(ix2,b.x+b.width);iy2=Math.max(iy2,b.y+b.height);return;}
+                    var rel=new DOMMatrix(sc).inverse().multiply(new DOMMatrix(m));
+                    [[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]]
+                    .forEach(function(pt){var q=new DOMPoint(pt[0],pt[1]).matrixTransform(rel);
+                      ix1=Math.min(ix1,q.x);iy1=Math.min(iy1,q.y);
+                      ix2=Math.max(ix2,q.x);iy2=Math.max(iy2,q.y);});
+                  }catch(e){}
+                });
+                if(isFinite(ix1)&&ix2>ix1&&iy2>iy1){
+                  var cx1=Math.max(db0[0],ix1-4),cy1=Math.max(db0[1],iy1-4);
+                  var cx2=Math.min(db0[0]+db0[2],ix2+4),cy2=Math.min(db0[1]+db0[3],iy2+4);
+                  if(cx2-cx1>db0[2]*0.3&&cy2-cy1>db0[3]*0.2)
+                    svg.setAttribute('viewBox',cx1+' '+cy1+' '+(cx2-cx1)+' '+(cy2-cy1));
+                }
+              }
+              if(\(page)>2){
                 var x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
                 var db=(svg.getAttribute('viewBox')||'0 0 345 550').trim().split(/\s+/).map(Number);
                 var eat=function(b){if(!b||!b.width||!b.height)return;
@@ -864,7 +897,7 @@ private struct TayibaSVGWebView: UIViewRepresentable {
                   }catch(e){}
                 });}
                 if(isFinite(x1)&&x2>x1&&y2>y1){
-                  var pad=\(page)<=2?6:2;
+                  var pad=2;
                   var cx1=Math.max(db[0],x1-pad),cy1=Math.max(db[1],y1-pad);
                   var cx2=Math.min(db[0]+db[2],x2+pad),cy2=Math.min(db[1]+db[3],y2+pad);
                   if(cx2-cx1>=db[2]*0.5&&cy2-cy1>=db[3]*0.3)

@@ -146,8 +146,9 @@ async function loadMushafPageUncached(
  * decoration cannot widen it), padded by 2 units, so the artwork's
  * own whitespace never becomes page margin. The cropped ink then
  * fills the full screen (preserveAspectRatio="none", choice C) on
- * pages 3-604. Pages 1-2 keep exact aspect ("xMidYMid meet")
- * centred in large margins, exempt from full-page fitting.
+ * pages 3-604. Pages 1-2 are never cropped (polygon bounds would
+ * cut the surah band/first row): declared viewBox kept whole,
+ * exact aspect ("xMidYMid meet") centred in large margins.
  * No line is cropped and ayah polygons scale with the artwork.
  * Returns the cropped ink box.
  * Safe to call after the SVG is in the document, and again after a
@@ -165,6 +166,56 @@ export function cropToInk(page: number, host: any): MushafBox | null {
   const box = declared.length === 4 && declared.every(Number.isFinite)
     ? { x: declared[0], y: declared[1], w: declared[2], h: declared[3] }
     : { x: 0, y: 0, w: 345, h: 550 };
+  if (page <= 2) {
+    // Opening spread: crop to the TRUE ink — surah band, Basmala,
+    // ornate frame AND polygons — never polygons alone. The ayah
+    // polygons start below the band (page 2 first polygon y=46.08),
+    // so the old polygon-bounds crop amputated the first row
+    // (Mohammed: page 2 first row missing). Artwork paths sit
+    // under nested transforms, so each bbox is mapped into
+    // viewBox coordinates via CTMs before union; plain getBBox()
+    // would mix coordinate spaces. Exact aspect, large margins.
+    let ix1 = Infinity, iy1 = Infinity, ix2 = -Infinity, iy2 = -Infinity;
+    const svgCtm = svg.getCTM?.();
+    const toViewBox = (el: any) => {
+      const b = el.getBBox();
+      const m = el.getCTM?.();
+      if (!b || !b.width || !b.height) return;
+      if (!m || !svgCtm || typeof DOMMatrix === 'undefined') {
+        ix1 = Math.min(ix1, b.x); iy1 = Math.min(iy1, b.y);
+        ix2 = Math.max(ix2, b.x + b.width);
+        iy2 = Math.max(iy2, b.y + b.height);
+        return;
+      }
+      const rel = new DOMMatrix(svgCtm).inverse()
+        .multiply(new DOMMatrix(m));
+      for (const [px, py] of [[b.x, b.y], [b.x + b.width, b.y],
+          [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]]) {
+        const q = new DOMPoint(px, py).matrixTransform(rel);
+        ix1 = Math.min(ix1, q.x); iy1 = Math.min(iy1, q.y);
+        ix2 = Math.max(ix2, q.x); iy2 = Math.max(iy2, q.y);
+      }
+    };
+    svg.querySelectorAll('path, rect, circle, ellipse, polygon, text')
+      .forEach((el: any) => { try { toViewBox(el); } catch { /* skip */ } });
+    if (Number.isFinite(ix1) && ix2 > ix1 && iy2 > iy1) {
+      const pad = 4;
+      const cx1 = Math.max(box.x, ix1 - pad);
+      const cy1 = Math.max(box.y, iy1 - pad);
+      const cx2 = Math.min(box.x + box.w, ix2 + pad);
+      const cy2 = Math.min(box.y + box.h, iy2 + pad);
+      if (cx2 - cx1 > box.w * 0.3 && cy2 - cy1 > box.h * 0.2) {
+        svg.setAttribute('viewBox',
+          `${cx1} ${cy1} ${cx2 - cx1} ${cy2 - cy1}`);
+        svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+        return { x: cx1, y: cy1, w: cx2 - cx1, h: cy2 - cy1 };
+      }
+    }
+    // Fallback: declared box whole — complete, never clipped.
+    svg.setAttribute('viewBox', `${box.x} ${box.y} ${box.w} ${box.h}`);
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    return box;
+  }
   let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
   const eat = (b: any) => {
     if (!b || !b.width || !b.height) return;
