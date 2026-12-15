@@ -49,6 +49,7 @@ import com.athargolden.app.BuildConfig
 import com.athargolden.app.data.AppStore
 import com.athargolden.app.data.SurahCatalog
 import com.athargolden.app.screens.AcademyScreen
+import com.athargolden.app.screens.MushafDownloadsScreen
 import com.athargolden.app.screens.AdhanScreen
 import com.athargolden.app.screens.AdhkarSetScreen
 import com.athargolden.app.screens.AyahDeckScreen
@@ -445,6 +446,7 @@ private fun DestinationScreen(
         "khatmahDetails" -> GoldenKhatmahDetailsScreen(store, nav)
         "qibla" -> GoldenQiblaScreen(store, nav)
         "addCopy" -> GoldenAddCopyScreen(store, nav)
+        "mushafDownloads" -> MushafDownloadsScreen(store, nav)
         "bookCategory" -> GoldenBookCategoryScreen(store, nav)
         "audioList" -> GoldenAudioListScreen(store, nav)
         "statistics" -> GoldenStatisticsScreen(store, nav)

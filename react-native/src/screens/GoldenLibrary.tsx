@@ -90,6 +90,10 @@ export function Books() {
         </TouchableOpacity>
       </Shelf>
 
+      <SectionTitle>Download Mushaf copies</SectionTitle>
+      <ListRow glyph="↓" label="All Mushaf copies — Madina, Tajweed & more"
+        value="51 printed PDFs · 7 Mushafs · 18 Qira'at · 26 translations · via Way2Quran"
+        onPress={() => go('MushafDownloads')} />
       <SectionTitle>Cover edition</SectionTitle>
       <Card>
         <CoverEditionPicker />

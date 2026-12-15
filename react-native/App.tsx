@@ -33,6 +33,7 @@ import { Index, Feature } from './src/screens/FeatureIndex';
 import { Directory } from './src/screens/Directory';
 import { GenerationsScreen, PlayerScreen } from './src/screens/video2';
 import { MapPickerV5 } from './src/screens/video5';
+import { MushafDownloads } from './src/screens/MushafDownloads';
 import { AudioSettings, LanguageSettings, AboutPremium, PrayerSettings, LocationSettings } from './src/screens/video6';
 
 /**
@@ -56,6 +57,7 @@ function Shell() {
       case 'SurahIndex': return <SurahIndex />;
       case 'Search': return <Search params={route.params} />;
       case 'Books': return <Books />;
+      case 'MushafDownloads': return <MushafDownloads />;
       case 'BookCategory': return <BookCategory params={route.params} />;
       case 'Audio': return <AudioScreen />;
       case 'Alerts': return <Alerts />;

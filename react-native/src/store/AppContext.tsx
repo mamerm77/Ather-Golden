@@ -55,7 +55,7 @@ export const CANONICAL_TAB: Record<string, Tab> = {
   Player: 'Audio', Generations: 'Books',
   AudioSettings: 'Audio', LanguageSettings: 'Tools',
   AboutPremium: 'Tools', PrayerSettings: 'Tools',
-  LocationSettings: 'Tools',
+  LocationSettings: 'Tools', MushafDownloads: 'Books',
 };
 export const TAB_ROOTS: Record<Tab, string> = {
   Dashboard: 'Dashboard', Books: 'Books', Audio: 'Audio', Alerts: 'Alerts', Tools: 'Tools',

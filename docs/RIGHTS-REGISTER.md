@@ -23,6 +23,7 @@ it does not grant rights. Owner must obtain licences / scholarly review.
 | Qaida/Kids audio & lessons | Original text; audio TBC | Lessons | Audio NOT licensed yet | — | none | TTS/sample labelled |
 | Creator/video assets | TBC | Verse video | UNVERIFIED | — | none | Sample labelled |
 | Competition leaderboard | Own backend (future) | Simulated sample only | No backend/accounts yet | — | n/a | BLOCKED real |
+| Way2Quran Mushaf PDFs (51) | Way2Quran / print publishers | Downloadable copies catalogue, link-out to source PDF, in-app PDF read | Redistribution NOT verified — do not rehost | — | way2quran.com/en/download-mushaf fetched 2026-12-16, sizes HEAD-verified | LINK-OUT ONLY |
 | Signing certificates | Mohammed Apple/Google/MS accounts | Store builds | Owner-only | — | none | BLOCKED signed |
 
 Scholarly review: reviewer identity unconfirmed; religious content must

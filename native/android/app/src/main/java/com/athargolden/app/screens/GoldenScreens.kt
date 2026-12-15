@@ -1108,6 +1108,11 @@ fun GoldenBooksScreen(store: AppStore, nav: Navigator) {
                     }
                 }
                 BrownPill("Add new Quran Copy", Modifier.fillMaxWidth()) { nav.go("addCopy") }
+                GoldenSection("Download Mushaf copies")
+                GoldenRow("↓", "All Mushaf copies — Madina, Tajweed & more",
+                    "51 printed PDFs · 7 Mushafs · 18 Qira'at · 26 translations · via Way2Quran") {
+                    nav.go("mushafDownloads")
+                }
             }
             "Downloaded" -> {
                 val downloaded = ContentData.mushafEditions.filter {

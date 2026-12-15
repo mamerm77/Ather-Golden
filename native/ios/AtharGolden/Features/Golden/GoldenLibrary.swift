@@ -994,6 +994,14 @@ public struct GoldenBooksView: View {
             case "Suggested": suggested
             default: myCopies
             }
+            GSectionTitle("Download Mushaf copies")
+            GCard {
+                NavigationLink { MushafDownloadsView() } label: {
+                    GRow(icon: "arrow.down.circle",
+                         title: "All Mushaf copies — Madina, Tajweed & more",
+                         subtitle: "51 printed PDFs · 7 Mushafs · 18 Qira'at · 26 translations · via Way2Quran")
+                }
+            }
             categoryList
             TayibaToolsSection()
             atharExtras
