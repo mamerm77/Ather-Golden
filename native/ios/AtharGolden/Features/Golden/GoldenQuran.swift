@@ -430,11 +430,11 @@ struct MushafReaderGeometry {
 /// page-number pill is the one exception: it is ALWAYS
 /// visible and never auto-hides. Everything else — top
 /// pills, khatmah bar, clock, toolbar/follow-along and the
-/// exit ("Tabs"/"Back") pill — auto-hides by default:
-/// hidden on entry, shown by a centre tap or edge swipe,
-/// hidden again after the delay (default 4s). Settings →
-/// Reading, `ag.autoHideBarsV3`, default on; turning it off
-/// shows all bars (page number included) all the time;
+/// exit ("Tabs"/"Back") pill — is always shown by default.
+/// Auto-hide is opt-in only: enabling it in Settings →
+/// Reading (`ag.autoHideBarsV4`, default off) hides those
+/// bars on entry, a centre tap or edge swipe shows them,
+/// and they hide again after the delay (default 4s);
 /// an ayah's menu is on long-press so single taps stay page
 /// turns. The cream page itself is unchanged from the recording:
 /// top pills (bookmark + "Juz' N", grid, surah name), justified
@@ -458,12 +458,13 @@ public struct GoldenMushafView: View {
     /// Settings → Appearance page colour, applied to the page.
     @AppStorage(MushafAppearance.pageColourKey) private var pageColour = "Cream"
     /// Settings → Reading: header/footer bars auto-hide in
-    /// their reserved bands (default on, 4s) — except the
-    /// page-number pill, which always shows. Off = every bar
-    /// always visible. V3 is a fresh key so the new default
-    /// (on) applies even where V2 stored "off"; the delay key
-    /// is unchanged, so a chosen delay is preserved.
-    @AppStorage("ag.autoHideBarsV3") private var autoHideBars = true
+    /// their reserved bands only when the reader turns it on
+    /// there — except the page-number pill, which always
+    /// shows. Default off = every bar always visible. V4 is
+    /// a fresh key so the new default (off) applies even
+    /// where V3 stored "on"; the delay key is unchanged, so
+    /// a chosen delay is preserved for when it is enabled.
+    @AppStorage("ag.autoHideBarsV4") private var autoHideBars = false
     @AppStorage("ag.autoHideDelaySec") private var autoHideDelaySec = 4
     /// Same keys/defaults as GoldenReaderKhatmahBar /
     /// GoldenReaderClockPill (GoldenEnhancements) and Settings →
@@ -493,12 +494,13 @@ public struct GoldenMushafView: View {
     /// pills, khatmah/clock, toolbar/follow-along, exit pill.
     /// The page-number pill is NOT part of this state — it is
     /// always visible (see `pageNumberPill` in `footRow`).
-    /// Hidden by default on reader entry: the printed page and
-    /// its page number fill the screen until a centre tap or
-    /// edge swipe summons the semi-transparent overlay bars,
-    /// which then auto-hide after the chosen delay (4s
-    /// default). Always shown when auto-hide is off.
-    @State private var chrome = false
+    /// Shown by default on reader entry, matching auto-hide
+    /// being off by default; both inits seed this from the
+    /// stored V4 value so an opted-in reader still starts
+    /// hidden (centre tap / edge swipe summons the bars,
+    /// which then auto-hide after the chosen delay, 4s
+    /// default) with no first-frame flash either way.
+    @State private var chrome = true
     /// Pending auto-hide countdown; cancelled/rescheduled on
     /// every interaction, paused while a sheet is open.
     @State private var autoHideTask: Task<Void, Never>?
@@ -552,6 +554,11 @@ public struct GoldenMushafView: View {
         let clamped = Self.clampPage(SurahCatalog.surah(surah)?.startPage ?? 1)
         _page = State(initialValue: clamped)
         _leaf = State(initialValue: opensAtCover ? .frontCover : .mushaf(clamped))
+        // Auto-hide off (the default, incl. no stored V4
+        // value) = bars shown from the first frame; opted
+        // in via Settings = hidden on entry as before.
+        _chrome = State(initialValue:
+            !UserDefaults.standard.bool(forKey: "ag.autoHideBarsV4"))
     }
 
     public init(page: Int, opensAtCover: Bool = false,
@@ -563,6 +570,11 @@ public struct GoldenMushafView: View {
         startSurah = SurahCatalog.all.last { $0.startPage <= clamped }?.number ?? 1
         _page = State(initialValue: clamped)
         _leaf = State(initialValue: opensAtCover ? .frontCover : .mushaf(clamped))
+        // Auto-hide off (the default, incl. no stored V4
+        // value) = bars shown from the first frame; opted
+        // in via Settings = hidden on entry as before.
+        _chrome = State(initialValue:
+            !UserDefaults.standard.bool(forKey: "ag.autoHideBarsV4"))
     }
 
     public static func clampPage(_ page: Int) -> Int { min(max(1, page), 604) }
@@ -655,11 +667,12 @@ public struct GoldenMushafView: View {
         .onAppear {
             store.mushafReaderActive = true
             if leaf.mushafPage != nil { persistPosition() }
-            // Entry state: auto-hiding bars hidden when
-            // auto-hide is on (the default; summoned by centre
-            // tap / edge swipe, then they auto-hide after the
-            // delay); always visible when it is off. The
-            // page-number pill shows either way.
+            // Entry state: bars always visible by default
+            // (auto-hide off); hidden on entry only when the
+            // reader enabled auto-hide in Settings (summoned
+            // by centre tap / edge swipe, then they auto-hide
+            // after the delay). The page-number pill shows
+            // either way.
             cancelAutoHide()
             chrome = !autoHideBars
         }
@@ -1146,8 +1159,9 @@ public struct GoldenMushafView: View {
     /// — above the footer row at the bottom edge, 14pt side
     /// margins, so shown bars never overlap the page contents (pages
     /// 3-604 sit in the box between the bands) and Dynamic
-    /// Island / home indicator never collide. When auto-hide
-    /// is on (the default) the
+    /// Island / home indicator never collide. Only when the
+    /// reader has enabled auto-hide in Settings (off by
+    /// default) do the
     /// top pills, khatmah/clock, toolbar/follow-along and
     /// exit pill start hidden on reader entry, appear on a
     /// centre tap or edge swipe, and fade/slide away after
@@ -1579,9 +1593,10 @@ public struct GoldenMushafView: View {
     /// — auto-hide is cancelled for the page number only.
     /// The labelled exit ("Tabs"/"Back") pill centred in the
     /// same row is ordinary chrome: it follows `chrome`
-    /// (hidden by default, centre tap / edge swipe shows it,
-    /// auto-hides after the delay; always visible when
-    /// auto-hide is off in Settings). All three pills are
+    /// (always visible by default; only if auto-hide is
+    /// enabled in Settings is it hidden on entry, shown by
+    /// centre tap / edge swipe, and hidden after the
+    /// delay). All three pills are
     /// long-press-draggable and remember their place; a
     /// remembered page-number place wins over the odd/even
     /// corner, which is only the never-moved default.

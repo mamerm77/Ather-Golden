@@ -102,13 +102,17 @@ const init: State = {
     fontSize: 30, tajweed: true, topicMarkers: false, transparency: 100,
     mushafTint: '#FDF6E0', showTranslation: true, showTransliteration: false,
     wordByWord: false, autoScroll: false, keepScreenOn: true,
-    // Reader chrome overlays the full-screen page and auto-hides
-    // by default (Mohammed 2026-12-15 clarification) — EXCEPT the
-    // page-number pill, which always stays visible. Fresh key V3:
-    // the previous autoHideBars stored value (always-shown default
-    // era) is ignored, so everyone gets the new default; turning
-    // it off in Settings → Reading then sticks under V3.
-    autoHideBarsV3: true, autoHideDelaySec: 4,
+    // Reader chrome overlays the full-screen page and is always
+    // shown by default — header, footer, hizb and toolbar, and
+    // the page-number pill, which always stays visible either
+    // way. Auto-hide is opt-in only: it activates solely when
+    // enabled in Settings → Reading (Mohammed 2026-12-15).
+    // Fresh key V4: the previous autoHideBarsV3 stored value
+    // (auto-hide-on default era) is ignored, so everyone gets
+    // the new off default; enabling it then sticks under V4.
+    // autoHideDelaySec keeps its key, so a chosen delay carries
+    // over and applies whenever auto-hide is enabled.
+    autoHideBarsV4: false, autoHideDelaySec: 4,
     ...notificationDefaultPrefs(),
     visibleClock: false, language: 'English',
     hijriAdjust: 0, accountSync: false,
@@ -147,10 +151,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       .then((v) => {
         if (!v) return;
         const parsed = JSON.parse(v);
-        // No auto-hide migration needed here: autoHideBarsV3 is a
+        // No auto-hide migration needed here: autoHideBarsV4 is a
         // fresh key absent from older stored prefs, so the init
-        // default (on, page-number pill excepted) applies until
-        // the user changes it in Settings → Reading.
+        // default (off — all bars always shown) applies until the
+        // user enables it in Settings → Reading. Any stored
+        // autoHideBarsV3 value is simply never read again; the
+        // stored autoHideDelaySec merges in as before.
         const prefs = { ...init.prefs, ...(parsed.prefs || {}) };
         setS({ ...init, ...parsed, prefs });
       })

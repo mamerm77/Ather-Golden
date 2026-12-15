@@ -130,7 +130,9 @@ export const LONG_PRESS_CANCEL_PT = 10;
  *                   h 28): page number alone in the extreme
  *                   bottom corner (odd right / even left,
  *                   always visible), exit opposite, hizb
- *                   centred — hizb/exit/toolbar auto-hide
+ *                   centred — hizb/exit/toolbar hide only
+ *                   when auto-hide is enabled in Settings
+ *                   (off by default: always shown)
  *
  * Shorter screens scale every row with its band (floors
  * 36 / 46 keep pills legible). At every height the defaults

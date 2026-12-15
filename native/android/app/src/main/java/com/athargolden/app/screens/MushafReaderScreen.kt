@@ -405,21 +405,24 @@ fun GoldenMushafScreen(
     // Header/footer bars (Mohammed, 2026-12-15): they live in
     // reserved cream bands above/below the page box (see
     // MushafGeometry) and never overlap Quran ink when shown.
-    // Auto-hide is ON by default and the bars (top pills,
-    // khatmah, clock, toolbar, exit/tabs, follow-along) are
-    // HIDDEN on entry; centre
-    // tap/click (or top/bottom edge swipe) shows them and they
-    // auto-hide after the Reading-settings delay (default 4s).
-    // Page turns stay hidden and do not reset the countdown,
-    // interacting with the visible bars resets it, and sheets
-    // pause it. EXCEPTION: the foot page-number pill is exempt
-    // from auto-hide and is ALWAYS visible on scripture leaves
-    // (see its overlay below — it does not key off barsVisible).
-    // With auto-hide off in settings, everything — page pill
-    // included — is always visible, including on entry.
-    // Fresh V3 key: the V2 default (off) must not carry over,
-    // so the new default-on behaviour applies to everyone.
-    val autoHideBars = store.flag("autoHideBarsV3", true)
+    // Auto-hide is OFF by default: everything — header,
+    // footer and page pill — is always visible, including on
+    // entry. It activates only when the user enables it in
+    // Settings -> Reading; then the bars (top pills, khatmah,
+    // clock, toolbar, exit/tabs, follow-along) are HIDDEN on
+    // entry, centre tap/click (or top/bottom edge swipe) shows
+    // them, and they auto-hide after the Reading-settings
+    // delay (default 4s). Page turns stay hidden and do not
+    // reset the countdown, interacting with the visible bars
+    // resets it, and sheets pause it. EXCEPTION: the foot
+    // page-number pill is exempt from auto-hide and is ALWAYS
+    // visible on scripture leaves (see its overlay below — it
+    // does not key off barsVisible).
+    // Fresh V4 key (default false): a stored V3 "on" value
+    // must not carry over, so auto-hide stays off for everyone
+    // until explicitly enabled. The delay choice key is
+    // unchanged, so a previously chosen delay carries over.
+    val autoHideBars = store.flag("autoHideBarsV4", false)
     val autoHideDelaySec = store.choice("autoHideDelaySec", "4")
         .toIntOrNull()?.takeIf { it in listOf(2, 4, 6, 10) } ?: 4
     val barsVisibleState = remember { mutableStateOf(!autoHideBars) }

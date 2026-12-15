@@ -388,10 +388,11 @@ public struct GoldenReadingView: View {
     @AppStorage("ag.golden.keepScreenAwake") private var keepAwake = false
     @AppStorage("ag.golden.visibleClock") private var visibleClock = false
     /// Reader header/footer bars: auto-hide over the full-screen
-    /// page, page-number pill always excepted (same
-    /// keys/defaults as GoldenMushafView; V3 fresh key,
-    /// default on, delay key/default unchanged at 4s).
-    @AppStorage("ag.autoHideBarsV3") private var autoHideBars = true
+    /// page only when turned on here, page-number pill always
+    /// excepted (same keys/defaults as GoldenMushafView; V4
+    /// fresh key, default off so a stored V3 "on" is ignored,
+    /// delay key/default unchanged at 4s and carried over).
+    @AppStorage("ag.autoHideBarsV4") private var autoHideBars = false
     @AppStorage("ag.autoHideDelaySec") private var autoHideDelaySec = 4
     /// Confirmation shown after "Reset bar positions" is tapped.
     @State private var barPositionsReset = false
@@ -440,7 +441,7 @@ public struct GoldenReadingView: View {
                     Toggle(isOn: $autoHideBars) {
                         GRow(icon: "rectangle.topthird.inset.filled",
                              title: "Auto-hide page bars",
-                             subtitle: "Page number always shows. On: other bars hidden until centre tap or edge swipe. Off: all bars always show",
+                             subtitle: "Off by default: all bars always show. Turn on to hide the other bars until a centre tap or edge swipe; the page number always shows",
                              chevron: false)
                     }.tint(t.primaryColor)
                     Divider()
@@ -448,7 +449,7 @@ public struct GoldenReadingView: View {
                         GRow(icon: "timer", title: "Hide bars after",
                              subtitle: autoHideBars
                                 ? "Seconds without touching the page"
-                                : "Turn on auto-hide to use this",
+                                : "Only applies when auto-hide is on",
                              chevron: false)
                         Spacer()
                         Picker("Hide bars after", selection: $autoHideDelaySec) {

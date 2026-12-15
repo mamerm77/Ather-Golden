@@ -230,7 +230,7 @@ export function Appearance() {
 /** Reading toggles. */
 export function ReadingSettings() {
   const { s, setPref } = useApp();
-  const autoHideBars = s.prefs.autoHideBarsV3 !== false;
+  const autoHideBars = s.prefs.autoHideBarsV4 === true;
   const autoHideDelaySec = Number(s.prefs.autoHideDelaySec) || 4;
   // Movable reader chrome: how many bars / the page number have a
   // remembered (long-press dragged) position.
@@ -241,8 +241,8 @@ export function ReadingSettings() {
   };
   return (
     <Screen title="Reading" context="How the Mushaf page and reader behave">
-      <ToggleRow glyph="▤" label="Auto-hide page bars" pref="autoHideBarsV3"
-        detail="On (default): header and footer bars hide while reading — tap the centre or swipe from the top/bottom edge to show them. The page number always stays visible. Off: everything always shows" />
+      <ToggleRow glyph="▤" label="Auto-hide page bars" pref="autoHideBarsV4"
+        detail="Off (default): header, footer, hizb and toolbar always show. On: they hide while reading — tap the centre or swipe from the top/bottom edge to show them. The page number always stays visible either way" />
       <Card style={{ opacity: autoHideBars ? 1 : 0.45 }}>
         <Text style={{ fontWeight: '800', fontSize: 16, color: '#111' }}>
           Hide bars after</Text>
@@ -258,7 +258,7 @@ export function ReadingSettings() {
         </View>
         <Muted>{autoHideBars
           ? 'Page turns never pop the bars up; a centre tap or edge swipe shows them, then they fade again. The page number never fades.'
-          : 'Turn on Auto-hide page bars to choose a delay.'}</Muted>
+          : 'Auto-hide is off, so the bars always show. Turn it on to choose a delay.'}</Muted>
       </Card>
       <ListRow glyph="✥" label="Reset bar positions"
         value={movedBars ? `${movedBars} moved` : 'Default'}

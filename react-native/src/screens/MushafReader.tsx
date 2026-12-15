@@ -54,11 +54,12 @@ import {
  * and width stretch capped at ~12%
  * (390x844: box 362x744). Pages 1-2
  * exempt: exact aspect, centred, large margins, unzoomed. The
- * beige info pills (top, Tabs, khatmah/clock) sit in the bands,
- * are hidden by default, and auto-hide
- * after a delay (Reading settings: 2/4/6/10s) — only a centre
- * tap/click or a swipe in from the top/bottom edge shows them;
- * page turns and drags never pop them up. The foot page-number
+ * beige info pills (top, Tabs, khatmah/clock) sit in the bands
+ * and are always shown by default. Auto-hide is opt-in only
+ * (Settings → Reading, off by default): when enabled they hide
+ * after a delay (2/4/6/10s) and only a centre tap/click or a
+ * swipe in from the top/bottom edge shows them; page turns and
+ * drags never pop them up. The foot page-number
  * pill is the one exception: it always stays visible. Every bar
  * and the page number can be long-pressed and dragged to a place
  * the reader chooses; the position is remembered (chromePos_*
@@ -67,8 +68,9 @@ import {
  * swings open on its right spine to the title leaf, then Al-Fatihah;
  * leaves turn by finger-drag (left-to-right = next, RTL), edge tap,
  * with bend/shadow, edge stacks, ribbon and end leaves. No vertical
- * scroll in the reader. Centre tap toggles the bars + toolbar
- * together; tap or long-press an ayah for its menu.
+ * scroll in the reader. With auto-hide enabled, centre tap
+ * toggles the bars + toolbar together; with it off (default)
+ * everything stays shown. Tap or long-press an ayah for its menu.
  */
 export const PAGE_CREAM = '#FFF9EA';
 // Translucent beige pills, sitting in the reserved cream bands.
@@ -784,29 +786,31 @@ export function MushafPage() {
   const [pages, setPages] = useState<Record<number, PageAyah[]>>({});
   const [failedPages, setFailedPages] = useState<Record<number, boolean>>({});
   const requestedRef = useRef<Set<number>>(new Set());
-  const [chrome, setChrome] = useState(false);
-  // --- Auto-hiding band bars ---------------------------------------
-  // Chrome (top pills, Tabs/exit pill, khatmah/clock, zoom pill)
-  // and the toolbar live in the reserved bands above/below the
-  // page box and auto-hide by default: hidden on entry, a centre
+  // --- Band bars (auto-hide opt-in, off by default) ----------------
+  // Chrome (top pills, Tabs/exit pill, khatmah/clock, hizb) and
+  // the toolbar live in the reserved bands above/below the page
+  // box and are always shown by default. Auto-hide activates
+  // only when enabled in Settings → Reading (autoHideBarsV4,
+  // default off): then they start hidden on entry, a centre
   // tap/click or a swipe in from the top/bottom edge shows them
-  // (centre tap toggles bars + toolbar together), then they
+  // (centre tap toggles bars + toolbar together), and they
   // fade+slide out after the Reading-settings delay (default 4s).
   // Page turns, drags, pinch/pan and other touches never pop them
   // up — while visible, interacting with them only resets the
   // countdown. An open ayah sheet (itself tap-opened) pauses the
-  // timer with the bars up. With auto-hide off (Settings →
-  // Reading) all chrome is always visible and centre tap only
-  // toggles the toolbar. The foot page-number pill is NOT part
-  // of this chrome: it is rendered outside barsAnim below and
-  // always stays visible, even while the bars are hidden.
-  const autoHideBars = s.prefs.autoHideBarsV3 !== false;
+  // timer with the bars up. With auto-hide off, all chrome —
+  // header, footer, hizb and toolbar — is always visible and
+  // centre tap hides nothing. The foot page-number pill is NOT
+  // part of this chrome: it is rendered outside barsAnim below
+  // and always stays visible, even while the bars are hidden.
+  const autoHideBars = s.prefs.autoHideBarsV4 === true;
   const autoHideDelaySec = [2, 4, 6, 10].includes(
     Number(s.prefs.autoHideDelaySec))
     ? Number(s.prefs.autoHideDelaySec) : 4;
+  const [chrome, setChrome] = useState(!autoHideBars);
   const [barsVisible, setBarsVisible] = useState(!autoHideBars);
   const barsVisibleRef = useRef(!autoHideBars);
-  const chromeRef = useRef(false);
+  const chromeRef = useRef(!autoHideBars);
   const sheetOpenRef = useRef(false);
   const barsAnim = useRef(
     new Animated.Value(autoHideBars ? 0 : 1)).current;
@@ -872,13 +876,14 @@ export function MushafPage() {
       easing: Easing.out(Easing.cubic), useNativeDriver: false,
     }).start();
   }, [barsVisible, barsAnim]);
-  // Entry: bars start hidden (auto-hide default) — nothing pops
-  // up except the always-visible page-number pill.
-  // Preference changes: turning auto-hide off shows them for good;
-  // turning it on / changing the delay only restarts the countdown
-  // if they happen to be visible.
+  // Entry: bars + toolbar start shown (auto-hide off by default);
+  // only a reader who enabled auto-hide in Settings starts with
+  // them hidden, page-number pill excepted (always visible).
+  // Preference changes: turning auto-hide off shows everything
+  // for good; turning it on / changing the delay only restarts
+  // the countdown if they happen to be visible.
   useEffect(() => {
-    if (!autoHideBars) { showBars(); clearHideTimer(); }
+    if (!autoHideBars) { showBars(true); clearHideTimer(); }
     else resetBarsTimer();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoHideBars, autoHideDelaySec]);
@@ -1361,10 +1366,11 @@ export function MushafPage() {
       }
       return;
     }
-    // Centre tap toggles the bars + toolbar together: hidden -> show
-    // both; bars up without toolbar -> add the toolbar; both up ->
-    // hide both. With auto-hide off the bars stay and only the
-    // toolbar toggles. Edge taps are their own zones (below);
+    // Centre tap toggles the bars + toolbar together (auto-hide
+    // enabled): hidden -> show both; bars up without toolbar ->
+    // add the toolbar; both up -> hide both. With auto-hide off
+    // (default) everything always stays shown, toolbar included.
+    // Edge taps are their own zones (below);
     // pills/ayahs stamp controlPressAt on press-in so they never toggle.
     if (Math.abs(dx) < 9 && Math.abs(dy) < 9 &&
         Date.now() - d.t < 400 &&
@@ -1375,7 +1381,7 @@ export function MushafPage() {
         if (!barsVisibleRef.current) showBars(true);
         else if (!chromeRef.current) showBars(true);
         else if (autoHideRef.current) hideBars();
-        else { chromeRef.current = false; setChrome(false); }
+        else showBars(true); // auto-hide off: always shown
       }, 300);
     }
   };
@@ -1642,7 +1648,8 @@ export function MushafPage() {
           (surah pill capped), leaving the row's middle free
           for the khatmah/clock chip and the zoom pill, which
           share this row instead of taking a second one.
-          Auto-hides by default. Long-press drags the whole
+          Auto-hides only if enabled in Settings → Reading
+          (off by default). Long-press drags the whole
           header bar to a remembered place (anchor insets are
           2pt tighter than the pills' — the wrapper's
           transparent drag border). box-none so touches in the
