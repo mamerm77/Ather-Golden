@@ -14,6 +14,8 @@ import {
 import { useApp } from '../store/AppContext';
 import { QURAN_FONT } from '../theme/themes';
 import { MadinahSvgPage } from '../components/MadinahSvgPage';
+import { PhotorealCover } from '../components/PhotorealCover';
+import type { CoverVariant } from '../components/PhotorealCover';
 import { prefetchAdjacentSvg } from '../services/mushafSvg';
 import { TAYIBA_TAFSIRS, TAYIBA_TRANSLATIONS } from '../data/tayiba';
 import { addHistory, logPage } from '../services/tayiba/progress';
@@ -24,8 +26,9 @@ import { addHistory, logPage } from '../services/tayiba/progress';
  * with the printed page itself merged from Quran Tayiba: the exact
  * Mushaf al-Madinah artwork (604 KFQC Hafs SVG pages, cdn.quran.ws,
  * ayahPolygon hit paths) inside the physical-book reader, so the
- * words/letterforms are the printed page, never re-typeset. Cover and
- * chrome are original code-drawn artwork. Reader is full-bleed cream
+ * words/letterforms are the printed page, never re-typeset. The cover is
+ * the photorealistic navy-leather / gilt-medallion photograph
+ * (assets/cover.jpg); chrome is original code-drawn artwork. Reader is full-bleed cream
  * with NO app
  * header and NO tab bar (App.tsx hides both on this route): beige pills
  * across the top, justified Uthmani text filling the page, small beige
@@ -221,65 +224,17 @@ function BasmalaLine({ text, marker, fontSize, lineHeight, onPress, onLongPress 
 type AyahRef = { ayah: PageAyah } | null;
 
 /**
- * Original code-drawn navy/gold Mushaf cover (no copied artwork).
- * With `height` given it is the full-screen closed book: navy/gold
- * edge-to-edge, no radius/shadow; ornament scale caps at phone width
- * so a wide preview window still reads as one book cover.
+ * The Mushaf cover itself: photorealistic navy leather with gilt
+ * medallion (assets/cover.jpg), lit by PhotorealCover's sheen, spine
+ * shadow and page edges. With `height` given it is the full-screen
+ * closed book, edge-to-edge; `back` is the mirrored, darkened closing
+ * cover derived from the same photograph.
  */
-function CoverArtwork({ width, height }: { width: number; height?: number }) {
-  const h = height ?? width * 1.38;
-  const fullBleed = height != null;
-  const u = Math.min(width, 520);
-  const archW = Math.min(width * 0.68, u * 0.92);
-  const archLeft = (width - archW) / 2;
-  const corner = (pos: any) => (
-    <View style={[{ position: 'absolute', width: 26, height: 26,
-      borderWidth: 1.6, borderColor: '#E8C766',
-      transform: [{ rotate: '45deg' }] }, pos]} />
-  );
-  const diamond = (size: number, top: number) => (
-    <View style={{ position: 'absolute', top, alignSelf: 'center', width: size,
-      height: size, borderWidth: 1.6, borderColor: '#E8C766',
-      transform: [{ rotate: '45deg' }] }} />
-  );
-  return (
-    <View style={{ width, height: h, backgroundColor: '#131F38',
-      borderRadius: fullBleed ? 0 : 6,
-      shadowColor: '#000', shadowOpacity: fullBleed ? 0 : 0.35,
-      shadowRadius: 22, shadowOffset: { width: 0, height: 12 },
-      elevation: fullBleed ? 0 : 12 }}>
-      <View style={{ position: 'absolute', top: 10, left: 10, right: 10,
-        bottom: 10, borderWidth: 2, borderColor: '#C29A3B', borderRadius: 4 }} />
-      <View style={{ position: 'absolute', top: 18, left: 18, right: 18,
-        bottom: 18, borderWidth: 1, borderColor: '#8A6D2F', borderRadius: 3 }} />
-      {corner({ top: 24, left: 24 })}{corner({ top: 24, right: 24 })}
-      {corner({ bottom: 24, left: 24 })}{corner({ bottom: 24, right: 24 })}
-      {/* Mihrab arch */}
-      <View style={{ position: 'absolute', top: h * 0.13, left: archLeft,
-        width: archW, bottom: h * 0.13, borderWidth: 1.6,
-        borderColor: '#C29A3B', borderTopLeftRadius: archW * 0.5,
-        borderTopRightRadius: archW * 0.5, borderBottomLeftRadius: 8,
-        borderBottomRightRadius: 8, alignItems: 'center',
-        justifyContent: 'center' }}>
-        {diamond(20, 26)}
-        {/* Central medallion */}
-        <View style={{ width: u * 0.46, height: u * 0.46,
-          borderRadius: u * 0.23, borderWidth: 2, borderColor: '#E8C766',
-          alignItems: 'center', justifyContent: 'center',
-          backgroundColor: '#0E1830' }}>
-          <View style={{ position: 'absolute', width: u * 0.56,
-            height: u * 0.56, borderWidth: 1.4, borderColor: '#8A6D2F',
-            transform: [{ rotate: '45deg' }] }} />
-          <Text style={{ fontFamily: QURAN_FONT, color: '#E8C766',
-            fontSize: u * 0.115, lineHeight: u * 0.19,
-            writingDirection: 'rtl', textAlign: 'center' }}>
-            القرآن{'\n'}الكريم
-          </Text>
-        </View>
-        {diamond(20, h * 0.74 - 46)}
-      </View>
-    </View>
-  );
+function CoverArtwork({ width, height, variant = 'front' }: {
+  width: number; height?: number; variant?: CoverVariant;
+}) {
+  return <PhotorealCover width={width} height={height ?? width * 1.42}
+    variant={variant} radius={height != null ? 0 : 8} />;
 }
 
 /**
@@ -387,10 +342,15 @@ function BookmarkRibbon({ bookmarked, notchColor, onPress, onPressIn }: {
 function TitleLeafFace({ editionName, riwayah, chromeInset }: {
   editionName: string; riwayah: string; chromeInset?: boolean;
 }) {
+  const { width, height } = useWindowDimensions();
   return (
-    <View style={{ flex: 1, backgroundColor: '#16233F', overflow: 'hidden',
+    <View style={{ flex: 1, backgroundColor: '#0C1626', overflow: 'hidden',
       padding: 18, paddingTop: chromeInset ? 112 : 18,
       paddingBottom: chromeInset ? 78 : 18 }}>
+      {/* Inside cover: the cover photograph zoom-cropped, blurred and
+          darkened into navy endpaper under the cream title card. */}
+      <PhotorealCover fill width={width} height={height}
+        variant="endpaper" />
       <View style={{ position: 'absolute', top: 10, left: 10, right: 10,
         bottom: 10, borderWidth: 1.6, borderColor: '#C29A3B',
         borderRadius: 6 }} />
@@ -451,9 +411,12 @@ function BackInsideFace({ editionName, riwayah, interactive, control,
         fontWeight: '700' }}>{label}</Text>
     </TouchableOpacity>
   );
+  const { width, height } = useWindowDimensions();
   return (
-    <View style={{ flex: 1, backgroundColor: '#16233F', overflow: 'hidden',
+    <View style={{ flex: 1, backgroundColor: '#0C1626', overflow: 'hidden',
       padding: 18, paddingTop: 112, paddingBottom: 78 }}>
+      <PhotorealCover fill width={width} height={height}
+        variant="endpaper" />
       <View style={{ position: 'absolute', top: 10, left: 10, right: 10,
         bottom: 10, borderWidth: 1.6, borderColor: '#C29A3B',
         borderRadius: 6 }} />
@@ -484,22 +447,31 @@ function BackInsideFace({ editionName, riwayah, interactive, control,
   );
 }
 
-/** Closing (back) cover — the last leaf; tap to close the book. */
-function BackCoverFace({ artWidth, interactive, control, onCloseBook }: {
+/** Closing (back) cover — the last leaf; tap to close the book. The
+ *  front-cover photograph mirrored and darkened, full-bleed. */
+function BackCoverFace({ interactive, control, onCloseBook }: {
   artWidth: number; interactive: boolean; control: () => void;
   onCloseBook: () => void;
 }) {
+  const { width, height } = useWindowDimensions();
   return (
     <TouchableOpacity accessibilityLabel="Back cover — tap to close the book"
       disabled={!interactive} onPressIn={control} onPress={onCloseBook}
       activeOpacity={0.96}
-      style={{ flex: 1, backgroundColor: '#0E1830', overflow: 'hidden',
-        alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-      <CoverArtwork width={artWidth} />
-      <Text style={{ color: '#E8C766', fontSize: 13.5, fontWeight: '700',
-        marginTop: 18, textAlign: 'center' }}>
-        Back cover — tap to close, or drag right to left to reopen
-      </Text>
+      style={{ flex: 1, backgroundColor: '#0A1322', overflow: 'hidden' }}>
+      <PhotorealCover fill width={width} height={height} variant="back" />
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0,
+        right: 0, bottom: 92, alignItems: 'center', paddingHorizontal: 24 }}>
+        <View style={{ borderRadius: 999, borderWidth: 1,
+          borderColor: 'rgba(232,199,102,0.55)',
+          backgroundColor: 'rgba(8,14,30,0.66)',
+          paddingHorizontal: 16, paddingVertical: 9 }}>
+          <Text style={{ color: '#E8C766', fontSize: 13, fontWeight: '700',
+            textAlign: 'center' }}>
+            Back cover — tap to close, or drag right to left to reopen
+          </Text>
+        </View>
+      </View>
       <SpineGutter />
     </TouchableOpacity>
   );
@@ -1500,6 +1472,38 @@ export function Cover() {
   const coverShadow = openAnim.interpolate({
     inputRange: [0, 0.5, 1], outputRange: [0, 0.45, 0],
   });
+  // Alive, not a poster: the closed cover breathes almost imperceptibly
+  // (scale + lift) and a soft sheen rakes across the leather every few
+  // seconds. Both stop the moment the opening swing starts.
+  const breathe = useRef(new Animated.Value(0)).current;
+  const sheen = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (opening) return;
+    const breatheLoop = Animated.loop(Animated.sequence([
+      Animated.timing(breathe, { toValue: 1, duration: 3400,
+        easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
+      Animated.timing(breathe, { toValue: 0, duration: 3400,
+        easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
+    ]));
+    const sheenLoop = Animated.loop(Animated.sequence([
+      Animated.delay(1600),
+      Animated.timing(sheen, { toValue: 1, duration: 1900,
+        easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+      Animated.timing(sheen, { toValue: 0, duration: 0,
+        useNativeDriver: false }),
+      Animated.delay(3400),
+    ]));
+    breatheLoop.start(); sheenLoop.start();
+    return () => { breatheLoop.stop(); sheenLoop.stop(); };
+  }, [opening, breathe, sheen]);
+  const breatheScale = breathe.interpolate({
+    inputRange: [0, 1], outputRange: [1.012, 1.04] });
+  const breatheLift = breathe.interpolate({
+    inputRange: [0, 1], outputRange: [0, -7] });
+  const sheenX = sheen.interpolate({
+    inputRange: [0, 1], outputRange: [-width * 0.85, width * 1.05] });
+  const sheenOpacity = sheen.interpolate({
+    inputRange: [0, 0.18, 0.82, 1], outputRange: [0, 1, 1, 0] });
   const titleShadow = openAnim.interpolate({
     inputRange: [0, 0.45, 1], outputRange: [0.5, 0.28, 0],
   });
@@ -1516,12 +1520,30 @@ export function Cover() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#131F38' }}>
-      {/* The closed book itself, edge-to-edge. */}
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0,
-        bottom: 0 }}>
+    <View style={{ flex: 1, backgroundColor: '#0C1626',
+      overflow: 'hidden' }}>
+      {/* The closed book itself, edge-to-edge, breathing slowly. */}
+      <Animated.View style={{ position: 'absolute', top: 0, left: 0,
+        right: 0, bottom: 0, transform: [{ scale: breatheScale },
+          { translateY: breatheLift }] }}>
         <CoverArtwork width={width} height={height} />
-      </View>
+      </Animated.View>
+      {/* Sheen raking across the leather / gilt tooling. */}
+      <Animated.View pointerEvents="none" style={{
+        position: 'absolute', top: -height * 0.2, bottom: -height * 0.2,
+        left: 0, width: width * 0.55, opacity: sheenOpacity,
+        transform: [{ translateX: sheenX }, { skewX: '-16deg' }],
+        ...(Platform.OS === 'web' ? {
+          backgroundImage:
+            'linear-gradient(to right, rgba(255,240,200,0), rgba(255,240,200,0.16) 45%, rgba(255,255,255,0.07) 58%, rgba(255,240,200,0))',
+        } as any : { backgroundColor: 'rgba(255,240,200,0.07)' }) }} />
+      {/* Foot scrim so the quiet actions stay legible over the gilt. */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0,
+        right: 0, bottom: 0, height: 170,
+        ...(Platform.OS === 'web' ? {
+          backgroundImage:
+            'linear-gradient(to top, rgba(3,6,16,0.62), rgba(3,6,16,0))',
+        } as any : { backgroundColor: 'rgba(3,6,16,0.22)' }) }} />
       {/* Tap anywhere on the cover to open the book. */}
       <TouchableOpacity accessibilityLabel="Open the Mushaf"
         accessibilityHint={`Opens the cover to the title page, then ${page === 1 ? 'Al-Fatihah' : `page ${page}`}`}
@@ -1594,11 +1616,15 @@ export function Cover() {
             </View>
             {/* Inside of the front cover: navy endpaper, gilt frame. */}
             <View style={{ position: 'absolute', top: 0, left: 0, right: 0,
-              bottom: 0, backgroundColor: '#16233F',
+              bottom: 0, backgroundColor: '#0C1626', overflow: 'hidden',
               backfaceVisibility: 'hidden', alignItems: 'center',
               justifyContent: 'center',
               transform: [{ perspective: 1500 },
                 { rotateY: '180deg' }] }}>
+              {/* Inside of the front cover: endpaper derived from the
+                  cover photograph, cropped and darkened. */}
+              <PhotorealCover fill width={width} height={height}
+                variant="endpaper" />
               <View style={{ position: 'absolute', top: 12, left: 12,
                 right: 12, bottom: 12, borderWidth: 1.6,
                 borderColor: '#C29A3B', borderRadius: 4 }} />
@@ -1608,7 +1634,9 @@ export function Cover() {
               <Diamond size={16} filled={false} />
               <Text style={{ fontFamily: QURAN_FONT, color: '#E8C766',
                 fontSize: 26, lineHeight: 44, writingDirection: 'rtl',
-                marginTop: 14 }}>مصحف التلاوة</Text>
+                marginTop: 14, textShadowColor: 'rgba(0,0,0,0.8)',
+                textShadowRadius: 8, textShadowOffset: { width: 0,
+                  height: 2 } }}>مصحف التلاوة</Text>
             </View>
           </Animated.View>
         </View>

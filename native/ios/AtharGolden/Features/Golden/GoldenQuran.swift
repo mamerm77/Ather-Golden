@@ -13,9 +13,11 @@ import UIKit
 /// copies button opens the hub sheet below — Continue reading,
 /// Start Al-Fatihah, Add new Quran Copy, index, bookmarks and
 /// tools (Settings → Appearance customisation via its gear) all
-/// stay one tap away without ever covering the cover. Cover
-/// artwork is drawn in code (OrnateQuranCover) — original
-/// geometry, no copied medallion, calligraphy or assets.
+/// stay one tap away without ever covering the cover. The
+/// boards are the photorealistic navy-leather/gold `QuranCover`
+/// asset (OrnateQuranCover: sheen, spine hinge, page block;
+/// original generated artwork, code-drawn fallback if the asset
+/// is missing), and the title/end leaves sit on its endpaper.
 public struct GoldenQuranHomeView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.agTokens) private var t
@@ -541,11 +543,12 @@ public struct GoldenMushafView: View {
     }
 
     /// Inside title page: the printed book's first leaf after the
-    /// cover — framed cream, the title in the Mushaf face, the
-    /// edition and pagination beneath. Original geometry only.
+    /// cover — the cover's own endpaper (blurred navy leather and
+    /// gold tooling) framing the cream title sheet, the title in
+    /// the Mushaf face, the edition and pagination beneath.
     private var titlePage: some View {
         ZStack {
-            pageColor
+            QuranEndpaperBackground(pageColor: pageColor)
             VStack(spacing: 18) {
                 Spacer()
                 EightPointStar().stroke(t.goldColor, lineWidth: 1.5)
@@ -567,24 +570,22 @@ public struct GoldenMushafView: View {
                     .padding(.top, 10)
                 Spacer()
             }
-            .padding(.horizontal, 36)
+            // Inset clear of the endpaper sheet's double gold rule.
+            .padding(.horizontal, 56)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(RoundedRectangle(cornerRadius: 18)
-                .stroke(t.goldColor, lineWidth: 1.6).padding(18))
-            .overlay(RoundedRectangle(cornerRadius: 14)
-                .stroke(t.goldColor.opacity(0.50), lineWidth: 1).padding(24))
             BookPageEdges(progress: 0, bookmarked: false)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Title page, \(edition.name). Tap to begin Al-Fatihah.")
     }
 
-    /// End page after page 604: a quiet completion leaf before
-    /// the back cover. No composed du'a text — only the customary
-    /// closing phrase and the way back into the book.
+    /// End page after page 604: a quiet completion leaf on the
+    /// cover's endpaper, before the back board. No composed du'a
+    /// text — only the customary closing phrase and the way back
+    /// into the book.
     private var endPage: some View {
         ZStack {
-            pageColor
+            QuranEndpaperBackground(pageColor: pageColor)
             VStack(spacing: 18) {
                 Spacer()
                 CompletionArch()
@@ -593,7 +594,7 @@ public struct GoldenMushafView: View {
                     .foregroundColor(pageTextColor)
                     .environment(\.layoutDirection, .rightToLeft)
                 Text("You have reached the end of the Mushaf.")
-                    .font(.headline).foregroundColor(t.textColor)
+                    .font(.headline).foregroundColor(pageTextColor)
                 Text("تقبل الله منا ومنكم")
                     .font(GoldenType.quran(size: 22))
                     .foregroundColor(t.primaryColor)
@@ -624,7 +625,8 @@ public struct GoldenMushafView: View {
                             .clipShape(Capsule())
                     }
                 }
-                .padding(.horizontal, 36)
+                // Inset clear of the endpaper sheet's gold rule.
+                .padding(.horizontal, 56)
                 .padding(.top, 8)
                 Spacer()
             }

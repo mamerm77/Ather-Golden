@@ -107,7 +107,7 @@ import com.athargolden.app.ui.GoldenTitle
 import com.athargolden.app.ui.Navigator
 import com.athargolden.app.ui.OutlinePill
 import com.athargolden.app.ui.QuranCoverArt
-import com.athargolden.app.ui.StarLattice
+import com.athargolden.app.ui.QuranCoverVariant
 import com.athargolden.app.ui.SurahHeaderBand
 import com.athargolden.app.ui.WhiteCard
 import kotlinx.coroutines.Job
@@ -1455,10 +1455,16 @@ private fun TitleLeaf(
         Modifier.fillMaxSize().background(mushafPageColor(store))
             .leafTapZones(onPageTap)
             .semantics { contentDescription = "Title page" }
-            .padding(start = 18.dp, end = 18.dp, top = 66.dp, bottom = 54.dp)
     ) {
+        // Inside of the board: endpaper derived from the cover
+        // photograph (desaturated, cream-washed), full bleed.
+        QuranCoverArt(
+            Modifier.fillMaxSize(), fullScreen = true,
+            variant = QuranCoverVariant.Endpaper
+        )
         Column(
             Modifier.fillMaxSize()
+                .padding(start = 18.dp, end = 18.dp, top = 66.dp, bottom = 54.dp)
                 .border(2.dp, t.gold, RoundedCornerShape(8.dp)).padding(4.dp)
                 .border(0.75.dp, t.goldText.copy(alpha = 0.6f),
                     RoundedCornerShape(6.dp))
@@ -1535,10 +1541,15 @@ private fun EndLeaf(
         Modifier.fillMaxSize().background(mushafPageColor(store))
             .leafTapZones(onPageTap)
             .semantics { contentDescription = "End of the Mushaf" }
-            .padding(start = 18.dp, end = 18.dp, top = 66.dp, bottom = 54.dp)
     ) {
+        // Closing endpaper, derived from the cover like the title.
+        QuranCoverArt(
+            Modifier.fillMaxSize(), fullScreen = true,
+            variant = QuranCoverVariant.Endpaper
+        )
         Column(
             Modifier.fillMaxSize()
+                .padding(start = 18.dp, end = 18.dp, top = 66.dp, bottom = 54.dp)
                 .border(2.dp, t.gold, RoundedCornerShape(8.dp)).padding(4.dp)
                 .border(0.75.dp, t.goldText.copy(alpha = 0.6f),
                     RoundedCornerShape(6.dp))
@@ -1587,11 +1598,13 @@ private fun EndLeaf(
     }
 }
 
-/** Plain back cover, full screen like the front; tap/drag left to
- *  reopen at the end page. */
+/**
+ * Back cover, full screen like the front: the same cover photograph
+ * mirrored and darkened (QuranCoverVariant.Back) so the closed book
+ * ends on a real back board. Tap/drag left to reopen at the end page.
+ */
 @Composable
 private fun BackCoverLeaf(onPageTap: (Float) -> Unit) {
-    val t = LocalTokens.current
     Box(
         Modifier.fillMaxSize()
             .leafTapZones(onPageTap)
@@ -1600,54 +1613,31 @@ private fun BackCoverLeaf(onPageTap: (Float) -> Unit) {
                     "Quran back cover. Tap or drag left to reopen."
             }
     ) {
-        Box(
-            Modifier.fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0xFF16294F), Color(0xFF0B1832))
-                    )
-                )
-                .border(1.5.dp, t.gold)
+        QuranCoverArt(
+            Modifier.fillMaxSize(), fullScreen = true,
+            variant = QuranCoverVariant.Back
+        )
+        Column(
+            Modifier.align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 64.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            StarLattice(Modifier.fillMaxSize(), t.gold, alpha = 0.30f)
-            // Spine shadow down the bound edge (right, RTL binding).
-            Box(
-                Modifier.align(Alignment.CenterEnd).width(22.dp)
-                    .fillMaxHeight()
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                Color.Transparent,
-                                Color(0xFF060F22).copy(alpha = 0.6f)
-                            )
-                        )
-                    )
+            Text(
+                "QURAN TAYIBA", color = Color(0xFFF3E3B3),
+                fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                letterSpacing = 3.sp, textAlign = TextAlign.Center
             )
-            Column(
-                Modifier.fillMaxSize().padding(28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+            Box(
+                Modifier.clip(RoundedCornerShape(50))
+                    .background(Color.Black.copy(alpha = 0.42f))
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                Canvas(Modifier.size(72.dp)) {
-                    val c = center
-                    val r = size.minDimension / 2f
-                    drawCircle(Color(0xFFC9A227), r, c, style = Stroke(2f))
-                    drawCircle(Color(0xFFC9A227), r * 0.8f, c,
-                        style = Stroke(1f))
-                    drawCircle(Color(0xFFC9A227), r * 0.12f, c)
-                }
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    "QURAN TAYIBA", color = Color(0xFFC9A227),
-                    fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    letterSpacing = 3.sp, textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(10.dp))
                 Text(
                     "Tap to reopen",
                     color = Color(0xFFF3E3B3), fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }

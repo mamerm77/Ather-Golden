@@ -680,7 +680,7 @@ fun GoldenBooksScreen(store: AppStore, nav: Navigator) {
                         store.setSelectedEdition(ed.id); nav.openMushaf(ed.id)
                     }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            QuranCoverArt(Modifier.width(54.dp).height(72.dp), compact = true)
+                            QuranCoverArt(Modifier.width(52.dp).height(78.dp), compact = true)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -802,7 +802,7 @@ fun GoldenAddCopyScreen(store: AppStore, nav: Navigator) {
         ContentData.mushafEditions.forEach { ed ->
             WhiteCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    QuranCoverArt(Modifier.width(48.dp).height(64.dp), compact = true)
+                    QuranCoverArt(Modifier.width(46.dp).height(69.dp), compact = true)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(ed.name, color = t.text, fontWeight = FontWeight.Bold)
@@ -1198,7 +1198,7 @@ fun GoldenKhatmahScreen(store: AppStore, nav: Navigator) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuranCoverArt(Modifier.width(110.dp).height(150.dp), compact = true)
+                    QuranCoverArt(Modifier.width(102.dp).height(153.dp), compact = true)
                     Text("No khatmah yet", color = t.text, fontWeight = FontWeight.Bold,
                         fontSize = 20.sp)
                     Text("Plan a gentle completion of the Quran, page by page.",

@@ -45,7 +45,7 @@ export function Books() {
           </TouchableOpacity>
         ))}
         <TouchableOpacity onPress={addCopy} accessibilityLabel="Add new Quran copy"
-          style={[{ width: 118, height: 168, borderRadius: 14, backgroundColor: '#FFF',
+          style={[{ width: 118, height: 186, borderRadius: 14, backgroundColor: '#FFF',
             alignItems: 'center', justifyContent: 'center' }, shadow]}>
           <Text style={{ fontSize: 34, color: BROWN, fontWeight: '800' }}>+</Text>
           <Text style={{ fontWeight: '700', color: '#111', textAlign: 'center', paddingHorizontal: 10 }}>
@@ -67,7 +67,8 @@ export function Books() {
         {SUGGESTED_BOOKS.map((b) => (
           <TouchableOpacity key={b.title} onPress={() => go(b.route)}
             accessibilityLabel={b.title} style={{ marginRight: 14, width: 100 }}>
-            <BookCover title={b.title} color={b.color} width={100} />
+            <BookCover title={b.title} color={b.color} width={100}
+              photoreal={b.route === 'Cover'} />
             <Text numberOfLines={2} style={{ fontSize: 12.5, fontWeight: '700',
               color: '#111', marginTop: 6 }}>{b.title}</Text>
             <Muted>{b.meta}</Muted>
@@ -103,7 +104,8 @@ export function BookCategory({ params }: any) {
   return (
     <Screen title={cat.name} context={`${cat.count} books in the licensed catalogue`}>
       <View style={{ alignItems: 'center', marginVertical: 10 }}>
-        <BookCover title={cat.name} color={cat.color} width={130} />
+        <BookCover title={cat.name} color={cat.color} width={130}
+          photoreal={cat.id === 'prints'} />
       </View>
       {cat.id === 'prints' ? (
         MUSHAFS.map((m) => (

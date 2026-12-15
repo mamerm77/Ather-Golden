@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Share, Switch } from 'react-native';
 import { useApp } from '../store/AppContext';
 import { QURAN_FONT, RADIUS, SPACE } from '../theme/themes';
+import { PhotorealCover } from './PhotorealCover';
 
 /**
  * Golden Quran design language (screen recording, 2026-12-15), original
@@ -324,41 +325,27 @@ export function Ring({ pct, size = 120, label }: { pct: number; size?: number; l
 }
 
 /**
- * Original navy/gold ornate Quran cover: layered geometric medallions and
- * corner diamonds drawn with Views — no copied artwork.
+ * Quran copy cover: the photorealistic navy-leather / gilt-medallion
+ * photograph (assets/cover.jpg) with leather sheen, spine shadow and
+ * page edges — the same physical book as the full-screen cover, at
+ * shelf size. `sub` (edition name) rides as a gilt label pill.
  */
-export function CoverArt({ width = 190, title = 'القرآن الكريم', sub = 'Quran Tayiba' }: any) {
-  const height = width * 1.42;
-  const diamond = (s: number, c: string) => ({
-    width: s, height: s, backgroundColor: c, transform: [{ rotate: '45deg' }] as any,
-  });
-  return (
-    <View style={[{ width, height, borderRadius: 14, backgroundColor: '#16233F',
-      borderWidth: 2, borderColor: '#C29A3B', padding: 10 }, shadow]}>
-      <View style={{ flex: 1, borderWidth: 1, borderColor: '#C29A3B', borderRadius: 9,
-        alignItems: 'center', justifyContent: 'center', padding: 10 }}>
-        <View style={{ position: 'absolute', top: 8, left: 8, ...diamond(10, '#C29A3B') }} />
-        <View style={{ position: 'absolute', top: 8, right: 8, ...diamond(10, '#C29A3B') }} />
-        <View style={{ position: 'absolute', bottom: 8, left: 8, ...diamond(10, '#C29A3B') }} />
-        <View style={{ position: 'absolute', bottom: 8, right: 8, ...diamond(10, '#C29A3B') }} />
-        <View style={{ width: width * 0.52, height: width * 0.52, borderRadius: width * 0.26,
-          borderWidth: 2, borderColor: '#C29A3B', alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: width * 0.4, height: width * 0.4, borderRadius: width * 0.2,
-            borderWidth: 1, borderColor: '#C29A3B', alignItems: 'center', justifyContent: 'center' }}>
-            <View style={diamond(width * 0.16, '#C29A3B')} />
-          </View>
-        </View>
-        <Text style={{ color: '#E8C766', fontFamily: QURAN_FONT, fontSize: width * 0.13,
-          marginTop: 14, textAlign: 'center', writingDirection: 'rtl' }}>{title}</Text>
-        <Text style={{ color: '#C9D2E4', fontSize: Math.max(10, width * 0.055),
-          fontWeight: '700', letterSpacing: 1.5, marginTop: 4 }}>{sub.toUpperCase()}</Text>
-      </View>
-    </View>
-  );
+export function CoverArt({ width = 190, sub = 'Quran Tayiba' }: any) {
+  return <PhotorealCover width={width} height={width * 1.58}
+    variant="thumb" radius={12} label={sub} />;
 }
 
-/** Small book cover for shelves (original colour-block + medallion). */
-export function BookCover({ title, color = '#1B2A4A', width = 92 }: any) {
+/**
+ * Small book cover for shelves. Quran copies (`photoreal`) use the real
+ * cover photograph; other books keep the original colour-block medallion
+ * so a hadith or dua book never wears the Mushaf's cover.
+ */
+export function BookCover({ title, color = '#1B2A4A', width = 92,
+  photoreal = false }: any) {
+  if (photoreal) {
+    return <PhotorealCover width={width} height={width * 1.42}
+      variant="thumb" radius={10} />;
+  }
   return (
     <View style={[{ width, height: width * 1.42, borderRadius: 10, backgroundColor: color,
       borderWidth: 1.5, borderColor: '#C29A3B', padding: 7 }, shadow]}>

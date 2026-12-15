@@ -1,6 +1,7 @@
 package com.athargolden.app.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,9 +33,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -41,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.athargolden.app.R
 import com.athargolden.app.theme.LocalTokens
 import com.athargolden.app.theme.UthmanicHafsFamily
 import kotlin.math.PI
@@ -245,78 +253,166 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStar(
     drawCircle(color, radius * 0.16f, center)
 }
 
+/** Which face of the bound book [QuranCoverArt] renders. */
+enum class QuranCoverVariant { Front, Back, Endpaper }
+
 /**
- * Original navy/gold Quran cover: deep navy field, gold lattice,
- * double rule frame, central medallion and arch. Own artwork and
- * Quran Tayiba branding only.
+ * Photorealistic Quran Tayiba cover (Mohammed, 2026-12-15): the
+ * generated navy-leather / gold-embossed artwork, integrated as a
+ * binary resource — res/drawable-nodpi/cover.jpg (1152x2048 JPEG,
+ * ~1.3 MB, copied from react-native/assets/cover.jpg; nodpi so it
+ * is never density-scaled). The same photograph serves every face:
+ * [QuranCoverVariant.Front] as-is, [QuranCoverVariant.Back] mirrored
+ * and darkened (a real back board, not a second print of the front),
+ * and [QuranCoverVariant.Endpaper] desaturated under a cream wash so
+ * the inside title/end pages read as printed endpapers derived from
+ * the cover. "Alive" overlays sit above the photo: a diagonal sheen,
+ * the spine shadow down the bound (right, RTL) edge with its hinge
+ * highlight, cream page edges at the fore-edge and foot, and top/foot
+ * falloff — plus a drop shadow whenever the cover is a thumbnail.
  */
 @Composable
 fun QuranCoverArt(
     modifier: Modifier = Modifier, compact: Boolean = false,
-    fullScreen: Boolean = false
+    fullScreen: Boolean = false,
+    variant: QuranCoverVariant = QuranCoverVariant.Front
 ) {
     val t = LocalTokens.current
     // Full-screen cover (Quran tab): square corners, edge to edge —
     // the closed Mushaf IS the screen, not a card on a ground.
     val corner = when {
         fullScreen -> 0.dp
-        compact -> 14.dp
-        else -> 22.dp
+        compact -> 10.dp
+        else -> 16.dp
     }
+    val shape = RoundedCornerShape(corner)
+    var box = modifier
+    // Thumbnails lift off the card like a real bound copy; the
+    // full-screen leaf casts no shadow (it fills the display).
+    if (!fullScreen) box = box.shadow(
+        elevation = if (compact) 6.dp else 12.dp, shape = shape, clip = false
+    )
     Box(
-        modifier.clip(RoundedCornerShape(corner))
-            .background(Brush.verticalGradient(listOf(Color(0xFF1B3263), Color(0xFF0E1E42))))
-            .border(1.5.dp, t.gold, RoundedCornerShape(corner))
+        box.clip(shape)
+            // Navy ground behind the photo while it decodes.
+            .background(Brush.verticalGradient(
+                listOf(Color(0xFF1B3263), Color(0xFF0E1E42))))
+            .then(
+                if (fullScreen) Modifier
+                else Modifier.border(0.75.dp, t.gold.copy(alpha = 0.55f), shape)
+            )
     ) {
-        StarLattice(Modifier.fillMaxSize(), t.gold, alpha = 0.35f)
-        // Spine shadow down the bound edge (right, RTL binding).
+        Image(
+            painter = painterResource(R.drawable.cover),
+            // Decorative: the leaf/thumbnail parents carry the
+            // accessibility description ("Quran front cover…").
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            colorFilter = when (variant) {
+                QuranCoverVariant.Endpaper -> ColorFilter.colorMatrix(
+                    ColorMatrix().apply { setToSaturation(0.22f) }
+                )
+                else -> null
+            },
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                // Back board: mirror so the embossing does not read
+                // as a duplicate front; endpaper: push in slightly
+                // so the printed frame bleeds past the page trim.
+                scaleX = if (variant == QuranCoverVariant.Back) -1f else 1f
+                if (variant == QuranCoverVariant.Endpaper) {
+                    scaleX = 1.18f; scaleY = 1.18f; alpha = 0.55f
+                }
+            }
+        )
+        if (variant == QuranCoverVariant.Endpaper) {
+            // Cream wash: ink-soft endpaper the title text sits on.
+            Box(Modifier.fillMaxSize()
+                .background(Color(0xFFF7EFD8).copy(alpha = 0.74f)))
+        }
+        if (variant == QuranCoverVariant.Back) {
+            // Back boards catch less light than the front.
+            Box(Modifier.fillMaxSize()
+                .background(Color(0xFF050D20).copy(alpha = 0.28f)))
+        }
+        // Diagonal sheen across the leather, as if light rakes the
+        // embossing when the book is tilted.
         Box(
-            Modifier.align(Alignment.CenterEnd)
-                .width(if (compact) 10.dp else 22.dp).height(1200.dp)
+            Modifier.fillMaxSize().background(
+                Brush.linearGradient(
+                    0.00f to Color.Transparent,
+                    0.32f to Color.White.copy(alpha = 0.05f),
+                    0.48f to Color.White.copy(alpha = 0.16f),
+                    0.62f to Color.Transparent,
+                    0.85f to Color.Black.copy(alpha = 0.10f),
+                    1.00f to Color.Transparent,
+                    start = Offset.Zero,
+                    end = Offset(900f, 1400f)
+                )
+            )
+        )
+        // Top/foot falloff so the board curves away at the trim.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0.00f to Color.Black.copy(alpha = 0.22f),
+                    0.12f to Color.Transparent,
+                    0.88f to Color.Transparent,
+                    1.00f to Color.Black.copy(alpha = 0.26f)
+                )
+            )
+        )
+        // Page edges: the cream text block peeking past the board at
+        // the fore-edge (left) and foot, with fine leaf lines.
+        val edge = if (compact) 3.dp else 5.dp
+        Box(
+            Modifier.align(Alignment.CenterStart).width(edge)
+                .fillMaxHeight()
                 .background(
                     Brush.horizontalGradient(
-                        listOf(Color.Transparent, Color(0xFF08142E).copy(alpha = 0.55f))
+                        listOf(
+                            Color(0xFFEFE3C2), Color(0xFFD9C89E),
+                            Color(0xFFF4EAD0), Color(0xFFCBB98C)
+                        )
                     )
                 )
         )
         Box(
-            Modifier.fillMaxSize().padding(if (compact) 8.dp else 14.dp)
-                .border(1.dp, t.gold.copy(alpha = 0.8f), RoundedCornerShape(12.dp))
-                .padding(4.dp)
-                .border(0.75.dp, t.gold.copy(alpha = 0.5f), RoundedCornerShape(9.dp))
+            Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                .height(edge)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color(0xFFF4EAD0), Color(0xFFD9C89E),
+                            Color(0xFFBFA87A)
+                        )
+                    )
+                )
         )
-        Column(
-            Modifier.fillMaxSize().padding(if (compact) 10.dp else 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Canvas(Modifier.size(when {
-                fullScreen -> 132.dp
-                compact -> 54.dp
-                else -> 104.dp
-            })) {
-                val c = center; val r = size.minDimension / 2f
-                drawCircle(Color(0xFFC9A227), r, c, style = Stroke(2.5f))
-                drawCircle(Color(0xFFC9A227), r * 0.82f, c, style = Stroke(1.2f))
-                drawStar(c, r * 0.62f, Color(0xFFC9A227))
-            }
-            Spacer(Modifier.height(if (compact) 6.dp else 14.dp))
-            Text("القرآن الكريم", color = Color(0xFFF3E3B3),
-                fontFamily = UthmanicHafsFamily,
-                fontSize = when {
-                    fullScreen -> 40.sp
-                    compact -> 17.sp
-                    else -> 30.sp
-                },
-                lineHeight = if (fullScreen) 62.sp else 44.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center)
-            if (!compact) {
-                Spacer(Modifier.height(6.dp))
-                Text("QURAN TAYIBA", color = Color(0xFFC9A227), fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-            }
+        // Spine shadow down the bound edge (right, RTL binding),
+        // with the pale hinge highlight where board meets spine.
+        val spine = when {
+            fullScreen -> 30.dp
+            compact -> 9.dp
+            else -> 16.dp
         }
+        Box(
+            Modifier.align(Alignment.CenterEnd).width(spine)
+                .fillMaxHeight()
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color.Transparent,
+                            Color(0xFF040B1C).copy(alpha = 0.38f),
+                            Color(0xFF040B1C).copy(alpha = 0.62f)
+                        )
+                    )
+                )
+        )
+        Box(
+            Modifier.align(Alignment.CenterEnd)
+                .padding(end = spine).width(1.5.dp).fillMaxHeight()
+                .background(Color.White.copy(alpha = 0.14f))
+        )
     }
 }
 

@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Golden Quran design/flow rebuild (Mohammed's screen recording,
 /// 2026-12-15). Layout, flow and behaviour follow the recording;
@@ -331,9 +334,23 @@ public struct GBadge: View {
 
 // MARK: - Original ornate artwork (geometric, drawn in code)
 
-/// Original navy-and-gold ornate Quran cover: double gold rule, a
-/// field of eight-point stars, corner diamonds and a central
-/// medallion. Drawn from primitives — no copied artwork.
+/// Photorealistic navy-leather, gold-tooled Quran cover — the
+/// bundled `QuranCover` asset (original generated artwork:
+/// Resources/Assets.xcassets/QuranCover.imageset/cover.jpg,
+/// 1152×2048), never a copied cover. The photograph itself is
+/// the front board — maximal, whole tooled frame visible, on
+/// its blurred leather backdrop full-screen — and, a shade
+/// deeper, the back board; compact copies/shelf thumbnails use
+/// the same image
+/// with the edition's riwayah on a small gold-on-navy label, so
+/// every copy of the book is recognisably the same physical
+/// Mushaf. Light keeps it alive: a slow sheen sweeps the
+/// tooling (still under Reduce Motion), the spine throws its
+/// hinge shadow down the RIGHT edge (an Arabic book's spine),
+/// the cream page block peeks at the left fore-edge and foot,
+/// and card sizes cast a board's drop shadow. If the asset is
+/// ever missing from the bundle the original code-drawn cover
+/// (`drawnCover`) is the fallback — never a blank board.
 public struct OrnateQuranCover: View {
     public var title: String = "القرآن الكريم"
     public var subtitle: String = "QURAN TAYIBA"
@@ -341,10 +358,16 @@ public struct OrnateQuranCover: View {
     /// Physical-book mode (page-curl reader): the cover fills the
     /// whole screen edge to edge — square corners, no card shadow,
     /// a hinge shadow down the RIGHT edge (an Arabic book's spine)
-    /// and a pale fore-edge line on the left, where the thumb lifts.
+    /// and the page block at the left fore-edge, where the thumb
+    /// lifts.
     public var fullBleed: Bool = false
-    /// Back covers are plain: medallion and star field, no title.
+    /// Front board when true; the back board (same leather, a
+    /// shade deeper and quieter, no label) when false.
     public var showTitle: Bool = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Sheen band position, -1 (off the fore-edge) … 1 (off the
+    /// spine); swept slowly on the full-size boards only.
+    @State private var sheen: CGFloat = -1
     public init(title: String = "القرآن الكريم", subtitle: String = "QURAN TAYIBA",
                 compact: Bool = false, fullBleed: Bool = false,
                 showTitle: Bool = true) {
@@ -352,6 +375,227 @@ public struct OrnateQuranCover: View {
         self.fullBleed = fullBleed; self.showTitle = showTitle
     }
     public var body: some View {
+        Group {
+            if Self.hasCoverImage { photoCover } else { drawnCover }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Navy leather and gold Quran cover, \(subtitle)")
+    }
+    private static var hasCoverImage: Bool {
+        #if canImport(UIKit)
+        return UIImage(named: "QuranCover") != nil
+        #else
+        return true
+        #endif
+    }
+
+    // MARK: Photorealistic board
+
+    /// The board at its true 1152×2048 proportions, as large as
+    /// the space allows: filling a tall phone (or a squarish
+    /// thumbnail) edge to edge would crop the gold tooled frame
+    /// off the leather, so the whole board is shown, centred on
+    /// its own blurred leather backdrop full-screen — the book
+    /// lying on the desk — and on deep navy in thumbnails.
+    private var photoCover: some View {
+        GeometryReader { geo in
+            let aspect: CGFloat = 1152.0 / 2048.0
+            let boardW = min(geo.size.width, geo.size.height * aspect)
+            let boardH = boardW / aspect
+            ZStack(alignment: .topLeading) {
+                backdrop(width: geo.size.width, height: geo.size.height)
+                ZStack {
+                    Image("QuranCover")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: boardW, height: boardH)
+                        // The back board: same leather, deeper
+                        // and quieter than the front.
+                        .brightness(showTitle ? 0 : -0.06)
+                        .saturation(showTitle ? 1 : 0.88)
+                    vignette
+                    sheenBand(width: boardW, height: boardH)
+                    pageEdges(width: boardW, height: boardH)
+                    spineShadow(width: boardW, height: boardH)
+                    if compact && showTitle && boardW >= 56 {
+                        compactTitleLabel
+                            .padding(.bottom, 8)
+                            .frame(width: boardW, height: boardH,
+                                   alignment: .bottom)
+                    }
+                }
+                .frame(width: boardW, height: boardH)
+                .clipShape(RoundedRectangle(
+                    cornerRadius: fullBleed ? 6 : cornerRadius))
+                .overlay(RoundedRectangle(
+                    cornerRadius: fullBleed ? 6 : cornerRadius)
+                    .strokeBorder(Color(hex: GoldenSpec.gold).opacity(0.35),
+                                  lineWidth: 1))
+                .shadow(color: .black.opacity(0.55),
+                        radius: fullBleed ? 24 : (compact ? 6 : 14),
+                        x: compact ? 2 : 4, y: fullBleed ? 12 : 6)
+                .offset(x: (geo.size.width - boardW) / 2,
+                        y: (geo.size.height - boardH) / 2)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+        .overlay(RoundedRectangle(cornerRadius: cornerRadius)
+            .strokeBorder(Color(hex: GoldenSpec.gold)
+                .opacity(fullBleed ? 0 : 0.55), lineWidth: 1))
+        .shadow(color: .black.opacity(fullBleed ? 0 : 0.30),
+                radius: compact ? 7 : 18,
+                x: compact ? 2 : 4, y: compact ? 3 : 10)
+        .onAppear { startSheen() }
+    }
+    /// Behind the board: its own leather, blurred and deepened
+    /// (full-size), or a plain deep-navy field (thumbnails, so a
+    /// shelf of copies stays light to render).
+    @ViewBuilder
+    private func backdrop(width: CGFloat, height: CGFloat) -> some View {
+        if compact {
+            LinearGradient(colors: [Color(hex: GoldenSpec.coverNavy),
+                                    Color(hex: GoldenSpec.coverNavyDeep)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+                .frame(width: width, height: height)
+        } else {
+            ZStack {
+                Color(hex: GoldenSpec.coverNavyDeep)
+                Image("QuranCover")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: width, height: height)
+                    .scaleEffect(1.18)
+                    .blur(radius: 28)
+                    .saturation(0.90)
+                    .brightness(-0.16)
+                Color(hex: GoldenSpec.coverNavyDeep).opacity(0.35)
+            }
+            .frame(width: width, height: height)
+            .clipped()
+        }
+    }
+    private var cornerRadius: CGFloat { fullBleed ? 0 : (compact ? 10 : 16) }
+
+    /// A slow diagonal light sweeping the gold tooling, as if
+    /// the book were tilted under a lamp. Full-size boards only;
+    /// thumbnails and Reduce Motion hold one still glint.
+    private func startSheen() {
+        guard !compact, !reduceMotion else { sheen = -0.30; return }
+        withAnimation(.easeInOut(duration: 6.5)
+            .repeatForever(autoreverses: true)) { sheen = 1 }
+    }
+    private func sheenBand(width: CGFloat, height: CGFloat) -> some View {
+        Rectangle()
+            .fill(LinearGradient(
+                colors: [.clear, .white.opacity(0.05),
+                         Color(hex: "#FFE9A8").opacity(0.16),
+                         .white.opacity(0.05), .clear],
+                startPoint: .leading, endPoint: .trailing))
+            .frame(width: max(60, width * 0.55), height: height * 1.6)
+            .rotationEffect(.degrees(16))
+            .offset(x: sheen * width * 0.95)
+            .blendMode(.screen)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+    /// Top light, foot shadow: the board sits in a room, not on
+    /// a flat swatch, and the hint pill keeps its contrast.
+    private var vignette: some View {
+        LinearGradient(colors: [.black.opacity(0.20), .clear, .clear,
+                                .black.opacity(0.30)],
+                       startPoint: .top, endPoint: .bottom)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+    /// Hinge shadow and groove down the RIGHT (spine) edge, with
+    /// the pale catch-light just beside the groove where the
+    /// leather bends.
+    private func spineShadow(width: CGFloat, height: CGFloat) -> some View {
+        let grooveX = width - (fullBleed ? 20 : (compact ? 7 : 12))
+        return ZStack(alignment: .topLeading) {
+            HStack(spacing: 0) {
+                Spacer()
+                LinearGradient(colors: [.clear, .black.opacity(0.50)],
+                               startPoint: .leading, endPoint: .trailing)
+                    .frame(width: fullBleed ? 38 : (compact ? 12 : 22),
+                           height: height)
+            }
+            Rectangle().fill(.white.opacity(0.16))
+                .frame(width: 1, height: height)
+                .offset(x: grooveX - 2.5)
+            Rectangle().fill(.black.opacity(0.45))
+                .frame(width: 1.5, height: height)
+                .offset(x: grooveX)
+        }
+        .frame(width: width, height: height)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+    /// The cream page block peeking past the board at the left
+    /// fore-edge and the foot — ruled hairlines, and the board's
+    /// shadow falling onto the leaves beside it.
+    private func pageEdges(width: CGFloat, height: CGFloat) -> some View {
+        let edgeW: CGFloat = fullBleed ? 7 : (compact ? 3.5 : 5)
+        let footH: CGFloat = fullBleed ? 6 : (compact ? 3 : 4.5)
+        return ZStack(alignment: .topLeading) {
+            Rectangle()
+                .fill(LinearGradient(
+                    colors: [Color(hex: "#F7ECD2"), Color(hex: "#E2D0A8")],
+                    startPoint: .leading, endPoint: .trailing))
+                .frame(width: edgeW, height: height)
+            ForEach(0..<3, id: \.self) { line in
+                Rectangle().fill(Color(hex: "#8A5A12").opacity(0.20))
+                    .frame(width: 0.7, height: height)
+                    .offset(x: edgeW * CGFloat(line + 1) / 4)
+            }
+            LinearGradient(colors: [.black.opacity(0.28), .clear],
+                           startPoint: .leading, endPoint: .trailing)
+                .frame(width: 10, height: height)
+                .offset(x: edgeW)
+            Rectangle()
+                .fill(LinearGradient(
+                    colors: [Color(hex: "#E2D0A8"), Color(hex: "#F7ECD2")],
+                    startPoint: .top, endPoint: .bottom))
+                .frame(width: width, height: footH)
+                .offset(y: height - footH)
+            ForEach(0..<2, id: \.self) { line in
+                Rectangle().fill(Color(hex: "#8A5A12").opacity(0.20))
+                    .frame(width: width, height: 0.7)
+                    .offset(y: height - footH * CGFloat(line + 1) / 3)
+            }
+            LinearGradient(colors: [.clear, .black.opacity(0.24)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(width: width, height: 9)
+                .offset(y: height - footH - 9)
+        }
+        .frame(width: width, height: height)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+    /// Edition label on copy/shelf thumbnails: the riwayah (or
+    /// the Arabic title) in gold on deep navy, so copies that
+    /// share the one leather board stay tellable apart.
+    private var compactTitleLabel: some View {
+        let isArabic = title.unicodeScalars.contains { $0.value > 0x600 }
+        return Text(title)
+            .font(isArabic ? GoldenType.quran(size: 16)
+                           : .system(size: 10.5, weight: .bold))
+            .foregroundColor(Color(hex: "#E8C766"))
+            .lineLimit(1)
+            .minimumScaleFactor(0.65)
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .background(Color(hex: GoldenSpec.coverNavyDeep).opacity(0.80))
+            .overlay(Capsule().stroke(
+                Color(hex: GoldenSpec.gold).opacity(0.65), lineWidth: 0.8))
+            .clipShape(Capsule())
+            .shadow(color: .black.opacity(0.35), radius: 4, y: 2)
+            .allowsHitTesting(false)
+    }
+
+    // MARK: Code-drawn fallback (asset missing from the bundle)
+
+    private var drawnCover: some View {
         ZStack {
             LinearGradient(colors: [Color(hex: GoldenSpec.coverNavy),
                                     Color(hex: GoldenSpec.coverNavyDeep)],
@@ -386,8 +630,6 @@ public struct OrnateQuranCover: View {
         .overlay(corners)
         .clipShape(RoundedRectangle(cornerRadius: fullBleed ? 0 : 16))
         .shadow(color: .black.opacity(fullBleed ? 0 : 0.25), radius: 16, y: 8)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Ornate navy and gold Quran cover, \(subtitle)")
     }
     /// Hinge shadow + gold rule down the right (spine) edge and a
     /// pale fore-edge highlight on the left — the cover reads as a
@@ -442,6 +684,69 @@ public struct OrnateQuranCover: View {
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+/// Inside of the board: the title/end endpaper derived from the
+/// cover itself — the same navy leather and gold tooling, soft-
+/// blurred and deepened, framing the cream title sheet (the
+/// reader's chosen page colour) with its double gold rule. The
+/// sheet casts its shadow on the endpaper, the spine hinge
+/// darkens the right edge and the page block lines the left,
+/// so opening the cover lands inside the same physical book.
+/// Content (title/end text) is laid over it by the reader,
+/// inset clear of the sheet's rule.
+public struct QuranEndpaperBackground: View {
+    public var pageColor: Color
+    public init(pageColor: Color = Color(hex: GoldenSpec.mushafCream)) {
+        self.pageColor = pageColor
+    }
+    public var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                Color(hex: GoldenSpec.coverNavyDeep)
+                Image("QuranCover")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .scaleEffect(1.18)
+                    .blur(radius: 24)
+                    .saturation(0.85)
+                Color(hex: GoldenSpec.coverNavyDeep).opacity(0.42)
+                // The cream title sheet pasted inside the board.
+                RoundedRectangle(cornerRadius: 18)
+                    .fill(pageColor)
+                    .padding(.horizontal, 26).padding(.vertical, 34)
+                    .shadow(color: .black.opacity(0.45), radius: 18, y: 6)
+                RoundedRectangle(cornerRadius: 14)
+                    .stroke(Color(hex: GoldenSpec.gold), lineWidth: 1.6)
+                    .padding(.horizontal, 38).padding(.vertical, 46)
+                RoundedRectangle(cornerRadius: 11)
+                    .stroke(Color(hex: GoldenSpec.gold).opacity(0.50),
+                            lineWidth: 1)
+                    .padding(.horizontal, 44).padding(.vertical, 52)
+                // Spine hinge (right) and page block (left).
+                HStack(spacing: 0) {
+                    Rectangle()
+                        .fill(LinearGradient(
+                            colors: [Color(hex: "#F7ECD2"),
+                                     Color(hex: "#E2D0A8")],
+                            startPoint: .leading, endPoint: .trailing))
+                        .frame(width: 6)
+                    LinearGradient(colors: [.black.opacity(0.25), .clear],
+                                   startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 10)
+                    Spacer()
+                    LinearGradient(colors: [.clear, .black.opacity(0.50)],
+                                   startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 34)
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .clipped()
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

@@ -148,7 +148,8 @@ export function Search({ params }: any) {
             {SUGGESTED_BOOKS.map((b) => (
               <TouchableOpacity key={b.title} onPress={() => go(b.route)}
                 accessibilityLabel={b.title} style={{ marginRight: 14, width: 96 }}>
-                <BookCover title={b.title} color={b.color} width={96} />
+                <BookCover title={b.title} color={b.color} width={96}
+                  photoreal={b.route === 'Cover'} />
                 <Text numberOfLines={2} style={{ fontSize: 12, fontWeight: '700',
                   color: '#111', marginTop: 6 }}>{b.title}</Text>
               </TouchableOpacity>
