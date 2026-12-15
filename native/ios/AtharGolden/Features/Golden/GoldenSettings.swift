@@ -31,6 +31,12 @@ public struct GoldenSettingsView: View {
 
     public var body: some View {
         GScreen("Settings", subtitle: "Quran Tayiba · private by default", showBack: true) {
+            group("Video 6 settings") {
+                NavigationLink { GoldenVideo6SettingsView() } label: {
+                    GRow(icon: "magnifyingglass", title: "Search settings",
+                         subtitle: "Guest · appearance · prayer · premium", value: "Guest")
+                }
+            }
             group("Account & Sync") {
                 NavigationLink { GoldenAccountView() } label: {
                     GRow(icon: "person.crop.circle", title: "Account & Sync",

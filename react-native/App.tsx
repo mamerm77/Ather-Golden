@@ -33,6 +33,7 @@ import { Index, Feature } from './src/screens/FeatureIndex';
 import { Directory } from './src/screens/Directory';
 import { GenerationsScreen, PlayerScreen } from './src/screens/video2';
 import { MapPickerV5 } from './src/screens/video5';
+import { AudioSettings, LanguageSettings, AboutPremium, PrayerSettings, LocationSettings } from './src/screens/video6';
 
 /**
  * Quran Tayiba shell: Golden Quran flow (screen recording, 2026-12-15)
@@ -78,6 +79,11 @@ function Shell() {
       case 'Credits': return <Credits />;
       case 'Contact': return <Contact />;
       case 'Follow': return <Follow />;
+      case 'AudioSettings': return <AudioSettings />;
+      case 'LanguageSettings': return <LanguageSettings />;
+      case 'AboutPremium': return <AboutPremium />;
+      case 'PrayerSettings': return <PrayerSettings />;
+      case 'LocationSettings': return <LocationSettings />;
       // Extras (inside Tools/Books)
       case 'Home': return <Home />;
       case 'Reader': return <Reader params={route.params} />;

@@ -17,7 +17,11 @@ Nooraniyah and Quran for Kids, §0.7 — and **Video 4** (474.7 s)
 — Tools/Athkar/Awrad, Khatmah, Index, Qibla & Mosques, Statistics/
 Smart Reminders, Explore and Misbaha, §0.8 — plus a **Video 5 map
 addendum** (parent-supplied Qibla & Mosques discovery detail, §0.9;
-provenance labelled there).
+provenance labelled there) — and the **final Video 6** (722 s)
+— Media Library recitation-video creator, search/download depth,
+Settings/Appearance/Language/Storage, share sheet, and the Arabic
+Books library, §0.10 — plus a **parent-supplied settings scope**
+[S-P] to implement (§0.11; explicitly not frame-verified).
 **Status:** specification, not a
 claim of completion. The gap matrix in §18 states what is actually built.
 
@@ -33,6 +37,8 @@ claim of completion. The gap matrix in §18 states what is actually built.
 | **Mohammed's Video 3, 561 s (9:21), 2026-12-15** | Every screen, element and state tagged **[V3]** below; full timeline in §0.7 (frames at 1/5 s + targeted 1 s frames, timestamps ±5 s) | **Privacy: competition participants' names, share-sheet contacts and personal/system notifications are excluded — not transcribed, not described.** Leaderboard/badge/kids-currency mechanics are recorded as observed behaviour and flagged against §0.4, not endorsed for build. |
 | **Mohammed's Video 4, 474.7 s (7:55), 2026-12-15** | Every screen, element and state tagged **[V4]** below; full timeline in §0.8 (frames `/tmp/v4/f001–f095.jpg` at 5 s intervals, frame *n* ≈ (*n*−1)×5 s, timestamps ±5 s) | **Privacy: personal contacts/names, share-sheet recipients and personal/system notifications are excluded — not transcribed, not described.** Mosque/street names and the mini-player identity are likewise not transcribed. A 5 s sampling misses taps and sheets that open/close between frames; anything resting only on the parent-supplied observation summary is marked *uncertain (between frames)*. |
 | **Video 5 map addendum (parent-supplied)** | Qibla & Mosques discovery detail tagged **[V5-P]** in §0.9: search-this-area/nearby count, place categories, sortable place list, place cards and place detail with Directions/Share | **Provenance limit:** the Video 5 file's sampled-frame timeline appears the same as Video 4's, so these map-discovery details are **parent-supplied, not independently frame-observed or timestamped here**; they close the mosque list/detail/directions specification gap (§16, §18) but must be re-captured before being claimed as frame-verified Golden UI. No place names, addresses or phone numbers are transcribed. |
+| **Mohammed's Video 6, 722 s (12:02), final video** | Every screen, element and state tagged **[V6]** below; full timeline in §0.10. Actual frames were inspected for the segments cited there (Media Library/creator/search/downloads ≈0–360 s, Tools ≈370 s, Settings ≈380–470 s and following settings/language/storage/share segments, Arabic Books ≈500–722 s) | Segment boundaries are approximate (`~`) where the frame inspection supplied them approximately; do not invent finer timestamps, exact option lists, sizes or copy beyond §0.10. **Privacy: share-sheet contacts/recipients and any personal names, notifications or account details are excluded — not transcribed, not described.** Catalogue counts (8/82/160/32/2/7/1/1/1) are Golden's displayed counts, never Tayiba manifest counts. |
+| **Parent-supplied settings scope [S-P]** | Settings/profile/appearance/reading/audio/notifications/general/about/premium/prayer/location/alerts-share scope supplied by the parent agent for implementation, §0.11 | **Not frame-verified.** [S-P] is a build instruction, not evidence of Golden UI, wording, order or defaults. Where [S-P] overlaps [V6], only the §0.10 part is observed; the rest stays [S-P] until captured. |
 | `docs/VIDEO-FEATURES.md` (audit of the same recording at 1 frame/2 s, 139 frames) | Finer timestamps, the ✅/🟡/⛔/❓ status audit of preview + native, the 144-feature registry audit | Statuses were true when written; §18 re-states them against the later Mohammed-directed changes. |
 | `docs/05-golden-quran-deep-dive.md` (App Store listing study, id852497554, v17.1.10) | Listing-claimed scope tagged **[L]**: riwayat, catalogue sizes, linguistics, mutashabihat, kids/Qaida, Hajj/Umrah, widgets/Watch | A listing claim evidences that it is *claimed*, not its quality, licensing or exact UI. Nothing [L]-only is described here as observed UI. |
 | Current Quran Tayiba code (`react-native/` preview, `native/` SwiftUI + Compose) and Mohammed's directions of 2026-12-15 | Everything tagged **[T]** (Tayiba current) and **[M]** (Mohammed-directed divergence) | Native is structurally checked only on the Linux build machine; neither platform is compile-verified here (iOS needs Mac/Xcode, Android needs Android Studio/JDK 17 + SDK 35). |
@@ -53,7 +59,10 @@ access to his phone.
   Mohammed's Video 3 (561 s, 2026-12-15), cited by elapsed seconds (§0.7) ·
   **[V4]** observed in Mohammed's Video 4 (474.7 s, 2026-12-15), cited by
   elapsed seconds (§0.8) · **[V5-P]** parent-supplied Video 5 map detail,
-  not frame-verified (§0.9) ·
+  not frame-verified (§0.9) · **[V6]** observed in Mohammed's final
+  Video 6 (722 s), cited by approximate elapsed seconds (§0.10) ·
+  **[S-P]** parent-supplied settings scope to implement, not
+  frame-verified (§0.11) ·
   **[L]** listing claim ·
   **[T]** Tayiba current behaviour · **[M]** Mohammed-directed ·
   **[P]** proposed where unobserved.
@@ -549,6 +558,152 @@ religious certification (Halal) beyond what the data source asserts
 — label the source of any halal claim. **Gap status:** with this
 addendum the map-picker/mosque-discovery specification gap is
 closed; implementation and frame verification remain open (§18).
+
+
+### 0.10 Video 6 (722 s, final video) — observed timeline [V6]
+
+Privacy note: **personal data in Video 6 is excluded** — share-sheet
+contacts/recipients, personal names, account details and personal/system
+notifications are not transcribed or described; the share sheet is
+specified by structure only. Method/provenance: actual frames were
+inspected for the segments below; boundaries marked `~` are approximate
+and must not be sharpened by guesswork. Everything is **[V6] observed**
+unless marked *uncertain* (exact option set/order/copy/size not
+established by the inspected frames) or **[S-P]** (parent-supplied
+settings scope, §0.11 — not frame-verified). Original-content rule (§21)
+applies throughout: behaviour/layout transfer; backgrounds, book covers,
+tafsir/translation/hadith texts, reciter audio/portraits and catalogue
+data do not. Displayed catalogue counts are Golden's, never Tayiba's.
+
+| Time | Observed [V6] | Not established / gap |
+|---|---|---|
+| **0–~360 s** | **Media Library + recitation-video generation**: My generations / generate-recitation-video flow with a design surface offering **portrait/landscape**, **bright/dark backgrounds**, a **brightness range** control, **reciter** choice, **from/to** verse range, **text size**, **verse display**, and **scrolling translation**; a **prepare** step, a **creating** (rendering/progress) state, and the resulting **generations** list. **Playlists**: create flow with **range** and **repeat**. A **reciter page** with **Download all**. **Search** with filters **All · Surah · Quran Text · Topics · notes · reciters · tafsir books** (labels as inspected; capitalisation/order beyond this set *uncertain*). **Tafsir/translation download** affordances | Exact step order/screen titles, background catalogue, brightness range/step/default, text-size range, scrolling-translation speed/sync rule, verse-display variants, render time/format/resolution, export/share destinations, failure/cancel/retry, storage per generation, playlist range/repeat grammar (count/delay), Download-all scope/size/queue, typed search results per filter, download sizes/progress/completion for tafsir/translation. Recitation/background/translation licensing (§21) |
+| **~370 s** | **Tools** root revisited (transition into Settings; consistent with §12/§0.8.1) | No new Tools behaviour is claimed from this segment |
+| **380–470 s** | **Settings → Appearance**: **colour dots** (scheme swatches), **auto dark** control, **font** control, **tajweed** toggle/control, **topic** (colour-by-topic) control, **player/khatmah transparency** control. Settings rows then seen in sequence: **Account & Sync · Mushaf · Appearance · Reading · Notifications (10 on) · Progress · Language · Hijri · Storage · Support · Contact · Share · Follow · Thanks** (row labels as inspected; grouping/order beyond the sequence *uncertain* — reconcile with §13.1, do not silently overwrite it) | Exact colour-dot set/order/names (the beige/grey/green/turquoise/red/blue/purple set is **[S-P]**, §0.11, not frame-verified here), auto-dark rule (device vs sunset is [S-P]), font family/size range, tajweed/topic option depth, transparency range/default, interiors of Account & Sync/Mushaf/Reading/Progress/Hijri/Support/Contact/Follow/Thanks beyond what other videos show |
+| Following Settings (exact times not supplied) | **Language list of ~18 languages**; switching to **Arabic** re-renders the UI **RTL**. **Storage** surface covering **audio** and **books**. System **share sheet** opened from Share (structure only; contacts excluded) | Exact 18-language set/order/native names, per-language completeness, whether switch needs restart, RTL mirroring quality per screen, storage totals/per-item sizes/delete actions, share payload/link. The 18-language target in §0.11 is [S-P]; [V6] establishes only "~18 listed + Arabic switch flips RTL" |
+| **500–722 s** | **Books — Arabic library**: category list with displayed counts **Mushaf prints 8 · Tafsir 82 · Translations 160 · Hadith 32 · Asbab (causes of revelation) 2 · Word meanings 7 · I'rab 1 · Sarf 1 · Balagha 1**; category interiors; **download prompts showing sizes**; **reader samples** for downloaded/opened books | Exact Arabic category titles/order, book lists/authors/languages per category, prompt copy/buttons, size per title, progress/cancel/failure, reader chrome (search/bookmarks/font/anchoring to ayah), offline behaviour. Counts must never be copied as Tayiba counts (§0.4.3); every text/cover is licence-gated (§21) |
+
+#### 0.10.1 Recitation-video creator & generations [V6]
+
+The creator is a design-then-render flow, not a single form: choose
+orientation (portrait/landscape), background (bright/dark set) and
+brightness, reciter, from/to range, text size, verse display and
+scrolling translation; **prepare**; **creating** progress; the result
+lands in **generations**. Clone rules [P]: live preview at the chosen
+aspect ratio before prepare; range validated (from ≤ to, within one
+surah or stated cross-surah rule); brightness/text-size changes preview
+instantly and never reduce verse legibility below a contrast floor;
+scrolling translation stays synchronised to recitation or is labelled
+unsynchronised; creating shows determinate progress with cancel, and a
+failed render keeps the design for retry; generations list shows
+thumbnail, range, reciter, duration, size, date, play/share/delete;
+export is a real rendered file (music-free by default) using only
+licensed recitation/translation/backgrounds, with surah/ayah source
+label burned in or attached. A saved-design-only placeholder must be
+labelled sample — it is not a generation (§18/§23).
+
+#### 0.10.2 Playlists, reciter page, search & downloads [V6]
+
+Playlist creation takes a **range** and a **repeat** setting [V6] —
+extending §10.5 presets with user range/repeat authoring; repeat
+count/delay grammar remains *uncertain*. Reciter page offers
+**Download all** [V6] (confirming §10.2 live). Search filter set is now
+observed in full as inspected — **All · Surah · Quran Text · Topics ·
+notes · reciters · tafsir books** [V6] — closing the §8 "full chip set"
+gap at label level; per-filter result grammar remains *uncertain*.
+Tafsir/translation entries carry download affordances [V6]; clone:
+size before download, queue/pause/resume/delete through the shared
+download manager (§9.4), downloaded state visible in search, Books and
+Settings → Storage alike, and no download badge without a real pack.
+
+#### 0.10.3 Settings, Appearance, Language, Storage, Share [V6]
+
+Appearance [V6]: colour dots + auto dark + font + tajweed + topic +
+player/khatmah transparency on one surface — §13.3 is updated
+accordingly; exact values remain *uncertain* and the richer scheme/
+dark/icon/font scope is [S-P] (§0.11), not observed. Settings root
+sequence [V6] adds **Thanks** and confirms **Notifications (10 on)** as
+a live count; §13.1 grouping stands unless a capture proves otherwise.
+Language [V6]: ~18 listed, Arabic switch flips the whole UI RTL —
+clone ships a language only with proofread UI + religious content for
+it (§13.7), preserves reader/khatmah position across switch, and
+mirrors chrome without mirroring the Mushaf page itself. Storage [V6]
+covers audio + books (confirming §13.9's two rows live); clone shows
+per-category totals from real packs, per-item delete, and free-space
+honesty. Share [V6] opens the system share sheet; payload/link
+*uncertain*, contacts excluded.
+
+#### 0.10.4 Books Arabic library [V6]
+
+Nine categories with counts 8/82/160/32/2/7/1/1/1 (above) — note
+Mushaf prints **8** here vs **5** in the earlier recording (§9.1):
+counts are catalogue-state, not constants; Tayiba derives every count
+from its licensed manifest and shows its own smaller numbers honestly.
+Category → titles → download prompt **with size** → reader sample
+[V6]. Clone rules [P]: prompt states size, language, source/licence
+line and offline scope before confirming; reader anchors tafsir/
+translation/word-meaning/i'rab/sarf/balagha to the current ayah where
+the work is ayah-indexed, keeps Arabic RTL typography with adjustable
+font, and never presents a sample excerpt as the full book. Asbab,
+i'rab, sarf and balagha depth is scholarly-review-gated (§21).
+
+Consequences for earlier sections: the ayah-video creator moves from
+entry-only [V2] to a specified design/prepare/creating/generations
+flow [V6] (§10.2); playlist range/repeat authoring and reciter
+Download-all are confirmed (§10.2/§10.5); the search filter set is
+closed at label level (§8); Appearance, Language (~18 + Arabic RTL),
+Storage (audio/books) and Share are observed surfaces (§13); Books
+category interiors, size-bearing download prompts and reader samples
+are observed (§9) — while catalogue *content* stays licence-blocked
+and exact option values stay *uncertain*.
+
+### 0.11 Parent-supplied settings scope to implement [S-P] — NOT frame-verified
+
+**Provenance (read first):** the scope below was supplied by the parent
+agent as implementation scope. It is **[S-P], not frame-verified**:
+no row, label, order, default or value here may be claimed as Golden
+behaviour. Where it overlaps [V6] (§0.10.3), the observed part is only
+what §0.10 states. It is specified so implementation has one checklist;
+frame verification remains a §20 capture item.
+
+- **Profile:** guest-first profile surface; profile **search**;
+  no sacred content behind account/profile (§0.4).
+- **Appearance schemes:** colour schemes **beige · grey · green ·
+  turquoise · red · blue · purple**; **dark** mode with **auto**
+  following **device** or **sunset**; **app icon** colour choice;
+  **font** choice/size. (Colour dots + auto dark + font are [V6];
+  this scheme set, sunset rule and icon choice are [S-P].)
+- **Reading:** layout options; page colours; tajweed; transparency;
+  marks; keep-awake; clock; auto-next. (Tajweed/topic/transparency
+  controls are [V6]; layouts/marks/awake/clock/auto-next depth [S-P],
+  subject to Mohammed's reader rules §6.3 which always win.)
+- **Audio:** offline management; storage; cache controls.
+- **Notifications:** master switch + category toggles (the live
+  "10 on" count is [V6]; master/category structure [S-P]).
+- **General:** language picker targeting **18 languages** (~18 listed
+  + Arabic RTL switch are [V6]; the exact 18 and completeness [S-P]).
+- **About:** premium entry; version; contact; share; rate; privacy;
+  terms; website; socials. (Contact/Share/Follow rows are [V6];
+  rate/privacy/terms/website/social set [S-P]; only real published
+  channels/links may be listed — never invented.)
+- **Premium:** plans surface; **sacred content is never locked**
+  behind premium (§0.4.2) — premium may cover convenience/supporter
+  value only, stated plainly on the plans surface.
+- **Prayer:** calculation method with **angles**; **Asr** rule;
+  **timezone**; **Hijri** adjustment; per-prayer **sound** and
+  **offset**. (Hijri row is [V6]; method/angles/Asr/timezone/sound/
+  offset depth [S-P]; values need named-authority sourcing.)
+- **Location:** city picker; map picker.
+- **Alerts:** share action. (Alerts feed/share grammar is [V2] §11;
+  this settings-scope share entry is [S-P].)
+
+Clone rules [P]: every [S-P] control must be a real door with live
+effect or labelled planned — no fake toggles, plans, prices, links or
+channels; premium never gates Quran/athkar/prayer content; prayer
+method changes recompute times everywhere (strip, notifications,
+calendar) with the method named beside the times; location changes
+recompute prayer/Qibla/nearby together; sunset-auto uses the chosen
+location's sunset, labelled as such.
 
 ---
 
@@ -1218,8 +1373,10 @@ swipe (no tab swipe exists). Every gesture has a non-gesture equivalent
 - Sheet over dimmed previous screen; search field top with placeholder
   "Search: Page, Surah, Reciter, etc." and `×`/Cancel; keyboard up.
 - Filter chips row (brown selected): **All · Surah · Quran Text ·
-  Arabic Quran Topics · …** (further chips scroll horizontally; full set
-  not captured — §20).
+  Topics · notes · reciters · tafsir books** — full set as inspected
+  in Video 6 [V6 §0.10.2] (earlier recording read "Arabic Quran
+  Topics" [V]; label wording/order beyond the inspected set
+  *uncertain*).
 - **Books** shelf: horizontal book covers with download badges (f029).
 - **Juz'** chip row: Juz' 16 · 17 · 18 · 19 · … (all 30, scrollable).
 - **Suggestions:** surah cards two-up with Arabic + transliteration
@@ -1241,7 +1398,7 @@ swipe (no tab swipe exists). Every gesture has a non-gesture equivalent
 - Arabic Quran Topics: Tayiba has 10 sample topics [T]; clone needs a
   sourced, review-badged topic index — Partial.
 
-**Current:** Page/Surah/Ayah/Reciter modes + chips + 30 juz + suggestions
+**Current:** Page/Surah/Ayah/Reciter modes + chips (notes/tafsir-books filters to align with [V6]) + 30 juz + suggestions
 [T]; suggested shelf has dismiss + save-to-list labelled not-downloaded,
 no download badges — Partial (VIDEO §3.2).
 
@@ -1264,16 +1421,21 @@ no download badges — Partial (VIDEO §3.2).
   Books (82), Translations (160), Hadith Books, Arabic Causes of
   Revelation, Arabic Meanings of Words, Arabic Grammar (I'rab), Arabic
   Morphology (Sarf), Arabic Balaghah [V counts as shown; clone counts
-  come from the manifest, §0.4.3].
+  come from the manifest, §0.4.3]. **Video 6 Arabic library [V6
+  §0.10.4]: Mushaf prints 8 · Tafsir 82 · Translations 160 · Hadith
+  32 · Asbab 2 · Word meanings 7 · I'rab 1 · Sarf 1 · Balagha 1** —
+  prints 8 vs 5 earlier proves counts are catalogue-state, not
+  constants.
 
 ### 9.2 Behaviour
 
 - Change → copies carousel / Add-copy picker (§5, §5.3) [V1]; selecting a copy makes
   it Current everywhere (cover, reader, Dashboard).
-- Category → book list (cover, title, author, language, size, download
-  state) → book detail [P, not observed]: description, contents,
-  download/read, licence/source line. Reading a tafsir/translation opens
-  it anchored to current ayah where applicable [P].
+- Category → book list → **download prompt showing size** → **reader**
+  [V6 §0.10.4; interiors/prompts/reader samples observed, exact prompt
+  copy and reader chrome *uncertain*]. Book detail (description,
+  contents, licence/source line) remains [P]. Reading a tafsir/
+  translation opens it anchored to current ayah where applicable [P].
 - Suggested dismiss persists; save-to-list persists; neither pretends a
   download happened [T].
 - Downloaded row swipe → remove download (keeps licence/entitlement);
@@ -1282,7 +1444,10 @@ no download badges — Partial (VIDEO §3.2).
 **Video 2 confirmation [V2]:** Books Library live shows **My Quran
 Copies**, **downloaded** books and **suggested** books together — the
 §9.1 group structure is observed behaviour, not only frame inference.
-Category interiors, book detail and download progress remain §19 items.
+**Video 6 [V6]:** Arabic-library category interiors, size-bearing
+download prompts and reader samples are observed (§0.10.4); book
+detail depth, download progress/cancel/failure and reader chrome
+remain §19 items.
 
 ### 9.3 States
 
@@ -1333,16 +1498,19 @@ Tayiba: row with offline copy count only — Missing/Partial.
   lock-screen controls, ayah highlight in reader, resume position.
 - "+N more" → full section list with same row pattern.
 - Playlists: **9 preset playlists observed [V2]** (§10.5) plus user
-  playlists — create/rename/delete/reorder; add from reader/audio/
-  search; mixed listen/read items; offline prefetch with total size;
-  share as references-only link/QR [P, doc 05 §9]. Tayiba: create/
-  delete/play sample [T]; the preset set is Missing (§18).
-- Generations → ayah-video creator: the **My generations / create
-  first video** entry is observed live [V2]; the creator flow itself
-  remains [L]: pick ayah range, template
-  (9:16/1:1), licensed recitation audio, translation line, source label,
-  export/share; music-free by default. Tayiba: **Missing** (registry
-  placeholder) — the card must not fake a creator.
+  playlists with **create flow taking range + repeat [V6 §0.10.2]**;
+  rename/delete/reorder, add from reader/audio/search, offline
+  prefetch with total size, share as references-only link/QR [P].
+  Tayiba: create/delete/play sample [T].
+- Generations → ayah-video creator: entry observed live [V2]; the
+  **creator flow is observed [V6 §0.10.1]**: portrait/landscape,
+  bright/dark backgrounds, brightness range, reciter, from/to range,
+  text size, verse display, scrolling translation, prepare, creating
+  progress, generations list. Clone rules in §0.10.1 (live preview,
+  contrast floor, cancel/retry, real rendered export, licensed media,
+  music-free by default, source label). Tayiba: shallow saved-design
+  surface only — **Sample** until real rendering/export exists; the
+  card must not fake a generation.
 
 ### 10.3 Listen / Watch player [V2]
 
@@ -1584,6 +1752,15 @@ list cards on grey; section labels small grey above groups.
 | General | Language (**English**) › · Hijri Date (**Rajab 06**) › · Storage & Downloads › |
 | Support | Contact Us › · Share the app › · Follow Us › · Credits › |
 
+**Video 6 sequence [V6 §0.10.3]:** Account & Sync · Mushaf ·
+Appearance · Reading · Notifications (**10 on**) · Progress ·
+Language · Hijri · Storage · Support · Contact · Share · Follow ·
+**Thanks** — grouping/order beyond this sequence *uncertain*; the
+table above stands until a capture proves otherwise. The richer
+profile/schemes/reading/audio/notifications/general/about/premium/
+prayer/location/alerts scope is **[S-P] parent-supplied, not
+frame-verified** (§0.11).
+
 Row pattern: small brown/gold glyph, label, value in grey, chevron.
 Values are live (notification count updates as toggles change [T]).
 
@@ -1594,7 +1771,14 @@ optional account, sync scope listed (bookmarks, copies, khatmah, athkar,
 prefs), export-my-data, delete account, privacy line. Tayiba: toggle
 only — Partial. No sacred content behind account.
 
-### 13.3 Appearance [V/VIDEO §5.2–5.5]
+### 13.3 Appearance [V/VIDEO §5.2–5.5] + [V6] + [S-P]
+
+Observed [V6 §0.10.3]: **colour dots, auto dark, font, tajweed,
+topic, player/khatmah transparency** on one surface (exact dot set/
+values *uncertain*). Parent-supplied scope [S-P §0.11]: schemes
+beige/grey/green/turquoise/red/blue/purple, dark auto by device or
+sunset, app-icon colour, font choice — implement as real controls,
+never claim as Golden UI.
 
 - Page colour swatches: cream / green / blue / pink / black (selected
   ring). Applies to reader page ground (§2.1 contrast gates).
@@ -1649,7 +1833,11 @@ levels from local record (pages/athkar/misbaha), no streaks, no
 leaderboard, hide-counts option. Tayiba: descriptive screen from local
 record [T] — Partial.
 
-### 13.7 Language [V/VIDEO §5.8]
+### 13.7 Language [V/VIDEO §5.8] + [V6] + [S-P]
+
+Observed [V6]: **~18 languages listed; Arabic switch re-renders the
+UI RTL**. Target set of 18 with completeness per language is [S-P
+§0.11].
 
 List with native names: العربية, English, Indonesia, हिन्दी, اردو,
 Türkçe, Shqip, Français, Deutsch, Azərbaycanca, বাংলা, کوردی, 简体中文,
@@ -1668,8 +1856,10 @@ Tayiba: ±day chips [T] — Match in behaviour.
 ### 13.9 Storage & Downloads
 
 Rows: Manage downloaded audio files · Books storage management [V/VIDEO
-§5.10] → download manager (§9.4) with per-category totals. Tayiba: row
-with offline copy count only — Partial.
+§5.10], confirmed live as **audio + books storage [V6 §0.10.3]** →
+download manager (§9.4) with per-category totals. Audio offline/
+storage/cache depth is [S-P §0.11]. Tayiba: row with offline copy
+count only — Partial.
 
 ### 13.10 Support
 
@@ -1923,21 +2113,21 @@ not compile-verified here). "Sample" = labelled placeholder content.
 | Watch verse video | Ya-Sin verse video, up next, Play on TV, Video settings, landscape [V2] | **No Watch surface** | Missing / Licence |
 | Khatmah bar | % + wird overlay in reader | % + wird + rule, pointer-transparent, transparency pref | Match |
 | Vertical scroll / landscape | View menu + vertical scroll + Vertical with translation observed [V2 48–57 s]; Explore spreads [V2 21–45 s]; Watch landscape [V2]; reader landscape still settings-claim | Labelled gaps; visible clock works | Missing (labelled) |
-| Search | Chips, books shelf+badges, juz row, suggestions | Modes+chips+30 juz+suggestions+ayah FTS; shelf dismiss/save, **no download badges**; topics sample (10) | Partial |
+| Search | Chips **All·Surah·Quran Text·Topics·notes·reciters·tafsir books [V6]**, books shelf+badges, juz row, suggestions, tafsir/translation download [V6] | Modes+chips+30 juz+suggestions+ayah FTS; shelf dismiss/save, **no download badges**; topics sample (10); notes/tafsir-books filters to align | Partial |
 | Tools hub | Athkar/Khatmah cards (due/complete states, Resume, day-of-plan, pages-left), prayer strip with live countdown, Qibla & Mosques **LIVE satellite preview** (bearing/nearest/nearby), Statistics cards, Explore grid [V4 0–5, 220–230, 270–300, 395–405 s] | Same structure; due set + stats real; **Dubai times default, no `--:--` state**; Ramadan countdown labelled; **no LIVE satellite preview card** | Partial |
-| Settings root | §13.1 structure/values | All rows; live "N on"; Account toggle only | Partial |
-| Appearance | Swatches, auto-dark, font slider, tajweed/topic, transparency 60% | Colour+themes, A−/A+, toggles; **no auto-dark, no app-wide font, transparency chips** | Partial |
+| Settings root | §13.1 + [V6] sequence incl. **Thanks**, Notifications **10 on**; [S-P] profile/premium/prayer/location scope (§0.11) | All rows; live "N on"; Account toggle only; [S-P] scope not yet built/verified | Partial |
+| Appearance | Colour dots, auto dark, font, tajweed, topic, player/khatmah transparency [V6]; schemes beige/grey/green/turquoise/red/blue/purple + sunset-auto + app-icon colour [S-P] | Colour+themes, A−/A+, toggles, auto-dark-by-device; **no [S-P] scheme set/sunset/icon, transparency chips** | Partial |
 | Notifications | Full toggle set §13.5 | Full set persisted, fasting off; scheduling iOS-prayer-only/Android planned; preview sends nothing (labelled) | Partial |
-| Language | 27 [L], long native list | Few chips, UI not localised | Partial |
+| Language | **~18 listed, Arabic switch flips UI RTL [V6]**; 27 [L] listing claim; 18-language target [S-P] | Few chips, UI not localised, no full RTL switch | Partial |
 | Hijri adjust | Slider | ±day chips | Match |
-| Storage | Audio + books management | Offline copy count row only | Partial |
+| Storage | **Audio + books storage [V6]**; audio offline/cache [S-P] | Offline copy count row only | Partial |
 | Contact/Follow/Credits | FB/X, transliteration credit | Honest empty/contact, real credits incl. licence flags | Match (honest) |
 | Athkar / Awrad | Hub search + Morning 24 · Evening 22 · Sleep 15 · After prayer 15 · **Awrad book (cover, 7 sections, 189 duas, Open the duas)**, Favorites, **full Hisn list (~100 categories)**, reader (Arabic/translation/source/translation-credit, Play the verses, counter, % progress, share), daily-reminder sheet, Wird complete [V4 5–220 s] | Search+star+counter+complete; sample items, 16/132 chapters; **no Awrad book/sections, full Hisn list, Play-the-verses, reminder sheet**; bell/menu partial | Partial/Licence |
 | Khatmah | Create, named special plans, reminder time/prayer, continuous, details (ring %, Pause, Resume/Mark done/Add pages/Restart), **Daily Wird dated rows + upcoming-wird sheet (mark previous part done, reset date to today), Read-up-to page wheel + Save, Progress-saved toast, restart confirm** [V4 230–300 s] | Create/continuous/details/dated wird/continue/mark/add/restart; **plans are chips, no reminder picker/scheduling, no Read-up-to wheel or wird sheet in this shape** | Partial |
 | Qibla & Mosques | Loading/failure, map picker, satellite+compass+pins, **street-to-regional zoom, 200-nearby count, Tools LIVE preview** [V4 300–340 s]; **search-this-area + nearby count, categories Mosques/Islamic Schools/Halal/Shops, list sort Closest/Highest rating/Name, cards (photo/rating/distance/Open now/address), detail (photo/rating/reviews/Open now/phone/Directions/Share)** [V5-P §0.9] | City chips, drawn preview, sample mosques, fixed bearing, separate OSM Nearby door; **no satellite map, pins, categories, sortable list, place detail, or LIVE state** | Missing/Partial (spec gap closed [V5-P], build + frame verification open) |
 | Alerts | Hadith cards + explanation + **dorar.net source, Share with Copy Text / Copy Image, Open → in-app web** [V2] | 5 sample, translation+grade, Share/Open/read; **no Copy Text/Image, no in-app web Open**, no explanation | Partial/Licence |
-| Audio | Generations/create-first-video, playlists + 9 presets, categories Suggested/Murattal/Mujawwad/Hadr, reciter surah list + Download all + play [V2], 6 reciter sections, +N more | Sections+search+playlists sample; **video creator, presets, Download-all shape missing**; translated = labels | Partial/Missing |
-| Books | Copies+Change, downloaded, suggested+download [V2 confirmed live], 9 categories w/ counts | Copies/add; downloaded=copies only; suggested dismiss/save labelled; preview counts/sample shelves | Partial/Licence |
+| Audio | **Creator design (portrait/landscape, bright/dark backgrounds, brightness, reciter, from/to, text size, verse, scrolling translation) → prepare → creating → generations [V6]**; playlist create range+repeat [V6]; presets, categories, reciter Download all [V2/V6] | Sections+search+playlists/presets sample; creator is shallow saved-design, **no real render/export**; translated = labels | Partial/Sample |
+| Books | Copies+Change, downloaded, suggested [V2]; **Arabic library 8/82/160/32/2/7/1/1/1, category interiors, download prompts with sizes, reader samples [V6]** | Copies/add; downloaded=copies only; suggested dismiss/save labelled; preview counts/sample shelves, no size-prompt/reader depth | Partial/Licence |
 | Editions | Hafs prints 2001/1985/2017, Qaloon (King Fahd), Warsh (Madinah Arabic) in Add-copy picker [V1 130–197 s]; Hafs classic/modern [L] | Hafs leaf; Warsh/Qaloon unlicensed sample; picker shape missing (Add-copy row above) | Licence-blocked / Partial |
 | Linguistics/mutashabihat/encyclopedia | Claimed [L] | Sample/labelled or registry placeholder | Partial/Missing |
 | Kids/Qaida/Hajj/zakat/widgets/Watch | Claimed [L] | Registry placeholders (49 no-screen features), gated | Missing (gated) |
@@ -1945,6 +2135,13 @@ not compile-verified here). "Sample" = labelled placeholder content.
 | Misbaha | Bead-ring counter, chips, stat pills, completion screen, Share progress level (text), Continue/Back to list [V3 §0.7, V4 405–475 s] | Video-3 clone surfaces in preview+native (sample-labelled); completion/share parity to verify against V4 | Partial |
 | Registry 144 | — | 95 real screens via Directory, 49 labelled planned; 60/60 preview routes reachable | Internal QA only |
 
+**Reading the matrix (Video 6 + [S-P] update):** Video 6 closes the
+creator flow, search filter set, Appearance/Language/Storage/Share
+surfaces and Books interiors/prompts/reader samples as observed [V6]
+(§0.10); Tayiba's creator remains sample (no real render/export),
+catalogue content licence-blocked, language/RTL and storage depth
+partial. The parent-supplied settings scope [S-P] (§0.11) is build
+scope, not evidence, and is audited as such in §23.
 **Reading the matrix (Video 4/5 update):** Video 4 moves the full
 Athkar/Awrad flow, Khatmah details/Daily Wird/Read-up-to/restart,
 Index juz sections, satellite Qibla zoom + nearby counts,
@@ -2019,14 +2216,20 @@ not be described as Golden behaviour until captured:
    grammar/persistence, vertical boundary/anchoring and translation
    interleaving/source, and zoom range/step/%-basis/tajweed threshold,
    which remain unobserved.
-4. Search: full chip set, typed results per filter, topics index,
-   reciter/book result screens, recent searches.
-5. Books: category interiors, book detail, reader for tafsir/
-   translation, download progress, storage management screens.
-   **Now observed [V2]:** Books Library copies/downloaded/suggested
-   live (§9).
-6. Audio: sleep timer, playlist creation/editing, generations/video
-   creator flow beyond create-first-video, download queue behaviour.
+4. Search: typed results per filter, topics index depth,
+   reciter/book result screens, recent searches. **Now observed
+   [V6]:** full filter set All·Surah·Quran Text·Topics·notes·
+   reciters·tafsir books and tafsir/translation download affordances
+   (§0.10.2) — result grammar/sizes/progress remain unobserved.
+5. Books: book detail depth, download progress/cancel/failure,
+   reader chrome. **Now observed [V2]:** copies/downloaded/suggested
+   live (§9). **Now observed [V6]:** Arabic-library categories
+   8/82/160/32/2/7/1/1/1, category interiors, download prompts with
+   sizes, reader samples (§0.10.4).
+6. Audio: sleep timer, playlist editing depth, creator exact option
+   values/render/export/failure states, download queue behaviour.
+   **Now observed [V6]:** creator design/prepare/creating/generations,
+   playlist create range+repeat, reciter Download all (§0.10.1–2).
    **Now observed [V2]:** Listen/Watch player (repeat range, speed,
    download, amplifier, Play on TV, Follow, Replay verse), Audio
    Settings (select reciter, continue toggle), reciter list (search,
@@ -2051,9 +2254,14 @@ not be described as Golden behaviour until captured:
    observed [V3/V4]:** Misbaha full flow (§0.7, §0.8.8), Explore grid,
    Statistics/More Insights/Smart Reminders (§0.8.7) — except metric
    formulas, weekly-report surface, and Clear-statistics scope.
-9. Settings: Account, Appearance, Reading, Progress Levels, Language,
-   Storage sub-screens in full (only root + Notifications + Hijri
-   captured in gq2; Appearance/Reading detail rests on VIDEO-FEATURES).
+9. Settings: Account, Reading, Progress Levels interiors in full;
+   Appearance exact values; Language exact ~18 set; Storage
+   totals/delete depth. **Now observed [V6]:** Appearance colour
+   dots/auto dark/font/tajweed/topic/transparency, root sequence
+   incl. Thanks + Notifications 10 on, ~18-language list + Arabic
+   RTL switch, audio/books Storage, share sheet (§0.10.3). The
+   [S-P] profile/schemes/premium/prayer/location scope (§0.11) is
+   **not frame-verified** and stays in this list until captured.
 10. Athkar: bell/menu contents, counter long-press/reset, exact Hisn
     chapter total, search behaviour, reminder-sheet trigger/outcome,
     Wird-complete exact presentation. **Now observed [V4]:** hub
@@ -2074,11 +2282,16 @@ not be described as Golden behaviour until captured:
     Video 5 detail [V5-P] (§0.9) — specification gap closed, frame
     verification still outstanding**; do not claim them as
     frame-observed until captured.
-13. Listing-only: linguistics tabs, mutashabihat, encyclopedia, Qaida,
-    kids mode, Hajj/Umrah, zakat, widgets, Watch, Spotlight, iPad/Mac/TV.
+13. Listing-only: mutashabihat, encyclopedia, Hajj/Umrah + Reward
+    interiors, widgets, Watch, Spotlight, iPad/Mac/TV. (Qaida, kids,
+    zakat observed [V3]; linguistics categories/reader samples
+    observed [V6] at surface level.)
 14. Accessibility (VoiceOver order/labels), Dynamic Type extremes,
-    Arabic-UI mirroring, performance/storage behaviour, error states
-    beyond Qibla failure, offline behaviour.
+    Arabic-UI mirroring quality per screen (Arabic RTL switch itself
+    observed [V6]), performance/storage behaviour, error states
+    beyond Qibla failure, offline behaviour, real leaderboard
+    backend/identity, premium plans/prices and prayer-method depth
+    ([S-P] until captured).
 
 ---
 
@@ -2133,18 +2346,23 @@ recording so nothing personal is captured at all.)*
    Video settings full list and up-next queue.
 
 **Priority 2 — settings & search (screenshots, scrolled):**
-5. Settings → each row: Account & Sync, Appearance, Reading, Progress
-   Levels, Language (full list), Storage & Downloads (both rows),
-   Contact, Follow, Credits — top and bottom of each.
-6. Search: scroll chips to the end; type a surah, a page number, an
-   Arabic word, a reciter; screenshot each result set; open Arabic
-   Quran Topics.
+*(Video 6 already covers: Appearance controls, Settings sequence,
+~18-language list + Arabic RTL, audio/books Storage, share sheet,
+search filter set, creator flow, Books interiors/prompts/reader
+samples — §0.10. Capture only the gaps below; in particular frame-
+verify or refute the [S-P] scope §0.11.)*
+5. Settings → Account & Sync, Reading, Progress Levels interiors;
+   Appearance colour-dot set + auto-dark rule + font options;
+   Language full list; Storage totals + delete; Thanks/Credits;
+   any profile/premium/prayer-method/location surfaces [S-P].
+6. Search: type a surah, page number, Arabic word, reciter, note,
+   tafsir book; screenshot each filter's result set.
 
 **Priority 3 — library & audio:**
-7. Books: Change copies; one category interior; one book detail; start
-   a download (progress + storage); Downloaded Books row actions.
-8. Audio: My Playlists create/edit flow; Download all (pause on size/
-   queue); Create your first video flow to export screen.
+7. Books: one book detail; download progress/cancel/failure; reader
+   chrome (search/bookmarks/font); Downloaded Books row actions.
+8. Audio: playlist edit flow; Download-all size/queue; creator
+   export/share destinations, render failure, generation delete.
 
 **Priority 4 — worship:**
 9. Tools: tap prayer strip; Statistics cards detail; Misbaha; Islamic;
@@ -2263,8 +2481,170 @@ until replaced by licensed, proofread content.
       labelled until captured/licensed.
 - [ ] Arabic shaping goldens, RTL mirroring, VoiceOver, 200% text,
       Reduce Motion, offline reader/athkar/downloads — all pass.
+- [ ] Creator [V6]: portrait/landscape, bright/dark backgrounds,
+      brightness, reciter, from/to, text size, verse display,
+      scrolling translation, prepare → creating (progress/cancel) →
+      generations; real rendered export, licensed media, source label.
+- [ ] Search [V6]: filters All·Surah·Quran Text·Topics·notes·
+      reciters·tafsir books with honest per-filter results;
+      tafsir/translation download with size + queue.
+- [ ] Settings [V6]: Appearance dots/auto dark/font/tajweed/topic/
+      transparency live; Notifications live count; ~18 languages
+      with Arabic RTL switch preserving position; Storage audio+books
+      totals/delete; Share sheet. [S-P] scope (§0.11) built as real
+      doors or labelled planned — profile/guest+search, schemes,
+      sunset-auto, app-icon colour, reading layouts/marks/awake/
+      clock/auto-next, audio offline/cache, notifications master+
+      categories, about/rate/privacy/terms/website/socials (real
+      links only), premium plans with sacred content never locked,
+      prayer method/angles/Asr/timezone/Hijri/per-prayer sound+offset,
+      location city+map, alerts share.
+- [ ] Books [V6]: nine Arabic-library categories with manifest
+      counts (never 8/82/160/32/2/7/1/1/1 copied), interiors,
+      size-bearing download prompts, ayah-anchored reader.
 - [ ] Licences verified: page SVG, font, translations/tafsir/reciters,
-      athkar/hadith corpus, map data. Manifest counts = UI counts.
+      athkar/hadith corpus, map data, creator backgrounds/audio.
+      Manifest counts = UI counts.
+
+---
+
+## 23. Final completeness audit — Videos 1–6 (+ [S-P]) [V6 close-out]
+
+**Snapshot & method.** Audited at the Video 6 spec revision against
+the current Quran Tayiba preview/native surfaces (native structurally
+checked, not compile-verified here) and §§0.5–0.11/§18. Each row is
+one auditable surface/flow with exactly one primary status:
+**Implemented** (surface/flow works with real local behaviour),
+**Sample** (surface exists but content/depth is labelled sample,
+simulated or partial), **Licence-blocked** (cannot ship the real
+content until rights/scholarly verification), **Missing** (no honest
+surface yet). Counts are **audit-row counts, not a completeness
+percentage** — rows differ in size, and a Sample row can still block
+release. [V5-P] and [S-P] rows are parent-supplied, not
+frame-verified, and are counted separately so observed coverage is
+never inflated. No personal names/contacts are included.
+
+**Totals: 63 audit rows — Implemented 18 · Sample 32 ·
+Licence-blocked 7 · Missing 6.**
+
+| Source | Rows | Implemented | Sample | Licence-blocked | Missing |
+|---|---:|---:|---:|---:|---:|
+| V1 | 6 | 4 | 1 | 1 | 0 |
+| V2 | 10 | 1 | 8 | 1 | 0 |
+| V3 | 14 | 8 | 4 | 1 | 1 |
+| V4 | 8 | 3 | 3 | 2 | 0 |
+| V5-P | 3 | 0 | 3 | 0 | 0 |
+| V6 | 11 | 1 | 7 | 2 | 1 |
+| S-P | 11 | 1 | 6 | 0 | 4 |
+| **All** | **63** | **18** | **32** | **7** | **6** |
+
+| Source | Surface / flow | Status | Remaining gap |
+|---|---|---|---|
+| V1 | Reader pills + bookmark toasts | Implemented | Toast pair + pills in preview/native; play-pill function still unconfirmed in Golden |
+| V1 | Four-tab Index (Surah/Parts/Notes/Bookmarks) | Implemented | Surface + jumps; note-editor depth sample |
+| V1 | Vertical copies carousel + Current/Open/Continue | Implemented | Original cover art; edit-pencil sheet depth partial |
+| V1 | Add-copy segmented picker + name gate + download card | Sample | Flow surface; downloads simulated, editions licence-gated |
+| V1 | Explore Mode surface + mini-page scrubber | Implemented | Filter/ellipsis depth partial |
+| V1 | Edition content (Hafs prints/Qaloon/Warsh) | Licence-blocked | No licensed Warsh/Qaloon/print packs verified |
+| V2 | Explore spreads + view menu + vertical/translation modes | Implemented | Translation source labelled; spread end-pairing to verify |
+| V2 | Zoom slider % + tajweed zoom | Sample | Slider live; tajweed colour layer needs licensed data |
+| V2 | Listen/Watch player controls | Sample | Controls surface; recitation depth sample/licence-gated |
+| V2 | Audio Settings + reciter list Visit/download | Sample | Sample reciters; download scope simulated |
+| V2 | 9 preset playlists Apply & Play/Save | Sample | Names/flow; contents authored sample, reciter depth gated |
+| V2 | Watch verse video + up next + TV + landscape | Sample | Sample video surface; catalogue/TV protocol unverified |
+| V2 | Books copies/downloaded/suggested | Sample | Downloaded = copies only; suggested sample |
+| V2 | Media Library categories + reciter Download all | Sample | Categories surface; catalogue/download depth gated |
+| V2 | Notifications hadith Copy Text/Image + in-app web | Licence-blocked | Sample hadith; explanation corpus licence-gated |
+| V2 | Tools Today's Worship + prayer strip + Qibla LIVE | Sample | LIVE semantics undefined; location defaults partial |
+| V3 | Misbaha counter/chips/completion/share | Implemented | Private completion; small-control functions to verify |
+| V3 | Dhikr list add/edit + prayer-relative reminders | Implemented | Reminder scheduling native-dependent |
+| V3 | Tasbih Competition leaderboard | Sample | Simulated/sample-labelled; no backend/accounts/identity |
+| V3 | Progress Levels 75 badges + shine/daily goal | Sample | Badge surface; earning rules/content original-sample |
+| V3 | Tasbih Statistics + Today's Wird + custom tasbehas | Implemented | Wird formula defined locally, not Golden's |
+| V3 | Misbaha Settings + export/delete | Implemented | Delete scope/undo to verify |
+| V3 | Islamic Calendar events + remind-a-day-before | Implemented | Event set original; notification scheduling native-dependent |
+| V3 | Names of Allah 99 grid + expand/share | Licence-blocked | List/meanings need sourced licence + scholarly check |
+| V3 | Zakat Simple/Advanced + nisab | Implemented | Manual/sample prices; fiqh sign-off required |
+| V3 | Ramadan Make-up years/day states | Implemented | Default-state logic defined locally |
+| V3 | Qaida Nooraniyah 17 lessons | Sample | Lesson surface; audio/content licence-gated |
+| V3 | Quran for Kids 10 worlds/51 lessons + parents gate | Sample | Sample lessons/XP; child-privacy + audio gated |
+| V3 | Tools Explore grid + Kids section | Implemented | Hajj/Reward interiors still missing (below) |
+| V3 | Hajj & Umrah Guides + Reward by Sharing interiors | Missing | Tiles only; never opened in any video |
+| V4 | Tools root Athkar/Khatmah/prayer/Qibla/Statistics/Explore | Implemented | Counts manifest-honest; LIVE label rule §0.8.1 |
+| V4 | Athkar hub/Favorites/full Hisn list | Licence-blocked | List surface; corpus depth licence-blocked |
+| V4 | Athkar/Awrad reader counter/source/Play verses | Sample | Sample items; translation credits per item required |
+| V4 | Awrad book cover/7 sections/189 + reminder sheet | Licence-blocked | Original cover; corpus licence-blocked |
+| V4 | Khatmah details/Daily Wird/Read-up-to/restart | Implemented | Pause/history/… depth partial |
+| V4 | Qibla satellite map/compass/pins/zoom/nearby counts | Sample | Drawn/sample data; licensed map + radius definition open |
+| V4 | Statistics/More Insights/Smart Reminders | Sample | Surfaces live; metric formulas locally defined |
+| V4 | Misbaha completion/share/chip switching | Implemented | Share text only; no leaderboard tie-in |
+| V5-P | Search-this-area + nearby count | Sample | Parent-supplied spec; build/frame verification open |
+| V5-P | Place categories Mosques/Schools/Halal/Shops | Sample | OSM-pattern door; halal claim sourcing open |
+| V5-P | Sortable place list/cards/detail/Directions/Share | Sample | Sample places; ratings/photos/phone licence-gated |
+| V6 | Creator design: orientation/backgrounds/brightness/reciter/range/text/verse/scrolling translation | Sample | Shallow saved-design surface; full design parity open |
+| V6 | Prepare → creating → generations + export | Missing | No real rendering/export file yet |
+| V6 | Playlist create range + repeat | Sample | Create surface; repeat grammar/count/delay open |
+| V6 | Reciter page Download all | Sample | Simulated/partial; catalogue licence-gated |
+| V6 | Search filters All/Surah/Quran Text/Topics/notes/reciters/tafsir books | Sample | Notes/tafsir-books filters + result depth to align |
+| V6 | Tafsir/translation download | Licence-blocked | No real packs/queue; texts licence-blocked |
+| V6 | Settings Appearance dots/auto dark/font/tajweed/topic/transparency | Sample | Partial controls; exact scheme/value parity open |
+| V6 | Settings root sequence incl. Thanks + Notifications 10 on | Implemented | Live count; Thanks interior partial |
+| V6 | Language ~18 + Arabic RTL switch | Sample | Few languages; UI localisation/RTL depth open |
+| V6 | Storage audio + books + share sheet | Sample | Copy-count row only; totals/delete open |
+| V6 | Books Arabic library 9 categories/interiors/prompts/reader | Licence-blocked | Sample shelves; catalogue licence-blocked |
+| S-P | Profile guest + search | Missing | Parent-supplied scope; not frame-verified, not built as specified |
+| S-P | Schemes beige/grey/green/turquoise/red/blue/purple + dark auto device/sunset + app-icon colour + font | Missing | Parent-supplied; partial themes/auto-dark only |
+| S-P | Reading layouts/page colours/tajweed/transparency/marks/awake/clock/auto-next | Sample | Partial reading prefs; full scope open |
+| S-P | Audio offline/storage/cache | Missing | No cache manager surface |
+| S-P | Notifications master + categories | Sample | Category toggles persisted; master/scheduling partial |
+| S-P | General language 18 | Sample | See V6 language row; completeness open |
+| S-P | About premium/version/contact/share/rate/privacy/terms/website/socials | Sample | Contact/share/follow/credits partial; rest open, real links only |
+| S-P | Premium plans, sacred content never locked | Missing | Supporter label only; no plans surface |
+| S-P | Prayer method/angles/Asr/timezone/Hijri/per-prayer sound+offset | Sample | Times/Hijri partial; method depth open |
+| S-P | Location city + map picker | Sample | City chips/drawn preview; real map picker open |
+| S-P | Alerts share | Implemented | Share/copy surface [V2]; settings entry to align |
+
+### 23.1 Remaining gaps, in release order
+
+1. **Licences & scholarly review (release-blocking):** Mushaf page
+   SVG/font, Warsh/Qaloon/Hafs-print packs, translations/tafsir/
+   hadith/Asbab/word-meanings/i'rab/sarf/balagha texts, Hisn/Awrad
+   corpus + translations, reciter audio/portraits, creator
+   backgrounds, Names meanings, Qaida/Kids audio, map/place data.
+   Manifest counts must replace every displayed Golden count.
+2. **Real rendering/export** for the [V6] creator (prepare → creating
+   → generations file) and real download packs/queues (books, audio,
+   tafsir/translation, Download-all) with sizes, pause/resume/delete
+   and Storage totals — no simulated downloads at release.
+3. **[S-P] settings scope** (§0.11): profile/guest+search, scheme
+   set + sunset-auto + app-icon colour, reading depth, audio cache,
+   notifications master, about/rate/privacy/terms/website/socials
+   (real links only), premium plans (sacred never locked), prayer
+   method/angles/Asr/timezone/per-prayer sound+offset, location
+   city+map — each a real door or labelled planned, then
+   frame-verified against Golden where a capture is supplied (§20).
+4. **Language/RTL:** 18 proofread localisations with full Arabic RTL
+   mirroring (Mushaf page itself unmirrored), position preserved.
+5. **Backend-dependent:** real Tasbih Competition identity/opt-in/
+   anti-abuse (sample-labelled until then), account & sync, place
+   ratings/reviews/photos, TV casting protocol verification.
+6. **Never captured:** Hajj & Umrah / Reward interiors, onboarding/
+   sign-in, cover edit-pencil sheet, ayah-menu/toolbar depth,
+   plain-reader landscape, metric formulas, LIVE semantics,
+   accessibility/performance/offline behaviour (§19/§20).
+7. **Native verification:** compile-verify iOS/Android, signed
+   builds, notification scheduling, background audio, widgets/Watch
+   if pursued — preview parity alone is not release evidence.
+
+**Verdict:** with Video 6 the *observed* Golden surface is fully
+specified (§§0.5–0.10) — no further video is awaited. The clone is
+**not complete**: 18 of 63 audit rows are
+implemented, 32 are sample/partial,
+7 licence-blocked and 6
+missing, with catalogue content, creator rendering, downloads,
+language depth and the [S-P] settings scope as the substantive
+remaining work. Do not claim "100% clone" until §22 passes with
+licensed content and coverage/fidelity are confirmed on device.
 
 *End of specification. Companions: `docs/VIDEO-FEATURES.md` (frame audit
 + status), `docs/05-golden-quran-deep-dive.md` (listing study, tickets
@@ -2275,5 +2655,9 @@ notifications excluded, in-app Notifications hadith feed specified).
 Evidence also: Mohammed's Video 3, 561 s [V3] (§0.7), Video 4,
 474.7 s [V4] (§0.8; personal contacts/names/notifications excluded)
 and the parent-supplied Video 5 map addendum [V5-P] (§0.9; not
-frame-verified). Next revision trigger: Mohammed's §20 gap captures,
-including frame verification of §0.9.*
+frame-verified), Mohammed's final **Video 6** (722 s, §0.10) and the
+parent-supplied settings scope [S-P] (§0.11; not frame-verified).
+§23 is the final Videos 1–6 completeness audit. Next revision trigger:
+implementation/licence changes or Mohammed's §20 remaining captures.*
+
+**Post-audit Video 6 implementation (2026-12-16):** preview `video6.tsx`/`video6Logic.ts` and native `GoldenVideo6.swift`/`GoldenVideo6.kt` now implement settings search/guest, 7 schemes, dark device/sunset, icon colour, reading layouts/page colours/marks/awake/clock/auto-next, audio storage/cache, notification master/categories, 18-language search, About/Premium (sacred free), prayer methods/angles/Asr/timezone/Hijri/per-prayer sound+offset (preview), and city/map location. Rows above were counted at HEAD 909a1141; recount required, clone still not complete.

@@ -16,6 +16,7 @@ import {
   NOTIFICATION_KINDS, notificationsOnCount,
 } from '../data/batchLogic';
 import { ProgressBadges } from './video3';
+import { SettingsSearchGuest, AppearanceVideo6, ReadingVideo6 } from './video6';
 
 /** Share the app: native share sheet, clipboard fallback on web.
  *  No store link is invented — the native listing link joins the
@@ -45,6 +46,7 @@ export function SettingsHome() {
   const [msg, setMsg] = useState('');
   return (
     <Screen title="Settings" context="Guest-first · sacred content free forever">
+      <SettingsSearchGuest />
       <SectionTitle>Account & Sync</SectionTitle>
       <ToggleRow glyph="◎" label="Account & sync" pref="accountSync"
         detail={s.prefs.accountSync ? 'Sync on — bookmarks, khatmah, athkar' : 'Guest mode, everything on device'} />
@@ -97,8 +99,11 @@ export function SettingsHome() {
           ))}
         </Row>
       </Card>
-      <ListRow glyph="↓" label="Storage & downloads" value={`${s.downloaded.length} copies offline`}
-        onPress={() => setMsg('Offline packs with sizes are managed in the native app; preview streams live.')} />
+      <ListRow glyph="↓" label="Storage & downloads" value={`${s.downloaded.length} copies offline`} route="AudioSettings" />
+      <ListRow glyph="文" label="Language (18)" value={String(s.prefs.language)} route="LanguageSettings" />
+      <ListRow glyph="☾" label="Prayer settings" value="Method · Asr · offsets" route="PrayerSettings" />
+      <ListRow glyph="◎" label="Location" value={s.location} route="LocationSettings" />
+      <ListRow glyph="♡" label="About & Premium" value="Sacred free forever" route="AboutPremium" />
       {!!msg && <Muted>{msg}</Muted>}
 
       <SectionTitle>Support</SectionTitle>
@@ -128,6 +133,7 @@ export function Appearance() {
   const transparency = Number(s.prefs.transparency) || 100;
   return (
     <Screen title="Appearance" context="Mushaf page colour, font and markers — preview is live below">
+      <AppearanceVideo6 />
       <SectionTitle>Page colour</SectionTitle>
       <Card>
         <Row>
@@ -252,6 +258,7 @@ export function ReadingSettings() {
   };
   return (
     <Screen title="Reading" context="How the Mushaf page and reader behave">
+      <ReadingVideo6 />
       <ToggleRow glyph="▤" label="Auto-hide page bars" pref="autoHideBarsV4"
         detail="Off (default): header, footer, hizb and toolbar always show. On: they hide while reading — tap the centre or swipe from the top/bottom edge to show them. The page number always stays visible either way" />
       <Card style={{ opacity: autoHideBars ? 1 : 0.45 }}>
@@ -307,6 +314,8 @@ export function NotificationsSettings() {
   return (
     <Screen title="Notifications"
       context={`Gentle reminders only — ${notificationsOnCount(s.prefs)} of ${NOTIFICATION_KINDS.length} on`}>
+      <ToggleRow glyph="♪" label="All notifications" pref="notifMaster" detail="Master switch — off silences every category below" />
+      <ToggleRow glyph="✦" label="Daily verse" pref="notifDailyVerse" detail="One ayah each morning" />
       {NOTIFICATION_KINDS.map((k) => (
         <ToggleRow key={k.key} glyph={k.glyph} label={k.label}
           pref={k.key} detail={k.detail} />

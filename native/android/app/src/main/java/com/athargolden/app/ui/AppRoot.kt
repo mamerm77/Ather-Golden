@@ -148,6 +148,7 @@ import com.athargolden.app.screens.GoldenQuranKidsScreen
 import com.athargolden.app.screens.GoldenRamadanMakeupScreen
 import com.athargolden.app.screens.GoldenToolsExploreScreen
 import com.athargolden.app.screens.GoldenZakatScreen
+import com.athargolden.app.screens.GoldenVideo6SettingsScreen
 import com.athargolden.app.data.ContentData
 import com.athargolden.app.theme.LocalTokens
 
@@ -449,6 +450,7 @@ private fun DestinationScreen(
         "misbahaComplete4" -> GoldenMisbahaCompletion4Screen(store, nav)
         // Video5 map picker
         "mapPicker5" -> GoldenMapPicker5Screen(store, nav)
+        "video6Settings" -> GoldenVideo6SettingsScreen(store, nav)
         "placeDetail5" -> GoldenPlaceDetail5Screen(store, nav)
         // Video3 gaps
         "misbahaSettings" -> GoldenMisbahaSettingsScreen(store, nav)

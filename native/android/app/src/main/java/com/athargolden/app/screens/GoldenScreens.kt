@@ -1440,6 +1440,7 @@ fun GoldenSettingsScreen(store: AppStore, nav: Navigator) {
     val t = LocalTokens.current
     ScreenColumn {
         GoldenTitle("Settings")
+        GoldenRow("⌕", "Search settings", "Guest · appearance · prayer · premium") { nav.go("video6Settings") }
         GoldenSection("Account & Sync")
         GoldenRow("✿", "Account & Sync", "Guest on this device · sync optional, private by default") {
             nav.go("family")
