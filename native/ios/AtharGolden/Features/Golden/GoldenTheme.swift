@@ -314,9 +314,18 @@ public struct OrnateQuranCover: View {
     public var title: String = "القرآن الكريم"
     public var subtitle: String = "ATHAR GOLDEN"
     public var compact: Bool = false
+    /// Physical-book mode (page-curl reader): the cover fills the
+    /// whole screen edge to edge — square corners, no card shadow,
+    /// a hinge shadow down the RIGHT edge (an Arabic book's spine)
+    /// and a pale fore-edge line on the left, where the thumb lifts.
+    public var fullBleed: Bool = false
+    /// Back covers are plain: medallion and star field, no title.
+    public var showTitle: Bool = true
     public init(title: String = "القرآن الكريم", subtitle: String = "ATHAR GOLDEN",
-                compact: Bool = false) {
+                compact: Bool = false, fullBleed: Bool = false,
+                showTitle: Bool = true) {
         self.title = title; self.subtitle = subtitle; self.compact = compact
+        self.fullBleed = fullBleed; self.showTitle = showTitle
     }
     public var body: some View {
         ZStack {
@@ -326,29 +335,52 @@ public struct OrnateQuranCover: View {
             starField
             VStack(spacing: compact ? 6 : 14) {
                 medallion
-                Text(title)
-                    .font(.system(size: compact ? 17 : 30, weight: .semibold))
-                    .foregroundColor(Color(hex: "#E8C766"))
-                if !compact {
-                    Rectangle().fill(Color(hex: GoldenSpec.gold))
-                        .frame(width: 64, height: 1.5)
-                    Text(subtitle)
-                        .font(.system(size: 11, weight: .bold))
-                        .kerning(3)
-                        .foregroundColor(Color(hex: "#E8C766").opacity(0.85))
+                if showTitle {
+                    Text(title)
+                        .font(.system(size: compact ? 17 : 30, weight: .semibold))
+                        .foregroundColor(Color(hex: "#E8C766"))
+                    if !compact {
+                        Rectangle().fill(Color(hex: GoldenSpec.gold))
+                            .frame(width: 64, height: 1.5)
+                        Text(subtitle)
+                            .font(.system(size: 11, weight: .bold))
+                            .kerning(3)
+                            .foregroundColor(Color(hex: "#E8C766").opacity(0.85))
+                    }
                 }
             }
             .padding(compact ? 10 : 28)
+            if fullBleed { spineHinge }
         }
-        .overlay(RoundedRectangle(cornerRadius: 14)
-            .stroke(Color(hex: GoldenSpec.gold), lineWidth: 1.5).padding(7))
-        .overlay(RoundedRectangle(cornerRadius: 10)
-            .stroke(Color(hex: GoldenSpec.gold).opacity(0.55), lineWidth: 1).padding(12))
+        .overlay(RoundedRectangle(cornerRadius: fullBleed ? 4 : 14)
+            .stroke(Color(hex: GoldenSpec.gold), lineWidth: 1.5)
+            .padding(fullBleed ? 14 : 7))
+        .overlay(RoundedRectangle(cornerRadius: fullBleed ? 3 : 10)
+            .stroke(Color(hex: GoldenSpec.gold).opacity(0.55), lineWidth: 1)
+            .padding(fullBleed ? 20 : 12))
         .overlay(corners)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .shadow(color: .black.opacity(0.25), radius: 16, y: 8)
+        .clipShape(RoundedRectangle(cornerRadius: fullBleed ? 0 : 16))
+        .shadow(color: .black.opacity(fullBleed ? 0 : 0.25), radius: 16, y: 8)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Ornate navy and gold Quran cover, \(subtitle)")
+    }
+    /// Hinge shadow + gold rule down the right (spine) edge and a
+    /// pale fore-edge highlight on the left — the cover reads as a
+    /// bound board hinged on the right, lifted from the left.
+    private var spineHinge: some View {
+        HStack(spacing: 0) {
+            LinearGradient(colors: [.white.opacity(0.20), .clear],
+                           startPoint: .leading, endPoint: .trailing)
+                .frame(width: 7)
+            Spacer()
+            Rectangle().fill(Color(hex: GoldenSpec.gold).opacity(0.45))
+                .frame(width: 1.5)
+            LinearGradient(colors: [.clear, .black.opacity(0.55)],
+                           startPoint: .leading, endPoint: .trailing)
+                .frame(width: 26)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
     private var medallion: some View {
         ZStack {

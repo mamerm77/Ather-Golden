@@ -174,7 +174,11 @@ fun GoldenQuranScreen(store: AppStore, nav: Navigator) {
 }
 
 /* Mushaf reader: see MushafReaderScreen.kt (GoldenMushafScreen) —
-   full-bleed cream page, RTL pager, tap toolbar, ayah menu sheet. */
+   full-bleed cream page in a physical RTL book: front cover →
+   title page → Al-Fatihah → 604 → end page → back cover, drag-right
+   page flip hinged on the right spine, tap toolbar, ayah menu sheet.
+   "Start from Al-Fatihah" above opens the closed book at the cover;
+   Continue lands directly on the saved page. */
 
 // ---------------------------------------------------------------- Search
 

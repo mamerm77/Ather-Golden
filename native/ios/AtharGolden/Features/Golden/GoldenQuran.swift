@@ -24,12 +24,16 @@ public struct GoldenQuranHomeView: View {
     public var body: some View {
         GScreen("Quran", subtitle: edition.name) {
             ZStack(alignment: .topTrailing) {
-                NavigationLink { GoldenMushafView(page: store.lastMushafPage) } label: {
+                // Cover tap opens the physical book at its front
+                // cover: tap/swipe curls cover -> title -> Fatihah.
+                // "Continue reading" below still reopens the exact
+                // last page directly.
+                NavigationLink { GoldenMushafView(page: 1, opensAtCover: true) } label: {
                     OrnateQuranCover()
                         .frame(height: 430)
                         .frame(maxWidth: .infinity)
                 }
-                .accessibilityLabel("Open current Quran copy, continue on page \(store.lastMushafPage)")
+                .accessibilityLabel("Open current Quran copy at its cover")
                 GBadge("Current").padding(14)
             }
 
@@ -193,28 +197,90 @@ public struct AddQuranCopySheet: View {
     }
 }
 
-// MARK: - Mushaf reader (full-bleed cream page, as recorded)
+// MARK: - Mushaf reader (a physical Arabic book, page-curl)
 
-/// The Mushaf reader, rebuilt to the Golden Quran recording:
-/// a full-bleed cream page with **no tab bar and no navigation
-/// bar**; top pills — left bookmark + "Juz' N", centre grid icon,
-/// right surah name; a justified 15-line Uthmani text block with
-/// ~18pt margins, large Arabic type and circled ayah markers;
-/// ornate surah header band + Basmala where a surah opens; and a
-/// bottom-right pill naming the quarter of the hizb and the page.
-/// Pages turn right-to-left (swipe right = next page) through a
-/// page-style TabView laid out right-to-left. Tapping the page
-/// toggles the toolbar pills; tapping an ayah opens its menu
-/// sheet. Data is the AlQuran Cloud page API (604 Madani pages);
-/// the current page persists and adjacent pages preload. There
-/// are no page-image URLs here, guessed or otherwise — the text
-/// layer is the page until licensed images arrive via manifest.
+/// One side of one leaf of the physical book, in reading order:
+/// front cover → inside title page → Mushaf pages 1…604 → end
+/// page → back cover. Indices are the book's true sequence, so
+/// `index + 1` is always the next side the reader turns to.
+private enum BookLeaf: Equatable {
+    case frontCover
+    case titlePage
+    case mushaf(Int)
+    case endPage
+    case backCover
+
+    static let count = 608  // cover + title + 604 + end + back
+
+    var index: Int {
+        switch self {
+        case .frontCover: return 0
+        case .titlePage: return 1
+        case .mushaf(let page): return GoldenMushafView.clampPage(page) + 1
+        case .endPage: return 606
+        case .backCover: return 607
+        }
+    }
+
+    init(index: Int) {
+        switch min(max(0, index), Self.count - 1) {
+        case 0: self = .frontCover
+        case 1: self = .titlePage
+        case 606: self = .endPage
+        case 607: self = .backCover
+        case let i: self = .mushaf(i - 1)
+        }
+    }
+
+    var mushafPage: Int? {
+        if case .mushaf(let page) = self { return page }
+        return nil
+    }
+}
+
+/// Where a tap fell on the leaf. An Arabic book's fore-edge is
+/// the LEFT edge and its spine the RIGHT, so the left zone turns
+/// forward, the right zone turns back, the centre is the page's
+/// own (chrome toggle on a Mushaf page).
+private enum BookTapZone { case left, centre, right }
+
+/// The Mushaf reader as a practical, physical Arabic book.
+///
+/// Page turning is a real `UIPageViewController` page-curl (see
+/// `BookPageCurlView`), not a sliding pager: the spine is on the
+/// RIGHT (`.max` — `.min` would bind it like a Latin book), the
+/// reader lifts the left fore-edge and swipes RIGHT for the next
+/// page, left to go back, and the curl is double-sided so the
+/// reverse of the turning leaf is the next side of the book,
+/// never a blank grey back. The sequence is the whole book:
+/// front cover → inside title page → pages 1…604 → end page →
+/// back cover, each side a view controller wrapping its SwiftUI
+/// page. Tapping the cover curls it open to the title page, and
+/// tapping the title page curls to Al-Fatihah. Tap zones turn
+/// pages (left = next, right = previous, centre = chrome);
+/// an ayah's menu is on long-press so single taps stay page
+/// turns. The cream page itself is unchanged from the recording:
+/// top pills (bookmark + "Juz' N", grid, surah name), justified
+/// 15-line Uthmani block, ornate surah band + Basmala, bottom
+/// quarter-of-hizb pill — now with the book's own furniture over
+/// it: gutter shadow at the right spine, page-edge stack on the
+/// left fore-edge (thinner as the book is read), and the ribbon
+/// marker hanging at the gutter. Data is the AlQuran Cloud page
+/// API (604 Madani pages); the current page persists and
+/// adjacent pages preload. No page-image URLs, guessed or
+/// otherwise — the text layer is the page until licensed images
+/// arrive via manifest.
 public struct GoldenMushafView: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var audio: AudioPlayer
     @Environment(\.agTokens) private var t
     @Environment(\.dismiss) private var dismiss
     public let startSurah: Int
+    /// The side of the book currently open.
+    @State private var leaf: BookLeaf
+    /// Last Mushaf page opened (1…604): drives the pills, loading
+    /// and persistence, and survives a visit to cover/end/back so
+    /// those sides never overwrite the reader's place.
     @State private var page: Int
     @State private var pages: [Int: QuranService.MushafPage] = [:]
     @State private var loadingPages: Set<Int> = []
@@ -224,16 +290,18 @@ public struct GoldenMushafView: View {
     @State private var showTranslation = false
     @State private var selectedAyah: QuranService.MushafPageAyah?
 
-    public init(surah: Int) {
+    public init(surah: Int, opensAtCover: Bool = false) {
         startSurah = surah
-        _page = State(initialValue: Self.clampPage(
-            SurahCatalog.surah(surah)?.startPage ?? 1))
+        let clamped = Self.clampPage(SurahCatalog.surah(surah)?.startPage ?? 1)
+        _page = State(initialValue: clamped)
+        _leaf = State(initialValue: opensAtCover ? .frontCover : .mushaf(clamped))
     }
 
-    public init(page: Int) {
+    public init(page: Int, opensAtCover: Bool = false) {
         let clamped = Self.clampPage(page)
         startSurah = SurahCatalog.all.last { $0.startPage <= clamped }?.number ?? 1
         _page = State(initialValue: clamped)
+        _leaf = State(initialValue: opensAtCover ? .frontCover : .mushaf(clamped))
     }
 
     public static func clampPage(_ page: Int) -> Int { min(max(1, page), 604) }
@@ -258,51 +326,55 @@ public struct GoldenMushafView: View {
     private var bookmarked: Bool {
         store.isBookmarked(surah: bookmarkTarget.surah, ayah: bookmarkTarget.ayah)
     }
+    private var edition: MushafEdition {
+        ContentData.mushafEditions.first { $0.id == store.preferredEditionID }
+            ?? ContentData.mushafEditions[3]
+    }
 
     public var body: some View {
         ZStack {
-            // Full-bleed cream: the page itself fills the screen,
-            // under the status bar and home indicator.
-            t.mushafPageColor.ignoresSafeArea()
+            // The desk under the book: deep navy shows only in the
+            // curl's reveal and past the fore-edge, never as page.
+            Color(hex: GoldenSpec.coverNavyDeep).ignoresSafeArea()
 
-            // RTL page turn: a page-style TabView in a right-to-left
-            // layout puts page 1 at the right and turns pages the
-            // Mushaf way — swipe right for the next page, left to
-            // go back. Only the current page ±2 render real content;
-            // the rest are cream placeholders the pager never shows.
-            TabView(selection: $page) {
-                ForEach(1...604, id: \.self) { candidate in
-                    Group {
-                        if abs(candidate - page) <= 2 {
-                            MushafPageContentView(
-                                pageNumber: candidate,
-                                data: pages[candidate],
-                                failed: failedPages.contains(candidate),
-                                onTapEmpty: { toggleChrome() },
-                                onTapAyah: { selectedAyah = $0 },
-                                onRetry: { retry(candidate) })
-                        } else {
-                            t.mushafPageColor
-                        }
+            #if canImport(UIKit)
+            BookPageCurlView(
+                leaf: $leaf,
+                makeLeaf: { candidate in
+                    AnyView(leafView(candidate)
+                        .environment(\.agTokens, t)
+                        .ignoresSafeArea())
+                },
+                leafBackground: { candidate in
+                    switch candidate {
+                    case .frontCover, .backCover:
+                        return UIColor(Color(hex: GoldenSpec.coverNavyDeep))
+                    case .titlePage, .mushaf, .endPage:
+                        return UIColor(t.mushafPageColor)
                     }
-                    .environment(\.layoutDirection, .leftToRight)
-                    .tag(candidate)
-                }
-            }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            .environment(\.layoutDirection, .rightToLeft)
+                },
+                onTapZone: handleTapZone,
+                onLeafWillShow: leafWillShow,
+                onLeafDidShow: leafDidShow)
+            .ignoresSafeArea()
+            #else
+            leafView(leaf).ignoresSafeArea()
+            #endif
 
-            if chrome { chromeOverlay }
+            if leaf.mushafPage != nil {
+                if chrome { chromeOverlay }
+            } else {
+                bookChromeOverlay
+            }
         }
         .navigationBarHidden(true)
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
             store.mushafReaderActive = true
-            persistPosition()
+            if leaf.mushafPage != nil { persistPosition() }
         }
         .onDisappear { store.mushafReaderActive = false }
-        .onChange(of: page) { _ in
-            persistPosition()
+        .onChange(of: leaf) { _ in
             #if canImport(UIKit)
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             #endif
@@ -311,6 +383,9 @@ public struct GoldenMushafView: View {
         .sheet(isPresented: $showIndex) {
             SurahGridSheet { picked in
                 page = Self.clampPage(picked.startPage)
+                leaf = .mushaf(page)
+                store.lastMushafPage = page
+                store.editionPositions[store.preferredEditionID] = page
                 store.lastSurah = picked.number
                 showIndex = false
             }
@@ -323,14 +398,253 @@ public struct GoldenMushafView: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
-        .accessibilityAction(named: "Next page") { turnPage(1) }
-        .accessibilityAction(named: "Previous page") { turnPage(-1) }
+        .accessibilityAction(named: "Next page") { turnLeaf(1) }
+        .accessibilityAction(named: "Previous page") { turnLeaf(-1) }
         .accessibilityAction(named: Text(verbatim: chrome ? "Hide toolbar" : "Show toolbar")) {
             toggleChrome()
+        }
+        .accessibilityAction(named: "Ayah actions") {
+            if leaf.mushafPage != nil, let first = current?.firstAyah {
+                selectedAyah = first
+            }
+        }
+    }
+
+    // MARK: Leaves of the book
+
+    @ViewBuilder
+    private func leafView(_ candidate: BookLeaf) -> some View {
+        switch candidate {
+        case .frontCover:
+            ZStack(alignment: .bottom) {
+                OrnateQuranCover(fullBleed: true)
+                leafHint("Tap to open · swipe right to turn")
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Front cover of the Quran. Tap to open to the title page.")
+        case .titlePage:
+            ZStack(alignment: .bottom) {
+                titlePage
+                leafHint("Tap to begin Al-Fatihah")
+            }
+        case .mushaf(let candidatePage):
+            MushafPageContentView(
+                pageNumber: candidatePage,
+                data: pages[candidatePage],
+                failed: failedPages.contains(candidatePage),
+                onLongPressAyah: { selectedAyah = $0 },
+                onRetry: { retry(candidatePage) })
+            .overlay(BookPageEdges(
+                progress: Double(candidatePage) / 604,
+                bookmarked: isBookmarkedPage(candidatePage)))
+        case .endPage:
+            ZStack(alignment: .bottom) {
+                endPage
+                leafHint("Tap the left edge for the back cover")
+            }
+        case .backCover:
+            ZStack(alignment: .bottom) {
+                OrnateQuranCover(fullBleed: true, showTitle: false)
+                leafHint("Tap to turn back")
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Back cover of the Quran. Tap to turn back to the end page.")
+        }
+    }
+
+    /// Inside title page: the printed book's first leaf after the
+    /// cover — framed cream, the title in the Mushaf face, the
+    /// edition and pagination beneath. Original geometry only.
+    private var titlePage: some View {
+        ZStack {
+            t.mushafPageColor
+            VStack(spacing: 18) {
+                Spacer()
+                EightPointStar().stroke(t.goldColor, lineWidth: 1.5)
+                    .frame(width: 72, height: 72)
+                Text("القرآن الكريم")
+                    .font(.custom("kfgqpc_hafs_uthmanic_script", size: 46))
+                    .foregroundColor(t.mushafTextColor)
+                    .environment(\.layoutDirection, .rightToLeft)
+                Rectangle().fill(t.goldColor).frame(width: 72, height: 1.5)
+                Text(edition.name)
+                    .font(.headline).foregroundColor(t.primaryColor)
+                Text("\(edition.riwayah) · \(edition.script)")
+                    .font(.subheadline).foregroundColor(t.mutedColor)
+                Text("Madani pagination · 604 pages")
+                    .font(.footnote).foregroundColor(t.mutedColor)
+                Text("ATHAR GOLDEN")
+                    .font(.system(size: 11, weight: .bold)).kerning(3)
+                    .foregroundColor(t.goldTextColor)
+                    .padding(.top, 10)
+                Spacer()
+            }
+            .padding(.horizontal, 36)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(RoundedRectangle(cornerRadius: 18)
+                .stroke(t.goldColor, lineWidth: 1.6).padding(18))
+            .overlay(RoundedRectangle(cornerRadius: 14)
+                .stroke(t.goldColor.opacity(0.50), lineWidth: 1).padding(24))
+            BookPageEdges(progress: 0, bookmarked: false)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Title page, \(edition.name). Tap to begin Al-Fatihah.")
+    }
+
+    /// End page after page 604: a quiet completion leaf before
+    /// the back cover. No composed du'a text — only the customary
+    /// closing phrase and the way back into the book.
+    private var endPage: some View {
+        ZStack {
+            t.mushafPageColor
+            VStack(spacing: 18) {
+                Spacer()
+                CompletionArch()
+                Text("صدق الله العظيم")
+                    .font(.custom("kfgqpc_hafs_uthmanic_script", size: 36))
+                    .foregroundColor(t.mushafTextColor)
+                    .environment(\.layoutDirection, .rightToLeft)
+                Text("You have reached the end of the Mushaf.")
+                    .font(.headline).foregroundColor(t.textColor)
+                Text("تقبل الله منا ومنكم")
+                    .font(.system(size: 20))
+                    .foregroundColor(t.primaryColor)
+                    .environment(\.layoutDirection, .rightToLeft)
+                VStack(spacing: 10) {
+                    Button {
+                        page = 1
+                        leaf = .mushaf(1)
+                        persistPosition()
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "book.pages")
+                            Text("Return to Al-Fatihah")
+                                .font(.system(size: 16, weight: .bold))
+                        }
+                        .foregroundColor(t.onPrimaryColor)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(t.primaryColor).clipShape(Capsule())
+                    }
+                    Button { dismiss() } label: {
+                        Text("Close the book")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(t.primaryColor)
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .background(t.cardColor)
+                            .overlay(Capsule()
+                                .stroke(t.primaryColor.opacity(0.45), lineWidth: 1))
+                            .clipShape(Capsule())
+                    }
+                }
+                .padding(.horizontal, 36)
+                .padding(.top, 8)
+                Spacer()
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            BookPageEdges(progress: 1, bookmarked: false)
+        }
+    }
+
+    /// Small translucent hint pill low on cover/title/end/back —
+    /// the book teaches its own handling, then gets out of the way.
+    private func leafHint(_ text: String) -> some View {
+        Text(text)
+            .font(.footnote.weight(.semibold))
+            .foregroundColor(.white)
+            .padding(.horizontal, 14).padding(.vertical, 8)
+            .background(.black.opacity(0.38)).clipShape(Capsule())
+            .padding(.bottom, 34)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    private func isBookmarkedPage(_ candidatePage: Int) -> Bool {
+        guard let first = pages[candidatePage]?.firstAyah else { return false }
+        return store.isBookmarked(surah: first.surahNumber,
+                                  ayah: first.numberInSurah)
+    }
+
+    // MARK: Turning, tapping, arriving
+
+    /// Tap zones, book-fashion: left fore-edge = next side, right
+    /// spine side = previous side, centre = the page's own action
+    /// (chrome on a Mushaf page; opening the cover/title/end).
+    private func handleTapZone(_ zone: BookTapZone, yFraction: CGFloat) {
+        switch leaf {
+        case .frontCover:
+            turnLeaf(1)  // tap anywhere: curl the cover open
+        case .titlePage:
+            turnLeaf(zone == .right ? -1 : 1)  // on to Al-Fatihah
+        case .mushaf:
+            switch zone {
+            case .left: turnLeaf(1)
+            case .right: turnLeaf(-1)
+            case .centre:
+                // While the page is loading/failed the centre holds
+                // its spinner / Try again button — never steal it.
+                if let current, !current.ayahs.isEmpty { toggleChrome() }
+            }
+        case .endPage:
+            // The end page's own buttons sit in its middle band;
+            // taps there are theirs, never a page turn. Edge taps
+            // above/below the buttons still turn the leaf.
+            guard !(0.40...0.82).contains(yFraction) else { return }
+            turnLeaf(zone == .right ? -1 : 1)
+        case .backCover:
+            turnLeaf(-1)  // tap anywhere: turn back into the book
+        }
+    }
+
+    private func turnLeaf(_ delta: Int) {
+        leaf = BookLeaf(index: leaf.index + delta)
+        if let opened = leaf.mushafPage {
+            page = opened
+            persistPosition()
+        }
+    }
+
+    /// A curl has begun toward this side: start loading its page
+    /// (and neighbours) before the leaf lands.
+    private func leafWillShow(_ candidate: BookLeaf) {
+        if let opened = candidate.mushafPage, opened != page {
+            page = opened
+        }
+    }
+
+    /// A curl landed: this side is now open. Persist only Mushaf
+    /// pages — cover/title/end/back never move the reader's place.
+    private func leafDidShow(_ candidate: BookLeaf) {
+        if leaf != candidate { leaf = candidate }
+        if let opened = candidate.mushafPage {
+            page = opened
+            persistPosition()
         }
     }
 
     // MARK: Chrome (top pills + bottom toolbar / quarter pill)
+
+    /// Cover/title/end/back carry no reader pills — a physical
+    /// cover has none — only a quiet exit pill, always present so
+    /// the book can always be put down.
+    private var bookChromeOverlay: some View {
+        VStack {
+            HStack {
+                Button { dismiss() } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 16, weight: .semibold))
+                        .frame(width: 42, height: 42)
+                        .background(t.cardColor).clipShape(Circle())
+                        .shadow(color: .black.opacity(0.14), radius: 8, y: 2)
+                }
+                .foregroundColor(t.primaryColor)
+                .accessibilityLabel("Close the book, back to Quran cover")
+                Spacer()
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 8)
+    }
 
     private var chromeOverlay: some View {
         VStack(spacing: 0) {
@@ -454,14 +768,15 @@ public struct GoldenMushafView: View {
         withAnimation(.easeInOut(duration: 0.2)) { chrome.toggle() }
     }
 
-    private func turnPage(_ delta: Int) {
-        page = Self.clampPage(page + delta)
-    }
-
     private func persistPosition() {
         store.lastMushafPage = page
         store.editionPositions[store.preferredEditionID] = page
-        store.lastSurah = surahNumber
+        // Surah of the page actually open: loaded data for this
+        // page, else the catalogue division — never a previous
+        // page's surah left in `current` during a jump.
+        store.lastSurah = (current?.number == page ? current?.surahNumber : nil)
+            ?? SurahCatalog.all.last { $0.startPage <= page }?.number
+            ?? surahNumber
     }
 
     private func playOrPausePage() {
@@ -477,7 +792,7 @@ public struct GoldenMushafView: View {
     }
 
     /// Load the visible page first, then its neighbours so the
-    /// swipe reveals text, not a spinner; the service also warms
+    /// curl reveals text, not a spinner; the service also warms
     /// ±2 in the background cache.
     private func loadAroundCurrentPage() async {
         await ensurePage(page)
@@ -501,7 +816,7 @@ public struct GoldenMushafView: View {
                 reciterEdition: store.reciterEdition)
             if target == page { persistPosition() }
         } catch is CancellationError {
-            // Fast swipe cancelled this load; the page is not
+            // Fast turn cancelled this load; the page is not
             // failed and will load when it is shown again.
         } catch {
             if !Task.isCancelled { failedPages.insert(target) }
@@ -510,6 +825,369 @@ public struct GoldenMushafView: View {
     }
 }
 
+// MARK: - Book furniture (gutter, page-edge stack, ribbon)
+
+/// The physical book over the cream page, drawn in SwiftUI and
+/// never hit-tested: gutter shadow falling from the RIGHT spine,
+/// the unread page-edge stack on the LEFT fore-edge (thick at
+/// Al-Fatihah, thinning to a hairline at page 604, with the read
+/// stack gathering behind the gutter), and the ribbon marker
+/// hanging from the top of the spine — longer and brighter on a
+/// bookmarked page.
+private struct BookPageEdges: View {
+    @Environment(\.agTokens) private var t
+    /// 0 at the title page, 1 at the end page.
+    let progress: Double
+    let bookmarked: Bool
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .topLeading) {
+                foreEdgeStack(height: geo.size.height)
+                gutter(height: geo.size.height, width: geo.size.width)
+                ribbon(width: geo.size.width)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    /// Layered page edges on the left: a cream stack whose width
+    /// is the unread remainder of the book, ruled with hairlines.
+    private func foreEdgeStack(height: CGFloat) -> some View {
+        let stackWidth = 2.5 + 9.5 * (1 - progress)
+        return ZStack(alignment: .leading) {
+            Rectangle()
+                .fill(LinearGradient(
+                    colors: [t.mushafBorderColor, t.mushafPageColor],
+                    startPoint: .leading, endPoint: .trailing))
+                .frame(width: stackWidth, height: height)
+            ForEach(0..<5, id: \.self) { line in
+                Rectangle()
+                    .fill(t.primaryColor.opacity(0.16))
+                    .frame(width: 0.7, height: height)
+                    .offset(x: stackWidth * CGFloat(line + 1) / 6)
+            }
+            Rectangle()
+                .fill(.black.opacity(0.10))
+                .frame(width: 1, height: height)
+                .offset(x: stackWidth)
+        }
+    }
+
+    /// Gutter: the page curving down into the right spine, with
+    /// the read stack gathering behind it as the book progresses.
+    private func gutter(height: CGFloat, width: CGFloat) -> some View {
+        let readWidth = 1.5 + 5.5 * progress
+        return HStack(spacing: 0) {
+            Spacer()
+            LinearGradient(colors: [.clear, .black.opacity(0.13)],
+                           startPoint: .leading, endPoint: .trailing)
+                .frame(width: 30, height: height)
+            Rectangle()
+                .fill(LinearGradient(
+                    colors: [t.mushafPageColor, t.mushafBorderColor],
+                    startPoint: .leading, endPoint: .trailing))
+                .frame(width: readWidth, height: height)
+            Rectangle()
+                .fill(.black.opacity(0.28))
+                .frame(width: 1.5, height: height)
+        }
+        .frame(width: width, height: height)
+    }
+
+    /// Ribbon marker at the spine: hangs in the right margin,
+    /// clear of the text block, with a swallow-tail notch.
+    private func ribbon(width: CGFloat) -> some View {
+        RibbonShape()
+            .fill(LinearGradient(
+                colors: [t.primaryColor, t.goldColor],
+                startPoint: .top, endPoint: .bottom))
+            .frame(width: 13, height: bookmarked ? 176 : 118)
+            .opacity(bookmarked ? 0.95 : 0.55)
+            .shadow(color: .black.opacity(0.18), radius: 3, x: -1, y: 2)
+            .offset(x: width - 17, y: 0)
+    }
+}
+
+private struct RibbonShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY - 12))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.closeSubpath()
+        return path
+    }
+}
+
+// MARK: - Page-curl book (UIPageViewController, spine right)
+
+#if canImport(UIKit)
+/// Hosts one side of the book; `leafIndex` is its place in the
+/// sequence, read back by the data source and delegate.
+private final class BookLeafHostingController: UIHostingController<AnyView> {
+    var leafIndex: Int
+    init(rootView: AnyView, leafIndex: Int) {
+        self.leafIndex = leafIndex
+        super.init(rootView: rootView)
+    }
+    @available(*, unavailable)
+    required init?(coder aDecoder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+}
+
+/// `UIPageViewController` with `.pageCurl`, configured as an
+/// Arabic book:
+///
+/// - **Spine `.max`** (right edge). `.min` binds a Latin book
+///   (spine left, swipe left for next); an Arabic book is bound
+///   on the right, its fore-edge on the left, and the reader
+///   swipes RIGHT for the next page. With spine `.max` the
+///   system's curl, pan gesture and `.forward`/`.reverse`
+///   directions all mirror to that handling, and the data
+///   source's `viewControllerAfter` stays the next side in
+///   reading order — no mirrored-view hacks, text never flips.
+/// - **Double-sided**: the reverse of the turning leaf shows the
+///   next side of the book (cover→title, page→next page), as a
+///   real leaf does, instead of a blank back.
+/// - The controller's built-in tap-to-turn is disabled; tap
+///   zones are handled here so centre taps can toggle chrome
+///   and cover taps can open the book, without double turns.
+private struct BookPageCurlView: UIViewControllerRepresentable {
+    @Binding var leaf: BookLeaf
+    let makeLeaf: (BookLeaf) -> AnyView
+    let leafBackground: (BookLeaf) -> UIColor
+    let onTapZone: (BookTapZone, CGFloat) -> Void
+    let onLeafWillShow: (BookLeaf) -> Void
+    let onLeafDidShow: (BookLeaf) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
+
+    func makeUIViewController(context: Context) -> UIPageViewController {
+        let pageViewController = UIPageViewController(
+            transitionStyle: .pageCurl,
+            navigationOrientation: .horizontal,
+            options: [.spineLocation:
+                        NSNumber(value: UIPageViewController.SpineLocation.max.rawValue)])
+        pageViewController.isDoubleSided = true
+        pageViewController.dataSource = context.coordinator
+        pageViewController.delegate = context.coordinator
+        pageViewController.view.backgroundColor =
+            UIColor(Color(hex: GoldenSpec.coverNavyDeep))
+        context.coordinator.pageViewController = pageViewController
+        context.coordinator.show(index: leaf.index, animated: false)
+        // Tap zones: our own recognizer on the book, simultaneous
+        // with the curl pan (a moving touch fails the tap, so
+        // swipes still curl) and never cancelling touches, so
+        // buttons and the ayah long-press still receive theirs.
+        let tap = UITapGestureRecognizer(
+            target: context.coordinator,
+            action: #selector(Coordinator.handleTap(_:)))
+        tap.cancelsTouchesInView = false
+        tap.delaysTouchesEnded = false
+        tap.delegate = context.coordinator
+        pageViewController.view.addGestureRecognizer(tap)
+        context.coordinator.disableBuiltInTapToTurn()
+        return pageViewController
+    }
+
+    func updateUIViewController(_ pageViewController: UIPageViewController,
+                                context: Context) {
+        context.coordinator.update(parent: self)
+    }
+
+    final class Coordinator: NSObject, UIPageViewControllerDataSource,
+                             UIPageViewControllerDelegate,
+                             UIGestureRecognizerDelegate {
+        var parent: BookPageCurlView
+        weak var pageViewController: UIPageViewController?
+        private var cache: [Int: BookLeafHostingController] = [:]
+        /// Side currently open (or being curled to programmatically).
+        private var currentIndex: Int
+        private var isAnimating = false
+        private var pendingIndex: Int?
+        private var tapTouchBeganAt: Date?
+
+        init(parent: BookPageCurlView) {
+            self.parent = parent
+            currentIndex = parent.leaf.index
+        }
+
+        // MARK: Leaf view controllers
+
+        private func viewController(for index: Int) -> BookLeafHostingController {
+            let leaf = BookLeaf(index: index)
+            if let cached = cache[index] {
+                // Refresh in place: page data, bookmarks and theme
+                // tokens reach leaves already in the book.
+                cached.rootView = parent.makeLeaf(leaf)
+                cached.view.backgroundColor = parent.leafBackground(leaf)
+                return cached
+            }
+            let controller = BookLeafHostingController(
+                rootView: parent.makeLeaf(leaf), leafIndex: index)
+            controller.view.backgroundColor = parent.leafBackground(leaf)
+            cache[index] = controller
+            return controller
+        }
+
+        private func pruneCache() {
+            // Keep the open side and its neighbours; a reader who
+            // turns the whole book must not accumulate 608 hosts.
+            let visible = Set((pageViewController?.viewControllers ?? [])
+                .compactMap { ($0 as? BookLeafHostingController)?.leafIndex })
+            cache = cache.filter {
+                abs($0.key - currentIndex) <= 3 || visible.contains($0.key)
+            }
+        }
+
+        // MARK: Data source (reading order, spine right)
+
+        func pageViewController(
+            _ pageViewController: UIPageViewController,
+            viewControllerBefore viewController: UIViewController
+        ) -> UIViewController? {
+            guard let index = (viewController as? BookLeafHostingController)?.leafIndex,
+                  index > 0 else { return nil }
+            return self.viewController(for: index - 1)
+        }
+
+        func pageViewController(
+            _ pageViewController: UIPageViewController,
+            viewControllerAfter viewController: UIViewController
+        ) -> UIViewController? {
+            guard let index = (viewController as? BookLeafHostingController)?.leafIndex,
+                  index < BookLeaf.count - 1 else { return nil }
+            return self.viewController(for: index + 1)
+        }
+
+        // MARK: Delegate
+
+        func pageViewController(
+            _ pageViewController: UIPageViewController,
+            willTransitionTo pendingViewControllers: [UIViewController]
+        ) {
+            isAnimating = true
+            disableBuiltInTapToTurn()
+            if let index = (pendingViewControllers.first
+                            as? BookLeafHostingController)?.leafIndex {
+                parent.onLeafWillShow(BookLeaf(index: index))
+            }
+        }
+
+        func pageViewController(
+            _ pageViewController: UIPageViewController,
+            didFinishAnimating finished: Bool,
+            previousViewControllers: [UIViewController],
+            transitionCompleted completed: Bool
+        ) {
+            isAnimating = false
+            disableBuiltInTapToTurn()
+            if let index = (pageViewController.viewControllers?.first
+                            as? BookLeafHostingController)?.leafIndex {
+                if completed {
+                    currentIndex = index
+                    parent.onLeafDidShow(BookLeaf(index: index))
+                } else if pendingIndex == nil {
+                    // Curl cancelled: the old side is still open,
+                    // so page/pills revert to it (willTransition
+                    // had already pointed them at the pending side).
+                    currentIndex = index
+                    parent.onLeafDidShow(BookLeaf(index: index))
+                }
+            }
+            pruneCache()
+            applyPendingIfNeeded()
+        }
+
+        // MARK: Programmatic turns (tap zones, index, cover tap)
+
+        func update(parent: BookPageCurlView) {
+            self.parent = parent
+            disableBuiltInTapToTurn()
+            // Loaded page data / theme changes reach open leaves.
+            for (index, controller) in cache {
+                controller.rootView = parent.makeLeaf(BookLeaf(index: index))
+            }
+            let target = parent.leaf.index
+            guard target != currentIndex else { return }
+            if isAnimating {
+                pendingIndex = target
+            } else {
+                show(index: target, animated: true)
+            }
+        }
+
+        func show(index: Int, animated: Bool) {
+            guard let pageViewController else { return }
+            let direction: UIPageViewController.NavigationDirection =
+                index >= currentIndex ? .forward : .reverse
+            currentIndex = index
+            isAnimating = animated
+            pageViewController.setViewControllers(
+                [viewController(for: index)],
+                direction: direction, animated: animated
+            ) { [weak self] _ in
+                guard let self else { return }
+                self.isAnimating = false
+                self.pruneCache()
+                self.applyPendingIfNeeded()
+            }
+            if !animated { isAnimating = false }
+        }
+
+        private func applyPendingIfNeeded() {
+            guard let pending = pendingIndex, pending != currentIndex else {
+                pendingIndex = nil
+                return
+            }
+            pendingIndex = nil
+            show(index: pending, animated: true)
+            parent.onLeafDidShow(BookLeaf(index: pending))
+        }
+
+        // MARK: Tap zones
+
+        /// The controller's own tap-to-turn would double-turn
+        /// against our zones; its pan (the curl swipe) stays.
+        func disableBuiltInTapToTurn() {
+            for recognizer in pageViewController?.gestureRecognizers ?? []
+            where recognizer is UITapGestureRecognizer {
+                recognizer.isEnabled = false
+            }
+        }
+
+        @objc func handleTap(_ recognizer: UITapGestureRecognizer) {
+            // A long-press on an ayah must not also land as a tap
+            // zone when the finger lifts.
+            if let began = tapTouchBeganAt,
+               Date().timeIntervalSince(began) > 0.4 { return }
+            guard let view = recognizer.view, view.bounds.width > 0 else { return }
+            let point = recognizer.location(in: view)
+            let x = point.x / view.bounds.width
+            let y = view.bounds.height > 0
+                ? point.y / view.bounds.height : 0.5
+            parent.onTapZone(x < 0.22 ? .left : (x > 0.78 ? .right : .centre), y)
+        }
+
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldReceive touch: UITouch
+        ) -> Bool {
+            tapTouchBeganAt = Date()
+            return true
+        }
+
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+        ) -> Bool { true }
+    }
+}
+#endif
+
 // MARK: - One cream Mushaf page
 
 /// A single page of the Mushaf: ~18pt margins, then the text
@@ -517,15 +1195,15 @@ public struct GoldenMushafView: View {
 /// ~27pt on a tall phone, scaled down only as far as the screen
 /// demands). Where a surah opens on the page, its ornate header
 /// band and the Basmala sit above its first ayah, as printed.
-/// Tapping empty page toggles the chrome; tapping an ayah (text
-/// or its circled marker) opens that ayah's menu sheet.
+/// Single taps belong to the book (tap zones turn pages / toggle
+/// chrome, handled by `BookPageCurlView`); long-pressing an ayah
+/// (text or its circled marker) opens that ayah's menu sheet.
 private struct MushafPageContentView: View {
     @Environment(\.agTokens) private var t
     let pageNumber: Int
     let data: QuranService.MushafPage?
     let failed: Bool
-    let onTapEmpty: () -> Void
-    let onTapAyah: (QuranService.MushafPageAyah) -> Void
+    let onLongPressAyah: (QuranService.MushafPageAyah) -> Void
     let onRetry: () -> Void
 
     /// Consecutive ayahs of one surah, so a surah opening mid-page
@@ -585,8 +1263,7 @@ private struct MushafPageContentView: View {
                                 fontSize: fontSize,
                                 centered: false,
                                 textColor: t.mushafTextColor,
-                                onTapAyah: onTapAyah,
-                                onTapEmpty: onTapEmpty)
+                                onLongPressAyah: onLongPressAyah)
                         }
                     }
                     if data.ayahs.isEmpty { emptyState }
@@ -602,14 +1279,10 @@ private struct MushafPageContentView: View {
             .padding(.bottom, 60)
             .frame(width: geo.size.width, height: geo.size.height,
                    alignment: .top)
-            // Toggle-chrome tap lives on the background: taps the
-            // text view or a button claims never reach it, so an
-            // ayah tap opens its sheet without also flipping chrome.
-            .background {
-                t.mushafPageColor
-                    .contentShape(Rectangle())
-                    .onTapGesture { onTapEmpty() }
-            }
+            // No tap gesture here: single taps are the book's tap
+            // zones (turn / chrome), recognised on the page-curl
+            // controller above this page.
+            .background(t.mushafPageColor)
         }
     }
 
@@ -641,8 +1314,7 @@ private struct MushafPageContentView: View {
                     fontSize: fontSize,
                     centered: true,
                     textColor: t.mushafTextColor,
-                    onTapAyah: onTapAyah,
-                    onTapEmpty: onTapEmpty)
+                    onLongPressAyah: onLongPressAyah)
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 22)
@@ -698,7 +1370,7 @@ private struct MushafPageContentView: View {
     /// The band's facts never repeat the Juz' — that already sits
     /// in the top pill (QA 2026-12-15). Al-Fatihah's Basmala is
     /// its ayah 1: set alone, centred, with its circled marker
-    /// and tap target, and excluded from the flowing text by
+    /// and long-press target, and excluded from the flowing text by
     /// `flowingAyahs` so it is never duplicated. At-Tawba opens
     /// without one. Every other surah gets the unnumbered Basmala
     /// line under its band, exactly as printed.
@@ -711,15 +1383,13 @@ private struct MushafPageContentView: View {
             facts: "\(first?.revelationType ?? meta?.revelation ?? "") · "
                 + "\(first?.ayahCountInSurah ?? meta?.ayahCount ?? 0) ayahs · "
                 + "Surah \(segment.surahNumber)")
-            .onTapGesture { onTapEmpty() }
         if segment.surahNumber == 1, let first {
             JustifiedAyahTextView(
                 ayahs: [first],
                 fontSize: fontSize + 2,
                 centered: true,
                 textColor: t.mushafTextColor,
-                onTapAyah: onTapAyah,
-                onTapEmpty: onTapEmpty)
+                onLongPressAyah: onLongPressAyah)
         } else if segment.surahNumber != 9 {
             Text("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ")
                 // KFGQPC Uthmanic Hafs, same face as the page text
@@ -730,7 +1400,6 @@ private struct MushafPageContentView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
                 .environment(\.layoutDirection, .rightToLeft)
                 .accessibilityLabel("Bismillah ar-Rahman ar-Rahim")
-                .onTapGesture { onTapEmpty() }
         }
     }
 
@@ -778,7 +1447,7 @@ private struct MushafPageContentView: View {
 #if canImport(UIKit)
 private extension NSAttributedString.Key {
     /// Global ayah number carried by every run of an ayah (text and
-    /// marker alike) so a tap anywhere on the ayah finds it.
+    /// marker alike) so a long-press anywhere on the ayah finds it.
     static let agAyahNumber = NSAttributedString.Key("ag.ayahNumber")
 }
 
@@ -787,13 +1456,14 @@ private extension NSAttributedString.Key {
 /// segment (never per-letter spans, never letter-spacing — audit
 /// P0), justified paragraph style, right-to-left base direction,
 /// and a drawn circled marker after each ayah. KFGQPC Uthmanic Hafs is bundled; system Arabic is fallback only.
+/// Single taps belong to the book's tap zones; the ayah menu is
+/// on long-press (text or marker), with a haptic on landing.
 private struct JustifiedAyahTextView: UIViewRepresentable {
     let ayahs: [QuranService.MushafPageAyah]
     let fontSize: CGFloat
     let centered: Bool
     let textColor: Color
-    let onTapAyah: (QuranService.MushafPageAyah) -> Void
-    let onTapEmpty: () -> Void
+    let onLongPressAyah: (QuranService.MushafPageAyah) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -807,10 +1477,12 @@ private struct JustifiedAyahTextView: UIViewRepresentable {
         view.textContainer.lineFragmentPadding = 0
         view.textContainer.widthTracksTextView = true
         view.setContentCompressionResistancePriority(.required, for: .vertical)
-        let tap = UITapGestureRecognizer(
+        let longPress = UILongPressGestureRecognizer(
             target: context.coordinator,
-            action: #selector(Coordinator.handleTap(_:)))
-        view.addGestureRecognizer(tap)
+            action: #selector(Coordinator.handleLongPress(_:)))
+        longPress.minimumPressDuration = 0.45
+        longPress.cancelsTouchesInView = false
+        view.addGestureRecognizer(longPress)
         context.coordinator.textView = view
         return view
     }
@@ -818,8 +1490,7 @@ private struct JustifiedAyahTextView: UIViewRepresentable {
     func updateUIView(_ view: UITextView, context: Context) {
         context.coordinator.ayahsByNumber = Dictionary(
             ayahs.map { ($0.globalNumber, $0) }, uniquingKeysWith: { first, _ in first })
-        context.coordinator.onTapAyah = onTapAyah
-        context.coordinator.onTapEmpty = onTapEmpty
+        context.coordinator.onLongPressAyah = onLongPressAyah
         let renderKey = ayahs.map { String($0.globalNumber) }.joined(separator: ",")
             + "|\(fontSize)|\(centered)"
         if context.coordinator.lastRenderKey != renderKey {
@@ -845,29 +1516,26 @@ private struct JustifiedAyahTextView: UIViewRepresentable {
         weak var textView: UITextView?
         var ayahsByNumber: [Int: QuranService.MushafPageAyah] = [:]
         var lastRenderKey = ""
-        var onTapAyah: ((QuranService.MushafPageAyah) -> Void)?
-        var onTapEmpty: (() -> Void)?
+        var onLongPressAyah: ((QuranService.MushafPageAyah) -> Void)?
 
-        @objc func handleTap(_ recognizer: UITapGestureRecognizer) {
-            guard let view = textView else { onTapEmpty?(); return }
+        @objc func handleLongPress(_ recognizer: UILongPressGestureRecognizer) {
+            guard recognizer.state == .began, let view = textView else { return }
             let point = recognizer.location(in: view)
             let layoutManager = view.layoutManager
             let glyphIndex = layoutManager.glyphIndex(
                 for: point, in: view.textContainer)
-            // A tap below/beside the printed lines is a page tap
-            // (toggle chrome), not an ayah tap.
+            // A long-press below/beside the printed lines is not
+            // an ayah press; the book's tap zones own the page.
             let lineRect = layoutManager.lineFragmentRect(
                 forGlyphAt: glyphIndex, effectiveRange: nil)
-            guard lineRect.contains(point) else { onTapEmpty?(); return }
+            guard lineRect.contains(point) else { return }
             let charIndex = layoutManager.characterIndexForGlyph(at: glyphIndex)
             guard charIndex < view.attributedText.length,
                   let number = view.attributedText.attribute(
                     .agAyahNumber, at: charIndex, effectiveRange: nil) as? Int,
-                  let ayah = ayahsByNumber[number] else {
-                onTapEmpty?()
-                return
-            }
-            onTapAyah?(ayah)
+                  let ayah = ayahsByNumber[number] else { return }
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            onLongPressAyah?(ayah)
         }
     }
 
@@ -982,7 +1650,7 @@ private enum AyahMarkerImage {
 
 // MARK: - Ayah menu sheet & page translation
 
-/// Tapping an ayah on the page opens this menu: the ayah, its
+/// Long-pressing an ayah on the page opens this menu: the ayah, its
 /// translation, and the quiet actions — play, bookmark, copy,
 /// share, and the deeper reader tools. No counts, no streaks.
 private struct AyahMenuSheet: View {

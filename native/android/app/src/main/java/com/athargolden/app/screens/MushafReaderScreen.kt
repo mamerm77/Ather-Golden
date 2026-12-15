@@ -3,6 +3,9 @@ package com.athargolden.app.screens
 import android.content.Intent
 import android.media.MediaPlayer
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -11,6 +14,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +24,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,8 +36,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,7 +55,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,10 +62,14 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -90,6 +96,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.athargolden.app.R
 import com.athargolden.app.data.AppStore
+import com.athargolden.app.data.ContentData
 import com.athargolden.app.data.SurahCatalog
 import com.athargolden.app.model.Ayah
 import com.athargolden.app.model.Bookmark
@@ -99,9 +106,16 @@ import com.athargolden.app.ui.BrownPill
 import com.athargolden.app.ui.GoldenTitle
 import com.athargolden.app.ui.Navigator
 import com.athargolden.app.ui.OutlinePill
+import com.athargolden.app.ui.QuranCoverArt
+import com.athargolden.app.ui.StarLattice
 import com.athargolden.app.ui.SurahHeaderBand
 import com.athargolden.app.ui.WhiteCard
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.math.sin
 
 /** KFGQPC Uthmanic Hafs V22 bundled res/font/uthmanic_hafs.ttf.
  * Verify KFGQPC EULA before release. */
@@ -115,14 +129,48 @@ val UthmanicHafsFamily = FontFamily(Font(R.font.uthmanic_hafs))
  * icon, right surah name — 15-line justified Uthmani text at ~18dp
  * margins and ~27sp, circled ayah markers, ornate surah header band
  * with centred Basmala wherever a surah begins, bottom-right
- * "Quarter of Hizb · Page" pill, RTL page turn (reverseLayout pager:
- * the next page is swiped in from the left, as in a bound Arabic
- * Mushaf). Tap the page for the toolbar; tap an ayah for its menu
- * sheet. Text is live AlQuran Cloud page API, cached on-device and
- * preloaded for neighbouring pages; nothing is fabricated offline.
+ * "Quarter of Hizb · Page" pill.
+ *
+ * Physical-book page change (Mohammed, 2026-12-15): no pager, no
+ * vertical scroll. The Mushaf is a bound RTL book hinged on the
+ * RIGHT spine — drag right and the sheet follows the finger around
+ * the spine (rotateY, bend/shadow gradients, cast shadow on the
+ * leaf beneath), drag left to turn back; release commits past a
+ * distance threshold or on a fling, otherwise the sheet falls back.
+ * Tap the left (fore-edge) zone for the next page, the right
+ * (spine) zone for the previous, the centre for the toolbar; tap
+ * an ayah in the centre for its menu, long-press any ayah anywhere.
+ * The leaf sequence is the physical book: front cover → inside
+ * title page → Al-Fatihah (page 1) → … → page 604 → end page →
+ * back cover. Page-edge stacks thicken/thin with progress, a silk
+ * ribbon hangs from the spine, and a gutter shadow falls from the
+ * binding. Text is live AlQuran Cloud page API, cached on-device
+ * and preloaded for neighbouring pages; nothing is fabricated
+ * offline.
  */
 
 private const val BASMALA = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
+
+/** Leaf indices of the physical book around the 604 Madani pages. */
+private const val LEAF_COVER = -2
+private const val LEAF_TITLE = -1
+private const val LEAF_END = 604
+private const val LEAF_BACK = 605
+
+/** Warm dark "desk" the closed book rests on; cream stays scripture. */
+private val DeskColor = Color(0xFF241B12)
+
+/**
+ * Turn progress for a finger drag of [dxPx]: the sheet's fore-edge
+ * tracks the finger exactly, foreEdgeX = spineX − width·cos(π·p),
+ * so p = acos(1 − dx/width)/π. A full-width drag brings the sheet
+ * edge-on at the spine (p = 0.5); release then lets it fall.
+ */
+private fun dragProgress(dxPx: Float, widthPx: Float): Float {
+    if (widthPx <= 0f) return 0f
+    val ratio = (1f - dxPx / widthPx).coerceIn(-1f, 1f)
+    return (acos(ratio) / PI).toFloat().coerceIn(0f, 1f)
+}
 
 private fun arabicIndic(n: Int): String =
     n.toString().map { c -> "٠١٢٣٤٥٦٧٨٩"[c - '0'] }.joinToString("")
@@ -139,10 +187,80 @@ fun GoldenMushafScreen(
 ) {
     val t = LocalTokens.current
     val context = LocalContext.current
-    val pager = rememberPagerState(
-        initialPage = (startPage - 1).coerceIn(0, 603)
-    ) { 604 }
     val scope = rememberCoroutineScope()
+    // Physical book: "Start from Al-Fatihah" (surah 1, ayah 1) opens
+    // the closed book at the front cover; continue/resume/deep-link
+    // entries land directly on their page, ribbon in place, and can
+    // still turn back through title page to the cover.
+    var leaf by remember {
+        mutableIntStateOf(
+            if (startPage <= 1 && startSurah == 1 && startAyah <= 1) {
+                LEAF_COVER
+            } else {
+                (startPage - 1).coerceIn(0, 603)
+            }
+        )
+    }
+    // Active turn: progress 0..1, direction +1 next (drag right) /
+    // -1 previous (drag left), 0 idle. turnTarget is the leaf the
+    // turn lands on (adjacent leaf, or a jump target for Juz'/go-to).
+    val turn = remember { Animatable(0f) }
+    var turnDir by remember { mutableIntStateOf(0) }
+    var turnTarget by remember { mutableIntStateOf<Int?>(null) }
+    var settling by remember { mutableStateOf(false) }
+    var dragJob by remember { mutableStateOf<Job?>(null) }
+
+    fun beginTurn(dir: Int, target: Int? = null): Boolean {
+        if (turnDir != 0 || settling) return false
+        val tgt = target ?: (leaf + dir)
+        if (tgt !in LEAF_COVER..LEAF_BACK || tgt == leaf) return false
+        turnDir = dir
+        turnTarget = tgt
+        return true
+    }
+
+    /** Animate the sheet home: commit onto the target leaf, or fall
+     *  back. [velocity] is progress/sec toward the destination, so a
+     *  fling settles faster than a slow drag released past threshold. */
+    suspend fun settleTurn(commit: Boolean, velocity: Float = 0f) {
+        if (turnDir == 0) return
+        settling = true
+        val to = if (commit) 1f else 0f
+        val dist = abs(to - turn.value)
+        if (dist > 0.001f) {
+            val baseMs = 460f * dist
+            val velMs = if (velocity > 0.1f) dist / velocity * 1000f else baseMs
+            val ms = minOf(baseMs, velMs).coerceIn(90f, 460f).toInt()
+            turn.animateTo(to, tween(ms, easing = FastOutSlowInEasing))
+        }
+        if (commit) leaf = turnTarget ?: (leaf + turnDir)
+        turnDir = 0
+        turnTarget = null
+        settling = false
+        turn.snapTo(0f)
+    }
+
+    fun turnPage(dir: Int) {
+        if (beginTurn(dir)) scope.launch { settleTurn(commit = true) }
+    }
+
+    /** Juz'/go-to/deep-link jump: one physical turn landing on the
+     *  marked leaf underneath, never a pager scroll. */
+    fun jumpToLeaf(target: Int) {
+        if (target == leaf || turnDir != 0) return
+        val dir = if (target > leaf) 1 else -1
+        if (beginTurn(dir, target)) scope.launch { settleTurn(commit = true) }
+    }
+
+    /** Edge tap zones: left fore-edge = next, right spine = previous,
+     *  centre = toolbar. Fraction is of the page width. */
+    fun handlePageTap(fraction: Float, toggleChrome: () -> Unit) {
+        when {
+            fraction < 0.16f -> turnPage(1)
+            fraction > 0.84f -> turnPage(-1)
+            else -> toggleChrome()
+        }
+    }
     var chrome by remember { mutableStateOf(true) }
     val cache = remember { mutableStateMapOf<Int, QuranService.MushafPageData>() }
     val errors = remember { mutableStateMapOf<Int, String>() }
@@ -153,8 +271,9 @@ fun GoldenMushafScreen(
     var highlightRef by remember {
         mutableStateOf(if (startSurah > 0) "$startSurah:$startAyah" else "")
     }
-    val page = pager.currentPage + 1
-    val data = cache[page]
+    val onScripture = leaf in 0..603
+    val page = (leaf + 1).coerceIn(1, 604)
+    val data = if (onScripture) cache[page] else null
     val player = remember { MediaPlayer() }
     var playingRef by remember { mutableStateOf("") }
     DisposableEffect(Unit) { onDispose { runCatching { player.release() } } }
@@ -212,55 +331,235 @@ fun GoldenMushafScreen(
     LaunchedEffect(startSurah, startAyah) {
         if (startSurah > 0 && startAyah > 1) {
             runCatching { QuranService.fetchAyahPage("$startSurah:$startAyah") }
-                .onSuccess { pager.scrollToPage(it - 1) }
+                .onSuccess { jumpToLeaf((it - 1).coerceIn(0, 603)) }
         }
     }
 
-    // Settled page: persist position + last-read, load, preload ±1, ±2.
-    LaunchedEffect(pager, reloadTick) {
-        snapshotFlow { pager.settledPage }.collect { settled ->
-            val p = settled + 1
-            store.setMushafPosition(editionId, p)
-            loadPage(p, refresh = true)
-            cache[p]?.ayahs?.firstOrNull()?.let { first ->
-                if (first.surahNumber > 0) {
-                    store.setLastRead(first.surahNumber, first.numberInSurah)
+    // Settled leaf: persist position + last-read (scripture only —
+    // closing the book never overwrites the reading place), load,
+    // preload neighbours so the leaf under a turning sheet is ready.
+    LaunchedEffect(leaf, reloadTick) {
+        when {
+            leaf in 0..603 -> {
+                val p = leaf + 1
+                store.setMushafPosition(editionId, p)
+                loadPage(p, refresh = true)
+                cache[p]?.ayahs?.firstOrNull()?.let { first ->
+                    if (first.surahNumber > 0) {
+                        store.setLastRead(first.surahNumber, first.numberInSurah)
+                    }
+                }
+                scope.launch {
+                    listOf(p + 1, p - 1, p + 2, p - 2)
+                        .forEach { loadPage(it, refresh = false) }
                 }
             }
-            // Preload neighbours off the settled-page path so rapid
-            // page turns still persist position immediately.
-            scope.launch {
-                listOf(p + 1, p - 1, p + 2, p - 2)
-                    .forEach { loadPage(it, refresh = false) }
-            }
+            leaf == LEAF_COVER || leaf == LEAF_TITLE ->
+                scope.launch { loadPage(1, refresh = false) }
+            else -> scope.launch { loadPage(604, refresh = false) }
         }
     }
 
-    Box(Modifier.fillMaxSize().background(t.mushafPage)) {
-        HorizontalPager(
-            state = pager,
-            reverseLayout = true, // RTL: next page turns in from the left
-            beyondViewportPageCount = 1,
-            modifier = Modifier.fillMaxSize()
-        ) { index ->
-            val p = index + 1
-            MushafPageContent(
-                page = p,
-                data = cache[p],
-                error = errors[p],
+    // A jump target (Juz'/go-to) must be loaded before it is revealed
+    // under the turning sheet.
+    LaunchedEffect(turnTarget) {
+        val target = turnTarget
+        if (target != null && target in 0..603) {
+            loadPage(target + 1, refresh = false)
+        }
+    }
+
+    Box(
+        Modifier.fillMaxSize().background(DeskColor)
+            // The physical turn: horizontal drag only — a vertical
+            // drag does nothing, there is no scroll in a bound book.
+            // Drag right = next leaf, drag left = previous. The sheet
+            // follows the finger (dragProgress); release commits on
+            // distance (>0.22, fore-edge past ~23% of the width) or a
+            // fling, otherwise it falls back. Reversing across the
+            // start point hands the turn to the opposite direction.
+            .pointerInput(leaf, selectedAyah) {
+                if (selectedAyah != null) return@pointerInput
+                var totalDx = 0f
+                var tracker = VelocityTracker()
+                var active = false
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        totalDx = 0f
+                        tracker = VelocityTracker()
+                        active = turnDir == 0 && !settling
+                    },
+                    onDragEnd = {
+                        if (active && turnDir != 0) {
+                            val vx = tracker.calculateVelocity().x
+                            val dirVelocity = vx * turnDir // px/s toward commit
+                            val progress = turn.value
+                            val fling = dirVelocity > 380.dp.toPx() &&
+                                progress > 0.03f
+                            val commit = progress > 0.22f || fling
+                            // dp/dx = 1/(π·width·sin(πp)); cap the
+                            // near-flat singularity for the settle speed.
+                            val denom = (PI * size.width *
+                                sin(PI * progress.coerceIn(0.02f, 0.98f)))
+                                .toFloat()
+                            val pVel = (dirVelocity / denom).coerceIn(-6f, 6f)
+                            scope.launch {
+                                settleTurn(
+                                    commit,
+                                    if (commit) pVel.coerceAtLeast(0f)
+                                    else (-pVel).coerceAtLeast(0f)
+                                )
+                            }
+                        }
+                        active = false
+                    },
+                    onDragCancel = {
+                        if (active && turnDir != 0) {
+                            scope.launch { settleTurn(commit = false) }
+                        }
+                        active = false
+                    },
+                    onHorizontalDrag = { change, dragAmount ->
+                        if (!active) return@detectHorizontalDragGestures
+                        change.consume()
+                        tracker.addPosition(change.uptimeMillis, change.position)
+                        totalDx += dragAmount
+                        // Reversed back across the grab point: hand
+                        // the turn to the opposite direction.
+                        if (turnDir != 0 && totalDx * turnDir < -18f) {
+                            val opposite = -turnDir
+                            turnDir = 0
+                            turnTarget = null
+                            beginTurn(opposite)
+                        }
+                        if (turnDir == 0 && abs(totalDx) > 6f) {
+                            val dir = if (totalDx > 0) 1 else -1
+                            if (!beginTurn(dir)) {
+                                // At the cover/back cover the book
+                                // resists: the drag goes no further.
+                                totalDx = totalDx.coerceIn(-24f, 24f)
+                            }
+                        }
+                        if (turnDir != 0) {
+                            val signed = (totalDx * turnDir).coerceAtLeast(0f)
+                            val p = dragProgress(signed, size.width.toFloat())
+                            dragJob?.cancel()
+                            dragJob = scope.launch { turn.snapTo(p) }
+                        }
+                    }
+                )
+            }
+    ) {
+        val progress = turn.value.coerceIn(0f, 1f)
+        val target = turnTarget ?: (leaf + turnDir)
+        // Next: current sheet lifts off the target beneath. Previous:
+        // the earlier sheet swings in over the current leaf. The
+        // sheet's back face is never seen — past edge-on it is behind
+        // the right spine, off the page.
+        val underneathLeaf = if (turnDir > 0) target else leaf
+        val sheetLeaf = if (turnDir > 0) leaf else target
+        val bend = sin(PI * progress).toFloat() // 0 flat, 1 edge-on
+
+        @Composable
+        fun leafContent(which: Int) {
+            LeafContent(
+                leaf = which,
+                cache = cache,
+                errors = errors,
                 highlightRef = highlightRef,
-                onToggleChrome = { chrome = !chrome },
-                onAyahTap = { ayah ->
-                    highlightRef = "${ayah.surahNumber}:${ayah.numberInSurah}"
-                    selectedAyah = ayah
+                editionId = editionId,
+                onPageTap = { fraction ->
+                    handlePageTap(fraction) { chrome = !chrome }
                 },
-                onRetry = { errors.remove(p); reloadTick++ }
+                onAyahTap = { ayah ->
+                    if (turnDir == 0) {
+                        highlightRef =
+                            "${ayah.surahNumber}:${ayah.numberInSurah}"
+                        selectedAyah = ayah
+                    }
+                },
+                onRetry = { p -> errors.remove(p); reloadTick++ },
+                onRestart = { jumpToLeaf(0) },
+                onContents = { nav.go("surahIndex") },
+                onCloseBook = { jumpToLeaf(LEAF_BACK) }
             )
         }
 
+        leafContent(underneathLeaf)
+
+        if (turnDir != 0) {
+            // Shadow the lifting sheet casts on the leaf beneath,
+            // deepening toward the spine as it rises.
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.horizontalGradient(
+                        0.45f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = 0.26f * bend)
+                    )
+                )
+            )
+            Box(
+                Modifier.fillMaxSize().graphicsLayer {
+                    transformOrigin = TransformOrigin(1f, 0.5f) // right spine
+                    rotationY = if (turnDir > 0) {
+                        180f * progress
+                    } else {
+                        180f * (1f - progress)
+                    }
+                    rotationZ = -0.6f * bend
+                    cameraDistance = 28f * density
+                }
+            ) {
+                leafContent(sheetLeaf)
+                // Bend shading: fore-edge catches light, the curve
+                // darkens into the gutter at the spine.
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.horizontalGradient(
+                            0f to Color.White.copy(alpha = 0.10f * bend),
+                            0.4f to Color.Transparent,
+                            0.82f to Color.Black.copy(alpha = 0.16f * bend),
+                            1f to Color.Black.copy(alpha = 0.40f * bend)
+                        )
+                    )
+                )
+            }
+        }
+
+        // Page-edge stacks, gutter and ribbon ride above the sheets:
+        // thickness follows reading progress through the whole book.
+        val stackPos = if (turnDir != 0) {
+            leaf + (target - leaf) * progress
+        } else {
+            leaf.toFloat()
+        }
+        PageEdgeStacks(stackPos)
+        if (stackPos > LEAF_TITLE - 0.5f && stackPos < LEAF_END + 0.5f) {
+            GutterShadow()
+            RibbonMarker()
+        }
+
+        // ---- Edge turn tabs (chrome only): left fore-edge tab turns
+        // to the next leaf, right spine tab turns back. The tap zones
+        // beneath them work whether chrome is showing or not.
+        if (chrome && leaf < LEAF_BACK) {
+            EdgeTurnTab(
+                symbol = "›", label = "Next page",
+                modifier = Modifier.align(Alignment.CenterStart)
+            ) { turnPage(1) }
+        }
+        if (chrome && leaf > LEAF_COVER) {
+            EdgeTurnTab(
+                symbol = "‹", label = "Previous page",
+                modifier = Modifier.align(Alignment.CenterEnd)
+            ) { turnPage(-1) }
+        }
+
         // ---- Top pills: left bookmark+Juz' · centre grid · right surah
+        // Scripture leaves only — the cover/title/end/back leaves of
+        // the physical book carry no Juz'/surah furniture.
         AnimatedVisibility(
-            visible = chrome,
+            visible = chrome && onScripture,
             enter = fadeIn() + slideInVertically { -it },
             exit = fadeOut() + slideOutVertically { -it },
             modifier = Modifier.align(Alignment.TopCenter)
@@ -353,10 +652,15 @@ fun GoldenMushafScreen(
                 .padding(horizontal = 14.dp, vertical = 8.dp)
         ) {
             Text(
-                if (data != null) {
-                    "Quarter ${data.quarterInHizb} of Hizb ${data.hizb} · Page $page"
-                } else {
-                    "Page $page"
+                when {
+                    leaf == LEAF_COVER -> "Front cover"
+                    leaf == LEAF_TITLE -> "Title page"
+                    leaf == LEAF_END -> "End of the Mushaf"
+                    leaf == LEAF_BACK -> "Back cover"
+                    data != null ->
+                        "Quarter ${data.quarterInHizb} of Hizb ${data.hizb}" +
+                            " · Page $page"
+                    else -> "Page $page"
                 },
                 color = t.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp
             )
@@ -400,9 +704,7 @@ fun GoldenMushafScreen(
             onDismiss = { showJuz = false },
             onPick = { juz ->
                 showJuz = false
-                scope.launch {
-                    pager.animateScrollToPage(JUZ_START_PAGES[juz - 1] - 1)
-                }
+                jumpToLeaf(JUZ_START_PAGES[juz - 1] - 1)
             }
         )
     }
@@ -410,9 +712,9 @@ fun GoldenMushafScreen(
         GoToPageSheet(
             currentPage = page,
             onDismiss = { showGoToPage = false },
-            onGo = { target ->
+            onGo = { pageTarget ->
                 showGoToPage = false
-                scope.launch { pager.animateScrollToPage(target - 1) }
+                jumpToLeaf(pageTarget - 1)
             },
             onContents = { showGoToPage = false; nav.go("surahIndex") }
         )
@@ -455,7 +757,7 @@ private fun MushafPageContent(
     data: QuranService.MushafPageData?,
     error: String?,
     highlightRef: String,
-    onToggleChrome: () -> Unit,
+    onPageTap: (Float) -> Unit,
     onAyahTap: (Ayah) -> Unit,
     onRetry: () -> Unit
 ) {
@@ -463,7 +765,11 @@ private fun MushafPageContent(
     BoxWithConstraints(
         Modifier.fillMaxSize().background(t.mushafPage)
             .pointerInput(page) {
-                detectTapGestures(onTap = { onToggleChrome() })
+                // Tap zones by page-width fraction: left fore-edge
+                // next, right spine previous, centre toolbar.
+                detectTapGestures(onTap = { offset ->
+                    onPageTap(offset.x / size.width.coerceAtLeast(1))
+                })
             }
             .padding(start = 18.dp, end = 18.dp, top = 66.dp, bottom = 54.dp)
     ) {
@@ -587,7 +893,7 @@ private fun MushafPageContent(
                                         TextAlign.Justify
                                     },
                                     onAyahTap = onAyahTap,
-                                    onEmptyTap = onToggleChrome
+                                    onPageTap = onPageTap
                                 )
                             }
                         }
@@ -626,7 +932,9 @@ private fun MushafPageContent(
  * medallions with a gold ring, pale gold fill and legible dark
  * Arabic-Indic numerals — not elongated pale cartouches). Body pages
  * are justified; the Al-Fatihah opening page is centred. The marker
- * sits inside the ayah's tap annotation. Tap/long-press an ayah.
+ * sits inside the ayah's tap annotation. Long-press any ayah for
+ * its menu; a centre tap on an ayah opens it too, while taps in
+ * the edge zones turn the leaf like a physical book.
  */
 @Composable
 private fun AyahTextBlock(
@@ -635,7 +943,7 @@ private fun AyahTextBlock(
     highlightRef: String,
     alignment: TextAlign = TextAlign.Justify,
     onAyahTap: (Ayah) -> Unit,
-    onEmptyTap: () -> Unit
+    onPageTap: (Float) -> Unit
 ) {
     val t = LocalTokens.current
     val markers = remember(ayahs, fontSize) {
@@ -705,8 +1013,16 @@ private fun AyahTextBlock(
             }
             detectTapGestures(
                 onTap = { offset ->
-                    val ayah = ayahAt(offset)
-                    if (ayah != null) onAyahTap(ayah) else onEmptyTap()
+                    // Edge zones turn the leaf even over text; the
+                    // centre belongs to the ayah / toolbar.
+                    val fraction = offset.x / size.width.coerceAtLeast(1)
+                    if (fraction < 0.16f || fraction > 0.84f) {
+                        onPageTap(fraction)
+                    } else {
+                        val ayah = ayahAt(offset)
+                        if (ayah != null) onAyahTap(ayah)
+                        else onPageTap(fraction)
+                    }
                 },
                 onLongPress = { offset -> ayahAt(offset)?.let(onAyahTap) }
             )
@@ -804,6 +1120,456 @@ private fun OrnamentDivider() {
         Box(Modifier.weight(1f).height(1.dp).background(t.gold.copy(alpha = 0.7f)))
         Text("◆ ◆ ◆", color = t.goldText, fontSize = 9.sp)
         Box(Modifier.weight(1f).height(1.dp).background(t.gold.copy(alpha = 0.7f)))
+    }
+}
+
+// ------------------------------------------------------- physical leaves
+
+/** One leaf of the bound book: cover, title, scripture, end, back. */
+@Composable
+private fun LeafContent(
+    leaf: Int,
+    cache: Map<Int, QuranService.MushafPageData>,
+    errors: Map<Int, String>,
+    highlightRef: String,
+    editionId: String,
+    onPageTap: (Float) -> Unit,
+    onAyahTap: (Ayah) -> Unit,
+    onRetry: (Int) -> Unit,
+    onRestart: () -> Unit,
+    onContents: () -> Unit,
+    onCloseBook: () -> Unit
+) {
+    when (leaf) {
+        LEAF_COVER -> CoverLeaf(onPageTap)
+        LEAF_TITLE -> TitleLeaf(editionId, onPageTap)
+        LEAF_END -> EndLeaf(onPageTap, onRestart, onContents, onCloseBook)
+        LEAF_BACK -> BackCoverLeaf(onPageTap)
+        else -> {
+            val p = (leaf + 1).coerceIn(1, 604)
+            MushafPageContent(
+                page = p,
+                data = cache[p],
+                error = errors[p],
+                highlightRef = highlightRef,
+                onPageTap = onPageTap,
+                onAyahTap = onAyahTap,
+                onRetry = { onRetry(p) }
+            )
+        }
+    }
+}
+
+/** Tap-zone detector shared by the non-scripture leaves. */
+private fun Modifier.leafTapZones(onPageTap: (Float) -> Unit): Modifier =
+    pointerInput(Unit) {
+        detectTapGestures(onTap = { offset ->
+            onPageTap(offset.x / size.width.coerceAtLeast(1))
+        })
+    }
+
+/** Closed front cover resting on the desk; drag right to open. */
+@Composable
+private fun CoverLeaf(onPageTap: (Float) -> Unit) {
+    Box(
+        Modifier.fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF32261A), DeskColor, Color(0xFF171009))
+                )
+            )
+            .leafTapZones(onPageTap)
+            .semantics {
+                contentDescription =
+                    "Quran front cover. Drag right or tap the left edge to open."
+            }
+            .padding(horizontal = 16.dp, vertical = 22.dp)
+    ) {
+        QuranCoverArt(
+            Modifier.fillMaxSize().shadow(18.dp, RoundedCornerShape(22.dp))
+        )
+        Box(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color.Black.copy(alpha = 0.42f))
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+        ) {
+            Text(
+                "Drag right to open the Mushaf",
+                color = Color(0xFFF3E3B3), fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}
+
+/** Inside title page between cover and Al-Fatihah. */
+@Composable
+private fun TitleLeaf(editionId: String, onPageTap: (Float) -> Unit) {
+    val t = LocalTokens.current
+    val edition = ContentData.mushafEditions.firstOrNull { it.id == editionId }
+    Box(
+        Modifier.fillMaxSize().background(t.mushafPage)
+            .leafTapZones(onPageTap)
+            .semantics { contentDescription = "Title page" }
+            .padding(start = 18.dp, end = 18.dp, top = 66.dp, bottom = 54.dp)
+    ) {
+        Column(
+            Modifier.fillMaxSize()
+                .border(2.dp, t.gold, RoundedCornerShape(8.dp)).padding(4.dp)
+                .border(0.75.dp, t.goldText.copy(alpha = 0.6f),
+                    RoundedCornerShape(6.dp))
+                .padding(4.dp)
+                .border(1.dp, t.gold.copy(alpha = 0.85f),
+                    RoundedCornerShape(4.dp))
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Canvas(Modifier.size(96.dp)) {
+                val c = center
+                val r = size.minDimension / 2f
+                drawCircle(t.gold, r, c, style = Stroke(2.5f))
+                drawCircle(t.gold, r * 0.82f, c, style = Stroke(1.2f))
+                val diamond = Path().apply {
+                    moveTo(c.x, c.y - r * 0.58f)
+                    lineTo(c.x + r * 0.58f, c.y)
+                    lineTo(c.x, c.y + r * 0.58f)
+                    lineTo(c.x - r * 0.58f, c.y)
+                    close()
+                }
+                drawPath(diamond, t.goldText, style = Stroke(1.8f))
+                drawCircle(t.goldText, r * 0.10f, c)
+            }
+            Spacer(Modifier.height(22.dp))
+            Text(
+                "القرآن الكريم", color = t.mushafText, fontSize = 42.sp,
+                lineHeight = 64.sp, fontFamily = UthmanicHafsFamily,
+                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(10.dp))
+            OrnamentDivider()
+            Spacer(Modifier.height(14.dp))
+            Text(
+                "ATHAR GOLDEN", color = t.goldText, fontSize = 15.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 4.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                edition?.name ?: "Hafs — Madani Mushaf",
+                color = t.muted, fontSize = 14.sp, textAlign = TextAlign.Center
+            )
+            Text(
+                listOfNotNull(
+                    edition?.riwayah, edition?.script,
+                    edition?.pages?.takeIf { it > 0 }?.let { "$it pages" }
+                ).joinToString(" · "),
+                color = t.muted, fontSize = 12.sp, textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(30.dp))
+            Text(
+                "Drag right for the next page · drag left to go back\n" +
+                    "Tap the left edge to turn · long-press an ayah for its menu",
+                color = t.muted, fontSize = 12.5.sp, lineHeight = 19.sp,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+/** End page after page 604, before the back cover. */
+@Composable
+private fun EndLeaf(
+    onPageTap: (Float) -> Unit,
+    onRestart: () -> Unit,
+    onContents: () -> Unit,
+    onCloseBook: () -> Unit
+) {
+    val t = LocalTokens.current
+    Box(
+        Modifier.fillMaxSize().background(t.mushafPage)
+            .leafTapZones(onPageTap)
+            .semantics { contentDescription = "End of the Mushaf" }
+            .padding(start = 18.dp, end = 18.dp, top = 66.dp, bottom = 54.dp)
+    ) {
+        Column(
+            Modifier.fillMaxSize()
+                .border(2.dp, t.gold, RoundedCornerShape(8.dp)).padding(4.dp)
+                .border(0.75.dp, t.goldText.copy(alpha = 0.6f),
+                    RoundedCornerShape(6.dp))
+                .padding(4.dp)
+                .border(1.dp, t.gold.copy(alpha = 0.85f),
+                    RoundedCornerShape(4.dp))
+                .padding(horizontal = 28.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            OrnamentDivider()
+            Spacer(Modifier.height(20.dp))
+            Text(
+                "تمّت بحمد الله", color = t.mushafText, fontSize = 36.sp,
+                lineHeight = 58.sp, fontFamily = UthmanicHafsFamily,
+                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "End of the Mushaf", color = t.goldText, fontSize = 16.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 2.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "You have reached the last page of this copy. " +
+                    "Drag right once more to close the book, or begin again.",
+                color = t.muted, fontSize = 14.sp, lineHeight = 21.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(26.dp))
+            BrownPill("Return to Al-Fatihah", Modifier.fillMaxWidth()) {
+                onRestart()
+            }
+            Spacer(Modifier.height(10.dp))
+            OutlinePill(
+                "Contents — 114 surahs", modifier = Modifier.fillMaxWidth()
+            ) { onContents() }
+            Spacer(Modifier.height(10.dp))
+            OutlinePill(
+                "Close the book", modifier = Modifier.fillMaxWidth()
+            ) { onCloseBook() }
+            Spacer(Modifier.height(20.dp))
+            OrnamentDivider()
+        }
+    }
+}
+
+/** Plain back cover; drag left to reopen at the end page. */
+@Composable
+private fun BackCoverLeaf(onPageTap: (Float) -> Unit) {
+    val t = LocalTokens.current
+    Box(
+        Modifier.fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF32261A), DeskColor, Color(0xFF171009))
+                )
+            )
+            .leafTapZones(onPageTap)
+            .semantics {
+                contentDescription =
+                    "Quran back cover. Drag left or tap the right edge to reopen."
+            }
+            .padding(horizontal = 16.dp, vertical = 22.dp)
+    ) {
+        Box(
+            Modifier.fillMaxSize().shadow(18.dp, RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(22.dp))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF16294F), Color(0xFF0B1832))
+                    )
+                )
+                .border(1.5.dp, t.gold, RoundedCornerShape(22.dp))
+        ) {
+            StarLattice(Modifier.fillMaxSize(), t.gold, alpha = 0.30f)
+            // Spine shadow down the bound edge (right, RTL binding).
+            Box(
+                Modifier.align(Alignment.CenterEnd).width(22.dp)
+                    .fillMaxHeight()
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                Color.Transparent,
+                                Color(0xFF060F22).copy(alpha = 0.6f)
+                            )
+                        )
+                    )
+            )
+            Column(
+                Modifier.fillMaxSize().padding(28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Canvas(Modifier.size(72.dp)) {
+                    val c = center
+                    val r = size.minDimension / 2f
+                    drawCircle(Color(0xFFC9A227), r, c, style = Stroke(2f))
+                    drawCircle(Color(0xFFC9A227), r * 0.8f, c,
+                        style = Stroke(1f))
+                    drawCircle(Color(0xFFC9A227), r * 0.12f, c)
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    "ATHAR GOLDEN", color = Color(0xFFC9A227),
+                    fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    letterSpacing = 3.sp, textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "Drag left to reopen",
+                    color = Color(0xFFF3E3B3), fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+// ------------------------------------------------- book furniture overlays
+
+/**
+ * Page-edge stacks at both fore-edges: the unread block on the left
+ * thins as reading progresses, the turned block on the right (behind
+ * the spine) thickens. [stackPos] is the fractional leaf position,
+ * so thickness moves smoothly through a turn. Drawn inside the page
+ * margins — the scripture layout never reflows.
+ */
+@Composable
+private fun PageEdgeStacks(stackPos: Float) {
+    val span = (LEAF_BACK - LEAF_COVER).toFloat()
+    val read = ((stackPos - LEAF_COVER) / span).coerceIn(0f, 1f)
+    val maxDp = 13f
+    Box(Modifier.fillMaxSize()) {
+        EdgeStack(
+            thicknessDp = maxDp * (1f - read), fromLeft = true,
+            modifier = Modifier.align(Alignment.CenterStart)
+        )
+        EdgeStack(
+            thicknessDp = maxDp * read, fromLeft = false,
+            modifier = Modifier.align(Alignment.CenterEnd)
+        )
+    }
+}
+
+@Composable
+private fun EdgeStack(
+    thicknessDp: Float,
+    fromLeft: Boolean,
+    modifier: Modifier = Modifier
+) {
+    if (thicknessDp < 0.8f) return
+    Canvas(modifier.width(thicknessDp.dp).fillMaxHeight()) {
+        // Paper block base, shaded toward the outer fore-edge.
+        drawRect(Color(0xFFE9DCC0))
+        val step = 1.7.dp.toPx()
+        var x = step
+        var i = 0
+        while (x < size.width) {
+            drawLine(
+                color = if (i % 2 == 0) {
+                    Color(0xFFC9B78F).copy(alpha = 0.75f)
+                } else {
+                    Color(0xFFF6EDD6).copy(alpha = 0.9f)
+                },
+                start = Offset(x, 0f), end = Offset(x, size.height),
+                strokeWidth = 1f
+            )
+            x += step
+            i++
+        }
+        // Dark fore-edge line where the block meets the air.
+        val edgeX = if (fromLeft) 0.75f else size.width - 0.75f
+        drawLine(
+            color = Color(0xFF8A744C).copy(alpha = 0.8f),
+            start = Offset(edgeX, 0f), end = Offset(edgeX, size.height),
+            strokeWidth = 1.5f
+        )
+    }
+}
+
+/** Gutter shadow falling from the right binding onto the leaf. */
+@Composable
+private fun GutterShadow() {
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier.align(Alignment.CenterEnd).width(34.dp).fillMaxHeight()
+                .background(
+                    Brush.horizontalGradient(
+                        0f to Color.Transparent,
+                        0.72f to Color.Black.copy(alpha = 0.07f),
+                        1f to Color.Black.copy(alpha = 0.20f)
+                    )
+                )
+        )
+        // Fore-edge light line on the left.
+        Box(
+            Modifier.align(Alignment.CenterStart).width(10.dp).fillMaxHeight()
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color.Black.copy(alpha = 0.10f),
+                            Color.Transparent
+                        )
+                    )
+                )
+        )
+    }
+}
+
+/** Silk ribbon marker hanging from the top of the spine. */
+@Composable
+private fun RibbonMarker() {
+    Box(Modifier.fillMaxSize()) {
+        Canvas(
+            // In the spine margin, beside the text — never over ayahs.
+            Modifier.align(Alignment.TopEnd)
+                .padding(end = 3.dp)
+                .width(14.dp).fillMaxHeight(0.36f)
+        ) {
+            val w = size.width
+            val h = size.height
+            val ribbon = Path().apply {
+                moveTo(0f, 0f)
+                lineTo(w, 0f)
+                lineTo(w, h)
+                lineTo(w / 2f, h - w * 0.72f) // swallow-tail notch
+                lineTo(0f, h)
+                close()
+            }
+            drawPath(ribbon, Color(0xFF7A1F2B))
+            // Gold selvedge lines and a centre sheen.
+            drawLine(
+                Color(0xFFC9A227).copy(alpha = 0.85f),
+                Offset(1.6f, 0f), Offset(1.6f, h - w * 0.36f), 1.4f
+            )
+            drawLine(
+                Color(0xFFC9A227).copy(alpha = 0.85f),
+                Offset(w - 1.6f, 0f), Offset(w - 1.6f, h - w * 0.36f), 1.4f
+            )
+            drawLine(
+                Color.White.copy(alpha = 0.16f),
+                Offset(w * 0.38f, 0f), Offset(w * 0.38f, h - w * 0.55f),
+                w * 0.22f
+            )
+        }
+    }
+}
+
+/** Small chrome-only fore-edge/spine tab that turns one leaf. */
+@Composable
+private fun EdgeTurnTab(
+    symbol: String,
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val t = LocalTokens.current
+    Box(
+        modifier.padding(horizontal = 4.dp)
+            .shadow(3.dp, RoundedCornerShape(50))
+            .clip(RoundedCornerShape(50))
+            .background(t.card.copy(alpha = 0.88f))
+            .border(1.dp, t.border, RoundedCornerShape(50))
+            .clickable(role = Role.Button) { onClick() }
+            .semantics { contentDescription = label }
+            .padding(horizontal = 9.dp, vertical = 14.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            symbol, color = t.primary, fontSize = 20.sp,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 
