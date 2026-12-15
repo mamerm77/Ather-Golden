@@ -2,7 +2,7 @@ source_app,feature,status,placement,tier,route,max_taps_from_tab_root,production
 ATHAR,Istighfar lifetime journey,ui,Dhikr,T1,istighfar,1,true,istighfar forgiveness counter
 ATHAR,Companion studio,ui,Me,T2,companion,2,true,
 ATHAR,Legacy letters,ui,Me,T2,legacy,2,true,legacy letters vault
-ATHAR,Hisn al-Muslim 132 chapters,ui,Dhikr,T1,hisn,1,true,hisn fortress duas adhkar
+ATHAR,Hisn al-Muslim 114 categories — text licence pending,ui,Dhikr,T1,hisn,1,true,hisn fortress duas adhkar
 ATHAR,Hadith 9 collections,ui,Home,T2,hadith,2,true,
 ATHAR,Seerah routes,ui,Home,T2,seerah,2,true,
 ATHAR,Kids stories,ui,Home,T2,kids,2,true,
@@ -126,11 +126,11 @@ ATHAR,Dua wall,ui,Dhikr,T2,duaWall,2,true,
 ATHAR,Pray for someone,ui,Dhikr,T2,duaWall,2,true,
 ATHAR,Flowing reader,ui,Quran,T1,reader,1,true,
 ATHAR,Tajweed reader,ui,Quran,T2,reader,2,true,
-ATHAR,Tafseer 13 books,ui,Quran,T2,reader,2,true,
+ATHAR,Tafseer catalogue — 3 streaming; rest licence pending,ui,Quran,T2,reader,2,true,
 ATHAR,Ayah for my heart,ui,Home,T1,generic,1,true,
 ATHAR,Reading stats,ui,Me,T2,tracker,2,true,
 ATHAR,Offline audio,ui,Quran,T3,generic,3,true,
-ATHAR,Themes 20 / counter styles,ui,Me,T2,designs,2,true,designs packs look feel theme appearance
+ATHAR,Themes 25 / counter styles,ui,Me,T2,designs,2,true,designs packs look feel theme appearance
 ATHAR,Languages EN AR UR + drafts,ui,Me,T2,settings,2,true,
 ATHAR,Family Circle,ui,Home,T3,family,3,true,
 ATHAR,Schools,ui,Home,T3,family,3,true,

@@ -717,7 +717,7 @@ export function PlayerScreen({ params }: any) {
             () => setSheet('video'))}
         </View>
         <Row style={{ marginTop: 6 }}>
-          <SimulatedDownload label="Download surah" doneLabel="Downloaded"
+          <SimulatedDownload label="Download surah" doneLabel="Simulated — not offline"
             size="~12 MB" done={!!s.prefs[dlKey]}
             onDone={() => setPref(dlKey, true)} />
           <Btn ghost label="Open in Mushaf" onPress={() => {
@@ -1138,7 +1138,7 @@ export function GenerationsScreen() {
             <Btn label="▶ Watch" onPress={() => go('Player', {
               mode: 'watch', surah: g.surah, ayah: g.from,
               reciterId: g.reciterId })} />
-            <SimulatedDownload label="Download" doneLabel="Downloaded"
+            <SimulatedDownload label="Download" doneLabel="Simulated — not offline"
               size="~18 MB" done={!!s.prefs[`dlGen_${g.id}`]}
               onDone={() => setPref(`dlGen_${g.id}`, true)} />
             <Btn ghost label="Share" onPress={() => Share.share({

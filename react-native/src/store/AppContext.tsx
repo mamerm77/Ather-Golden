@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemePack, darkVariantOf, themeById } from '../theme/themes';
@@ -154,15 +154,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   });
   const [tab, setTabState] = useState<Tab>('Dashboard');
   const deviceScheme = useColorScheme();
+  // Audit fix 2026-12-16 (C2): hydration gate. No write may happen
+  // before stored state has loaded, or an early tap would overwrite
+  // the user's data with init+change; a corrupt blob is backed up
+  // and the legacy key tried instead of being destroyed.
+  const hydrated = useRef(false);
+  const [hydratedUi, setHydratedUi] = useState(false);
+  const persist = (n: State) => {
+    if (!hydrated.current) return;
+    AsyncStorage.setItem('quran-tayiba', JSON.stringify(n)).catch(() => {});
+  };
 
   useEffect(() => {
-    // Product renamed ATHAR Golden -> Quran Tayiba: read the new key,
-    // fall back to the legacy key once so no reading position is lost.
-    AsyncStorage.getItem('quran-tayiba')
-      .then((v) => v ?? AsyncStorage.getItem('athar-golden'))
-      .then((v) => {
-        if (!v) return;
-        const parsed = JSON.parse(v);
+    const load = async () => {
+      let v = await AsyncStorage.getItem('quran-tayiba');
+      let parsed: any = null;
+      if (v) {
+        try { parsed = JSON.parse(v); } catch {
+          await AsyncStorage.setItem('quran-tayiba-corrupt-backup', v).catch(() => {});
+          v = null;
+        }
+      }
+      if (!parsed) {
+        const legacy = await AsyncStorage.getItem('athar-golden');
+        if (legacy) { try { parsed = JSON.parse(legacy); } catch { parsed = null; } }
+      }
+      if (parsed && typeof parsed === 'object') {
         // No auto-hide migration needed here: autoHideBarsV4 is a
         // fresh key absent from older stored prefs, so the init
         // default (off — all bars always shown) applies until the
@@ -170,20 +187,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         // autoHideBarsV3 value is simply never read again; the
         // stored autoHideDelaySec merges in as before.
         const prefs = { ...init.prefs, ...(parsed.prefs || {}) };
-        setS({ ...init, ...parsed, prefs });
-      })
-      .catch(() => {});
+        // Shape-sanitise: wrong-typed fields fall back to init so a
+        // damaged blob can never crash .includes/.map callers.
+        const clean: any = { ...init, prefs };
+        for (const k of Object.keys(init) as (keyof State)[]) {
+          const val = parsed[k];
+          if (val === undefined) continue;
+          if (Array.isArray(init[k])) clean[k] = Array.isArray(val) ? val : init[k];
+          else if (init[k] && typeof init[k] === 'object')
+            clean[k] = val && typeof val === 'object' && !Array.isArray(val) ? val : init[k];
+          else if (typeof val === typeof init[k] || init[k] === null) clean[k] = val;
+        }
+        clean.prefs = prefs;
+        setS(clean);
+      }
+      hydrated.current = true;
+      setHydratedUi(true);
+    };
+    load().catch(() => { hydrated.current = true; setHydratedUi(true); });
   }, []);
   const update = (p: Partial<State>) =>
     setS((prev) => {
       const n = { ...prev, ...p };
-      AsyncStorage.setItem('quran-tayiba', JSON.stringify(n)).catch(() => {});
+      persist(n);
       return n;
     });
   const setPref = (k: string, v: boolean | string | number) =>
     setS((prev) => {
       const n = { ...prev, prefs: { ...prev.prefs, [k]: v } };
-      AsyncStorage.setItem('quran-tayiba', JSON.stringify(n)).catch(() => {});
+      persist(n);
       return n;
     });
 
@@ -235,7 +267,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     <Ctx.Provider value={{
       s, update, setPref, theme, dark: !!theme.dark, deviceScheme,
       route, go, back, canGoBack, tab, setTab,
-    }}>{children}</Ctx.Provider>
+    }}>{hydratedUi ? children : null}</Ctx.Provider>
   );
 }
 export const useApp = () => useContext(Ctx);

@@ -29,7 +29,7 @@
 | ATHAR | Istighfar lifetime journey | ui | Internal QA index → Istighfar lifetime journey |
 | ATHAR | Companion studio | ui | Internal QA index → Companion studio |
 | ATHAR | Legacy letters | ui | Internal QA index → Legacy letters |
-| ATHAR | Hisn al-Muslim 132 chapters | ui | Internal QA index → Hisn al-Muslim 132 chapters |
+| ATHAR | Hisn al-Muslim 114 categories — text licence pending | ui | Internal QA index → Hisn al-Muslim 114 categories — text licence pending |
 | ATHAR | Hadith 9 collections | ui | Internal QA index → Hadith 9 collections |
 | ATHAR | Seerah routes | ui | Internal QA index → Seerah routes |
 | ATHAR | Kids stories | ui | Internal QA index → Kids stories |
@@ -153,11 +153,11 @@
 | ATHAR | Pray for someone | ui | Internal QA index → Pray for someone |
 | ATHAR | Flowing reader | ui | Internal QA index → Flowing reader |
 | ATHAR | Tajweed reader | ui | Internal QA index → Tajweed reader |
-| ATHAR | Tafseer 13 books | ui | Internal QA index → Tafseer 13 books |
+| ATHAR | Tafseer catalogue — 3 streaming; rest licence pending | ui | Internal QA index → Tafseer catalogue — 3 streaming; rest licence pending |
 | ATHAR | Ayah for my heart | ui | Internal QA index → Ayah for my heart |
 | ATHAR | Reading stats | ui | Internal QA index → Reading stats |
 | ATHAR | Offline audio | ui | Internal QA index → Offline audio |
-| ATHAR | Themes 20 / counter styles | ui | Internal QA index → Themes 20 / counter styles |
+| ATHAR | Themes 25 / counter styles | ui | Internal QA index → Themes 25 / counter styles |
 | ATHAR | Languages EN AR UR + drafts | ui | Internal QA index → Languages EN AR UR + drafts |
 | ATHAR | Family Circle | ui | Internal QA index → Family Circle |
 | ATHAR | Schools | ui | Internal QA index → Schools |

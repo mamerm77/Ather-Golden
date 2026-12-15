@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Linking, Switch, Text, TextInput, TouchableOpacity, View, ScrollView, Share } from 'react-native';
 import { Audio } from 'expo-av';
 import {
@@ -152,7 +152,7 @@ export function Books() {
                       <Text style={{ color: '#9A9AA0', fontWeight: '800', fontSize: 15 }}>×</Text>
                     </TouchableOpacity>
                   </Row>
-                  <SimulatedDownload label="Download" doneLabel="Downloaded"
+                  <SimulatedDownload label="Download" doneLabel="Simulated — not offline"
                     size="~24 MB"
                     done={!!s.prefs[`dlBook_${b.title}`]}
                     onDone={() => setPref(`dlBook_${b.title}`, true)} />
@@ -178,7 +178,7 @@ export function Books() {
 
       <SectionTitle>Search all books</SectionTitle>
       <TextInput value={bookQuery} onChangeText={setBookQuery}
-        placeholder={`Search ${totalBooks} loaded books, authors, topics…`}
+        placeholder={`Search ${LIBRARY_BOOKS.length} library books, authors, topics…`}
         placeholderTextColor="#9A9AA0" accessibilityLabel="Search all books"
         style={[{ backgroundColor: theme.card, borderRadius: 999,
           paddingHorizontal: 18, minHeight: 52, color: theme.text,
@@ -315,6 +315,7 @@ export function AudioScreen() {
   const [audioQuery, setAudioQuery] = useState('');
   const audioSections = filterAudioSections(AUDIO_SECTIONS, audioQuery);
   const soundRef = useRef<any>(null);
+  useEffect(() => () => { soundRef.current?.unloadAsync().catch(() => {}); }, []);
 
   const togglePlay = async (key: string, surah: number) => {
     try {
@@ -326,8 +327,8 @@ export function AudioScreen() {
       if (soundRef.current) await soundRef.current.unloadAsync();
       // First ayah audio of the surah via the same CDN the reader uses;
       // global ayah number approximated by surah start for preview.
-      const starts = [1, 8, 294, 494, 670, 790, 955, 1161, 1236, 1365];
-      const ayah = starts[surah - 1] ?? 1;
+      const ayah = SURAHS.slice(0, Math.max(0, surah - 1))
+        .reduce((sum, x) => sum + x.ayahs, 1);
       const { sound } = await Audio.Sound.createAsync(
         { uri: `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${ayah}.mp3` },
         { shouldPlay: true });
@@ -517,7 +518,7 @@ export function AudioScreen() {
                       fontWeight: '800' }}>Visit</Text>
                   </TouchableOpacity>
                   <SimulatedDownload label="Download"
-                    doneLabel="Downloaded" size="~96 MB"
+                    doneLabel="Simulated — not offline" size="~96 MB"
                     done={!!s.prefs[`dlReciter_${r.name}`]}
                     onDone={() => setPref(`dlReciter_${r.name}`, true)} />
                 </View>

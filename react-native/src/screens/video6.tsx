@@ -13,7 +13,7 @@ function Chips({items,value,onPick}:{items:readonly string[];value:string;onPick
 export function SettingsSearchGuest(){
  const {s,go,theme}=useApp(); const [q,setQ]=useState('');
  return <><Card><Text style={{fontWeight:'900',fontSize:18,color:theme.text}}>Guest</Text>
- <Muted>{s.prefs.accountSync?'Sync on':'Guest profile — everything stays on this device. No account needed for sacred content.'}</Muted>
+ <Muted>{s.prefs.accountSync?'Sync preference on — no backend yet':'Guest profile — everything stays on this device. No account needed for sacred content.'}</Muted>
  <TextInput value={q} onChangeText={setQ} placeholder="Search settings" accessibilityLabel="Search settings" style={input}/>
  {searchSettings(q).map(([label,route])=><ListRow key={route} glyph="›" label={label} value="" route={route}/>)}
  {searchSettings(q).length===0&&<Muted>No settings match “{q}”.</Muted>}</Card></>;

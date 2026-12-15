@@ -49,7 +49,7 @@ export function SettingsHome() {
       <SettingsSearchGuest />
       <SectionTitle>Account & Sync</SectionTitle>
       <ToggleRow glyph="◎" label="Account & sync" pref="accountSync"
-        detail={s.prefs.accountSync ? 'Sync on — bookmarks, khatmah, athkar' : 'Guest mode, everything on device'} />
+        detail={s.prefs.accountSync ? 'Sync preference on — no account/backend yet, data stays on device' : 'Guest mode, everything on device'} />
       <ListRow glyph="✎" label="My duas & loved ones" value="Private" route="Personal" />
 
       <SectionTitle>Display</SectionTitle>

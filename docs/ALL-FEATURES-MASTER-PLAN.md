@@ -130,7 +130,7 @@ Source column = originating app(s); a feature appearing in several apps is liste
 | Nurani edition (door: labelled status (no screen); production_visible=false) | Deen | Planned | R+2 | P2 | Licensed edition/language tier + RTL QA |
 | Flowing reader (door: Reader; production_visible=true) | ATHAR | Partial | Wave 1–R+1 | P1 | Full sourced corpus replaces sample; native parity |
 | Tajweed reader (door: Reader; production_visible=true) | ATHAR | Partial | Wave 1–R+1 | P1 | Full sourced corpus replaces sample; native parity |
-| Tafseer 13 books (door: TafsirPicker; production_visible=true) | ATHAR | Partial | Wave 1–R+1 | P1 | Full sourced corpus replaces sample; native parity |
+| Tafseer catalogue — 3 streaming; rest licence pending (door: TafsirPicker; production_visible=true) | ATHAR | Partial | Wave 1–R+1 | P1 | Full sourced corpus replaces sample; native parity |
 | Offline audio (door: Audio; production_visible=true) | ATHAR | Partial | Wave 1–R+1 | P1 | Full sourced corpus replaces sample; native parity |
 
 
@@ -139,7 +139,7 @@ Source column = originating app(s); a feature appearing in several apps is liste
 | Feature | Source | Status in app | Phase/Wave | Priority | Dependencies |
 |---|---|---|---|---|---|
 | Istighfar lifetime journey (door: Tasbih; production_visible=true) | ATHAR | Partial | Wave 1–R+1 | P1 | Full sourced corpus replaces sample; native parity |
-| Hisn al-Muslim 132 chapters (door: Athkar; production_visible=true) | ATHAR | Partial | Wave 1–R+1 | P1 | Full sourced corpus replaces sample; native parity |
+| Hisn al-Muslim 114 categories — text licence pending (door: Athkar; production_visible=true) | ATHAR | Partial | Wave 1–R+1 | P1 | Full sourced corpus replaces sample; native parity |
 | Walking tasbih (door: Tasbih; production_visible=true) | ATHAR | Live | Wave 1 (harden) | P1 | Native device parity; content licence |
 | Calm meditation/sleep/breathing (door: Calm; production_visible=true) | Huzur | Partial | Wave 1–R+1 | P1 | Full sourced corpus replaces sample; native parity |
 | Ney/oud sounds (door: labelled status (no screen); production_visible=false) | NihAyet | Planned | R+1 | P1 | Per §12 ticket decomposition |
@@ -199,7 +199,7 @@ Source column = originating app(s); a feature appearing in several apps is liste
 | Bahasa depth (door: labelled status (no screen); production_visible=false) | Muslim Muna | Planned | R+2 | P2 | Licensed edition/language tier + RTL QA |
 | Journal (door: labelled status (no screen); production_visible=true) | ATHAR | Partial | Wave 1–R+1 | P1 | Full sourced corpus replaces sample; native parity |
 | Reading stats (door: Stats; production_visible=true) | ATHAR | Partial | Wave 1–R+1 | P1 | Full sourced corpus replaces sample; native parity |
-| Themes 20 / counter styles (door: Designs; production_visible=true) | ATHAR | Partial | Wave 1–R+1 | P1 | Full sourced corpus replaces sample; native parity |
+| Themes 25 / counter styles (door: Designs; production_visible=true) | ATHAR | Partial | Wave 1–R+1 | P1 | Full sourced corpus replaces sample; native parity |
 | Languages EN AR UR + drafts (door: Settings; production_visible=true) | ATHAR | Partial | Wave 1–R+1 | P1 | Full sourced corpus replaces sample; native parity |
 | Progress calendar (door: Progress; production_visible=true) | ATHAR | Partial | Wave 1–R+1 | P1 | Full sourced corpus replaces sample; native parity |
 

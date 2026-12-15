@@ -74,7 +74,7 @@ export function Dhikr() {
       <ListRow glyph="☾" label="Calm, sleep & breathing" value="Mercy first" route="Calm" />
 
       <QuietFooter>
-        <Muted>Hisn al-Muslim's 132 chapters, moments duas and loved-ones
+        <Muted>Hisn al-Muslim's 114 categories (full text licence pending), moments duas and loved-ones
           files are canonical here in the native app, with sourced text on
           cream. This preview wires the sets above live.</Muted>
       </QuietFooter>

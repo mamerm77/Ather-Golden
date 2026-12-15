@@ -100,7 +100,7 @@ export const BOOK_CATEGORIES = [
 export const SUGGESTED_BOOKS = [
   { title: 'Mushaf — Madinah Print', meta: 'Hafs · 604 pages', color: '#16233F', route: 'Cover' },
   { title: 'Tafsir — Abridged', meta: 'Licensed source pending', color: '#14532D', route: 'Catalogue' },
-  { title: 'Hisn al-Muslim', meta: '132 chapters · sourced', color: '#7A3B06', route: 'Athkar' },
+  { title: 'Hisn al-Muslim', meta: '114 categories · text licence pending', color: '#7A3B06', route: 'Athkar' },
   { title: '40 Rabbana Duas', meta: 'Quranic supplications', color: '#004D5A', route: 'Rabbana' },
   { title: '99 Names', meta: 'Meanings & virtues', color: '#6D1B4E', route: 'Names' },
   { title: 'Foundations & Qaida', meta: 'Learn pathway', color: '#263238', route: 'Foundations' },
