@@ -351,6 +351,24 @@ public struct GBadge: View {
 /// and card sizes cast a board's drop shadow. If the asset is
 /// ever missing from the bundle the original code-drawn cover
 /// (`drawnCover`) is the fallback — never a blank board.
+/// Both covers Mohammed approved (2026-12-15) — keep both,
+/// reader picks; persisted, applies front/back/inside/thumbs.
+public enum QuranCoverEdition: String, CaseIterable {
+    case classic, tall
+    public static let storageKey = "ag.coverEdition"
+    public var name: String {
+        self == .tall ? "Navy Tall Full Frame" : "Navy Classic"
+    }
+    public var detail: String {
+        self == .tall ? "Complete gilt frame, tall phones"
+                      : "Original navy leather, gold medallion"
+    }
+    public var assetName: String {
+        self == .tall ? "QuranCoverTall" : "QuranCover"
+    }
+    public var aspect: CGFloat { self == .tall ? 720.0/1624.0 : 1152.0/2048.0 }
+}
+
 public struct OrnateQuranCover: View {
     public var title: String = "القرآن الكريم"
     public var subtitle: String = "QURAN TAYIBA"
@@ -364,26 +382,34 @@ public struct OrnateQuranCover: View {
     /// Front board when true; the back board (same leather, a
     /// shade deeper and quieter, no label) when false.
     public var showTitle: Bool = true
+    /// Explicit edition (picker previews); nil = persisted choice.
+    public var edition: QuranCoverEdition? = nil
+    @AppStorage(QuranCoverEdition.storageKey) private var storedEdition = "classic"
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var coverEdition: QuranCoverEdition {
+        edition ?? QuranCoverEdition(rawValue: storedEdition) ?? .classic
+    }
     /// Sheen band position, -1 (off the fore-edge) … 1 (off the
     /// spine); swept slowly on the full-size boards only.
     @State private var sheen: CGFloat = -1
     public init(title: String = "القرآن الكريم", subtitle: String = "QURAN TAYIBA",
                 compact: Bool = false, fullBleed: Bool = false,
-                showTitle: Bool = true) {
+                showTitle: Bool = true,
+                edition: QuranCoverEdition? = nil) {
         self.title = title; self.subtitle = subtitle; self.compact = compact
         self.fullBleed = fullBleed; self.showTitle = showTitle
+        self.edition = edition
     }
     public var body: some View {
         Group {
-            if Self.hasCoverImage { photoCover } else { drawnCover }
+            if hasCoverImage { photoCover } else { drawnCover }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Navy leather and gold Quran cover, \(subtitle)")
     }
-    private static var hasCoverImage: Bool {
+    private var hasCoverImage: Bool {
         #if canImport(UIKit)
-        return UIImage(named: "QuranCover") != nil
+        return UIImage(named: coverEdition.assetName) != nil
         #else
         return true
         #endif
@@ -399,13 +425,13 @@ public struct OrnateQuranCover: View {
     /// lying on the desk — and on deep navy in thumbnails.
     private var photoCover: some View {
         GeometryReader { geo in
-            let aspect: CGFloat = 1152.0 / 2048.0
+            let aspect: CGFloat = coverEdition.aspect
             let boardW = min(geo.size.width, geo.size.height * aspect)
             let boardH = boardW / aspect
             ZStack(alignment: .topLeading) {
                 backdrop(width: geo.size.width, height: geo.size.height)
                 ZStack {
-                    Image("QuranCover")
+                    Image(coverEdition.assetName)
                         .resizable()
                         .scaledToFill()
                         .frame(width: boardW, height: boardH)
@@ -461,7 +487,7 @@ public struct OrnateQuranCover: View {
         } else {
             ZStack {
                 Color(hex: GoldenSpec.coverNavyDeep)
-                Image("QuranCover")
+                Image(coverEdition.assetName)
                     .resizable()
                     .scaledToFill()
                     .frame(width: width, height: height)
@@ -697,6 +723,7 @@ public struct OrnateQuranCover: View {
 /// Content (title/end text) is laid over it by the reader,
 /// inset clear of the sheet's rule.
 public struct QuranEndpaperBackground: View {
+    @AppStorage(QuranCoverEdition.storageKey) private var storedEdition = "classic"
     public var pageColor: Color
     public init(pageColor: Color = Color(hex: GoldenSpec.mushafCream)) {
         self.pageColor = pageColor
@@ -705,7 +732,7 @@ public struct QuranEndpaperBackground: View {
         GeometryReader { geo in
             ZStack {
                 Color(hex: GoldenSpec.coverNavyDeep)
-                Image("QuranCover")
+                Image(coverEdition.assetName)
                     .resizable()
                     .scaledToFill()
                     .frame(width: geo.size.width, height: geo.size.height)
@@ -850,5 +877,40 @@ public struct GBookCover: View {
             .stroke(Color(hex: GoldenSpec.gold).opacity(0.8), lineWidth: 1).padding(5))
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
+    }
+}
+
+
+/// Cover edition picker — Settings Appearance + Add Copy.
+public struct QuranCoverEditionPicker: View {
+    @AppStorage(QuranCoverEdition.storageKey) private var storedEdition = "classic"
+    @Environment(\.agTokens) private var t
+    public init() {}
+    public var body: some View {
+        HStack(alignment: .top, spacing: 16) {
+            ForEach(QuranCoverEdition.allCases, id: \.rawValue) { edition in
+                let selected = storedEdition == edition.rawValue
+                Button { storedEdition = edition.rawValue } label: {
+                    VStack(spacing: 7) {
+                        OrnateQuranCover(compact: true, edition: edition)
+                            .frame(width: 104, height: 150)
+                            .overlay(RoundedRectangle(cornerRadius: 12)
+                                .stroke(selected ? t.primaryColor : t.borderColor,
+                                        lineWidth: selected ? 3 : 1))
+                        Text(edition.name + (selected ? " ●" : ""))
+                            .font(.subheadline.weight(.bold))
+                            .foregroundColor(t.textColor)
+                            .multilineTextAlignment(.center)
+                        Text(edition.detail)
+                            .font(.caption).foregroundColor(t.mutedColor)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Use \(edition.name) cover")
+                .accessibilityAddTraits(selected ? [.isSelected] : [])
+            }
+        }
     }
 }

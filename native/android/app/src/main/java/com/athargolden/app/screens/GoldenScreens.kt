@@ -74,6 +74,7 @@ import com.athargolden.app.ui.Navigator
 import com.athargolden.app.ui.OutlinePill
 import com.athargolden.app.ui.ProgressRing
 import com.athargolden.app.ui.QuranCoverArt
+import com.athargolden.app.ui.QuranCoverEditionPicker
 import com.athargolden.app.ui.ScreenColumn
 import com.athargolden.app.ui.SurahHeaderBand
 import com.athargolden.app.ui.Tab
@@ -799,6 +800,14 @@ fun GoldenAddCopyScreen(store: AppStore, nav: Navigator) {
         GoldenTitle("Add new Quran Copy")
         Text("Choose a print to add to My Quran Copies. Each copy keeps " +
             "its own page position.", color = t.muted)
+        GoldenSection("Cover edition")
+        WhiteCard {
+            QuranCoverEditionPicker(store.choice("coverEdition", "classic")) {
+                store.setChoice("coverEdition", it)
+            }
+            Text("Cover choice is saved and applied everywhere.",
+                color = t.muted, fontSize = 12.sp)
+        }
         ContentData.mushafEditions.forEach { ed ->
             WhiteCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -903,6 +912,15 @@ fun GoldenAppearanceScreen(store: AppStore, nav: Navigator) {
     val selectedColor = store.choice("pageColor", "Cream")
     ScreenColumn {
         GoldenTitle("Mushaf Appearance")
+        GoldenSection("Quran cover")
+        WhiteCard {
+            QuranCoverEditionPicker(store.choice("coverEdition", "classic")) {
+                store.setChoice("coverEdition", it)
+            }
+            Text("Both navy covers are kept — choose either. Applies to " +
+                "front, back, inside pages and copy thumbnails; saved.",
+                color = t.muted, fontSize = 12.sp)
+        }
         GoldenSection("Page colour")
         WhiteCard {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {

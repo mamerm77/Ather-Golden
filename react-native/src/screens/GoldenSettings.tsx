@@ -4,6 +4,7 @@ import {
   Screen, Card, Btn, Row, Muted, P, Ar, Chip, SectionTitle, ListRow,
   ToggleRow, BROWN, PREVIEW_LABEL,
 } from '../components/ui';
+import { CoverEditionPicker } from '../components/PhotorealCover';
 import { THEMES } from '../theme/themes';
 import { MUSHAFS } from '../data/content';
 import { useApp } from '../store/AppContext';
@@ -95,6 +96,14 @@ export function Appearance() {
           ))}
         </Row>
         <Muted>Cream is for scripture; night page keeps contrast in the native app.</Muted>
+      </Card>
+
+      <SectionTitle>Quran cover</SectionTitle>
+      <Card>
+        <CoverEditionPicker />
+        <Muted>Both navy covers are kept — choose either. It applies
+          to the front cover, back cover, inside pages and copy
+          thumbnails, and your choice is saved.</Muted>
       </Card>
 
       <SectionTitle>Design pack</SectionTitle>

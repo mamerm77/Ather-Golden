@@ -162,6 +162,15 @@ public struct GoldenAppearanceView: View {
 
     public var body: some View {
         GScreen("Appearance", subtitle: "Mushaf page look and feel", showBack: true) {
+            GSectionTitle("Quran cover")
+            GCard {
+                VStack(alignment: .leading, spacing: 10) {
+                    QuranCoverEditionPicker()
+                    Text("Both navy covers are kept — choose either. Applies to front, back, inside pages and copy thumbnails; saved.")
+                        .font(.caption).foregroundColor(t.mutedColor)
+                }
+            }
+
             GSectionTitle("Page colour")
             GCard {
                 HStack(spacing: 14) {

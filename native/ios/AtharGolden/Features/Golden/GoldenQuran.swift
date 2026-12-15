@@ -183,6 +183,10 @@ public struct AddQuranCopySheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Choose a print to add to My Quran Copies. Your place is saved per copy.")
                         .font(.subheadline).foregroundColor(t.mutedColor)
+                    GSectionTitle("Cover edition")
+                    GCard { QuranCoverEditionPicker() }
+                    Text("Cover choice is saved and applied everywhere.")
+                        .font(.caption).foregroundColor(t.mutedColor)
                     ForEach(ContentData.mushafEditions) { edition in
                         Button {
                             guard edition.isLicensedForProduction else { return }

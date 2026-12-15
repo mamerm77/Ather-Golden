@@ -1,11 +1,21 @@
 import React from 'react';
-import { Image, Platform, Text, View } from 'react-native';
+import { Image, Platform, Text, TouchableOpacity, View } from 'react-native';
+import { useApp } from '../store/AppContext';
 // Photorealistic navy-leather / gilt-medallion Mushaf cover (1152×2048),
 // generated for Quran Tayiba. One source image drives every cover surface:
 // front cover, mirrored back cover, darkened endpaper and copy thumbnails.
-import { COVER_URI } from './coverData';
+import { COVER_TALL_URI, COVER_URI } from './coverData';
 
-export const COVER_IMAGE = { uri: COVER_URI };
+/** Both covers Mohammed approved (2026-12-15): keep both, reader picks. */
+export const COVER_EDITIONS = [
+  { id: 'classic', name: 'Navy Classic', detail: 'Original navy leather, gold medallion' },
+  { id: 'tall', name: 'Navy Tall Full Frame', detail: 'Complete gilt frame, made for tall phones' },
+] as const;
+export type CoverEdition = (typeof COVER_EDITIONS)[number]['id'];
+export const coverImageFor = (edition?: string) => ({
+  uri: edition === 'tall' ? COVER_TALL_URI : COVER_URI,
+});
+export const COVER_IMAGE = coverImageFor('classic');
 
 export type CoverVariant = 'front' | 'back' | 'endpaper' | 'thumb';
 
@@ -24,15 +34,19 @@ export type CoverVariant = 'front' | 'back' | 'endpaper' | 'thumb';
  *  - thumb:    shelf copy; same light, scaled down, optional label pill.
  */
 export function PhotorealCover({ width, height, variant = 'front', radius,
-  label, fill = false }: {
+  label, fill = false, edition }: {
   width?: number;
   height?: number;
   variant?: CoverVariant;
   radius?: number;
   label?: string;
+  /** Explicit edition (picker previews); default = persisted choice. */
+  edition?: CoverEdition;
   /** Fill the parent (absolute inset 0) instead of a fixed box. */
   fill?: boolean;
 }) {
+  const { s } = useApp();
+  const image = coverImageFor(edition ?? String(s.prefs.coverEdition || 'classic'));
   const w = width ?? 420;
   const h = height ?? w * 1.42;
   const r = radius ?? (fill || height != null ? 0 : 8);
@@ -67,7 +81,7 @@ export function PhotorealCover({ width, height, variant = 'front', radius,
     ]}>
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0,
         bottom: 0, borderRadius: r, overflow: 'hidden' }}>
-        <Image source={COVER_IMAGE} resizeMode="cover" accessible={false}
+        <Image source={image} resizeMode="cover" accessible={false}
           blurRadius={variant === 'endpaper' ? 3 : 0}
           style={{ position: 'absolute', top: 0, left: 0, right: 0,
             bottom: 0, width: '100%', height: '100%',
@@ -166,6 +180,40 @@ export function PhotorealCover({ width, height, variant = 'front', radius,
           </View>
         )}
       </View>
+    </View>
+  );
+}
+
+/** Cover edition picker — Settings Appearance + Add Copy. Persisted
+ *  in prefs.coverEdition; applies to front/back/inside/thumbnails. */
+export function CoverEditionPicker() {
+  const { s, setPref } = useApp();
+  const current = String(s.prefs.coverEdition || 'classic');
+  return (
+    <View style={{ flexDirection: 'row', gap: 14 }}>
+      {COVER_EDITIONS.map((e) => {
+        const selected = current === e.id;
+        return (
+          <TouchableOpacity key={e.id} accessibilityRole="button"
+            accessibilityLabel={`Use ${e.name} cover`}
+            accessibilityState={{ selected }}
+            onPress={() => setPref('coverEdition', e.id)}
+            style={{ flex: 1, alignItems: 'center' }}>
+            <View style={{ borderRadius: 14, padding: 3,
+              borderWidth: selected ? 3 : 1,
+              borderColor: selected ? '#8A5A12' : '#D8D8DC' }}>
+              <PhotorealCover width={104} height={150} variant="thumb"
+                edition={e.id} />
+            </View>
+            <Text style={{ fontWeight: '800', fontSize: 13.5, color: '#111',
+              marginTop: 8, textAlign: 'center' }}>
+              {e.name}{selected ? ' ●' : ''}
+            </Text>
+            <Text style={{ fontSize: 11.5, color: '#6E6E73',
+              textAlign: 'center', marginTop: 2 }}>{e.detail}</Text>
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 }

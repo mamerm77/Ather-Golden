@@ -8,6 +8,7 @@ import {
 import { MUSHAFS } from '../data/content';
 import { BOOK_CATEGORIES, SUGGESTED_BOOKS, AUDIO_SECTIONS, ALERT_HADITH } from '../data/golden';
 import { useApp } from '../store/AppContext';
+import { CoverEditionPicker } from '../components/PhotorealCover';
 
 const shadow = { shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 10,
   shadowOffset: { width: 0, height: 3 }, elevation: 2 } as const;
@@ -53,6 +54,13 @@ export function Books() {
           </Text>
         </TouchableOpacity>
       </Shelf>
+
+      <SectionTitle>Cover edition</SectionTitle>
+      <Card>
+        <CoverEditionPicker />
+        <Muted>Choose the cover for your Quran copies — Navy Classic
+          or Navy Tall Full Frame. Saved and applied everywhere.</Muted>
+      </Card>
 
       <SectionTitle>Downloaded</SectionTitle>
       {MUSHAFS.filter((m) => s.downloaded.includes(m.id)).map((m) => (

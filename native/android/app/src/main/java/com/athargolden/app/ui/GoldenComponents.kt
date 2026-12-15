@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -256,6 +257,16 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStar(
 /** Which face of the bound book [QuranCoverArt] renders. */
 enum class QuranCoverVariant { Front, Back, Endpaper }
 
+/** Both covers Mohammed approved (2026-12-15) — keep both, reader
+ *  picks; persisted in goldenChoices, applies front/back/inside/thumbs. */
+enum class QuranCoverEdition(val id: String, val label: String, val detail: String) {
+    Classic("classic", "Navy Classic", "Original navy leather, gold medallion"),
+    Tall("tall", "Navy Tall Full Frame", "Complete gilt frame, tall phones");
+    companion object {
+        fun fromId(id: String?) = entries.firstOrNull { it.id == id } ?: Classic
+    }
+}
+
 /**
  * Photorealistic Quran Tayiba cover (Mohammed, 2026-12-15): the
  * generated navy-leather / gold-embossed artwork, integrated as a
@@ -275,9 +286,16 @@ enum class QuranCoverVariant { Front, Back, Endpaper }
 fun QuranCoverArt(
     modifier: Modifier = Modifier, compact: Boolean = false,
     fullScreen: Boolean = false,
-    variant: QuranCoverVariant = QuranCoverVariant.Front
+    variant: QuranCoverVariant = QuranCoverVariant.Front,
+    edition: QuranCoverEdition? = null
 ) {
     val t = LocalTokens.current
+    val context = LocalContext.current
+    val coverEdition = edition ?: QuranCoverEdition.fromId(
+        context.getSharedPreferences("athar_golden", android.content.Context.MODE_PRIVATE)
+            .getStringSet("goldenChoices", emptySet())
+            ?.firstOrNull { it.startsWith("coverEdition=") }
+            ?.substringAfter("="))
     // Full-screen cover (Quran tab): square corners, edge to edge —
     // the closed Mushaf IS the screen, not a card on a ground.
     val corner = when {
@@ -303,7 +321,7 @@ fun QuranCoverArt(
             )
     ) {
         Image(
-            painter = painterResource(R.drawable.cover),
+            painter = painterResource(if (coverEdition == QuranCoverEdition.Tall) R.drawable.cover_tall else R.drawable.cover),
             // Decorative: the leaf/thumbnail parents carry the
             // accessibility description ("Quran front cover…").
             contentDescription = null,
@@ -525,5 +543,35 @@ fun ProgressRing(fraction: Float, centerLabel: String, size: Int = 128) {
         }
         Text(centerLabel, color = t.text, fontWeight = FontWeight.Bold,
             fontSize = (size * 0.17f).sp, textAlign = TextAlign.Center)
+    }
+}
+
+
+/** Cover edition picker — Appearance + Add Copy. [current]/[onPick]
+ *  wired to AppStore.choice("coverEdition") by the caller. */
+@Composable
+fun QuranCoverEditionPicker(current: String, onPick: (String) -> Unit) {
+    val t = LocalTokens.current
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.fillMaxWidth()) {
+        QuranCoverEdition.entries.forEach { edition ->
+            val selected = current == edition.id
+            Column(horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.weight(1f)
+                    .clickable(role = Role.Button) { onPick(edition.id) }
+                    .semantics { contentDescription = "Use ${edition.label} cover" }) {
+                Box(Modifier.border(if (selected) 3.dp else 1.dp,
+                    if (selected) t.primary else t.border,
+                    RoundedCornerShape(14.dp)).padding(3.dp)) {
+                    QuranCoverArt(Modifier.width(104.dp).height(150.dp),
+                        compact = true, edition = edition)
+                }
+                Text(edition.label + if (selected) " ●" else "",
+                    color = t.text, fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center, fontSize = 13.sp)
+                Text(edition.detail, color = t.muted, fontSize = 11.sp,
+                    textAlign = TextAlign.Center)
+            }
+        }
     }
 }

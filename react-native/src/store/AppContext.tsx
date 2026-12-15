@@ -90,6 +90,7 @@ const init: State = {
     hijriAdjust: 0, accountSync: false,
     translationId: 'en.sahih', tafsirId: 'ar.muyassar',
     reciterId: 'ar.alafasy', tayibaThemeId: 'system',
+    coverEdition: 'classic',
   },
   copies: ['hafs'], downloaded: ['hafs'], favorites: [],
   khatmah: null, athkarDone: {}, misbaha: 0, alertsRead: [],
