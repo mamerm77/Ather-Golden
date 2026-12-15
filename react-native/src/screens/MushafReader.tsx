@@ -86,9 +86,9 @@ function BookmarkIcon({ filled, size = 15 }: { filled?: boolean; size?: number }
 
 /** 4-dot grid icon for the contents pill. */
 function GridIcon() {
-  const dot = { width: 5.5, height: 5.5, borderRadius: 3, backgroundColor: PILL_TEXT } as const;
+  const dot = { width: 4, height: 4, borderRadius: 3, backgroundColor: PILL_TEXT } as const;
   return (
-    <View style={{ width: 16, height: 16, flexDirection: 'row', flexWrap: 'wrap',
+    <View style={{ width: 12, height: 12, flexDirection: 'row', flexWrap: 'wrap',
       justifyContent: 'space-between', alignContent: 'space-between' }}>
       <View style={dot} /><View style={dot} /><View style={dot} /><View style={dot} />
     </View>
@@ -97,11 +97,11 @@ function GridIcon() {
 
 const pillStyle = {
   flexDirection: 'row', alignItems: 'center', backgroundColor: PILL_BG,
-  borderRadius: 999, minHeight: 58, paddingHorizontal: 18,
+  borderRadius: 999, minHeight: 42, paddingHorizontal: 13,
   shadowColor: '#4A3408', shadowOpacity: 0.22, shadowRadius: 10,
   shadowOffset: { width: 0, height: 3 }, elevation: 5,
 } as const;
-const pillText = { color: PILL_TEXT, fontSize: 17, fontWeight: '700' } as const;
+const pillText = { color: PILL_TEXT, fontSize: 14, fontWeight: '700' } as const;
 
 /** Small rotated-square ornament diamond. */
 function Diamond({ size = 7, filled = true }: { size?: number; filled?: boolean }) {
@@ -268,7 +268,7 @@ const isPrinted = (pos: number) => pos >= 1 && pos <= 604;
 function SpineGutter() {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top: 0,
-      bottom: 0, right: 0, width: 30, zIndex: 5,
+      bottom: 0, right: 0, width: 16, zIndex: 5,
       ...(Platform.OS === 'web' ? {
         backgroundImage:
           'linear-gradient(to left, rgba(92,64,14,0.30), rgba(92,64,14,0.10) 45%, rgba(92,64,14,0) 100%)',
@@ -329,7 +329,7 @@ function BookmarkRibbon({ bookmarked, notchColor, onPress, onPressIn }: {
         : 'Ribbon marker — tap to bookmark this page'}
       accessibilityState={{ selected: bookmarked }}
       onPressIn={onPressIn} onPress={onPress} activeOpacity={0.85}
-      style={{ position: 'absolute', top: 0, right: 3, width: 13,
+      style={{ position: 'absolute', top: 0, right: 1, width: 11,
         height: h, zIndex: 35, backgroundColor: bookmarked ? '#8E2F3C' : '#A85A63',
         borderLeftWidth: 1.5, borderRightWidth: 1.5,
         borderColor: '#E8C766', shadowColor: '#000', shadowOpacity: 0.28,
@@ -341,8 +341,8 @@ function BookmarkRibbon({ bookmarked, notchColor, onPress, onPressIn }: {
       <View style={{ position: 'absolute', top: 0, bottom: 14, right: 3,
         width: 1, backgroundColor: 'rgba(232,199,102,0.55)' }} />
       {/* Swallow-tail notch cut into the ribbon end. */}
-      <View style={{ position: 'absolute', bottom: -8, left: 2.5,
-        width: 13, height: 13, backgroundColor: notchColor,
+      <View style={{ position: 'absolute', bottom: -8, left: 1.5,
+        width: 11, height: 11, backgroundColor: notchColor,
         transform: [{ rotate: '45deg' }] }} />
     </TouchableOpacity>
   );
@@ -575,7 +575,7 @@ function PageFace(p: PageFaceProps) {
   void winW; void winH;
   return (
     <View style={{ flex: 1, backgroundColor: PAGE_CREAM, overflow: 'hidden',
-      paddingHorizontal: useSvg ? 0 : 10,
+      paddingHorizontal: useSvg ? 0 : 16,
       paddingTop: useSvg ? 0 : 14,
       paddingBottom: useSvg ? 0 : 14 }}>
       {/* Hairline gilt frame inset — text fallback only; never drawn
@@ -1266,13 +1266,14 @@ export function MushafPage() {
     active = false) => (
     <TouchableOpacity key={label} accessibilityLabel={label}
       accessibilityState={{ selected: active }}
+      hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
       onPressIn={control} onPress={onPress}
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center',
-        minHeight: 52, borderRadius: 999,
+        minHeight: 38, borderRadius: 999,
         backgroundColor: active ? '#FBF3DC' : 'transparent' }}>
-      <Text style={{ fontSize: 19, lineHeight: 22,
+      <Text style={{ fontSize: 15, lineHeight: 17,
         color: active ? BROWN : '#3A2E12', fontWeight: '700' }}>{glyph}</Text>
-      <Text numberOfLines={1} style={{ fontSize: 9.5, lineHeight: 12,
+      <Text numberOfLines={1} style={{ fontSize: 8.5, lineHeight: 10,
         color: active ? BROWN : '#6E6E73', fontWeight: '700' }}>{label}</Text>
     </TouchableOpacity>
   );
@@ -1295,10 +1296,10 @@ export function MushafPage() {
           width: 46, zIndex: 30, alignItems: 'center',
           justifyContent: 'center' }}>
         {barsVisible && available && (
-          <View pointerEvents="none" style={{ width: 30, height: 46,
+          <View pointerEvents="none" style={{ width: 24, height: 36,
             borderRadius: 15, backgroundColor: 'rgba(240,225,192,0.92)',
             alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: PILL_TEXT, fontSize: 20,
+            <Text style={{ color: PILL_TEXT, fontSize: 16,
               fontWeight: '800' }}>{side === 'left' ? '›' : '‹'}</Text>
           </View>
         )}
@@ -1392,45 +1393,49 @@ export function MushafPage() {
       <Animated.View pointerEvents={barsVisible ? 'auto' : 'none'}
         accessibilityElementsHidden={!barsVisible}
         importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
-        style={{ position: 'absolute', top: 48, left: 14, right: 14,
-          flexDirection: 'row', alignItems: 'center', gap: 8, zIndex: 40,
+        style={{ position: 'absolute', top: 44, left: 14, right: 14,
+          flexDirection: 'row', alignItems: 'center', gap: 6, zIndex: 40,
           opacity: barsAnim,
           transform: [{ translateY: barsTopSlide }] }}>
         <TouchableOpacity accessibilityLabel={`Juz ${juz}. Bookmark this page`}
+          hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           onPressIn={control}
           onPress={() => { if (isPrinted(pos)) toggleBookmark(pageBookmarkKey); }}
-          style={[pillStyle, { minHeight: 52, paddingHorizontal: 14,
+          style={[pillStyle, { minHeight: 38, paddingHorizontal: 11,
             flexShrink: 0, backgroundColor: pillBg }]}>
-          <BookmarkIcon filled={pageBookmarked} size={16} />
+          <BookmarkIcon filled={pageBookmarked} size={12} />
           <Text numberOfLines={1}
-            style={[pillText, { marginLeft: 7, fontSize: 15.5 }]}>Juz’ {juz}</Text>
+            style={[pillText, { marginLeft: 5, fontSize: 13 }]}>Juz’ {juz}</Text>
         </TouchableOpacity>
         <View style={{ flex: 1 }} />
         <TouchableOpacity accessibilityLabel={playing ? 'Pause recitation' : 'Play page recitation'}
+          hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           onPressIn={control}
           onPress={() => { if (playing) stopAudio();
             else { const a = ayahs?.[0]; if (a) playAyah(a.number, true); } }}
-          style={[pillStyle, { width: 52, height: 52, minHeight: 52,
-            borderRadius: 26, paddingHorizontal: 0, justifyContent: 'center',
+          style={[pillStyle, { width: 38, height: 38, minHeight: 38,
+            borderRadius: 19, paddingHorizontal: 0, justifyContent: 'center',
             flexShrink: 0, backgroundColor: pillBg,
             opacity: isPrinted(pos) ? 1 : 0.45 }]}>
-          <Text style={{ color: PILL_TEXT, fontSize: 19, fontWeight: '800' }}>
+          <Text style={{ color: PILL_TEXT, fontSize: 14, fontWeight: '800' }}>
             {playing ? '❚❚' : '▶'}</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityLabel="Surah index"
+          hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           onPressIn={control} onPress={() => go('SurahIndex')}
-          style={[pillStyle, { width: 52, height: 52, minHeight: 52,
-            borderRadius: 26, paddingHorizontal: 0, justifyContent: 'center',
+          style={[pillStyle, { width: 38, height: 38, minHeight: 38,
+            borderRadius: 19, paddingHorizontal: 0, justifyContent: 'center',
             flexShrink: 0, backgroundColor: pillBg }]}>
           <GridIcon />
         </TouchableOpacity>
         <TouchableOpacity accessibilityLabel={`${surahDisplayName(surahN)} — open surah index`}
+          hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           onPressIn={control} onPress={() => go('SurahIndex')}
-          style={[pillStyle, { minHeight: 52, paddingHorizontal: 14,
+          style={[pillStyle, { minHeight: 38, paddingHorizontal: 11,
             flexShrink: 1, minWidth: 0, backgroundColor: pillBg }]}>
           <Text style={{ color: PILL_TEXT, fontSize: 13, marginRight: 6 }}>‹</Text>
           <Text numberOfLines={1} ellipsizeMode="tail"
-            style={[pillText, { fontSize: 15.5, flexShrink: 1 }]}>
+            style={[pillText, { fontSize: 13, flexShrink: 1 }]}>
             {surahDisplayName(surahN)}</Text>
         </TouchableOpacity>
       </Animated.View>
@@ -1448,20 +1453,20 @@ export function MushafPage() {
             accessibilityElementsHidden={!barsVisible}
             importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
             style={{ position: 'absolute',
-              top: 108, left: 0, right: 0, zIndex: 39,
+              top: 88, left: 0, right: 0, zIndex: 39,
               alignItems: 'center', paddingHorizontal: 24,
               opacity: barsAnim,
               transform: [{ translateY: barsTopSlide }] }}>
             {bar && (
               <View accessibilityLabel={`Khatmah ${Math.round(bar.pct)} percent, wird ${bar.wirdNumber}, pages ${bar.wirdFrom} to ${bar.wirdTo}`}
                 style={{ backgroundColor: pillBg,
-                  borderRadius: 999, paddingHorizontal: 16,
-                  paddingVertical: 7, maxWidth: '100%',
+                  borderRadius: 999, paddingHorizontal: 12,
+                  paddingVertical: 5, maxWidth: '100%',
                   shadowColor: '#4A3408', shadowOpacity: 0.18,
                   shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
                   elevation: 4 }}>
                 <Text numberOfLines={1} style={{ color: PILL_TEXT,
-                  fontSize: 13, fontWeight: '800', textAlign: 'center' }}>
+                  fontSize: 11.5, fontWeight: '800', textAlign: 'center' }}>
                   Khatmah {Math.round(bar.pct)}% · Wird {bar.wirdNumber} ·
                   pages {bar.wirdFrom}–{bar.wirdTo}
                 </Text>
@@ -1475,8 +1480,8 @@ export function MushafPage() {
             )}
             {visibleClock && (
               <View style={{ backgroundColor: pillBg,
-                borderRadius: 999, paddingHorizontal: 14,
-                paddingVertical: 5, marginTop: bar ? 8 : 0,
+                borderRadius: 999, paddingHorizontal: 11,
+                paddingVertical: 4, marginTop: bar ? 6 : 0,
                 shadowColor: '#4A3408', shadowOpacity: 0.18,
                 shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
                 elevation: 4 }}>
@@ -1495,17 +1500,17 @@ export function MushafPage() {
       <Animated.View pointerEvents="none"
         accessibilityElementsHidden={!barsVisible}
         importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
-        style={{ position: 'absolute', bottom: 40, zIndex: 40,
+        style={{ position: 'absolute', bottom: 30, zIndex: 40,
           opacity: barsAnim,
           transform: [{ translateY: barsBottomSlide }],
           ...((isPrinted(pos) ? pos % 2 === 1 : pos !== BACK_COVER_LEAF)
             ? { right: 16 } : { left: 16 }) }}>
-        <View style={[pillStyle, { minHeight: 44, paddingHorizontal: 12,
-          gap: 7, backgroundColor: pillBg }]}>
+        <View style={[pillStyle, { minHeight: 34, paddingHorizontal: 9,
+          gap: 5, backgroundColor: pillBg }]}>
           <Diamond size={6} filled={false} />
           <View style={{ borderWidth: 1.4, borderColor: GOLD, borderRadius: 10,
-            paddingHorizontal: 12, paddingVertical: 3 }}>
-            <Text style={[pillText, { fontSize: 16 }]}>{pagePillLabel}</Text>
+            paddingHorizontal: 9, paddingVertical: 2 }}>
+            <Text style={[pillText, { fontSize: 13.5 }]}>{pagePillLabel}</Text>
           </View>
           <Diamond size={6} filled={false} />
         </View>
@@ -1518,17 +1523,17 @@ export function MushafPage() {
       <Animated.View pointerEvents={barsVisible ? 'auto' : 'none'}
         accessibilityElementsHidden={!barsVisible}
         importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
-        style={{ position: 'absolute', bottom: 40, zIndex: 40,
+        style={{ position: 'absolute', bottom: 30, zIndex: 40,
           opacity: barsAnim,
           transform: [{ translateY: barsBottomSlide }],
           ...((isPrinted(pos) ? pos % 2 === 1 : pos !== BACK_COVER_LEAF)
             ? { left: 16 } : { right: 16 }) }}>
         <TouchableOpacity accessibilityLabel="Exit reader — back to tabs and Home"
           onPressIn={control} onPress={() => go('Tools')}
-          style={[pillStyle, { minHeight: 44, paddingHorizontal: 14, gap: 6,
+          style={[pillStyle, { minHeight: 34, paddingHorizontal: 11, gap: 5,
             backgroundColor: pillBg }]}>
-          <Text style={{ color: PILL_TEXT, fontSize: 17, fontWeight: '800' }}>⌂</Text>
-          <Text style={[pillText, { fontSize: 14 }]}>Tabs</Text>
+          <Text style={{ color: PILL_TEXT, fontSize: 14, fontWeight: '800' }}>⌂</Text>
+          <Text style={[pillText, { fontSize: 12.5 }]}>Tabs</Text>
         </TouchableOpacity>
       </Animated.View>
 
@@ -1538,11 +1543,11 @@ export function MushafPage() {
           accessibilityElementsHidden={!barsVisible}
           importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
           style={{ position: 'absolute', left: 14, right: 14,
-            bottom: 96, zIndex: 45, opacity: barsAnim,
+            bottom: 72, zIndex: 45, opacity: barsAnim,
             transform: [{ translateY: barsBottomSlide }] }}>
           <View style={{ flexDirection: 'row',
             backgroundColor: 'rgba(255,255,255,0.92)',
-            borderRadius: 999, padding: 5, shadowColor: '#000',
+            borderRadius: 999, padding: 4, shadowColor: '#000',
             shadowOpacity: 0.16, shadowRadius: 18,
             shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
             {toolBtn('⌂', 'Tools', () => go('Tools'))}
@@ -1561,7 +1566,7 @@ export function MushafPage() {
             {toolBtn('⇄', 'Cover', () => go('Cover'))}
           </View>
           <Text numberOfLines={1} style={{ textAlign: 'center',
-            color: '#6E5518', fontSize: 11, marginTop: 7, fontWeight: '600' }}>
+            color: '#6E5518', fontSize: 10, marginTop: 5, fontWeight: '600' }}>
             Web preview · tap an ayah · pinch to zoom · drag for next page
           </Text>
         </Animated.View>

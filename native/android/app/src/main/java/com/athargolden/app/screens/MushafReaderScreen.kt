@@ -788,7 +788,7 @@ fun GoldenMushafScreen(
         // on scripture leaves; centre tap toggles all bars):
         // left bookmark + "Juz' N" pill, then the overlapping
         // play / contents-grid circles tucked into the surah-name
-        // pill on the right. 58dp beige pills, 17sp bold ink.
+        // pill on the right. 42dp beige pills, 14sp bold ink.
         AnimatedVisibility(
             visible = onScripture && barsVisible,
             enter = fadeIn() + slideInVertically { -it },
@@ -807,7 +807,7 @@ fun GoldenMushafScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
-                    Modifier.height(58.dp).shadow(3.dp, RoundedCornerShape(50))
+                    Modifier.height(42.dp).shadow(3.dp, RoundedCornerShape(50))
                         .clip(RoundedCornerShape(50)).background(pillBg)
                         .border(1.dp, pillBorder, RoundedCornerShape(50)),
                     verticalAlignment = Alignment.CenterVertically
@@ -829,7 +829,7 @@ fun GoldenMushafScreen(
                                     if (marked) "Remove page bookmark"
                                     else "Bookmark this page"
                             }
-                            .padding(start = 18.dp, end = 9.dp),
+                            .padding(start = 13.dp, end = 7.dp),
                         contentAlignment = Alignment.Center
                     ) { BookmarkGlyph(filled = marked, color = PillInk) }
                     Box(
@@ -838,13 +838,13 @@ fun GoldenMushafScreen(
                                 resetBarsTimer(); showJuz = true
                             }
                             .semantics { contentDescription = "Choose Juz'" }
-                            .padding(end = 18.dp),
+                            .padding(end = 13.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             "Juz' ${data?.juz ?: "–"}",
                             color = PillInk, fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp, maxLines = 1
+                            fontSize = 12.sp, maxLines = 1
                         )
                     }
                 }
@@ -852,7 +852,7 @@ fun GoldenMushafScreen(
                 // Play circle overlaps the grid circle, which
                 // overlaps the surah pill (preview margins -14/-16).
                 Box(
-                    Modifier.offset(x = 14.dp).zIndex(2f).size(58.dp)
+                    Modifier.offset(x = 10.dp).zIndex(2f).size(42.dp)
                         .shadow(3.dp, RoundedCornerShape(50))
                         .clip(RoundedCornerShape(50)).background(pillBg)
                         .border(1.dp, pillBorder, RoundedCornerShape(50))
@@ -871,11 +871,11 @@ fun GoldenMushafScreen(
                         if (playingRef == firstRef && firstRef.isNotEmpty())
                             "❚❚" else "▶",
                         color = PillInk, fontWeight = FontWeight.Bold,
-                        fontSize = 19.sp
+                        fontSize = 15.sp
                     )
                 }
                 Box(
-                    Modifier.offset(x = 16.dp).zIndex(1f).size(58.dp)
+                    Modifier.offset(x = 12.dp).zIndex(1f).size(42.dp)
                         .shadow(3.dp, RoundedCornerShape(50))
                         .clip(RoundedCornerShape(50)).background(pillBg)
                         .border(1.dp, pillBorder, RoundedCornerShape(50))
@@ -884,7 +884,7 @@ fun GoldenMushafScreen(
                     contentAlignment = Alignment.Center
                 ) { GridGlyph(color = PillInk) }
                 Row(
-                    Modifier.height(58.dp).widthIn(max = 176.dp)
+                    Modifier.height(42.dp).widthIn(max = 176.dp)
                         .shadow(3.dp, RoundedCornerShape(50))
                         .clip(RoundedCornerShape(50)).background(pillBg)
                         .border(1.dp, pillBorder, RoundedCornerShape(50))
@@ -893,7 +893,7 @@ fun GoldenMushafScreen(
                             contentDescription =
                                 "Surah ${data?.surahEnglish ?: ""} — contents"
                         }
-                        .padding(horizontal = 18.dp),
+                        .padding(horizontal = 13.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("‹", color = PillInk, fontSize = 13.sp)
@@ -901,7 +901,7 @@ fun GoldenMushafScreen(
                     Text(
                         data?.surahEnglish?.ifBlank { "Quran" } ?: "Quran",
                         color = PillInk, fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp, maxLines = 1,
+                        fontSize = 12.sp, maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -930,7 +930,7 @@ fun GoldenMushafScreen(
                 ((store.khatmahPage - 1).toFloat() / 604f).coerceIn(0f, 1f)
             Column(
                 Modifier.statusBarsPadding()
-                    .padding(start = 28.dp, end = 28.dp, top = 78.dp)
+                    .padding(start = 28.dp, end = 28.dp, top = 62.dp)
                     .widthIn(max = 420.dp)
                     .fillMaxWidth()
                     .shadow(3.dp, RoundedCornerShape(50))
@@ -941,7 +941,7 @@ fun GoldenMushafScreen(
                             "${(khatmahFraction * 100).toInt()} percent, " +
                             "current wird pages $wirdStart to $wirdEnd"
                     }
-                    .padding(horizontal = 18.dp, vertical = 9.dp),
+                    .padding(horizontal = 13.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Row(
@@ -952,12 +952,12 @@ fun GoldenMushafScreen(
                     Text(
                         "Khatmah ${(khatmahFraction * 100).toInt()}%",
                         color = PillInk, fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp, maxLines = 1)
+                        fontSize = 12.sp, maxLines = 1)
                     Text(
                         if (wirdStart == wirdEnd) "Wird page $wirdStart"
                         else "Wird pages $wirdStart–$wirdEnd",
                         color = PillInk, fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp, maxLines = 1)
+                        fontSize = 12.sp, maxLines = 1)
                 }
                 LinearProgressIndicator(
                     progress = { khatmahFraction },
@@ -978,21 +978,21 @@ fun GoldenMushafScreen(
                 Modifier.statusBarsPadding()
                     .padding(
                         end = 16.dp,
-                        top = if (khatmahActive) 142.dp else 78.dp)
+                        top = if (khatmahActive) 112.dp else 62.dp)
                     .shadow(3.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(pillBg)
                     .border(1.dp, pillBorder, RoundedCornerShape(50))
                     .semantics { contentDescription = "Time $clockText" }
-                    .padding(horizontal = 14.dp, vertical = 7.dp)
+                    .padding(horizontal = 11.dp, vertical = 5.dp)
             ) {
                 Text(clockText, color = PillInk,
-                    fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold, fontSize = 12.sp,
                     maxLines = 1)
             }
         }
 
         // ---- Foot page pill (preview layout, auto-hiding overlay):
-        // diamond · bordered page number · diamond, 48dp beige,
+        // diamond · bordered page number · diamond, 36dp beige,
         // on the outer corner of the spread — bottom-right on odd
         // pages, bottom-left on even. Quarter-of-hizb stays in the
         // accessibility label and the go-to sheet, not on the page.
@@ -1009,7 +1009,7 @@ fun GoldenMushafScreen(
             Row(
                 Modifier.navigationBarsPadding()
                     .padding(horizontal = 28.dp, vertical = 24.dp)
-                    .height(48.dp)
+                    .height(36.dp)
                     .shadow(3.dp, RoundedCornerShape(50))
                     .clip(RoundedCornerShape(50)).background(pillBg)
                     .border(1.dp, pillBorder, RoundedCornerShape(50))
@@ -1034,7 +1034,7 @@ fun GoldenMushafScreen(
                 ) {
                     Text(
                         "$page", color = PillInk,
-                        fontWeight = FontWeight.Bold, fontSize = 16.sp
+                        fontWeight = FontWeight.Bold, fontSize = 13.5.sp
                     )
                 }
                 Text("◇", color = Color(0xFFC29A3B), fontSize = 10.sp)
@@ -1070,7 +1070,7 @@ fun GoldenMushafScreen(
                 Text(
                     if (onExit != null) "‹ Tabs" else "‹ Back",
                     color = PillInk, fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp, maxLines = 1
+                    fontSize = 12.sp, maxLines = 1
                 )
             }
         }
@@ -1098,7 +1098,7 @@ fun GoldenMushafScreen(
             ) {
                 Text(
                     "‹ Tabs", color = Color(0xFFF3E3B3),
-                    fontWeight = FontWeight.SemiBold, fontSize = 14.sp
+                    fontWeight = FontWeight.SemiBold, fontSize = 12.sp
                 )
             }
             if (leaf == LEAF_COVER && continuePage > 1) {
@@ -1124,7 +1124,7 @@ fun GoldenMushafScreen(
                     Text(
                         "Continue · Page $continuePage",
                         color = Color(0xFFF3E3B3),
-                        fontWeight = FontWeight.SemiBold, fontSize = 14.sp
+                        fontWeight = FontWeight.SemiBold, fontSize = 12.sp
                     )
                 }
             }
@@ -1665,12 +1665,14 @@ private fun LeafContent(
             val p = (leaf + 1).coerceIn(1, 604)
             if (svgFailed[p] != true) {
                 // Exact printed Madinah page (SVG ayahPolygon
-                // bridge), full-screen edge to edge: header/footer
-                // are semi-transparent auto-hiding overlays and
-                // reserve no space (was 4/102/78dp insets).
+                // bridge), full height with a 14dp margin each
+                // side so no character touches the frame, edge
+                // stacks or ribbon; header/footer are
+                // semi-transparent auto-hiding overlays.
                 Box(
                     Modifier.fillMaxSize()
                         .background(mushafPageColor(store))
+                        .padding(horizontal = 14.dp)
                 ) {
                 MadinahSvgPage(
                     page = p,
@@ -1837,7 +1839,7 @@ private fun TitleLeaf(
             Spacer(Modifier.height(8.dp))
             Text(
                 edition?.name ?: "Hafs — Madani Mushaf",
-                color = t.muted, fontSize = 14.sp, textAlign = TextAlign.Center
+                color = t.muted, fontSize = 12.sp, textAlign = TextAlign.Center
             )
             Text(
                 listOfNotNull(
@@ -1899,7 +1901,7 @@ private fun EndLeaf(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                "End of the Mushaf", color = t.goldText, fontSize = 16.sp,
+                "End of the Mushaf", color = t.goldText, fontSize = 13.5.sp,
                 fontWeight = FontWeight.Bold, letterSpacing = 2.sp,
                 textAlign = TextAlign.Center
             )
@@ -1907,7 +1909,7 @@ private fun EndLeaf(
             Text(
                 "You have reached the last page of this copy. " +
                     "Drag right once more to close the book, or begin again.",
-                color = t.muted, fontSize = 14.sp, lineHeight = 21.sp,
+                color = t.muted, fontSize = 12.sp, lineHeight = 21.sp,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(26.dp))
@@ -2041,7 +2043,7 @@ private fun EdgeStack(
 private fun GutterShadow() {
     Box(Modifier.fillMaxSize()) {
         Box(
-            Modifier.align(Alignment.CenterEnd).width(34.dp).fillMaxHeight()
+            Modifier.align(Alignment.CenterEnd).width(18.dp).fillMaxHeight()
                 .background(
                     Brush.horizontalGradient(
                         0f to Color.Transparent,
@@ -2072,8 +2074,8 @@ private fun RibbonMarker() {
         Canvas(
             // In the spine margin, beside the text — never over ayahs.
             Modifier.align(Alignment.TopEnd)
-                .padding(end = 3.dp)
-                .width(14.dp).fillMaxHeight(0.36f)
+                .padding(end = 2.dp)
+                .width(10.dp).fillMaxHeight(0.36f)
         ) {
             val w = size.width
             val h = size.height
@@ -2136,7 +2138,7 @@ private fun EdgeTurnTab(
 /** Original bookmark ribbon glyph (filled when the page is marked). */
 @Composable
 private fun BookmarkGlyph(filled: Boolean, color: Color) {
-    Canvas(Modifier.size(width = 15.dp, height = 19.dp)) {
+    Canvas(Modifier.size(width = 12.dp, height = 15.dp)) {
         val w = size.width
         val h = size.height
         val path = Path().apply {
@@ -2155,7 +2157,7 @@ private fun BookmarkGlyph(filled: Boolean, color: Color) {
 /** Original 2×2 contents-grid glyph for the centre pill. */
 @Composable
 private fun GridGlyph(color: Color) {
-    Canvas(Modifier.size(18.dp)) {
+    Canvas(Modifier.size(14.dp)) {
         val cell = size.minDimension * 0.42f
         val gap = size.minDimension * 0.16f
         for (row in 0..1) for (col in 0..1) {
@@ -2176,12 +2178,12 @@ private fun ToolbarItem(symbol: String, label: String, onClick: () -> Unit) {
         Modifier.clip(RoundedCornerShape(50))
             .clickable(role = Role.Button) { onClick() }
             .semantics { contentDescription = label }
-            .padding(horizontal = 11.dp, vertical = 4.dp),
+            .padding(horizontal = 9.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(symbol, color = t.primary, fontSize = 18.sp,
+        Text(symbol, color = t.primary, fontSize = 15.sp,
             fontWeight = FontWeight.Bold)
-        Text(label, color = t.muted, fontSize = 10.sp,
+        Text(label, color = t.muted, fontSize = 9.sp,
             fontWeight = FontWeight.SemiBold)
     }
 }

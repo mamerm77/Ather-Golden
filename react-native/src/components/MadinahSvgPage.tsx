@@ -654,9 +654,9 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
   const zoomBtn = (glyph: string, label: string, onPress: () => void) => (
     <TouchableOpacity key={label} accessibilityLabel={label}
       onPressIn={p.onControl} onPress={onPress}
-      style={{ width: 30, height: 30, borderRadius: 15,
+      style={{ width: 24, height: 24, borderRadius: 12,
         alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: '#6E5518', fontSize: 16, fontWeight: '800' }}>
+      <Text style={{ color: '#6E5518', fontSize: 13, fontWeight: '800' }}>
         {glyph}</Text>
     </TouchableOpacity>
   );
@@ -704,8 +704,8 @@ export function MadinahSvgPage(p: MadinahSvgPageProps) {
           {zoomBtn('−', 'Zoom out', () => zoomBy(-0.35))}
           <TouchableOpacity accessibilityLabel="Fit page to screen"
             onPressIn={p.onControl} onPress={resetZoom}
-            style={{ minWidth: 44, alignItems: 'center', paddingVertical: 5 }}>
-            <Text style={{ color: '#6E5518', fontSize: 12.5,
+            style={{ minWidth: 36, alignItems: 'center', paddingVertical: 3 }}>
+            <Text style={{ color: '#6E5518', fontSize: 11,
               fontWeight: '800' }}>{Math.round(labelZoom * 100)}%</Text>
           </TouchableOpacity>
           {zoomBtn('+', 'Zoom in', () => zoomBy(0.35))}

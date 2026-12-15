@@ -609,8 +609,9 @@ public struct GoldenMushafView: View {
                 // No layout reservation for the header/footer:
                 // they float over the page as overlays, so the
                 // printed page (or text fallback) fills the leaf
-                // edge to edge with only a hairline margin.
-                .padding(.horizontal, 2)
+                // height with a 14pt margin each side, so no
+                // character touches the frame/edge stack/ribbon.
+                .padding(.horizontal, 14)
                 .padding(.vertical, 2)
             }
             .overlay(BookPageEdges(
@@ -1001,17 +1002,17 @@ public struct GoldenMushafView: View {
                                      ayah: bookmarkTarget.ayah,
                                      editionID: store.preferredEditionID)
             } label: {
-                HStack(spacing: 9) {
+                HStack(spacing: 6) {
                     Image(systemName: bookmarked
                           ? "bookmark.fill" : "bookmark")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                     Text("Juz' \(juz)")
-                        .font(.system(size: 17, weight: .bold))
+                        .font(.system(size: 14, weight: .bold))
                         .monospacedDigit()
                 }
                 .foregroundColor(Color(hex: GoldenSpec.pillInk))
-                .padding(.horizontal, 18)
-                .frame(height: 58)
+                .padding(.horizontal, 13)
+                .frame(height: 42)
                 .background(pillGround)
                 .clipShape(Capsule())
                 .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
@@ -1023,13 +1024,13 @@ public struct GoldenMushafView: View {
 
             Spacer(minLength: 8)
 
-            HStack(spacing: -15) {
+            HStack(spacing: -11) {
                 Button { playOrPausePage() } label: {
                     Image(systemName: audio.isPlaying
                           ? "pause.fill" : "play.fill")
-                        .font(.system(size: 17, weight: .bold))
+                        .font(.system(size: 14, weight: .bold))
                         .foregroundColor(Color(hex: GoldenSpec.pillInk))
-                        .frame(width: 58, height: 58)
+                        .frame(width: 42, height: 42)
                         .background(pillGround)
                         .clipShape(Circle())
                         .shadow(color: .black.opacity(0.10),
@@ -1043,9 +1044,9 @@ public struct GoldenMushafView: View {
 
                 Button { showIndex = true } label: {
                     Image(systemName: "square.grid.2x2.fill")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(Color(hex: GoldenSpec.pillInk))
-                        .frame(width: 58, height: 58)
+                        .frame(width: 42, height: 42)
                         .background(pillGround)
                         .clipShape(Circle())
                         .shadow(color: .black.opacity(0.10),
@@ -1059,14 +1060,14 @@ public struct GoldenMushafView: View {
                     HStack(spacing: 7) {
                         Text("‹").font(.system(size: 13, weight: .bold))
                         Text(meta?.englishName ?? "Quran")
-                            .font(.system(size: 17, weight: .bold))
+                            .font(.system(size: 14, weight: .bold))
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                             .frame(maxWidth: 132, alignment: .leading)
                     }
                     .foregroundColor(Color(hex: GoldenSpec.pillInk))
-                    .padding(.horizontal, 18)
-                    .frame(height: 58)
+                    .padding(.horizontal, 13)
+                    .frame(height: 42)
                     .background(pillGround)
                     .clipShape(Capsule())
                     .shadow(color: .black.opacity(0.10),
@@ -1119,7 +1120,7 @@ public struct GoldenMushafView: View {
             }
             .foregroundColor(t.primaryColor)
             .padding(.horizontal, 6)
-            .frame(height: 54)
+            .frame(height: 40)
             .background(t.cardColor.opacity(0.92))
             .clipShape(Capsule())
             .shadow(color: .black.opacity(0.16), radius: 18, y: 6)
@@ -1152,8 +1153,8 @@ public struct GoldenMushafView: View {
                     .font(.system(size: 14, weight: .bold))
             }
             .foregroundColor(Color(hex: GoldenSpec.pillInk))
-            .padding(.horizontal, 16)
-            .frame(height: 40)
+            .padding(.horizontal, 12)
+            .frame(height: 34)
             .background(pillGround)
             .clipShape(Capsule())
             .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
@@ -1164,13 +1165,13 @@ public struct GoldenMushafView: View {
             : "Close the book, back to the tabs")
     }
 
-    /// Diamond · bordered page number · diamond, 48pt beige.
+    /// Diamond · bordered page number · diamond, 36pt beige.
     /// Quarter-of-hizb is spoken, not printed over the page.
     private var footPill: some View {
         HStack(spacing: 8) {
             footDiamond
             Text("\(page)")
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(size: 13.5, weight: .bold))
                 .monospacedDigit()
                 .foregroundColor(Color(hex: GoldenSpec.pillInk))
                 .padding(.horizontal, 12)
@@ -1179,8 +1180,8 @@ public struct GoldenMushafView: View {
                     .stroke(Color(hex: "#C29A3B"), lineWidth: 1.4))
             footDiamond
         }
-        .padding(.horizontal, 14)
-        .frame(height: 48)
+        .padding(.horizontal, 10)
+        .frame(height: 36)
         .background(pillGround)
         .clipShape(Capsule())
         .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
@@ -1199,8 +1200,8 @@ public struct GoldenMushafView: View {
 
     private func toolbarIcon(_ name: String) -> some View {
         Image(systemName: name)
-            .font(.system(size: 16, weight: .semibold))
-            .frame(width: 40, height: 40)
+            .font(.system(size: 14, weight: .semibold))
+            .frame(width: 32, height: 32)
             .contentShape(Rectangle())
     }
 
@@ -1397,7 +1398,7 @@ private struct BookPageEdges: View {
             Spacer()
             LinearGradient(colors: [.clear, .black.opacity(0.13)],
                            startPoint: .leading, endPoint: .trailing)
-                .frame(width: 30, height: height)
+                .frame(width: 16, height: height)
             Rectangle()
                 .fill(LinearGradient(
                     colors: [t.mushafPageColor, t.mushafBorderColor],
@@ -1417,10 +1418,10 @@ private struct BookPageEdges: View {
             .fill(LinearGradient(
                 colors: [t.primaryColor, t.goldColor],
                 startPoint: .top, endPoint: .bottom))
-            .frame(width: 13, height: bookmarked ? 176 : 118)
+            .frame(width: 11, height: bookmarked ? 176 : 118)
             .opacity(bookmarked ? 0.95 : 0.55)
             .shadow(color: .black.opacity(0.18), radius: 3, x: -1, y: 2)
-            .offset(x: width - 17, y: 0)
+            .offset(x: width - 13, y: 0)
     }
 }
 
