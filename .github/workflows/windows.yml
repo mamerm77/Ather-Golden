@@ -1,0 +1,23 @@
+name: Windows exe
+on: { workflow_dispatch: {}, push: { branches: [main], paths: ['react-native/**','windows/**','.github/workflows/windows.yml'] } }
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Build web preview
+        working-directory: react-native
+        run: |
+          npm ci
+          npx expo export --platform web --output-dir ../windows/dist
+      - name: Package Electron exe
+        working-directory: windows
+        run: |
+          npm install
+          npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quran-tayiba-windows
+          path: windows/release/*.exe
