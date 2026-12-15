@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Share, Switch, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, Share, Switch } from 'react-native';
 import { useApp } from '../store/AppContext';
 import { QURAN_FONT, RADIUS, SPACE } from '../theme/themes';
 import { PhotorealCover } from './PhotorealCover';
@@ -14,6 +14,16 @@ import { PhotorealCover } from './PhotorealCover';
 export const BROWN = '#8A5A12';
 export const GREY_BG = '#F2F2F4';
 export const PREVIEW_LABEL = 'Quran Tayiba · Web preview — native app in development';
+
+/**
+ * Bottom scroll clearance for the floating pill tab bar (App.tsx):
+ * 18pt bottom offset + 66pt bar (54pt tabs + 6pt padding top/bottom)
+ * + 28pt breathing room, so the last content/buttons on every
+ * scrollable screen can scroll fully clear of the bar. The preview
+ * banner is NOT part of this overlay — it sits in normal layout flow
+ * at the top of the shell, so it can never cover content.
+ */
+export const TAB_BAR_CLEARANCE = 112;
 
 export function PreviewBanner() {
   return (
@@ -46,7 +56,9 @@ export function TopBar({ title, onShare }: { title?: string; onShare?: () => voi
   );
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16,
-      paddingTop: Platform.OS === 'web' ? 18 : 54, paddingBottom: 6 }}>
+      // Small top padding only: the in-flow preview banner strip above
+      // the screen (App.tsx) already provides the status-bar inset.
+      paddingTop: 8, paddingBottom: 6 }}>
       {canGoBack ? (
         <View style={{ width: 89, alignItems: 'flex-start' }}>
           <View style={[{ flexDirection: 'row', backgroundColor: '#FFF', borderRadius: 999 }, shadow]}>
@@ -86,7 +98,7 @@ export function Screen({ title, sub, context, children, chrome, onShare }: {
   const { theme } = useApp();
   return (
     <ScrollView style={{ flex: 1, backgroundColor: theme.page }}
-      contentContainerStyle={{ paddingBottom: 140 }}>
+      contentContainerStyle={{ paddingBottom: TAB_BAR_CLEARANCE }}>
       {chrome !== 'none' && <TopBar onShare={onShare} />}
       <View style={{ paddingHorizontal: 16, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
         {!!title && (

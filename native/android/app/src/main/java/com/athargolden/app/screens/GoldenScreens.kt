@@ -1201,15 +1201,18 @@ fun GoldenReadingScreen(store: AppStore, nav: Navigator) {
             store.setFlag("readerVisibleClock", it)
         }
         // Page bars: header/footer overlay the full-screen page
-        // and fade away while reading (default on, 4 seconds).
+        // and fade away while reading (default on, 4 seconds);
+        // the page number always stays. Fresh V3 key so the
+        // old V2 off-by-default value does not carry over.
         ToggleRow("Auto-hide page bars",
-            "Off (default): header and footer always show. On: " +
-                "they fade away; tap the centre or swipe from the " +
-                "top/bottom edge to bring them back",
-            store.flag("autoHideBarsV2", false)) {
-            store.setFlag("autoHideBarsV2", it)
+            "On (default): header and footer fade away — the " +
+                "page number always stays. Tap the centre or " +
+                "swipe from the top/bottom edge to bring them " +
+                "back. Off: everything always shows",
+            store.flag("autoHideBarsV3", true)) {
+            store.setFlag("autoHideBarsV3", it)
         }
-        if (store.flag("autoHideBarsV2", false)) {
+        if (store.flag("autoHideBarsV3", true)) {
             Text("Hide bars after", color = t.text,
                 fontWeight = FontWeight.SemiBold)
             ChipRow(

@@ -293,16 +293,23 @@ fun GoldenMushafScreen(
             else -> toggleChrome()
         }
     }
-    // Header/footer bars (Mohammed choice C, 2026-12-15):
+    // Header/footer bars (Mohammed clarification, 2026-12-15):
     // semi-transparent overlays over a full-screen page — they
-    // reserve no layout and are HIDDEN BY DEFAULT on entry.
-    // Centre tap/click (or top/bottom edge swipe) shows them,
-    // they auto-hide after the Reading-settings delay (default
-    // on, 4s), page turns stay hidden and do not reset the
-    // countdown, interacting with the visible bars resets it,
-    // sheets pause it, and with auto-hide off the bars are
-    // always visible, including on entry.
-    val autoHideBars = store.flag("autoHideBarsV2", false)
+    // reserve no layout. Auto-hide is ON by default and the
+    // bars (top pills, khatmah, clock, toolbar, exit/tabs,
+    // edge tabs, follow-along) are HIDDEN on entry; centre
+    // tap/click (or top/bottom edge swipe) shows them and they
+    // auto-hide after the Reading-settings delay (default 4s).
+    // Page turns stay hidden and do not reset the countdown,
+    // interacting with the visible bars resets it, and sheets
+    // pause it. EXCEPTION: the foot page-number pill is exempt
+    // from auto-hide and is ALWAYS visible on scripture leaves
+    // (see its overlay below — it does not key off barsVisible).
+    // With auto-hide off in settings, everything — page pill
+    // included — is always visible, including on entry.
+    // Fresh V3 key: the V2 default (off) must not carry over,
+    // so the new default-on behaviour applies to everyone.
+    val autoHideBars = store.flag("autoHideBarsV3", true)
     val autoHideDelaySec = store.choice("autoHideDelaySec", "4")
         .toIntOrNull()?.takeIf { it in listOf(2, 4, 6, 10) } ?: 4
     val barsVisibleState = remember { mutableStateOf(!autoHideBars) }
@@ -314,7 +321,10 @@ fun GoldenMushafScreen(
         barsTickState.intValue++
     }
     fun toggleBars() {
-        if (barsVisibleState.value) {
+        // Auto-hide off: centre tap never hides anything.
+        if (!autoHideBars) {
+            barsVisibleState.value = true
+        } else if (barsVisibleState.value) {
             barsVisibleState.value = false
         } else {
             showBars()
@@ -1057,14 +1067,20 @@ fun GoldenMushafScreen(
             }
         }
 
-        // ---- Foot page pill (preview layout, auto-hiding overlay):
-        // diamond · bordered page number · diamond, 36dp beige,
-        // on the outer corner of the spread — bottom-right on odd
-        // pages, bottom-left on even. Quarter-of-hizb stays in the
-        // accessibility label and the go-to sheet, not on the page.
+        // ---- Foot page pill (preview layout): diamond · bordered
+        // page number · diamond, 36dp beige, on the outer corner
+        // of the spread — bottom-right on odd pages, bottom-left
+        // on even. Quarter-of-hizb stays in the accessibility
+        // label and the go-to sheet, not on the page.
+        // ALWAYS VISIBLE (Mohammed clarification): deliberately
+        // NOT keyed off barsVisible, unlike every other header/
+        // footer overlay, so auto-hide never takes the page
+        // number away. It only leaves with the scripture leaves
+        // themselves (cover/title/end/back), and stays tappable
+        // (go-to-page) while the rest of the bars are hidden.
         val evenPage = page % 2 == 0
         AnimatedVisibility(
-            visible = onScripture && barsVisible,
+            visible = onScripture,
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + slideOutVertically { it },
             modifier = Modifier.align(

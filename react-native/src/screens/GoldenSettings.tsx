@@ -227,12 +227,12 @@ export function Appearance() {
 /** Reading toggles. */
 export function ReadingSettings() {
   const { s, setPref } = useApp();
-  const autoHideBars = s.prefs.autoHideBars === true;
+  const autoHideBars = s.prefs.autoHideBarsV3 !== false;
   const autoHideDelaySec = Number(s.prefs.autoHideDelaySec) || 4;
   return (
     <Screen title="Reading" context="How the Mushaf page and reader behave">
-      <ToggleRow glyph="▤" label="Auto-hide page bars" pref="autoHideBars"
-        detail="Off (default): header and footer bars always show over the page. On: they hide while reading — tap the centre or swipe from the top/bottom edge to show them" />
+      <ToggleRow glyph="▤" label="Auto-hide page bars" pref="autoHideBarsV3"
+        detail="On (default): header and footer bars hide while reading — tap the centre or swipe from the top/bottom edge to show them. The page number always stays visible. Off: everything always shows" />
       <Card style={{ opacity: autoHideBars ? 1 : 0.45 }}>
         <Text style={{ fontWeight: '800', fontSize: 16, color: '#111' }}>
           Hide bars after</Text>
@@ -247,7 +247,7 @@ export function ReadingSettings() {
           </Row>
         </View>
         <Muted>{autoHideBars
-          ? 'Page turns never pop the bars up; a centre tap or edge swipe shows them, then they fade again.'
+          ? 'Page turns never pop the bars up; a centre tap or edge swipe shows them, then they fade again. The page number never fades.'
           : 'Turn on Auto-hide page bars to choose a delay.'}</Muted>
       </Card>
       <ToggleRow glyph="Aa" label="Show translation" pref="showTranslation"

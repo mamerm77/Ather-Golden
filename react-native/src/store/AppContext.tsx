@@ -102,10 +102,13 @@ const init: State = {
     fontSize: 30, tajweed: true, topicMarkers: false, transparency: 100,
     mushafTint: '#FDF6E0', showTranslation: true, showTransliteration: false,
     wordByWord: false, autoScroll: false, keepScreenOn: true,
-    // Reader page bars overlay the full-screen page and are always
-    // shown by default (Mohammed 2026-12-15); auto-hide is opt-in
-    // in Settings → Reading.
-    autoHideBars: false, autoHideDelaySec: 4,
+    // Reader chrome overlays the full-screen page and auto-hides
+    // by default (Mohammed 2026-12-15 clarification) — EXCEPT the
+    // page-number pill, which always stays visible. Fresh key V3:
+    // the previous autoHideBars stored value (always-shown default
+    // era) is ignored, so everyone gets the new default; turning
+    // it off in Settings → Reading then sticks under V3.
+    autoHideBarsV3: true, autoHideDelaySec: 4,
     ...notificationDefaultPrefs(),
     visibleClock: false, language: 'English',
     hijriAdjust: 0, accountSync: false,
@@ -144,14 +147,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       .then((v) => {
         if (!v) return;
         const parsed = JSON.parse(v);
+        // No auto-hide migration needed here: autoHideBarsV3 is a
+        // fresh key absent from older stored prefs, so the init
+        // default (on, page-number pill excepted) applies until
+        // the user changes it in Settings → Reading.
         const prefs = { ...init.prefs, ...(parsed.prefs || {}) };
-        // One-time migration: bars always shown is the new default,
-        // so a stored auto-hide-on from the old default is reset
-        // once; re-enabling it in Settings sticks from then on.
-        if (!prefs.barsAlwaysShownDefault) {
-          prefs.autoHideBars = false;
-          prefs.barsAlwaysShownDefault = true;
-        }
         setS({ ...init, ...parsed, prefs });
       })
       .catch(() => {});

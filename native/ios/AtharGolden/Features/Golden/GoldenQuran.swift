@@ -299,9 +299,15 @@ private enum BookTapZone { case left, centre, right }
 /// page. Tapping the cover curls it open to the title page, and
 /// tapping the title page curls to Al-Fatihah. Tap zones turn
 /// pages (left = next, right = previous, centre = show/hide
-/// the header/footer bars, hidden by default on entry and
-/// always shown by default over the full-screen page — Settings →
-/// Reading, `ag.autoHideBarsV2`, default off — bars always shown);
+/// the header/footer bars over the full-screen page). The
+/// page-number pill is the one exception: it is ALWAYS
+/// visible and never auto-hides. Everything else — top
+/// pills, khatmah bar, clock, toolbar/follow-along and the
+/// exit ("Tabs"/"Back") pill — auto-hides by default:
+/// hidden on entry, shown by a centre tap or edge swipe,
+/// hidden again after the delay (default 4s). Settings →
+/// Reading, `ag.autoHideBarsV3`, default on; turning it off
+/// shows all bars (page number included) all the time;
 /// an ayah's menu is on long-press so single taps stay page
 /// turns. The cream page itself is unchanged from the recording:
 /// top pills (bookmark + "Juz' N", grid, surah name), justified
@@ -325,8 +331,12 @@ public struct GoldenMushafView: View {
     /// Settings → Appearance page colour, applied to the page.
     @AppStorage(MushafAppearance.pageColourKey) private var pageColour = "Cream"
     /// Settings → Reading: header/footer bars auto-hide over the
-    /// full-screen page (default on, 4s). Off = always visible.
-    @AppStorage("ag.autoHideBarsV2") private var autoHideBars = false
+    /// full-screen page (default on, 4s) — except the
+    /// page-number pill, which always shows. Off = every bar
+    /// always visible. V3 is a fresh key so the new default
+    /// (on) applies even where V2 stored "off"; the delay key
+    /// is unchanged, so a chosen delay is preserved.
+    @AppStorage("ag.autoHideBarsV3") private var autoHideBars = true
     @AppStorage("ag.autoHideDelaySec") private var autoHideDelaySec = 4
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     public let startSurah: Int
@@ -345,12 +355,15 @@ public struct GoldenMushafView: View {
     @State private var pages: [Int: QuranService.MushafPage] = [:]
     @State private var loadingPages: Set<Int> = []
     @State private var failedPages: Set<Int> = []
-    /// Header/footer info bars (+ toolbar) currently shown.
-    /// Hidden by default on reader entry (Mohammed's choice):
-    /// the printed page fills the screen alone until a centre
-    /// tap or edge swipe summons the semi-transparent overlay
-    /// bars, which then auto-hide after the chosen delay.
-    /// Always shown when auto-hide is off (see onAppear).
+    /// Auto-hiding header/footer chrome currently shown: top
+    /// pills, khatmah/clock, toolbar/follow-along, exit pill.
+    /// The page-number pill is NOT part of this state — it is
+    /// always visible (see `pageNumberPill` in `footRow`).
+    /// Hidden by default on reader entry: the printed page and
+    /// its page number fill the screen until a centre tap or
+    /// edge swipe summons the semi-transparent overlay bars,
+    /// which then auto-hide after the chosen delay (4s
+    /// default). Always shown when auto-hide is off.
     @State private var chrome = false
     /// Pending auto-hide countdown; cancelled/rescheduled on
     /// every interaction, paused while a sheet is open.
@@ -486,10 +499,11 @@ public struct GoldenMushafView: View {
         .onAppear {
             store.mushafReaderActive = true
             if leaf.mushafPage != nil { persistPosition() }
-            // Entry state: bars hidden when auto-hide is on
-            // (summoned by centre tap / edge swipe, then they
-            // auto-hide after the delay); always visible when
-            // it is off.
+            // Entry state: auto-hiding bars hidden when
+            // auto-hide is on (the default; summoned by centre
+            // tap / edge swipe, then they auto-hide after the
+            // delay); always visible when it is off. The
+            // page-number pill shows either way.
             cancelAutoHide()
             chrome = !autoHideBars
         }
@@ -936,16 +950,20 @@ public struct GoldenMushafView: View {
     /// Header/footer info bars as semi-transparent overlays
     /// floating OVER the full-screen page: they reserve no
     /// layout space (the leaf underneath is always edge to
-    /// edge), sit at the extreme top/bottom of the safe area
-    /// (2pt gap) so
-    /// Dynamic Island / home indicator never collide, and —
-    /// when auto-hide is on — start hidden on reader entry,
-    /// appear on a centre tap or edge swipe, and fade/slide
-    /// away after the chosen delay. A centre tap toggles them
-    /// and a swipe in from the top/bottom edge brings them
-    /// back; a page turn never pops them up. When hidden they are
-    /// out of the hierarchy entirely, so page-curl, zoom and
-    /// ayah taps own the whole screen.
+    /// edge) and sit inside the safe area with a 28pt
+    /// top/bottom inset, so Dynamic Island / home indicator
+    /// never collide. When auto-hide is on (the default) the
+    /// top pills, khatmah/clock, toolbar/follow-along and
+    /// exit pill start hidden on reader entry, appear on a
+    /// centre tap or edge swipe, and fade/slide away after
+    /// the chosen delay (4s default); a page turn never pops
+    /// them up, and when hidden they are out of the hierarchy
+    /// entirely, so page-curl, zoom and ayah taps own the
+    /// whole screen. The page-number pill alone is exempt:
+    /// it renders unconditionally in `footRow`, outside every
+    /// `if chrome` group, at the same bottom position whether
+    /// the rest of the chrome is up or down. With auto-hide
+    /// off, `chrome` stays true and everything always shows.
     private var chromeOverlay: some View {
         GeometryReader { geo in
             VStack(spacing: 0) {
@@ -988,30 +1006,40 @@ public struct GoldenMushafView: View {
                             })
                 }
                 Spacer()
-                if chrome {
-                    VStack(spacing: 0) {
-                        if audio.isFollowAlong || audio.isPlaying {
-                            followAlongBar
+                // Bottom chrome: follow-along + toolbar are in
+                // the auto-hiding `if chrome` group; `footRow`
+                // is NOT — it always renders so the
+                // page-number pill never hides, and the foot
+                // row keeps the same bottom position (28pt
+                // inset below) as the toolbar slides in above
+                // it. Only the exit pill inside `footRow`
+                // follows `chrome`.
+                VStack(spacing: 0) {
+                    if chrome {
+                        VStack(spacing: 0) {
+                            if audio.isFollowAlong || audio.isPlaying {
+                                followAlongBar
+                                    .padding(.bottom, 6)
+                            }
+                            toolbar
                                 .padding(.bottom, 6)
                         }
-                        toolbar
-                            .padding(.bottom, 6)
-                        footRow
+                        .transition(.move(edge: .bottom)
+                            .combined(with: .opacity))
+                        .simultaneousGesture(TapGesture().onEnded {
+                            scheduleAutoHide()
+                        })
+                        .simultaneousGesture(
+                            DragGesture(minimumDistance: 20)
+                                .onEnded { value in
+                                    if value.translation.height < -20,
+                                       abs(value.translation.height)
+                                        > abs(value.translation.width) {
+                                        showChromeFromEdge()
+                                    }
+                                })
                     }
-                    .transition(.move(edge: .bottom)
-                        .combined(with: .opacity))
-                    .simultaneousGesture(TapGesture().onEnded {
-                        scheduleAutoHide()
-                    })
-                    .simultaneousGesture(
-                        DragGesture(minimumDistance: 20)
-                            .onEnded { value in
-                                if value.translation.height < -20,
-                                   abs(value.translation.height)
-                                    > abs(value.translation.width) {
-                                    showChromeFromEdge()
-                                }
-                            })
+                    footRow
                 }
             }
             // Safe area only, plus a few points: this overlay's
@@ -1253,19 +1281,31 @@ public struct GoldenMushafView: View {
         zoomRequestToken += 1
     }
 
-    /// Foot page pill on the outer corner of the spread:
-    /// bottom-right on odd pages, bottom-left on even. The
-    /// labelled exit pill sits centred; the whole foot row
-    /// auto-hides with the header and returns on a centre tap
-    /// or edge swipe (always visible when auto-hide is off).
+    /// Foot row, always in the hierarchy: the page-number
+    /// pill on the outer corner of the spread (bottom-right
+    /// on odd pages, bottom-left on even) is ALWAYS visible
+    /// — auto-hide is cancelled for the page number only.
+    /// The labelled exit ("Tabs"/"Back") pill centred in the
+    /// same row is ordinary chrome: it follows `chrome`
+    /// (hidden by default, centre tap / edge swipe shows it,
+    /// auto-hides after the delay; always visible when
+    /// auto-hide is off in Settings).
     private var footRow: some View {
         ZStack {
             HStack {
-                if page % 2 == 0 { footPill }
+                if page % 2 == 0 { pageNumberPill }
                 Spacer()
-                if page % 2 == 1 { footPill }
+                if page % 2 == 1 { pageNumberPill }
             }
-            exitPill
+            if chrome {
+                exitPill
+                    .transition(.opacity)
+                    // Touches on the exit pill are interaction,
+                    // like the other bars (button still fires).
+                    .simultaneousGesture(TapGesture().onEnded {
+                        scheduleAutoHide()
+                    })
+            }
         }
     }
 
@@ -1292,7 +1332,10 @@ public struct GoldenMushafView: View {
 
     /// Diamond · bordered page number · diamond, 36pt beige.
     /// Quarter-of-hizb is spoken, not printed over the page.
-    private var footPill: some View {
+    /// Always visible: never gated on `chrome`, and
+    /// pointer-transparent so its corner still turns the
+    /// page / takes ayah taps while it stays on screen.
+    private var pageNumberPill: some View {
         HStack(spacing: 8) {
             footDiamond
             Text("\(page)")
@@ -1310,6 +1353,7 @@ public struct GoldenMushafView: View {
         .background(pillGround)
         .clipShape(Capsule())
         .shadow(color: .black.opacity(0.10), radius: 8, y: 2)
+        .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             "Page \(page) of 604, quarter of hizb \(hizbQuarter)")

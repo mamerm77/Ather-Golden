@@ -4,7 +4,7 @@ import {
   View, useWindowDimensions,
 } from 'react-native';
 import { Audio } from 'expo-av';
-import { BROWN, PREVIEW_LABEL } from '../components/ui';
+import { BROWN, PREVIEW_LABEL, TAB_BAR_CLEARANCE } from '../components/ui';
 import { SURAHS } from '../data/surahs';
 import { SURAH_AR } from '../data/golden';
 import { MUSHAFS } from '../data/content';
@@ -40,11 +40,12 @@ import {
  * fills the whole screen — full height and width, minimal margins,
  * pages 3-604 (choice C; components/pageFit.ts); pages 1-2 exempt:
  * exact aspect, centred, large margins, unzoomed; the beige info
- * pills (top, foot, Tabs, khatmah/clock) are translucent overlays
+ * pills (top, Tabs, khatmah/clock) are translucent overlays
  * that reserve no layout, are hidden by default, and auto-hide
  * after a delay (Reading settings: 2/4/6/10s) — only a centre
  * tap/click or a swipe in from the top/bottom edge shows them;
- * page turns and drags never pop them up.
+ * page turns and drags never pop them up. The foot page-number
+ * pill is the one exception: it always stays visible.
  * It behaves as a physical book: the cover
  * swings open on its right spine to the title leaf, then Al-Fatihah;
  * leaves turn by finger-drag (left-to-right = next, RTL), edge tap,
@@ -755,19 +756,21 @@ export function MushafPage() {
   const requestedRef = useRef<Set<number>>(new Set());
   const [chrome, setChrome] = useState(false);
   // --- Auto-hiding overlay bars ------------------------------------
-  // Bars (top pills, foot pill, Tabs, khatmah/clock, zoom pill) and
-  // the toolbar overlay the full-screen page and reserve no layout.
-  // Always shown by default; only if auto-hide is opted into does
-  // a centre tap/click or a swipe
-  // in from the top/bottom edge shows them (centre tap toggles bars
-  // + toolbar together), then they fade+slide out after the
-  // Reading-settings delay. Page turns, drags, pinch/pan and other
-  // touches never pop them up — while visible, interacting with
-  // them only resets the countdown. An open ayah sheet (itself
-  // tap-opened) pauses the timer with the bars up. With auto-hide
-  // off the bars are always visible and centre tap only toggles
-  // the toolbar.
-  const autoHideBars = s.prefs.autoHideBars === true;
+  // Chrome (top pills, Tabs/exit pill, khatmah/clock, zoom pill)
+  // and the toolbar overlay the full-screen page, reserve no
+  // layout, and auto-hide by default: hidden on entry, a centre
+  // tap/click or a swipe in from the top/bottom edge shows them
+  // (centre tap toggles bars + toolbar together), then they
+  // fade+slide out after the Reading-settings delay (default 4s).
+  // Page turns, drags, pinch/pan and other touches never pop them
+  // up — while visible, interacting with them only resets the
+  // countdown. An open ayah sheet (itself tap-opened) pauses the
+  // timer with the bars up. With auto-hide off (Settings →
+  // Reading) all chrome is always visible and centre tap only
+  // toggles the toolbar. The foot page-number pill is NOT part
+  // of this chrome: it is rendered outside barsAnim below and
+  // always stays visible, even while the bars are hidden.
+  const autoHideBars = s.prefs.autoHideBarsV3 !== false;
   const autoHideDelaySec = [2, 4, 6, 10].includes(
     Number(s.prefs.autoHideDelaySec))
     ? Number(s.prefs.autoHideDelaySec) : 4;
@@ -831,8 +834,8 @@ export function MushafPage() {
       easing: Easing.out(Easing.cubic), useNativeDriver: false,
     }).start();
   }, [barsVisible, barsAnim]);
-  // Entry: bars shown (always-shown default); with auto-hide on
-  // they start hidden — nothing pops up.
+  // Entry: bars start hidden (auto-hide default) — nothing pops
+  // up except the always-visible page-number pill.
   // Preference changes: turning auto-hide off shows them for good;
   // turning it on / changing the delay only restarts the countdown
   // if they happen to be visible.
@@ -1535,7 +1538,7 @@ export function MushafPage() {
       {edgeZone('right')}
 
       {/* Top pills inset 28pt from the top edge: bookmark+Juz' ·
-          grid · surah name. Translucent overlay, always shown by
+          grid · surah name. Translucent overlay, auto-hides by
           default; no layout reserved. Khatmah/clock just below. */}
       <Animated.View pointerEvents={barsVisible ? 'auto' : 'none'}
         accessibilityElementsHidden={!barsVisible}
@@ -1644,15 +1647,14 @@ export function MushafPage() {
         );
       })()}
 
-      {/* Foot page pill inset 28pt from the bottom edge — odd
-          pages right, even pages left (book spread), zoom pill
-          centred between it and Tabs. Auto-hides with the bars. */}
-      <Animated.View pointerEvents="none"
-        accessibilityElementsHidden={!barsVisible}
-        importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
+      {/* Foot page-number pill inset 28pt from the bottom edge —
+          odd pages right, even pages left (book spread). ALWAYS
+          visible (Mohammed 2026-12-15): deliberately a plain View
+          with no barsAnim opacity/slide and no accessibility
+          hiding tied to barsVisible, so it never fades with the
+          auto-hiding chrome around it. */}
+      <View pointerEvents="none"
         style={{ position: 'absolute', bottom: 28, zIndex: 40,
-          opacity: barsAnim,
-          transform: [{ translateY: barsBottomSlide }],
           ...((isPrinted(pos) ? pos % 2 === 1 : pos !== BACK_COVER_LEAF)
             ? { right: 16 } : { left: 16 }) }}>
         <View style={[pillStyle, { minHeight: 34, paddingHorizontal: 9,
@@ -1664,7 +1666,7 @@ export function MushafPage() {
           </View>
           <Diamond size={6} filled={false} />
         </View>
-      </Animated.View>
+      </View>
 
       {/* Exit: tabs are hidden in the reader, so a labelled Home/Tabs
           pill sits opposite the foot page pill — as an auto-hiding
@@ -2245,7 +2247,8 @@ export function SurahIndex() {
 
   return (
     <View style={{ flex: 1, backgroundColor: PAGE_CREAM }}>
-      <View style={{ paddingTop: 48, paddingHorizontal: 16 }}>
+      {/* Top inset comes from the shell's in-flow preview banner. */}
+      <View style={{ paddingTop: 12, paddingHorizontal: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <TouchableOpacity accessibilityLabel="Back to Mushaf"
             onPress={() => (canGoBack ? back() : go('Quran'))}
@@ -2280,7 +2283,7 @@ export function SurahIndex() {
             marginTop: 14, borderWidth: 1, borderColor: '#EAD9AC' }} />
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16,
-        paddingTop: 8, paddingBottom: 140 }}>
+        paddingTop: 8, paddingBottom: TAB_BAR_CLEARANCE }}>
         {sections.map((sec) => (
           <View key={sec.juz}>
             <View style={{ flexDirection: 'row', alignItems: 'center',

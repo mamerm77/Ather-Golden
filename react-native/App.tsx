@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { AppProvider, useApp, TABS, Tab } from './src/store/AppContext';
@@ -131,15 +131,28 @@ function Shell() {
       backgroundColor: route.name === 'Cover' ? '#131F38'
         : route.name === 'Quran' ? PAGE_CREAM : '#F2F2F4' }}>
       <StatusBar style={route.name === 'Cover' ? 'light' : 'dark'} />
+      {/* Preview label in normal layout flow at the top, above the
+          screen: always clearly visible, never overlaying content or
+          buttons. (It previously floated above the tab bar and
+          obscured Dashboard buttons at initial scroll.) Immersive
+          Quran/Cover routes stay banner-free, as before. The strip
+          also provides the status-bar inset TopBar relies on. */}
+      {!immersive && (
+      <View style={{ width: '100%', maxWidth: 560, paddingHorizontal: 16,
+        paddingTop: Platform.OS === 'web' ? 10 : 48 }}>
+        <PreviewBanner />
+      </View>
+      )}
       <View style={{ flex: 1, width: '100%',
         maxWidth: immersive ? undefined : 560 }}>{screen()}</View>
-      {/* Floating pill tab bar + preview label, over the page foot. */}
+      {/* Floating pill tab bar over the page foot. Scrollable screens
+          carry TAB_BAR_CLEARANCE bottom padding (ui.tsx Screen, and
+          SurahIndex) so final content scrolls clear of it. */}
       {!immersive && (
       <View style={{ position: 'absolute', bottom: 18, width: '100%', maxWidth: 560,
         paddingHorizontal: 16, alignItems: 'center' }} pointerEvents="box-none">
-        <PreviewBanner />
         <View style={{ flexDirection: 'row', width: '100%', backgroundColor: '#FFFFFF',
-          borderRadius: 999, padding: 6, marginTop: 4,
+          borderRadius: 999, padding: 6,
           shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 18,
           shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
           {TABS.map((name) => {
