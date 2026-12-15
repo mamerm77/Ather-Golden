@@ -75,6 +75,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -83,6 +84,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.athargolden.app.R
 import com.athargolden.app.data.AppStore
 import com.athargolden.app.data.SurahCatalog
 import com.athargolden.app.model.Ayah
@@ -96,6 +98,11 @@ import com.athargolden.app.ui.OutlinePill
 import com.athargolden.app.ui.SurahHeaderBand
 import com.athargolden.app.ui.WhiteCard
 import kotlinx.coroutines.launch
+
+/** KFGQPC Uthmanic Hafs V22 bundled res/font/uthmanic_hafs.ttf.
+ * Verify KFGQPC EULA before release. */
+val UthmanicHafsFamily = FontFamily(Font(R.font.uthmanic_hafs))
+
 
 /**
  * Golden Mushaf reader, rebuilt to Mohammed's screen recording with
@@ -457,7 +464,7 @@ private fun MushafPageContent(
             .padding(start = 18.dp, end = 18.dp, top = 66.dp, bottom = 54.dp)
     ) {
         // 15 lines across the text area; ~27sp where the height allows.
-        val baseFont = (maxHeight.value / 15f / 1.72f).coerceIn(20f, 27f)
+        val baseFont = (maxHeight.value / 15f / 1.92f).coerceIn(24f, 36f)
         var fitScale by remember(page, data?.ayahs?.size) { mutableFloatStateOf(1f) }
         var areaHeightPx by remember(page) { mutableIntStateOf(0) }
         Box(Modifier.fillMaxSize().onSizeChanged { areaHeightPx = it.height }) {
@@ -519,7 +526,7 @@ private fun MushafPageContent(
                                     BASMALA, color = t.mushafText,
                                     fontSize = (fontSize * 0.92f).sp,
                                     lineHeight = (fontSize * 1.7f).sp,
-                                    fontFamily = FontFamily.Serif,
+                                    fontFamily = UthmanicHafsFamily,
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -601,9 +608,9 @@ private fun AyahTextBlock(
         text = annotated,
         color = t.mushafText,
         style = TextStyle(
-            fontFamily = FontFamily.Serif,
+            fontFamily = UthmanicHafsFamily,
             fontSize = fontSize.sp,
-            lineHeight = (fontSize * 1.85f).sp,
+            lineHeight = (fontSize * 1.92f).sp,
             textAlign = TextAlign.Justify,
             textDirection = TextDirection.Rtl
         ),
@@ -741,7 +748,7 @@ private fun AyahMenuSheet(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         ayah.arabic, color = t.mushafText, fontSize = 27.sp,
-                        lineHeight = 50.sp, fontFamily = FontFamily.Serif,
+                        lineHeight = 50.sp, fontFamily = UthmanicHafsFamily,
                         textAlign = TextAlign.End,
                         modifier = Modifier.fillMaxWidth()
                     )

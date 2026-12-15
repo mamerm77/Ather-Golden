@@ -72,9 +72,9 @@ function GridIcon() {
 
 const pillStyle = {
   flexDirection: 'row', alignItems: 'center', backgroundColor: PILL_BG,
-  borderRadius: 999, minHeight: 44, paddingHorizontal: 16,
+  borderRadius: 999, minHeight: 58, paddingHorizontal: 18,
 } as const;
-const pillText = { color: PILL_TEXT, fontSize: 15, fontWeight: '600' } as const;
+const pillText = { color: PILL_TEXT, fontSize: 17, fontWeight: '700' } as const;
 
 /** Ornate surah header band — original geometric ornament, gold/brown. */
 function SurahBand({ n }: { n: number }) {
@@ -96,7 +96,7 @@ function SurahBand({ n }: { n: number }) {
       <Text style={{ color: PILL_TEXT, fontSize: 11.5, fontWeight: '700',
         minWidth: 52, textAlign: 'center' }}>{s.ayahs} ayahs</Text>
       <Text style={{ flex: 1, textAlign: 'center', color: INK,
-        fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 38,
+        fontFamily: 'UthmanicHafs', fontSize: 24, lineHeight: 38,
         writingDirection: 'rtl' }}>سُورَةُ {SURAH_AR[n - 1]}</Text>
       <Text style={{ color: PILL_TEXT, fontSize: 11.5, fontWeight: '700',
         minWidth: 52, textAlign: 'center' }}>Juz’ {s.juz}</Text>
@@ -109,7 +109,7 @@ type AyahRef = { ayah: PageAyah } | null;
 
 export function MushafPage() {
   const { s, update, go } = useApp();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const edition = MUSHAFS.find((m) => m.id === s.editionId) ?? MUSHAFS[0];
   const page = Math.min(604, Math.max(1, s.mushafPositions?.[edition.id] || 1));
   const [ayahs, setAyahs] = useState<PageAyah[] | null>(null);
@@ -122,12 +122,14 @@ export function MushafPage() {
   const controlPressAt = useRef(0);
   const fade = useRef(new Animated.Value(1)).current;
 
-  // 26px Amiri at 390pt wide (recording), scaled by width and by the
-  // Reading-settings font-size preference (30 = recording size).
+  // KFGQPC Uthmanic Hafs at screenshot scale: ~34pt at 390 wide,
+  // auto-fit so 15 lines fill the page height exactly.
   const prefScale = (Number(s.prefs.fontSize) || 30) / 30;
-  const fontSize = Math.round(Math.min(34, Math.max(20,
-    26 * (Math.min(width, 430) / 390) * prefScale)));
-  const lineHeight = Math.round(fontSize * 1.9);
+  const byWidth = 34 * (Math.min(width, 430) / 390);
+  const byHeight = Math.max(height - 190, 420) / 15 / 1.92;
+  const fontSize = Math.round(Math.min(36, Math.max(24,
+    Math.min(byWidth, byHeight) * prefScale)));
+  const lineHeight = Math.round(fontSize * 1.92);
 
   const setPage = useCallback((p: number) => {
     const next = Math.min(604, Math.max(1, p));
@@ -254,20 +256,29 @@ export function MushafPage() {
 
       {/* Top pills: bookmark+Juz' · grid · surah name. */}
       <View style={{ flexDirection: 'row', alignItems: 'center',
-        paddingTop: 54, paddingHorizontal: 16, gap: 10 }}>
+        paddingTop: 50, paddingHorizontal: 12, gap: 0 }}>
         <TouchableOpacity accessibilityLabel={`Juz ${juz}. Bookmark this page`}
           onPressIn={control} onPress={() => toggleBookmark(pageBookmarkKey)}
           style={pillStyle}>
-          <BookmarkIcon filled={pageBookmarked} />
+          <BookmarkIcon filled={pageBookmarked} size={19} />
           <Text style={[pillText, { marginLeft: 9 }]}>Juz’ {juz}</Text>
         </TouchableOpacity>
         <View style={{ flex: 1 }} />
+        <TouchableOpacity accessibilityLabel={playing ? 'Pause recitation' : 'Play page recitation'}
+          onPressIn={control}
+          onPress={() => { if (playing) stopAudio();
+            else { const a = ayahs?.[0]; if (a) playAyah(a.number, true); } }}
+          style={[pillStyle, { width: 58, height: 58, borderRadius: 29,
+            paddingHorizontal: 0, justifyContent: 'center', marginRight: -14,
+            zIndex: 2 }]}>
+          <Text style={{ color: PILL_TEXT, fontSize: 19, fontWeight: '800' }}>
+            {playing ? '❚❚' : '▶'}</Text>
+        </TouchableOpacity>
         <TouchableOpacity accessibilityLabel="Surah index"
           onPressIn={control} onPress={() => go('SurahIndex')}
-          style={[pillStyle, { paddingHorizontal: 20 }]}>
+          style={[pillStyle, { width: 58, height: 58, borderRadius: 29, paddingHorizontal: 0, justifyContent: 'center', marginRight: -16, zIndex: 1 }]}>
           <GridIcon />
         </TouchableOpacity>
-        <View style={{ flex: 1 }} />
         <TouchableOpacity accessibilityLabel={`${surahDisplayName(surahN)} — open surah index`}
           onPressIn={control} onPress={() => go('SurahIndex')}
           style={[pillStyle, { paddingHorizontal: 18 }]}>
@@ -279,7 +290,7 @@ export function MushafPage() {
       {/* The page itself. */}
       <Animated.View style={{ flex: 1, opacity: fade }}>
         <ScrollView showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: 19, paddingTop: 14,
+          contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 10,
             paddingBottom: 84, minHeight: '100%' }}>
           {ayahs === null && !failed && (
             <Text style={{ textAlign: 'center', color: '#9A8655', marginTop: 60,
@@ -287,7 +298,7 @@ export function MushafPage() {
           )}
           {failed && (
             <View style={{ alignItems: 'center', marginTop: 60, paddingHorizontal: 24 }}>
-              <Text style={{ fontFamily: 'AmiriQuran', fontSize: 28, color: INK,
+              <Text style={{ fontFamily: 'UthmanicHafs', fontSize: 28, color: INK,
                 writingDirection: 'rtl' }}>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</Text>
               <Text style={{ color: '#6E5518', textAlign: 'center', marginTop: 14,
                 fontSize: 14.5, lineHeight: 21 }}>
@@ -311,12 +322,12 @@ export function MushafPage() {
                 {startsSurah && <SurahBand n={g.surah} />}
                 {startsSurah && g.surah !== 1 && g.surah !== 9 && (
                   <Text style={{ textAlign: 'center', color: INK,
-                    fontFamily: 'AmiriQuran', fontSize: fontSize + 2,
+                    fontFamily: 'UthmanicHafs', fontSize: fontSize + 2,
                     lineHeight: lineHeight, writingDirection: 'rtl' }}>
                     بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
                   </Text>
                 )}
-                <Text style={{ color: INK, fontFamily: 'AmiriQuran',
+                <Text style={{ color: INK, fontFamily: 'UthmanicHafs',
                   fontSize, lineHeight, textAlign: 'justify',
                   writingDirection: 'rtl' }}>
                   {g.items.map((a) => {
@@ -333,9 +344,14 @@ export function MushafPage() {
                             : marked ? '#F7EBC8' : 'transparent',
                         }}>
                         {a.text}{' '}
-                        <Text style={{ color: '#8A6D2F',
-                          fontSize: fontSize * 0.92 }}>
-                          {'۝'}{arabicIndic(a.numberInSurah)}
+                        <Text style={{ color: '#A97B1F',
+                          fontSize: fontSize * 0.62,
+                          ...(Platform.OS === 'web' ? {
+                            borderWidth: 1.4, borderColor: '#C29A3B',
+                            borderRadius: 999, paddingHorizontal: 5,
+                            paddingVertical: 1, backgroundColor: '#FFF3D6',
+                          } as any : {}) }}>
+                          {arabicIndic(a.numberInSurah)}
                         </Text>{' '}
                       </Text>
                     );
@@ -350,8 +366,11 @@ export function MushafPage() {
       {/* Foot page pill — odd pages right, even pages left (book spread). */}
       <View pointerEvents="none" style={{ position: 'absolute', bottom: 24,
         ...(page % 2 === 1 ? { right: 18 } : { left: 18 }) }}>
-        <View style={[pillStyle, { minHeight: 36, paddingHorizontal: 18 }]}>
-          <Text style={[pillText, { fontSize: 14 }]}>{pagePillLabel}</Text>
+        <View style={[pillStyle, { minHeight: 48, paddingHorizontal: 16 }]}>
+          <View style={{ borderWidth: 1.4, borderColor: GOLD, borderRadius: 10,
+            paddingHorizontal: 12, paddingVertical: 3 }}>
+            <Text style={[pillText, { fontSize: 16 }]}>{pagePillLabel}</Text>
+          </View>
         </View>
       </View>
 
@@ -378,7 +397,7 @@ export function MushafPage() {
           </View>
           <Text style={{ textAlign: 'center', color: '#9A8655', fontSize: 11,
             marginTop: 7, fontWeight: '600' }}>
-            {PREVIEW_LABEL} · Uthmani text: AlQuran Cloud · swipe right for next page
+            {PREVIEW_LABEL} · QPC Hafs text: Quran Foundation · KFGQPC Uthmanic Hafs · swipe right for next page
           </Text>
         </View>
       )}
@@ -458,7 +477,7 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
             <Text style={{ color: PILL_TEXT, fontSize: 16, fontWeight: '800' }}>✕</Text>
           </TouchableOpacity>
         </View>
-        <Text numberOfLines={3} style={{ fontFamily: 'AmiriQuran', fontSize: 23,
+        <Text numberOfLines={3} style={{ fontFamily: 'UthmanicHafs', fontSize: 23,
           lineHeight: 42, color: INK, writingDirection: 'rtl',
           textAlign: 'right', marginTop: 6 }}>
           {ayah.text} ۝{arabicIndic(ayah.numberInSurah)}
@@ -496,7 +515,7 @@ function AyahSheet({ ayah, playing, onClose, onPlay, onSearch }: {
                 : 'TAFSIR · AL-MUYASSAR (ALQURAN CLOUD)'}
             </Text>
             <Text style={panel === 'tafsir'
-              ? { fontFamily: 'AmiriQuran', fontSize: 20, lineHeight: 36,
+              ? { fontFamily: 'UthmanicHafs', fontSize: 20, lineHeight: 36,
                   color: INK, writingDirection: 'rtl', textAlign: 'right',
                   marginTop: 6 }
               : { fontSize: 15, lineHeight: 22, color: '#33302A', marginTop: 6 }}>
@@ -548,7 +567,7 @@ function CoverArtwork({ width }: { width: number }) {
           <View style={{ position: 'absolute', width: width * 0.56,
             height: width * 0.56, borderWidth: 1.4, borderColor: '#8A6D2F',
             transform: [{ rotate: '45deg' }] }} />
-          <Text style={{ fontFamily: 'AmiriQuran', color: '#E8C766',
+          <Text style={{ fontFamily: 'UthmanicHafs', color: '#E8C766',
             fontSize: width * 0.115, lineHeight: width * 0.19,
             writingDirection: 'rtl', textAlign: 'center' }}>
             القرآن{'\n'}الكريم
@@ -622,7 +641,7 @@ export function Cover() {
           </TouchableOpacity>
         </View>
 
-        <Text style={{ fontFamily: 'AmiriQuran', fontSize: 30, lineHeight: 48,
+        <Text style={{ fontFamily: 'UthmanicHafs', fontSize: 30, lineHeight: 48,
           color: INK, writingDirection: 'rtl', marginTop: 22 }}>
           مصحف التلاوة
         </Text>
@@ -666,7 +685,7 @@ export function Cover() {
           ))}
           <Text style={{ color: '#9A8655', fontSize: 12.5, marginTop: 12,
             textAlign: 'center' }}>
-            {PREVIEW_LABEL} · Uthmani text: AlQuran Cloud. Editions without a
+            {PREVIEW_LABEL} · QPC Hafs text: Quran Foundation · KFGQPC Uthmanic Hafs. Editions without a
             licence stay absent from the native app — never substituted.
           </Text>
         </View>
@@ -727,7 +746,7 @@ export function SurahIndex() {
           {x.ayahs} ayahs · page {Math.min(604, x.page)}
         </Text>
       </View>
-      <Text style={{ fontFamily: 'AmiriQuran', fontSize: 25, color: INK,
+      <Text style={{ fontFamily: 'UthmanicHafs', fontSize: 25, color: INK,
         writingDirection: 'rtl' }}>{SURAH_AR[x.n - 1]}</Text>
     </TouchableOpacity>
   );
@@ -737,7 +756,7 @@ export function SurahIndex() {
       style={{ width: '31.5%', backgroundColor: '#FFFDF4', borderRadius: 16,
         paddingVertical: 14, paddingHorizontal: 6, margin: '0.9%',
         alignItems: 'center' }}>
-      <Text style={{ fontFamily: 'AmiriQuran', fontSize: 24, color: INK,
+      <Text style={{ fontFamily: 'UthmanicHafs', fontSize: 24, color: INK,
         writingDirection: 'rtl' }}>{SURAH_AR[x.n - 1]}</Text>
       <Text numberOfLines={1} style={{ fontWeight: '800', fontSize: 12.5,
         color: INK, marginTop: 4 }}>{x.n}. {surahDisplayName(x.n)}</Text>

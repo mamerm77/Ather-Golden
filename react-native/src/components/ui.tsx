@@ -184,12 +184,12 @@ export const Muted = ({ children, style }: any) => {
   const { theme } = useApp();
   return <Text style={[{ color: theme.muted, fontSize: 12.5, lineHeight: 17, marginTop: 4 }, style]}>{children}</Text>;
 };
-/** Arabic, RTL, Amiri Quran (CDN) for Uthmani marks. Never letter-spaced. */
+/** Arabic, RTL, KFGQPC Uthmanic Hafs for Uthmani marks. Never letter-spaced. */
 export const Ar = ({ children, size = 26, onCream = false, center = false, style }: any) => {
   const { theme } = useApp();
   return (
     <Text style={[{ color: onCream ? theme.mushafText : theme.text, fontSize: size,
-      fontFamily: 'AmiriQuran', lineHeight: size * 2.0,
+      fontFamily: 'UthmanicHafs', lineHeight: size * 2.0,
       textAlign: center ? 'center' : 'right', writingDirection: 'rtl' }, style]}>
       {children}
     </Text>
@@ -348,7 +348,7 @@ export function CoverArt({ width = 190, title = 'القرآن الكريم', sub
             <View style={diamond(width * 0.16, '#C29A3B')} />
           </View>
         </View>
-        <Text style={{ color: '#E8C766', fontFamily: 'AmiriQuran', fontSize: width * 0.13,
+        <Text style={{ color: '#E8C766', fontFamily: 'UthmanicHafs', fontSize: width * 0.13,
           marginTop: 14, textAlign: 'center', writingDirection: 'rtl' }}>{title}</Text>
         <Text style={{ color: '#C9D2E4', fontSize: Math.max(10, width * 0.055),
           fontWeight: '700', letterSpacing: 1.5, marginTop: 4 }}>{sub.toUpperCase()}</Text>

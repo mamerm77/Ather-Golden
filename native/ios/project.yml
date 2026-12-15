@@ -32,6 +32,7 @@ targets:
         NSSpeechRecognitionUsageDescription: "Voice search transcribes your spoken query."
         NSCameraUsageDescription: "Majlis QR gathering and AR Qibla use the camera only when opened."
         UIBackgroundModes: [audio]
+        UIAppFonts: [UthmanicHafs.ttf]
   AtharGoldenWidgets:
     type: app-extension
     platform: iOS

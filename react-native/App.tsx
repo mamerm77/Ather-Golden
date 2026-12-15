@@ -131,11 +131,11 @@ function Shell() {
 }
 
 export default function App() {
-  // Amiri Quran from CDN (OFL) so Uthmani annotation marks render instead
-  // of missing-glyph boxes. Hold first paint until loaded; on error,
-  // proceed with system fonts. (Prior audit fix — keep.)
+  // KFGQPC Uthmanic Hafs V22 — the Madinah Mushaf face (Uthman Taha),
+  // bundled locally; woff2 mirror: fonts.quran.ws. Licence: verify
+  // KFGQPC EULA before release. Hold first paint until loaded.
   const [fontsLoaded, fontError] = useFonts({
-    AmiriQuran: { uri: 'https://fonts.gstatic.com/s/amiriquran/v19/_Xmo-Hk0rD6DbUL4_vH8Zq5t.ttf' },
+    UthmanicHafs: { uri: 'https://fonts.quran.ws/assets/fonts/uthmanic-hafs-v22.ttf' },
   });
   if (!fontsLoaded && !fontError) {
     return (

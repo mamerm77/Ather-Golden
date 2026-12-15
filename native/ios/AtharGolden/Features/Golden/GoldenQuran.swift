@@ -553,7 +553,7 @@ private struct MushafPageContentView: View {
             // and never clips on a shorter phone.
             let headerAllowance: CGFloat = segments.contains(where: \.opensSurah) ? 118 : 0
             let textHeight = geo.size.height - 54 - 60 - headerAllowance
-            let fontSize = min(27.5, max(20, textHeight / 15 / 1.72))
+            let fontSize = min(36, max(24, textHeight / 15 / 1.92))
 
             VStack(spacing: 10) {
                 if let data {
@@ -668,9 +668,7 @@ private extension NSAttributedString.Key {
 /// a non-editable UITextView: one shaped Arabic string per surah
 /// segment (never per-letter spans, never letter-spacing — audit
 /// P0), justified paragraph style, right-to-left base direction,
-/// and a drawn circled marker after each ayah. Amiri is used when
-/// a licensed copy is bundled; until then the system Arabic face
-/// carries the same layout.
+/// and a drawn circled marker after each ayah. KFGQPC Uthmanic Hafs is bundled; system Arabic is fallback only.
 private struct JustifiedAyahTextView: UIViewRepresentable {
     let ayahs: [QuranService.MushafPageAyah]
     let fontSize: CGFloat
@@ -761,10 +759,13 @@ private struct JustifiedAyahTextView: UIViewRepresentable {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = centered ? .center : .justified
         paragraph.baseWritingDirection = .rightToLeft
-        paragraph.lineSpacing = fontSize * 0.34
+        paragraph.lineSpacing = fontSize * 0.58
         paragraph.lineBreakMode = .byWordWrapping
-        let font = UIFont(name: "Amiri-Regular", size: fontSize)
-            ?? UIFont(name: "Amiri", size: fontSize)
+        // KFGQPC Uthmanic Hafs V22 (Madinah Mushaf, Uthman Taha),
+        // bundled Resources/Fonts/UthmanicHafs.ttf. Verify KFGQPC
+        // EULA before release.
+        let font = UIFont(name: "kfgqpc_hafs_uthmanic_script", size: fontSize)
+            ?? UIFont(name: "UthmanicHafs", size: fontSize)
             ?? .systemFont(ofSize: fontSize)
         let result = NSMutableAttributedString()
         for ayah in ayahs {

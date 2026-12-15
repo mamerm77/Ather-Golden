@@ -77,7 +77,7 @@ export function Search({ params }: any) {
                 onPress={() => { setQ(t); setChip('Quran Text'); }}
                 style={[{ backgroundColor: '#FFF', borderRadius: 16, paddingHorizontal: 18,
                   paddingVertical: 14, margin: 4 }, shadow]}>
-                <Text style={{ fontFamily: 'AmiriQuran', fontSize: 24, color: '#111' }}>{t}</Text>
+                <Text style={{ fontFamily: 'UthmanicHafs', fontSize: 24, color: '#111' }}>{t}</Text>
               </TouchableOpacity>
             ))}
           </Row>
@@ -131,7 +131,7 @@ export function Search({ params }: any) {
                   <Text style={{ fontWeight: '800', fontSize: 16, color: '#111' }}>{x.name}</Text>
                   <Muted>{x.ayahs} ayahs · Juz’ {x.juz} · page {x.page}</Muted>
                 </View>
-                <Text style={{ fontFamily: 'AmiriQuran', fontSize: 26, color: '#111' }}>
+                <Text style={{ fontFamily: 'UthmanicHafs', fontSize: 26, color: '#111' }}>
                   {SURAH_AR[x.n - 1]}
                 </Text>
               </TouchableOpacity>
