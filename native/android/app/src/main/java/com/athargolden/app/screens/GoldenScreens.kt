@@ -1252,8 +1252,12 @@ fun GoldenBookCategoryScreen(store: AppStore, nav: Navigator) {
                     Text(book.about, color = t.text, fontSize = 14.sp)
                     Text(book.contents.joinToString(" · "),
                         color = t.muted, fontSize = 13.sp)
-                    Text(book.accessLabel, color = t.primary,
+                    Text(com.athargolden.app.data.BooksRealData.dataFor(book.id)?.statusLabel ?: book.accessLabel, color = t.primary,
                         fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    OutlinePill("Read real book") {
+                        store.setChoice("bookReaderId", book.id)
+                        nav.go("bookReader")
+                    }
                     if (book.access == "in-app") {
                         OutlinePill("Open") {
                             when (book.route) {

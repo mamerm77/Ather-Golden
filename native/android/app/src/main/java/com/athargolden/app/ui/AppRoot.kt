@@ -76,6 +76,7 @@ import com.athargolden.app.screens.GoldenAthkarScreen
 import com.athargolden.app.screens.GoldenAudioListScreen
 import com.athargolden.app.screens.GoldenAudioScreen
 import com.athargolden.app.screens.GoldenBookCategoryScreen
+import com.athargolden.app.screens.BookReaderScreen
 import com.athargolden.app.screens.GoldenBooksScreen
 import com.athargolden.app.screens.GoldenContactScreen
 import com.athargolden.app.screens.GoldenCreditsScreen
@@ -448,6 +449,7 @@ private fun DestinationScreen(
         "addCopy" -> GoldenAddCopyScreen(store, nav)
         "mushafDownloads" -> MushafDownloadsScreen(store, nav)
         "bookCategory" -> GoldenBookCategoryScreen(store, nav)
+        "bookReader" -> BookReaderScreen(store, nav)
         "audioList" -> GoldenAudioListScreen(store, nav)
         "statistics" -> GoldenStatisticsScreen(store, nav)
         "progressLevels" -> GoldenProgressLevelsScreen(store, nav)

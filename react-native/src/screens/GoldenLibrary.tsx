@@ -24,6 +24,7 @@ import {
   EXTRA_TRANSLATIONS, type LibraryBook,
 } from '../data/libraryData';
 import { HADITH } from '../data/content';
+import { bookData, STATUS_LABEL, realDataCounts } from '../data/booksRealData';
 import { reciterAudioUrl, sampleVoiceLabel } from '../services/api';
 
 const shadow = { shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 10,
@@ -198,8 +199,8 @@ export function Books() {
           fontSize: 15.5, marginVertical: 6 }, shadow]} />
       {!!bookQuery.trim() && searchBooks(bookQuery).slice(0, 20).map((b) => (
         <ListRow key={b.id} glyph="▤" label={b.title}
-          value={`${b.author} · ${ACCESS_LABEL[b.access]}`}
-          route="BookCategory" params={{ id: b.category }} />
+          value={`${b.author} · ${bookData(b.id) ? STATUS_LABEL[bookData(b.id)!.status] : ACCESS_LABEL[b.access]}`}
+          route="BookReader" params={{ id: b.id }} />
       ))}
       {!!bookQuery.trim() && searchBooks(bookQuery).length === 0 && (
         <Card><P>No book matches “{bookQuery.trim()}” in the loaded
@@ -209,9 +210,10 @@ export function Books() {
         {' '}{LIBRARY_BOOKS.length} library books + {MUSHAFS.length} Mushaf
         editions (1 selectable, rest licence-pending) +
         {' '}{TAYIBA_TRANSLATIONS.length + EXTRA_TRANSLATIONS.length} translations.
-        “Catalogue loaded” means real metadata is here and the full
-        text awaits a licensed import — nothing is faked as downloaded,
-        and preview downloads are simulated.</Muted>
+        Real-data audit: {realDataCounts().realApi} books stream full
+        real text from public sources, {realDataCounts().realInApp} are
+        real in-app content, {realDataCounts().licencePending} are
+        licence-pending with source link-out — none is simulated.</Muted>
 
       <SectionTitle>Categories</SectionTitle>
       {BOOK_CATEGORIES.map((c) => (
@@ -255,19 +257,17 @@ export function BookCategory({ params }: any) {
       .includes(q.trim().toLowerCase()));
   const detail = (b: LibraryBook) => open === b.id && (
     <Card>
-      <Badge label={ACCESS_LABEL[b.access].toUpperCase()} />
+      <Badge label={(bookData(b.id) ? STATUS_LABEL[bookData(b.id)!.status] : ACCESS_LABEL[b.access]).toUpperCase()} />
       <P style={{ marginTop: 8 }}>{b.about}</P>
       <Muted>{b.author} · {b.era} · {b.language}</Muted>
       <SectionTitle>Contents</SectionTitle>
       {b.contents.map((c) => <P key={c}>• {c}</P>)}
-      <Btn label={b.access === 'catalogue'
-        ? 'Open related screen' : 'Open in app'}
-        onPress={() => go(b.route)} />
-      {b.access === 'catalogue' && (
-        <Muted>Full text is not bundled yet — it arrives with a
-          licensed, source-verified import. The catalogue record above
-          is loaded now so the shelf is real, not empty.</Muted>
-      )}
+      {!!bookData(b.id) && <Muted>{bookData(b.id)!.coverage} ·
+        Source: {bookData(b.id)!.sourceName}</Muted>}
+      <Btn label={bookData(b.id)?.status === 'real-api'
+        ? 'Read real book' : bookData(b.id)?.status === 'licence-pending'
+          ? 'Source & licence status' : 'Open in app'}
+        onPress={() => go('BookReader', { id: b.id })} />
     </Card>
   );
   return (
@@ -313,7 +313,7 @@ export function BookCategory({ params }: any) {
           {books.map((b) => (
             <View key={b.id}>
               <ListRow glyph={cat.glyph} label={b.title}
-                value={`${b.author} · ${b.era} · ${ACCESS_LABEL[b.access]}`}
+                value={`${b.author} · ${b.era} · ${bookData(b.id) ? STATUS_LABEL[bookData(b.id)!.status] : ACCESS_LABEL[b.access]}`}
                 onPress={() => setOpen(open === b.id ? null : b.id)} />
               {detail(b)}
             </View>

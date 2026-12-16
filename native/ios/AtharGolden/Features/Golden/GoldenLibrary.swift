@@ -1299,8 +1299,13 @@ public struct LibraryCategoryView: View {
                             .foregroundColor(t.textColor)
                         Text(book.contents.joined(separator: " · "))
                             .font(.caption).foregroundColor(t.mutedColor)
-                        Text(book.accessLabel).font(.caption.weight(.semibold))
+                        Text(BooksRealData.data(for: book.id)?.statusLabel
+                                ?? book.accessLabel)
+                            .font(.caption.weight(.semibold))
                             .foregroundColor(t.primaryColor)
+                        NavigationLink { BookReaderView(book: book) } label: {
+                            Text("Read real book").font(.subheadline.weight(.bold))
+                        }
                     }
                 }
             }
