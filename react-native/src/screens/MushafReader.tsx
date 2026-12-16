@@ -973,6 +973,7 @@ export function MushafPage() {
     return () => clearInterval(id);
   }, [visibleClock]);
   const [sheet, setSheet] = useState<AyahRef>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [playing, setPlaying] = useState<number | null>(null);
   const [paused, setPaused] = useState(false);
   // One-touch font zoom (iMuslim360-style): persisted level; the nonce
@@ -1658,14 +1659,14 @@ export function MushafPage() {
     active = false) => (
     <TouchableOpacity key={label} accessibilityLabel={label}
       accessibilityState={{ selected: active }}
-      hitSlop={hit44(Math.max(18, (layoutW - 26) / 16),
+      hitSlop={hit44(Math.max(44, (layoutW - 24) / 6),
         Math.max(14, chromeGeo.toolbarRowH - 2))}
       onPressIn={control} onPress={chromeGuard(onPress)}
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center',
         minHeight: Math.max(14, chromeGeo.toolbarRowH - 2),
         borderRadius: 999,
         backgroundColor: active ? '#FBF3DC' : 'transparent' }}>
-      <Text style={{ fontSize: 13, lineHeight: 15,
+      <Text style={{ fontSize: 16, lineHeight: 18,
         color: active ? BROWN : '#3A2E12', fontWeight: '700' }}>{glyph}</Text>
     </TouchableOpacity>
   );
@@ -1912,7 +1913,7 @@ export function MushafPage() {
         accessibilityElementsHidden={!barsVisible}
         importantForAccessibility={barsVisible ? 'auto' : 'no-hide-descendants'}
         style={{ width: Math.max(0, layoutW - 24),
-          flexDirection: 'row', alignItems: 'center', gap: 5, zIndex: 40,
+          flexDirection: 'row', alignItems: 'center', gap: 8, zIndex: 40,
           opacity: barsAnim as any }}>
         <TouchableOpacity accessibilityLabel={`Juz ${juz}. Bookmark this page`}
           accessibilityHint="Long-press and drag to move the header bar"
@@ -1920,7 +1921,7 @@ export function MushafPage() {
           onPressIn={control}
 onPress={chromeGuard(togglePageBookmark)}
           style={[pillStyle, { height: chromeGeo.headerPillH,
-            minHeight: chromeGeo.headerPillH, paddingHorizontal: 8,
+            minHeight: chromeGeo.headerPillH, paddingHorizontal: 10,
             flexShrink: 0, backgroundColor: pillBg }]}>
           <BookmarkIcon filled={pageBookmarked} size={11} />
           <Text numberOfLines={1}
@@ -1960,7 +1961,7 @@ onPress={chromeGuard(togglePageBookmark)}
           hitSlop={hit44(78, chromeGeo.headerPillH)}
           onPressIn={control} onPress={chromeGuard(() => setIndexOpen(true))}
           style={[pillStyle, { height: chromeGeo.headerPillH,
-            minHeight: chromeGeo.headerPillH, paddingHorizontal: 8,
+            minHeight: chromeGeo.headerPillH, paddingHorizontal: 10,
             flexShrink: 1, minWidth: 0, maxWidth: 78,
             backgroundColor: pillBg }]}>
           <Text style={{ color: PILL_TEXT,
@@ -1992,7 +1993,7 @@ onPress={chromeGuard(togglePageBookmark)}
         if (!bar && !visibleClock) return null;
         const chipLeft = 94;
         const chipMaxW = Math.max(54, layoutW
-          - (chromeGeo.zoomRight + chromeGeo.zoomW) - chipLeft - 6);
+          - (chromeGeo.zoomRight + chromeGeo.zoomW) - chipLeft - 8);
         const clockText = now.toLocaleTimeString([],
           { hour: 'numeric', minute: '2-digit' });
         return (
@@ -2073,8 +2074,8 @@ onPress={chromeGuard(togglePageBookmark)}
         accessibilityLabel={`Page ${pagePillLabel}. Long-press and drag to move the page number.`}
         style={{ zIndex: 40 }}>
         <View style={[pillStyle, { height: chromeGeo.footerPillH,
-          minHeight: chromeGeo.footerPillH, paddingHorizontal: 7,
-          gap: 4, backgroundColor: pillBg }]}>
+          minHeight: chromeGeo.footerPillH, paddingHorizontal: 9,
+          gap: 6, backgroundColor: pillBg }]}>
           <Diamond size={5} filled={false} />
           <View style={{ borderWidth: 1.4, borderColor: GOLD, borderRadius: 10,
             paddingHorizontal: 7, paddingVertical: 0 }}>
@@ -2132,7 +2133,7 @@ onPress={chromeGuard(togglePageBookmark)}
           onPressIn={control}
           onPress={chromeGuard(() => go('Tools'))}
           style={[pillStyle, { height: chromeGeo.footerPillH,
-            minHeight: chromeGeo.footerPillH, paddingHorizontal: 9, gap: 4,
+            minHeight: chromeGeo.footerPillH, paddingHorizontal: 12, gap: 8,
             backgroundColor: pillBg }]}>
           <Text style={{ color: PILL_TEXT, fontSize: 13, fontWeight: '800' }}>⌂</Text>
           <Text style={[pillText,
@@ -2165,10 +2166,9 @@ onPress={chromeGuard(togglePageBookmark)}
           <View style={{ flexDirection: 'row', alignItems: 'center',
             height: chromeGeo.toolbarRowH,
             backgroundColor: 'rgba(253,246,224,0.94)',
-            borderRadius: 999, padding: 1, shadowColor: '#000',
+            borderRadius: 999, paddingHorizontal: 6, gap: 4, shadowColor: '#000',
             shadowOpacity: 0.16, shadowRadius: 18,
             shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
-            {toolBtn('⌂', 'Tools', () => go('Tools'))}
             {toolBtn(playing && !paused ? '⏸' : '▶',
               playing && !paused ? 'Pause' : 'Play',
               () => { if (playing) void togglePause();
@@ -2181,34 +2181,72 @@ onPress={chromeGuard(togglePageBookmark)}
             {toolBtn('◉', 'Explore Mode', () => setExplore(true),
               explore)}
             {toolBtn('⌕', 'Search', () => go('Search'))}
-            {toolBtn('⚙', 'Settings', () => go('ReadingSettings'))}
-            {toolBtn('⇪', 'Share', () => Share.share({
-              message: `${surahDisplayName(surahN)} · Mushaf page ${isPrinted(pos) ? pos : storedPage} — Quran Tayiba`,
-            }).catch(() => {}))}
-            {toolBtn('⇄', 'Cover', () => go('Cover'))}
-            {/* Divider, then follow-along controls: scope,
-                prev/next ayah, speed, repeat, stop. Highlight
-                advances ayah by ayah. */}
-            <View style={{ width: 1, height: 12, marginHorizontal: 2,
-              backgroundColor: 'rgba(110,85,24,0.35)' }} />
-            {toolBtn('⇄', reciteScope === 'page' ? 'Page' : 'Surah',
-              () => setPref('recitationScope',
-                reciteScope === 'page' ? 'surah' : 'page'),
-              reciteScope === 'surah')}
-            {toolBtn('⏮', 'Prev ayah', () => stepAyah(-1))}
-            {toolBtn(playing && !paused ? '⏸' : '▶',
-              playing ? (paused ? 'Resume' : 'Pause') : 'Follow',
-              () => { if (playing) void togglePause();
-                else startFollow(); }, !!playing && !paused)}
-            {toolBtn('⏭', 'Next ayah', () => stepAyah(1))}
-            {toolBtn('◔', `${reciteSpeed}×`, cycleSpeed,
-              reciteSpeed !== 1)}
-            {toolBtn('↺', `Repeat ${reciteRepeat}×`,
-              () => setPref('recitationRepeat', nextRepeat(reciteRepeat)),
-              reciteRepeat !== 1)}
-            {toolBtn('■', 'Stop', () => { void stopAudio(); })}
+            {toolBtn('⋯', 'More reader actions',
+              () => setMoreOpen(true), moreOpen)}
           </View>
         </DraggableChrome>
+      )}
+
+      {moreOpen && (
+        <View style={{ position: 'absolute', left: 12, right: 12,
+          bottom: chromeGeo.bottomBand + 12, zIndex: 66,
+          backgroundColor: 'rgba(255,251,238,0.98)', borderRadius: 24,
+          padding: 16, shadowColor: '#000', shadowOpacity: 0.22,
+          shadowRadius: 20, shadowOffset: { width: 0, height: 8 },
+          elevation: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center',
+            marginBottom: 8 }}>
+            <Text style={{ flex: 1, fontSize: 16, fontWeight: '800',
+              color: '#3A2E12' }}>Reader actions</Text>
+            <TouchableOpacity accessibilityLabel="Close reader actions"
+              onPress={() => setMoreOpen(false)}
+              style={{ width: 44, height: 44, alignItems: 'center',
+                justifyContent: 'center' }}>
+              <Text style={{ fontSize: 18, fontWeight: '800',
+                color: PILL_TEXT }}>✕</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {([
+              ['⌂', 'Tools', () => { setMoreOpen(false); go('Tools'); }, false],
+              ['⇄', 'Cover', () => { setMoreOpen(false); go('Cover'); }, false],
+              ['⚙', 'Settings', () => { setMoreOpen(false); go('ReadingSettings'); }, false],
+              ['⇪', 'Share', () => Share.share({
+                message: `${surahDisplayName(surahN)} · Mushaf page ${isPrinted(pos) ? pos : storedPage} — Quran Tayiba`,
+              }).catch(() => {}), false],
+              ['⇄', reciteScope === 'page' ? 'Scope: Page' : 'Scope: Surah',
+                () => setPref('recitationScope',
+                  reciteScope === 'page' ? 'surah' : 'page'),
+                reciteScope === 'surah'],
+              ['⏮', 'Prev ayah', () => stepAyah(-1), false],
+              [playing && !paused ? '⏸' : '▶',
+                playing ? (paused ? 'Resume' : 'Pause') : 'Follow',
+                () => { if (playing) void togglePause();
+                  else startFollow(); }, !!playing && !paused],
+              ['⏭', 'Next ayah', () => stepAyah(1), false],
+              ['◔', `Speed ${reciteSpeed}×`, cycleSpeed, reciteSpeed !== 1],
+              ['↺', `Repeat ${reciteRepeat}×`,
+                () => setPref('recitationRepeat', nextRepeat(reciteRepeat)),
+                reciteRepeat !== 1],
+              ['■', 'Stop', () => { void stopAudio(); }, false],
+            ] as [string, string, () => void, boolean][]).map(
+              ([glyph, label, onPress, active]) => (
+              <TouchableOpacity key={label} accessibilityLabel={label}
+                accessibilityState={{ selected: active }}
+                onPressIn={control} onPress={chromeGuard(onPress)}
+                style={{ width: '22%', flexGrow: 1, minHeight: 60,
+                  alignItems: 'center', justifyContent: 'center', gap: 4,
+                  borderRadius: 16, paddingVertical: 8, paddingHorizontal: 4,
+                  backgroundColor: active ? '#F3E2AC' : 'rgba(240,225,192,0.55)' }}>
+                <Text style={{ fontSize: 18, fontWeight: '800',
+                  color: active ? BROWN : '#3A2E12' }}>{glyph}</Text>
+                <Text numberOfLines={2} style={{ fontSize: 11,
+                  lineHeight: 13, fontWeight: '700', textAlign: 'center',
+                  color: '#3A2E12' }}>{label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
       )}
 
       {explore && isPrinted(pos) && (

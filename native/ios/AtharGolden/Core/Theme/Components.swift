@@ -176,7 +176,7 @@ public struct GroupedRow: View {
             if let value {
                 Text(value).font(GoldenType.secondary).foregroundColor(t.mutedColor)
             }
-            Image(systemName: "chevron.right")
+            Image(systemName: "chevron.forward")
                 .font(.caption.weight(.semibold)).foregroundColor(t.mutedColor)
         }
         .padding(.horizontal, 14).padding(.vertical, 9)

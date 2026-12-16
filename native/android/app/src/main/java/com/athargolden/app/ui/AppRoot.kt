@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,6 +40,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -231,19 +235,35 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (route != null) {
-                        ChromePill("‹ Back", "Back") { nav.back() }
-                        Spacer(Modifier.width(10.dp))
+                        // Back chevron points to the start
+                        // edge: left in LTR, right in RTL.
+                        val rtl = LocalLayoutDirection.current ==
+                            LayoutDirection.Rtl
+                        ChromePill(if (rtl) "Back ›" else "‹ Back",
+                            "Back") { nav.back() }
+                        Spacer(Modifier.width(12.dp))
+                        // Title truncates on narrow screens
+                        // rather than squeezing the 44dp
+                        // header buttons together.
                         Text(routeTitle(route, nav.tab), color = t.text,
                             fontWeight = FontWeight.Bold, fontSize = 19.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f))
                     } else {
                         // Gear + search pill (left).
+                        // Grouped pill, distinct buttons:
+                        // 44dp targets, 8dp clear either side
+                        // of the divider (was ~36dp tall
+                        // targets 1dp apart).
                         Row(
                             Modifier.shadow(3.dp, RoundedCornerShape(50))
                                 .clip(RoundedCornerShape(50)).background(t.card)
                                 .border(1.dp, t.border, RoundedCornerShape(50))
-                                .padding(horizontal = 6.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(horizontal = 4.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(
+                                GoldenChrome.innerGap.dp)
                         ) {
                             TopIcon("⚙", "Settings") { nav.go("settings") }
                             Box(Modifier.width(1.dp).heightIn(min = 22.dp)
@@ -253,12 +273,15 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
                         Spacer(Modifier.weight(1f))
                     }
                     // Share / swap pill (right).
+                    Spacer(Modifier.width(GoldenChrome.groupGap.dp))
                     Row(
                         Modifier.shadow(3.dp, RoundedCornerShape(50))
                             .clip(RoundedCornerShape(50)).background(t.card)
                             .border(1.dp, t.border, RoundedCornerShape(50))
-                            .padding(horizontal = 6.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(
+                            GoldenChrome.innerGap.dp)
                     ) {
                         TopIcon("⇪", "Share") {
                             val intent = Intent(Intent.ACTION_SEND).apply {
@@ -320,7 +343,10 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
                     .clip(RoundedCornerShape(50)).background(t.card)
                     .border(1.dp, t.border, RoundedCornerShape(50))
                     .padding(horizontal = 4.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                // Segmented bar: 4dp between tab targets (8dp
+                // would push each of six tabs under 44dp wide
+                // on a 320dp phone: (320-20-8-5x4)/6 = 45.3dp).
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Tab.values().forEach { tab ->
@@ -345,8 +371,10 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
                                     if (selected) "${tab.label}, selected"
                                     else tab.label
                             }
+                            .heightIn(min = 54.dp)
                             .padding(vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
                         // Real icon + label on every tab, always both
                         // visible (never icon-only, never label-only).
@@ -364,6 +392,8 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
                             modifier = Modifier.size(20.dp)
                         )
                         Text(tab.label, fontSize = 10.sp, maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                             color = if (selected) t.primary else t.muted,
                             fontWeight = if (selected) FontWeight.Bold
                             else FontWeight.Normal)
@@ -386,13 +416,19 @@ fun AppRoot(store: AppStore, deepLink: String? = null) {
 @Composable
 private fun TopIcon(symbol: String, description: String, onClick: () -> Unit) {
     val t = LocalTokens.current
-    Text(
-        symbol, color = t.primary, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.clip(RoundedCornerShape(50))
+    // Full 44x44dp target (was ~44 wide x ~36 tall from
+    // glyph + padding); glyph size unchanged.
+    Box(
+        Modifier.sizeIn(minWidth = GoldenChrome.target.dp,
+                minHeight = GoldenChrome.target.dp)
+            .clip(RoundedCornerShape(50))
             .clickable(role = Role.Button) { onClick() }
-            .semantics { contentDescription = description }
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-    )
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(symbol, color = t.primary, fontSize = 20.sp,
+            fontWeight = FontWeight.Bold)
+    }
 }
 
 @Composable

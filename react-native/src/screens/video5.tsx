@@ -179,8 +179,9 @@ export function MapPickerV5() {
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Search this area"
           onPress={searchArea}
           style={{ position: 'absolute', bottom: 12, alignSelf: 'center',
-            left: '28%', right: '28%', backgroundColor: areaDirty ? BROWN : '#FFF',
-            borderRadius: 999, paddingVertical: 11, alignItems: 'center',
+            left: '24%', right: '24%', backgroundColor: areaDirty ? BROWN : '#FFF',
+            borderRadius: 999, minHeight: 44, paddingVertical: 11,
+            alignItems: 'center', justifyContent: 'center',
             borderWidth: 1, borderColor: '#C29A3B' }}>
           <Text style={{ fontWeight: '800', fontSize: 14,
             color: areaDirty ? '#FFF' : BROWN }}>
@@ -215,12 +216,15 @@ export function MapPickerV5() {
             <View style={{ marginTop: 4 }}><OpenLine place={selected} /></View>
             <Muted style={{ marginTop: 6 }}>⌖ {selected.address}</Muted>
             <Muted>☎ {selected.phone}</Muted>
-            <Row style={{ flexWrap: 'nowrap', marginTop: 10 }}>
-              <Btn label="Directions" style={{ flex: 1 }}
+            <Row style={{ marginTop: 10 }}>
+              <Btn label="Directions"
+                style={{ flex: 1, minWidth: 110, marginHorizontal: 0 }}
                 onPress={() => setNote(placeDirectionsNote(selected))} />
-              <Btn ghost label="⇪ Share" style={{ flex: 1 }}
+              <Btn ghost label="⇪ Share"
+                style={{ flex: 1, minWidth: 110, marginHorizontal: 0 }}
                 onPress={() => shareText(placeShareText(selected))} />
               <Btn ghost label="☎ Call"
+                style={{ flex: 1, minWidth: 110, marginHorizontal: 0 }}
                 onPress={() => setNote(
                   'Sample phone number — calling opens in the native app with a real listing.')} />
             </Row>

@@ -200,7 +200,7 @@ test('readerChromeGeometry at 844: exact merged band rows', () => {
   // ONE top row centred on y=22: header pill top 6 h32 (ends
   // 38, 6pt clear of the ink at 44); khatmah/clock chip top
   // 10 h24 sharing the row; zoom pill top 13 h18 in the
-  // row's free middle, right inset 164 clear of the
+  // row's free middle, right inset 174 clear of the
   // play/grid/surah cluster, width ~64.
   assert.deepEqual([g.headerTop, g.headerWrapperH], [4, 36]);
   assert.deepEqual([g.headerPillTop, g.headerPillH], [6, 32]);
@@ -208,7 +208,7 @@ test('readerChromeGeometry at 844: exact merged band rows', () => {
   assert.deepEqual([g.khatmahPillTop, g.khatmahPillH], [10, 24]);
   assert.equal(g.zoomPlacement, 'top');
   assert.deepEqual([g.zoomTop, g.zoomH, g.zoomRight, g.zoomW],
-    [13, 18, 164, 64]);
+    [13, 18, 174, 64]);
   const rowCentre = g.headerPillTop + g.headerPillH / 2;
   assert.equal(rowCentre, 22);
   assert.equal(g.khatmahPillTop + g.khatmahPillH / 2, rowCentre);
@@ -217,10 +217,10 @@ test('readerChromeGeometry at 844: exact merged band rows', () => {
   assert.ok(g.khatmahTop + g.khatmahWrapperH <= g.topBand);
   assert.ok(g.zoomTop + g.zoomH <= g.topBand);
   // Khatmah chip at 390 wide: left 94 (clear of the Juz'
-  // pill), max width ends 6pt clear of the zoom pill.
-  const chipMaxW = 390 - (g.zoomRight + g.zoomW) - 94 - 6;
-  assert.equal(chipMaxW, 62);
-  assert.ok(94 + chipMaxW + 6 + g.zoomW + g.zoomRight <= 390);
+  // pill), max width ends 8pt clear of the zoom pill.
+  const chipMaxW = 390 - (g.zoomRight + g.zoomW) - 94 - 8;
+  assert.equal(chipMaxW, 50);
+  assert.ok(94 + chipMaxW + 8 + g.zoomW + g.zoomRight <= 390);
   // Bottom band, two slim rows: footer pill bottom 4 h24
   // (page number alone in the extreme bottom corner);
   // merged main+follow toolbar bar bottom 32 h20 (wrapper
@@ -293,7 +293,7 @@ test('bars fit inside the bands at every height; bands agree', () => {
     assert.ok(g.khatmahTop + g.khatmahWrapperH <= g.topBand, `h=${h}`);
     assert.equal(g.zoomPlacement, 'top', `h=${h}`);
     assert.ok(g.zoomTop + g.zoomH <= g.topBand, `h=${h}`);
-    assert.equal(g.zoomRight, 164, `h=${h}`);
+    assert.equal(g.zoomRight, 174, `h=${h}`);
     near(g.zoomW, 2 * Math.max(12, g.zoomH - 4) + 36, 1e-9);
     // Bottom band: footer row below the one merged toolbar
     // row, wrappers inside the band, visible gap 4pt, and

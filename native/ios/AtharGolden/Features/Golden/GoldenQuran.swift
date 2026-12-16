@@ -1493,7 +1493,8 @@ public struct GoldenMushafView: View {
                             .font(.system(size: 15, weight: .bold))
                     }
                     .padding(.horizontal, 16)
-                    .frame(height: 42)
+                    .frame(minWidth: GoldenSpec.headerTarget,
+                           minHeight: GoldenSpec.headerTarget)
                     .background(Color(hex: GoldenSpec.pillBeige))
                     .clipShape(Capsule())
                     .shadow(color: .black.opacity(0.14), radius: 8, y: 2)
@@ -1508,7 +1509,8 @@ public struct GoldenMushafView: View {
                     Button { onShowHub() } label: {
                         Image(systemName: "books.vertical")
                             .font(.system(size: 16, weight: .semibold))
-                            .frame(width: 42, height: 42)
+                            .frame(width: GoldenSpec.headerTarget,
+                                   height: GoldenSpec.headerTarget)
                             .background(Color(hex: GoldenSpec.pillBeige))
                             .clipShape(Circle())
                             .shadow(color: .black.opacity(0.14), radius: 8, y: 2)
@@ -1635,16 +1637,33 @@ public struct GoldenMushafView: View {
                         // same height instead of stacking above
                         // it, so playing recitation never grows
                         // the bottom band or covers the page.
-                        HStack(spacing: 8) {
-                            Spacer(minLength: 0)
-                            if hasFollowAlong {
-                                followAlongPill(
-                                    height: bottom.follow)
+                        // Overflow, never crowding: with the
+                        // 8pt gaps below, toolbar + follow-
+                        // along exceed a phone's width, so the
+                        // merged row scrolls sideways (as on
+                        // Android) instead of squeezing the
+                        // buttons together. Centred when it
+                        // fits (minWidth = row width); the
+                        // band height is unchanged.
+                        ScrollView(.horizontal,
+                                   showsIndicators: false) {
+                            HStack(spacing: GoldenSpec
+                                       .headerInnerGap) {
+                                if hasFollowAlong {
+                                    followAlongPill(
+                                        height: bottom.follow)
+                                }
+                                toolbarPill(container: geo.size,
+                                            height: bottom.toolbar)
                             }
-                            toolbarPill(container: geo.size,
-                                        height: bottom.toolbar)
-                            Spacer(minLength: 0)
+                            .frame(minWidth: max(0, geo.size.width
+                                - 2 * MushafReaderGeometry
+                                    .sideMargin))
                         }
+                        // Fixed cross-axis height so the
+                        // scroll view cannot grow up the band
+                        // and lift the toolbar off the foot row.
+                        .frame(height: bottom.toolbar)
                         .padding(.bottom, bottom.gap)
                         .transition(.move(edge: .bottom)
                             .combined(with: .opacity))
@@ -1726,8 +1745,10 @@ public struct GoldenMushafView: View {
     }
 
     /// Left pill = bookmark + "Juz' N"; right cluster = play
-    /// circle overlapping the contents-grid circle overlapping
-    /// the surah-name pill. Beige pills, bold pill ink; the
+    /// circle, contents-grid circle and surah-name pill as
+    /// three distinct buttons 8pt apart (they used to overlap
+    /// by 11pt — Mohammed: buttons too near, 2026-12-16).
+    /// Beige pills, bold pill ink; the
     /// row height is the top band's header height (28 on a
     /// tall phone; less when the khatmah/clock row shares the
     /// band or on short screens); fonts and padding scale
@@ -1763,7 +1784,7 @@ public struct GoldenMushafView: View {
 
             Spacer(minLength: 8)
 
-            HStack(spacing: -11) {
+            HStack(spacing: GoldenSpec.headerInnerGap) {
                 Button { playOrPausePage() } label: {
                     Image(systemName: audio.isPlaying
                           ? "pause.fill" : "play.fill")
@@ -1802,7 +1823,11 @@ public struct GoldenMushafView: View {
                             .font(.system(size: font, weight: .bold))
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
-                            .frame(maxWidth: 132, alignment: .leading)
+                            // Narrower cap so the widened
+                            // cluster still fits a 360pt phone
+                            // beside the bookmark/Juz' pill;
+                            // long names scale/truncate.
+                            .frame(maxWidth: 104, alignment: .leading)
                     }
                     .foregroundColor(Color(hex: GoldenSpec.pillInk))
                     .padding(.horizontal, pad)
@@ -1828,7 +1853,7 @@ public struct GoldenMushafView: View {
     private func toolbarPill(container: CGSize,
                              height: CGFloat) -> some View {
         draggableChrome("toolbar", container: container) {
-            HStack(spacing: 2) {
+            HStack(spacing: GoldenSpec.headerInnerGap) {
                 Button { closeBook() } label: {
                     toolbarIcon(height: height, "chevron.left")
                 }
@@ -1897,7 +1922,7 @@ public struct GoldenMushafView: View {
     /// bottom row (never a stacked row of its own), so the
     /// page stays clean and uncovered otherwise.
     private func followAlongPill(height: CGFloat) -> some View {
-        HStack(spacing: 2) {
+        HStack(spacing: GoldenSpec.headerInnerGap) {
             Text(audio.currentAyahReference ?? audio.currentReference)
                 .font(.system(size: min(11, max(7.5, height * 0.5)),
                               weight: .bold))
@@ -2110,16 +2135,19 @@ public struct GoldenMushafView: View {
     }
 
     /// Icon in the merged toolbar/follow row of the given
-    /// height (15pt target in the natural 21pt row, shrinking
-    /// with the row on short screens so it never spills the
-    /// band).
+    /// height. The 44/56 band rule caps the row at 21pt, so
+    /// a 44pt-tall target cannot exist here without covering
+    /// the ink; instead each button takes the FULL row
+    /// height and a 28pt width (was a 15x15pt target 2pt
+    /// from its neighbour — pitch 17pt, now 28+8=36pt).
+    /// Glyph size is unchanged.
     private func toolbarIcon(height: CGFloat,
                              _ name: String) -> some View {
-        let target = min(18, max(10, height - 6))
+        let glyph = min(18, max(10, height - 6))
         return Image(systemName: name)
-            .font(.system(size: min(13, target * 0.66),
+            .font(.system(size: min(13, glyph * 0.66),
                           weight: .semibold))
-            .frame(width: target, height: target)
+            .frame(width: 28, height: height)
             .contentShape(Rectangle())
     }
 

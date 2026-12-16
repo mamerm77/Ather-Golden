@@ -115,7 +115,7 @@ export const LONG_PRESS_CANCEL_PT = 10;
  *                 khatmah/clock chip top 10, h 24 (wrapper 8,
  *                   h 28), in the header row's free middle,
  *                   left of the zoom pill — no second row
- *                 zoom pill top 13, h 18, right inset 164
+ *                 zoom pill top 13, h 18, right inset 174
  *                   (clear of the play/grid/surah cluster),
  *                   also in the free middle
  *                 header pill ends 38, 6pt clear of the ink
@@ -243,7 +243,7 @@ export function readerChromeGeometry(
     zoomPlacement: 'top',
     zoomTop,
     zoomBottom: h - zoomTop - zoomH, zoomH,
-    zoomRight: 164,
+    zoomRight: 174, // cluster 150 + 12 inset + 12 group gap
     zoomW,
     snapTopRows: [headerTop, khatmahTop],
     snapBottomRowInsets: [footerBottom, toolbarBottom],

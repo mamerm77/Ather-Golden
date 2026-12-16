@@ -158,7 +158,7 @@ export function AthkarHubV4() {
           )}
           {results.map((r) => (
             <View key={`${r.setId}-${r.index}`}
-              style={[{ flexDirection: 'row', alignItems: 'center',
+              style={[{ flexDirection: 'row', alignItems: 'center', gap: 8,
                 backgroundColor: '#FFF', borderRadius: 16, padding: 14,
                 marginVertical: 4 }, shadow]}>
               <TouchableOpacity accessibilityRole="button" style={{ flex: 1, paddingRight: 6 }}
@@ -188,8 +188,8 @@ export function AthkarHubV4() {
             <TouchableOpacity accessibilityRole="button" key={cat.id} accessibilityLabel={cat.title}
               onPress={() => go('AthkarCounter',
                 { id: cat.id === 'awrad' ? 'awrad-book' : cat.id })}
-              style={[{ width: '48%', backgroundColor: '#FFF', borderRadius: 20,
-                padding: 16, margin: '1%', minHeight: 150 }, shadow]}>
+              style={[{ width: '47%', backgroundColor: '#FFF', borderRadius: 20,
+                padding: 16, margin: '1.5%', minHeight: 150 }, shadow]}>
               <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
                 <Text style={{ fontSize: 26, color: BROWN, fontWeight: '800' }}>
                   {cat.glyph}
@@ -229,7 +229,8 @@ export function AthkarHubV4() {
             </Text>
             <Muted>A gentle nudge for the day’s athkar, at your chosen time.</Muted>
           </View>
-          <Btn ghost label="Change" onPress={() => setReminder(true)} />
+          <Btn ghost label="Change" style={{ paddingHorizontal: 12,
+            marginHorizontal: 0 }} onPress={() => setReminder(true)} />
         </Row>
       </Card>
 
@@ -328,7 +329,8 @@ function AwradBook() {
                 </Text>
                 <Muted>Keep the awrad in the day, gently.</Muted>
               </View>
-              <Btn ghost label="Change" onPress={() => setReminder(true)} />
+              <Btn ghost label="Change" style={{ paddingHorizontal: 12,
+            marginHorizontal: 0 }} onPress={() => setReminder(true)} />
             </Row>
           </Card>
           <Btn ghost label="All athkar" onPress={() => go('Athkar')} />
@@ -446,17 +448,22 @@ export function AthkarReaderV4({ params }: any) {
           {!!set.sampleNote && <Muted style={{ textAlign: 'center' }}>{set.sampleNote}</Muted>}
         </Card>
         <Row style={{ flexWrap: 'nowrap' }}>
-          <Btn label="Back to Tools" onPress={() => go('Tools')} style={{ flex: 1 }} />
-          <Btn ghost label="Repeat set" style={{ flex: 1 }}
+          <Btn label="Back to Tools" onPress={() => go('Tools')}
+            style={{ flex: 1, paddingHorizontal: 8, marginHorizontal: 0 }} />
+          <Btn ghost label="Repeat set"
+            style={{ flex: 1, paddingHorizontal: 8, marginHorizontal: 0 }}
             onPress={() => { setI(0); setC(0); setDone(false); }} />
-          <Btn ghost label="All athkar" onPress={() => go('Athkar')} />
+          <Btn ghost label="All athkar" onPress={() => go('Athkar')}
+            style={{ paddingHorizontal: 8, marginHorizontal: 0 }} />
         </Row>
         <Row style={{ flexWrap: 'nowrap' }}>
-          <Btn ghost label="⇪ Share" style={{ flex: 1 }}
+          <Btn ghost label="⇪ Share"
+            style={{ flex: 1, paddingHorizontal: 8, marginHorizontal: 0 }}
             onPress={() => shareText(
               `MashaAllah — I completed ${set.title} today with Quran Tayiba. ` +
               'May Allah accept it from us all.')} />
-          <Btn ghost label="◷ Daily reminder" style={{ flex: 1 }}
+          <Btn ghost label="◷ Daily reminder"
+            style={{ flex: 1, paddingHorizontal: 8, marginHorizontal: 0 }}
             onPress={() => setReminder(true)} />
         </Row>
         <DailyReminderSheet visible={reminder} onClose={() => setReminder(false)} />
@@ -475,7 +482,7 @@ export function AthkarReaderV4({ params }: any) {
       )}
       <Card style={{ backgroundColor: '#FDF6E0', borderWidth: 1, borderColor: '#C29A3B',
         paddingVertical: 24 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
           <View style={{ flex: 1 }}><Ar onCream size={31}>{item.ar}</Ar></View>
           <StarButton item={item} />
         </View>
@@ -508,11 +515,11 @@ export function AthkarReaderV4({ params }: any) {
         </TouchableOpacity>
       </View>
       <Row style={{ justifyContent: 'center', flexWrap: 'nowrap' }}>
-        <Btn ghost label="‹ Prev" style={{ flex: 1, paddingHorizontal: 8 }}
+        <Btn ghost label="‹ Prev" style={{ flex: 1, paddingHorizontal: 8, marginHorizontal: 0 }}
           onPress={() => { setI(Math.max(0, i - 1)); setC(0); }} />
-        <Btn ghost label="Restart set" style={{ flex: 1, paddingHorizontal: 8 }}
+        <Btn ghost label="Restart set" style={{ flex: 1, paddingHorizontal: 8, marginHorizontal: 0 }}
           onPress={() => { setI(0); setC(0); }} />
-        <Btn ghost label="Skip phrase ›" style={{ flex: 1, paddingHorizontal: 8 }}
+        <Btn ghost label="Skip phrase ›" style={{ flex: 1, paddingHorizontal: 8, marginHorizontal: 0 }}
           onPress={() => {
             if (i >= set.items.length - 1) setDone(true);
             else { setI(i + 1); setC(0); }
@@ -571,21 +578,25 @@ export function KhatmahDetailsV4() {
         style={{ alignSelf: 'stretch', paddingVertical: 15 }}
         onPress={() => openReader(k.currentPage)} />
       <Row style={{ flexWrap: 'nowrap' }}>
-        <Btn ghost label="Mark done" style={{ flex: 1, paddingHorizontal: 8 }}
+        <Btn ghost label="Mark done" style={{ flex: 1, paddingHorizontal: 8, marginHorizontal: 0 }}
           onPress={() => setPage(markWirdDonePage(k.currentPage, todayEnd))} />
-        <Btn ghost label="Add pages" style={{ flex: 1, paddingHorizontal: 8 }}
+        <Btn ghost label="Add pages" style={{ flex: 1, paddingHorizontal: 8, marginHorizontal: 0 }}
           onPress={() => { setWheelPage(k.currentPage); setWheel(true); }} />
-        <Btn ghost label="Restart" style={{ flex: 1, paddingHorizontal: 8 }}
+        <Btn ghost label="Restart" style={{ flex: 1, paddingHorizontal: 8, marginHorizontal: 0 }}
           onPress={() => setRestartConfirm(true)} />
       </Row>
       <Row style={{ flexWrap: 'nowrap' }}>
-        <Btn ghost label="+1 page" style={{ flex: 1 }}
+        <Btn ghost label="+1 page"
+          style={{ flex: 1, paddingHorizontal: 4, marginHorizontal: 0 }}
           onPress={() => setPage(Math.min(604, k.currentPage + 1))} />
-        <Btn ghost label="+5 pages" style={{ flex: 1 }}
+        <Btn ghost label="+5 pages"
+          style={{ flex: 1, paddingHorizontal: 4, marginHorizontal: 0 }}
           onPress={() => setPage(Math.min(604, k.currentPage + 5))} />
-        <Btn ghost label="New khatmah" style={{ flex: 1 }}
+        <Btn ghost label="New khatmah"
+          style={{ flex: 1, paddingHorizontal: 4, marginHorizontal: 0 }}
           onPress={() => go('KhatmahCreate')} />
-        <Btn ghost label="End" style={{ flex: 1 }}
+        <Btn ghost label="End"
+          style={{ flex: 1, paddingHorizontal: 4, marginHorizontal: 0 }}
           onPress={() => update({ khatmah: null })} />
       </Row>
       {!!previous && (
@@ -611,16 +622,17 @@ export function KhatmahDetailsV4() {
           : w.state === 'current' ? 'Current wird' : 'Upcoming';
         return (
           <View key={w.n}
-            style={[{ flexDirection: 'row', alignItems: 'center',
-              backgroundColor: '#FFF', borderRadius: 16, padding: 14,
-              marginVertical: 4, minHeight: 60,
+            style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: 8,
+              alignItems: 'center', backgroundColor: '#FFF',
+              borderRadius: 16, padding: 14, marginVertical: 4,
+              minHeight: 60,
               borderWidth: w.state === 'current' ? 2 : 0, borderColor: BROWN,
               opacity: w.state === 'done' ? 0.62 : 1 }, shadow]}>
             <Text style={{ color: BROWN, fontSize: 17, fontWeight: '800',
               width: 30, textAlign: 'center' }}>
               {w.state === 'done' ? '✓' : w.state === 'current' ? '●' : '○'}
             </Text>
-            <View style={{ flex: 1, paddingRight: 8 }}>
+            <View style={{ flex: 1, minWidth: 140, paddingRight: 8 }}>
               <Text numberOfLines={1} style={{ fontWeight: '800',
                 fontSize: 15.5, color: '#111' }}>
                 Wird {w.n}{w.isToday ? ' · Today' : ''}
@@ -632,6 +644,7 @@ export function KhatmahDetailsV4() {
             )}
             {w.canMarkPrevious && (
               <Btn ghost label="Mark previous done"
+                style={{ paddingHorizontal: 12, marginHorizontal: 0 }}
                 onPress={() => setPage(markWirdDonePage(k.currentPage, w.to))} />
             )}
           </View>
@@ -658,8 +671,9 @@ export function KhatmahDetailsV4() {
             <TouchableOpacity accessibilityRole="button" key={p} accessibilityLabel={`Read up to page ${p}`}
               accessibilityState={{ selected: wheelPage === p }}
               onPress={() => setWheelPage(p)}
-              style={{ alignItems: 'center', paddingVertical: 10,
-                borderRadius: 14, marginVertical: 2,
+              style={{ alignItems: 'center', justifyContent: 'center',
+                minHeight: 44, paddingVertical: 10, borderRadius: 14,
+                marginVertical: 4,
                 backgroundColor: wheelPage === p ? '#FBF3DC' : 'transparent',
                 borderWidth: wheelPage === p ? 1.5 : 0, borderColor: '#C29A3B' }}>
               <Text style={{ fontSize: wheelPage === p ? 24 : 17,
@@ -844,12 +858,15 @@ export function QiblaV4() {
             <Badge label="SAMPLE" />
           </Row>
           <Row style={{ flexWrap: 'nowrap' }}>
-            <Btn label="Directions" style={{ flex: 1 }}
+            <Btn label="Directions"
+              style={{ flex: 1, paddingHorizontal: 6, marginHorizontal: 0 }}
               onPress={() => setNote(mosqueDirectionsNote(selected.name))} />
-            <Btn ghost label="⇪ Share" style={{ flex: 1 }}
+            <Btn ghost label="⇪ Share"
+              style={{ flex: 1, paddingHorizontal: 6, marginHorizontal: 0 }}
               onPress={() => shareText(
                 `${selected.name} — ${selected.dist} (sample place shared from Quran Tayiba preview)`)} />
-            <Btn ghost label="Close" onPress={() => setSelected(null)} />
+            <Btn ghost label="Close" onPress={() => setSelected(null)}
+              style={{ paddingHorizontal: 10, marginHorizontal: 0 }} />
           </Row>
         </Card>
       )}
@@ -975,7 +992,8 @@ export function StatisticsV4({ back }: { back?: () => void }) {
       </Card>
       <Row style={{ flexWrap: 'nowrap' }}>
         {METRICS.map((m) => (
-          <Card key={m.id} style={{ flex: 1, alignItems: 'center', marginHorizontal: 3 }}>
+          <Card key={m.id} style={{ flex: 1, alignItems: 'center',
+            marginHorizontal: 3, paddingHorizontal: 8 }}>
             <Text style={{ fontSize: 20, fontWeight: '800', color: '#111' }}>
               {stats.totals[m.id].toLocaleString()}
             </Text>

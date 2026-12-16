@@ -31,10 +31,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -116,6 +116,7 @@ import com.athargolden.app.theme.LocalTokens
 import com.athargolden.app.theme.UthmanicHafsFamily
 import com.athargolden.app.ui.BrownPill
 import com.athargolden.app.ui.ChipRow
+import com.athargolden.app.ui.GoldenChrome
 import com.athargolden.app.ui.GoldenRow
 import com.athargolden.app.ui.GoldenTitle
 import com.athargolden.app.ui.Navigator
@@ -1093,16 +1094,19 @@ fun GoldenMushafScreen(
                                     if (marked) "Remove page bookmark"
                                     else "Bookmark this page"
                             }
-                            .padding(start = 7.dp, end = 3.dp),
+                            .padding(start = 10.dp, end = 4.dp),
                         contentAlignment = Alignment.Center
                     ) { BookmarkGlyph(filled = marked, color = PillInk) }
+                    // Bookmark and Juz' are distinct buttons:
+                    // 8dp clear between their targets.
+                    Spacer(Modifier.width(GoldenChrome.innerGap.dp))
                     Box(
                         Modifier.fillMaxHeight()
                             .clickable(role = Role.Button) {
                                 resetBarsTimer(); showJuz = true
                             }
                             .semantics { contentDescription = "Choose Juz'" }
-                            .padding(end = 7.dp),
+                            .padding(start = 4.dp, end = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -1114,10 +1118,12 @@ fun GoldenMushafScreen(
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                // Play circle overlaps the grid circle, which
-                // overlaps the surah pill (preview margins -14/-16).
+                // Play, grid and surah are distinct buttons:
+                // 8dp apart, no overlap (they used to overlap
+                // by 10-12dp — Mohammed: buttons too near,
+                // 2026-12-16). Height stays the 26dp band row.
                 Box(
-                    Modifier.offset(x = 10.dp).zIndex(2f)
+                    Modifier.zIndex(2f)
                         .size(geometry.headerHeight)
                         .shadow(3.dp, RoundedCornerShape(50))
                         .clip(RoundedCornerShape(50)).background(pillBg)
@@ -1140,8 +1146,9 @@ fun GoldenMushafScreen(
                         fontSize = (15f * geometry.topFontScale).sp
                     )
                 }
+                Spacer(Modifier.width(GoldenChrome.innerGap.dp))
                 Box(
-                    Modifier.offset(x = 12.dp).zIndex(1f)
+                    Modifier.zIndex(1f)
                         .size(geometry.headerHeight)
                         .shadow(3.dp, RoundedCornerShape(50))
                         .clip(RoundedCornerShape(50)).background(pillBg)
@@ -1150,8 +1157,11 @@ fun GoldenMushafScreen(
                         .semantics { contentDescription = "Contents — surah index" },
                     contentAlignment = Alignment.Center
                 ) { GridGlyph(color = PillInk) }
+                Spacer(Modifier.width(GoldenChrome.innerGap.dp))
                 Row(
-                    Modifier.height(geometry.headerHeight).widthIn(max = 88.dp)
+                    // Narrower cap so the widened cluster fits
+                    // a 320dp phone; long names ellipsise.
+                    Modifier.height(geometry.headerHeight).widthIn(max = 76.dp)
                         .shadow(3.dp, RoundedCornerShape(50))
                         .clip(RoundedCornerShape(50)).background(pillBg)
                         .border(1.dp, pillBorder, RoundedCornerShape(50))
@@ -1183,9 +1193,9 @@ fun GoldenMushafScreen(
         // long-press-draggable overlay so its remembered place
         // and the header's stay independent. Side padding clears
         // the corner clusters at their widest (left bookmark/Juz'
-        // pill ~69dp + 14dp margin + 4dp gap = 87dp; right
-        // play/grid/surah cluster ~130dp visual + 14dp + 4dp =
-        // 148dp), so at defaults it never overlaps the header
+        // pill ~86dp + 14dp margin + 8dp gap = 108dp; right
+        // play/grid/surah cluster ~144dp + 14dp + 8dp =
+        // 166dp), so at defaults it never overlaps the header
         // pills or the ink; on narrow screens the wird label
         // ellipsises first. Neither part is clickable and the
         // long-press drag observer consumes nothing until it
@@ -1209,7 +1219,7 @@ fun GoldenMushafScreen(
             exit = fadeOut() + slideOutVertically { -it },
             modifier = Modifier.align(Alignment.TopCenter)
                 .padding(
-                    start = 87.dp, end = 148.dp,
+                    start = 108.dp, end = 166.dp,
                     top = geometry.headerTop)
                 .then(khatmahChrome.chromeModifier())
         ) {
@@ -1472,7 +1482,9 @@ contentDescription = "Page $page of 604. Go to page"
                         if (onExit != null) onExit() else nav.back()
                     }
                     .semantics { contentDescription = "Back to tabs" }
-                    .padding(horizontal = 16.dp, vertical = 9.dp)
+                    .heightIn(min = GoldenChrome.target.dp)
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     "‹ Tabs", color = Color(0xFFF3E3B3),
@@ -1497,7 +1509,9 @@ contentDescription = "Page $page of 604. Go to page"
                             contentDescription =
                                 "Continue reading, page $continuePage"
                         }
-                        .padding(horizontal = 16.dp, vertical = 9.dp)
+                        .heightIn(min = GoldenChrome.target.dp)
+                        .padding(horizontal = 16.dp, vertical = 9.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         "Continue · Page $continuePage",
@@ -1532,8 +1546,13 @@ contentDescription = "Page $page of 604. Go to page"
                         1.dp, t.border.copy(alpha = barAlpha),
                         RoundedCornerShape(50)
                     )
-                    .padding(horizontal = 6.dp, vertical = 0.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 8.dp, vertical = 0.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                // 8dp between distinct toolbar/follow buttons
+                // (was 0 — targets touched); the row already
+                // scrolls sideways, so overflow never crowds.
+                horizontalArrangement = Arrangement.spacedBy(
+                    GoldenChrome.innerGap.dp)
             ) {
                 val first = data?.ayahs?.firstOrNull()
                 val firstRef = if (first != null && first.surahNumber > 0) {
@@ -1583,8 +1602,7 @@ contentDescription = "Page $page of 604. Go to page"
                     // playback advances ayah by ayah and turns
                     // the leaf at the page end while follow is on.
                     Box(
-                        Modifier.padding(horizontal = 4.dp)
-                            .width(1.dp).height(12.dp)
+                        Modifier.width(1.dp).height(12.dp)
                             .background(t.border.copy(alpha = barAlpha))
                     )
                     val pageRefs = data?.ayahs
@@ -2839,7 +2857,11 @@ private fun ToolbarItem(
 ) {
     val t = LocalTokens.current
     Column(
-        Modifier.fillMaxHeight().clip(RoundedCornerShape(50))
+        // Band-capped height (20dp row); width at least 36dp
+        // so no toolbar target is a sliver (labels wider
+        // than that keep their natural width).
+        Modifier.fillMaxHeight().widthIn(min = 36.dp)
+            .clip(RoundedCornerShape(50))
             .clickable(role = Role.Button) { onClick() }
             .semantics { contentDescription = label }
             .padding(horizontal = 6.dp, vertical = 0.dp),
@@ -2880,7 +2902,7 @@ private fun FollowPill(
             )
             .clickable(role = Role.Button) { onClick() }
             .semantics { contentDescription = description }
-            .padding(horizontal = 6.dp, vertical = 0.dp),
+            .padding(horizontal = 10.dp, vertical = 0.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(

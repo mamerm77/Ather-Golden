@@ -145,10 +145,9 @@ export function Appearance() {
           {tints.map((c) => (
             <TouchableOpacity key={c} accessibilityLabel={`Page colour ${c}`}
               onPress={() => setPref('mushafTint', c)}
-              style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: c,
+              style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c,
                 borderWidth: s.prefs.mushafTint === c ? 3 : 1,
-                borderColor: s.prefs.mushafTint === c ? theme.primary : theme.border,
-                marginRight: 10, marginVertical: 4 }} />
+                borderColor: s.prefs.mushafTint === c ? theme.primary : theme.border }} />
           ))}
         </Row>
         <Muted>Applies to the reader ground and text fallback; the
@@ -171,6 +170,7 @@ export function Appearance() {
             onPress={() => update({ themeId: t.id })}
             style={[{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.card,
               borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10, margin: 4,
+              minHeight: 44,
               borderWidth: s.themeId === t.id ? 2 : 0, borderColor: theme.primary }, shadow]}>
             <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: t.primary,
               marginRight: 8 }} />

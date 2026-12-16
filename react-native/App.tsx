@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { AppProvider, useApp, TABS, Tab } from './src/store/AppContext';
 import { PreviewBanner, SafeInsets } from './src/components/ui';
+import { TAB_GAP, TAB_INNER_PAD, TAB_OUTER_PAD } from './src/components/layout';
 import { QURAN_FONT } from './src/theme/themes';
 import { MushafPage, Cover, SurahIndex, PAGE_CREAM } from './src/screens/MushafReader';
 import { Search } from './src/screens/GoldenQuran';
@@ -169,10 +170,10 @@ function Shell() {
           SurahIndex) so final content scrolls clear of it. */}
       {!immersive && (
       <View style={{ position: 'absolute', bottom: 18, width: '100%', maxWidth: 560,
-        paddingHorizontal: 16, alignItems: 'center' }} pointerEvents="box-none">
+        paddingHorizontal: TAB_OUTER_PAD, alignItems: 'center' }} pointerEvents="box-none">
         <View style={{ flexDirection: 'row', direction: rtl ? 'rtl' : 'ltr',
-          width: '100%', backgroundColor: theme.card,
-          borderRadius: 999, padding: 6,
+          width: '100%', backgroundColor: theme.card, gap: TAB_GAP,
+          borderRadius: 999, padding: TAB_INNER_PAD,
           shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 18,
           shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
           {TABS.map((name) => {
@@ -180,12 +181,13 @@ function Shell() {
             return (
               <TouchableOpacity key={name} onPress={() => setTab(name)}
                 accessibilityLabel={`${name} tab`} accessibilityState={{ selected }}
-                style={{ flex: 1, alignItems: 'center', minHeight: 54,
-                  justifyContent: 'center', borderRadius: 999,
+                style={{ flex: 1, minWidth: 44, alignItems: 'center', minHeight: 54,
+                  justifyContent: 'center', borderRadius: 999, paddingHorizontal: 2,
                   backgroundColor: selected ? theme.mushaf : 'transparent' }}>
                 <Text style={{ fontSize: 20, lineHeight: 23, fontWeight: '800',
                   color: selected ? theme.goldText : theme.muted }}>{TAB_GLYPHS[name]}</Text>
-                <Text numberOfLines={1} style={{ fontSize: 11.5, lineHeight: 14,
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}
+                  style={{ fontSize: 11.5, lineHeight: 14,
                   color: selected ? theme.goldText : theme.muted,
                   fontWeight: selected ? '800' : '600' }}>{t(name)}</Text>
               </TouchableOpacity>

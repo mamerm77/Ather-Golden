@@ -111,14 +111,18 @@ export function Tools() {
         </Row>
         {timings ? (
           <Row style={{ marginTop: 10, justifyContent: 'space-between',
-            flexWrap: 'nowrap' }}>
+            flexWrap: 'nowrap', gap: 2 }}>
             {DAY_ORDER.map((name) => (
               <View key={name} style={{ flex: 1, alignItems: 'center',
                 paddingHorizontal: 1 }}>
-                <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: '800',
-                  color: next?.name === name ? BROWN : '#6E6E73' }}>{name}</Text>
-                <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '800',
-                  color: next?.name === name ? BROWN : '#111' }}>
+                <Text numberOfLines={1} adjustsFontSizeToFit
+                  minimumFontScale={0.85}
+                  style={{ fontSize: 11, fontWeight: '800',
+                    color: next?.name === name ? BROWN : '#6E6E73' }}>{name}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit
+                  minimumFontScale={0.85}
+                  style={{ fontSize: 13.5, fontWeight: '800',
+                    color: next?.name === name ? BROWN : '#111' }}>
                   {String(timings[name] || '—').slice(0, 5)}
                 </Text>
                 {name === 'Sunrise' && <Text numberOfLines={1} style={{ fontSize: 9, color: '#9A9AA0' }}>boundary</Text>}
@@ -145,7 +149,7 @@ export function Tools() {
             { label: 'Misbaha', pct: Math.min(100, (s.misbaha % 100)) },
           ].map((x) => (
             <View key={x.label} style={{ alignItems: 'center' }}>
-              <Ring pct={x.pct} size={86} />
+              <Ring pct={x.pct} size={76} />
               <Text style={{ fontWeight: '800', color: '#111', marginTop: 6 }}>{x.label}</Text>
             </View>
           ))}

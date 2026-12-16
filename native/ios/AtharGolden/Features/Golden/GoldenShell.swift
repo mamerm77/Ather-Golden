@@ -92,7 +92,12 @@ public struct GoldenShellView: View {
     /// soft shadow, cream pill behind the selected tab (preview:
     /// #FBF3DC ground, brown glyph + label, 54pt tall, bottom 14).
     private var floatingTabBar: some View {
-        HStack(spacing: 2) {
+        // Segmented bar: 4pt between tab targets (8pt would
+        // push each of the six tabs under 44pt wide on a
+        // 360pt phone); outer/inner padding trimmed so every
+        // tab stays >=44pt wide x 54pt tall even at 320pt:
+        // (320 - 24 outer - 8 inner - 5x4 gaps) / 6 = 44.7pt.
+        HStack(spacing: 4) {
             ForEach(GoldenTab.allCases) { tab in
                 Button {
                     withAnimation(.easeInOut(duration: 0.18)) {
@@ -123,12 +128,13 @@ public struct GoldenShellView: View {
                 .accessibilityAddTraits(selected == tab ? [.isSelected] : [])
             }
         }
-        .padding(6)
+        .padding(4)
         .background(t.cardColor)
         .clipShape(Capsule())
         .overlay(Capsule().stroke(t.borderColor, lineWidth: 1))
         .shadow(color: .black.opacity(0.14), radius: 18, y: 6)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 12)
+        // 14pt above the safe-area bottom (home indicator).
         .padding(.bottom, 14)
         .zIndex(2)
     }

@@ -137,14 +137,16 @@ export default function Dashboard() {
                 <Text style={{ color: theme.goldText }}>{String(next.time).slice(0, 5)}</Text>
               </Text>
               <Row style={{ marginTop: 8, justifyContent: 'space-between',
-                flexWrap: 'nowrap' }}>
+                flexWrap: 'nowrap', gap: 2 }}>
                 {DAY_ORDER.map((name) => (
                   <View key={name} style={{ flex: 1, alignItems: 'center',
                     paddingHorizontal: 1 }}>
-                    <Text numberOfLines={1} style={{ fontSize: 11,
+                    <Text numberOfLines={1} adjustsFontSizeToFit
+                      minimumFontScale={0.85} style={{ fontSize: 11,
                       fontWeight: '800',
                       color: next.name === name ? theme.goldText : theme.muted }}>{name}</Text>
-                    <Text numberOfLines={1} style={{ fontSize: 13.5,
+                    <Text numberOfLines={1} adjustsFontSizeToFit
+                      minimumFontScale={0.85} style={{ fontSize: 13.5,
                       fontWeight: '800',
                       color: next.name === name ? theme.goldText : theme.text }}>
                       {String(timings[name] || '—').slice(0, 5)}
@@ -187,7 +189,7 @@ export default function Dashboard() {
               onPress={() => setTab('Quran')}>
               <PhotorealCover width={84} height={120} variant="thumb" radius={10} />
             </TouchableOpacity>
-            <View style={{ flex: 1, marginLeft: 16 }}>
+            <View style={{ flex: 1, minWidth: 0, marginLeft: 16 }}>
               <Text style={{ fontSize: 19, fontWeight: '800', color: theme.text }}>
                 Quran Tayiba
               </Text>
@@ -196,7 +198,9 @@ export default function Dashboard() {
               <Muted>{wirdPct(s.lastSurah).toFixed(1)}% of the Quran read,
                 by last-read surah.</Muted>
               <Btn label={t('Open the Mushaf')} onPress={() => setTab('Quran')}
-                style={{ alignSelf: 'flex-start', marginLeft: 0 }} />
+                style={{ alignSelf: 'flex-start', marginLeft: 0,
+                  marginRight: 0, paddingHorizontal: 14,
+                  maxWidth: '100%' }} />
             </View>
           </Row>
       </Card>
@@ -232,18 +236,20 @@ export default function Dashboard() {
 
       {/* Every tab */}
       <SectionTitle>{t('All Tabs')}</SectionTitle>
-      <View style={{ flexDirection: 'row', marginHorizontal: -3 }}>
+      <View style={{ flexDirection: 'row', marginHorizontal: -4 }}>
         {TAB_TILES.map(({ tab, glyph, detail }) => (
           <TouchableOpacity key={tab} accessibilityLabel={`${tab} tab`}
             onPress={() => setTab(tab)}
             style={[{ flex: 1, minHeight: 92, backgroundColor: theme.card,
               borderRadius: 18, paddingVertical: 12, paddingHorizontal: 2,
-              margin: 3, alignItems: 'center', justifyContent: 'center' },
+              margin: 4, alignItems: 'center', justifyContent: 'center' },
               shadow]}>
             <Text style={{ color: theme.goldText, fontSize: 24, fontWeight: '800' }}>
               {glyph}
             </Text>
-            <Text numberOfLines={1} style={{ color: theme.text, fontSize: 12.5,
+            <Text numberOfLines={1} adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              style={{ color: theme.text, fontSize: 12.5,
               fontWeight: '700', marginTop: 6 }}>{t(tab)}</Text>
             <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 10.5,
               marginTop: 2 }}>{detail}</Text>

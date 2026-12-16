@@ -94,7 +94,7 @@ export function MushafDownloads() {
         placeholderTextColor={theme.muted}
         style={{ backgroundColor: theme.card, color: theme.text,
           borderRadius: 14, paddingHorizontal: 16, paddingVertical: 13,
-          fontSize: 16, marginVertical: 8 }} />
+          minHeight: 48, fontSize: 16, marginVertical: 8 }} />
       <Row>
         {CATS.map((c) => (
           <Chip key={c.id} label={c.label} selected={cat === c.id}

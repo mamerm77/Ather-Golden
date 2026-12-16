@@ -154,7 +154,7 @@ export function Books() {
                       onPress={() => update({ savedBooks: saved
                         ? (s.savedBooks ?? []).filter((x: string) => x !== b.title)
                         : [...(s.savedBooks ?? []), b.title] })}
-                      style={{ paddingVertical: 6, paddingRight: 10 }}>
+                      style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
                       <Text style={{ color: BROWN, fontWeight: '800', fontSize: 13 }}>
                         {saved ? '★ Saved' : '☆ Save'}</Text>
                     </TouchableOpacity>
@@ -162,7 +162,8 @@ export function Books() {
                       accessibilityLabel={`Dismiss suggestion ${b.title}`}
                       onPress={() => update({ dismissedBooks:
                         [...(s.dismissedBooks ?? []), b.title] })}
-                      style={{ paddingVertical: 6, paddingHorizontal: 8 }}>
+                      style={{ width: 44, minHeight: 44, alignItems: 'center',
+                        justifyContent: 'center' }}>
                       <Text style={{ color: '#9A9AA0', fontWeight: '800', fontSize: 15 }}>×</Text>
                     </TouchableOpacity>
                   </Row>
@@ -535,7 +536,7 @@ export function AudioScreen() {
                   <Muted>{r.meta}{sampleVoiceLabel(r.editionId)
                     ? ` · ${sampleVoiceLabel(r.editionId)}` : ''}</Muted>
                 </View>
-                <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                <View style={{ alignItems: 'flex-end', gap: 8 }}>
                   <TouchableOpacity accessibilityRole="button"
                     accessibilityLabel={`Visit ${r.name}`}
                     onPress={() => go('Player', { surah: r.surah,
@@ -543,7 +544,7 @@ export function AudioScreen() {
                         (t) => t.id === r.editionId)
                         ? { reciterId: r.editionId } : {}) })}
                     style={{ backgroundColor: '#FBF3DC', borderRadius: 999,
-                      paddingHorizontal: 12, minHeight: 36,
+                      paddingHorizontal: 12, minHeight: 44,
                       justifyContent: 'center' }}>
                     <Text style={{ color: BROWN, fontSize: 12.5,
                       fontWeight: '800' }}>Visit</Text>
@@ -654,7 +655,9 @@ export function Alerts() {
                     In-app web · dorar.net (third-party source)</Text>
                   <TouchableOpacity accessibilityRole="button"
                     accessibilityLabel="Close source web view"
-                    onPress={() => setWebOpen(null)} style={{ padding: 6 }}>
+                    onPress={() => setWebOpen(null)}
+                    style={{ width: 44, height: 44, alignItems: 'center',
+                      justifyContent: 'center', flexShrink: 0 }}>
                     <Text style={{ color: BROWN, fontWeight: '800' }}>✕</Text>
                   </TouchableOpacity>
                 </Row>

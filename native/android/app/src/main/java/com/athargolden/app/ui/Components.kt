@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -559,12 +560,15 @@ fun SelectionChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val t = LocalTokens.current
     Box(
         modifier = Modifier
+            .heightIn(min = GoldenChrome.target.dp)
+            .widthIn(min = GoldenChrome.target.dp)
             .clip(RoundedCornerShape(50))
             .background(if (selected) t.primary else t.card)
             .border(1.dp, if (selected) t.primary else t.border, RoundedCornerShape(50))
             .clickable(role = Role.Button) { onClick() }
             .semantics { role = Role.Button }
-            .padding(horizontal = 14.dp, vertical = 9.dp)
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             if (selected) "✓ $label" else label,

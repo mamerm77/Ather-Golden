@@ -60,7 +60,7 @@ const circleBtn = (glyph: string, label: string, onPress: () => void,
 const chip = (label: string, selected: boolean, onPress: () => void) => (
   <TouchableOpacity accessibilityRole="button" key={label} accessibilityLabel={label}
     accessibilityState={{ selected }} onPress={onPress} activeOpacity={0.85}
-    style={{ borderRadius: 999, paddingHorizontal: 14, minHeight: 38,
+    style={{ borderRadius: 999, paddingHorizontal: 14, minHeight: 44,
       justifyContent: 'center',
       backgroundColor: selected ? BROWN : PILL_BG }}>
     <Text style={{ color: selected ? '#FFF' : PILL_TEXT, fontSize: 13,
@@ -178,11 +178,13 @@ export function ExploreOverlay({ page, surahN, juz, playing, paused,
           ? { backdropFilter: 'blur(2px) saturate(0.75)' } as any : {}) }}>
       {/* Header: gear · search · Explore Mode · filter · close */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8,
+        flexWrap: 'wrap', rowGap: 8,
         paddingTop: Platform.OS === 'web' ? 14 : 48, paddingHorizontal: 14 }}>
         {circleBtn('⚙', 'Reading settings',
           () => leave('ReadingSettings'))}
         {circleBtn('⌕', 'Search', () => leave('Search'))}
-        <Text style={{ flex: 1, textAlign: 'center', fontSize: 19,
+        <Text numberOfLines={1} style={{ flex: 1, minWidth: 96,
+          textAlign: 'center', fontSize: 19,
           fontWeight: '800', color: INK }}>Explore Mode</Text>
         {circleBtn('▦', 'View menu: Bookmarks, Pages, Spreads, Vertical, Vertical with translation',
           () => setViewMenu((v) => !v), viewMenu)}
@@ -369,7 +371,7 @@ export function ExploreOverlay({ page, surahN, juz, playing, paused,
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change reciter"
               onPress={cycleReciter}
               style={{ backgroundColor: PILL_BG, borderRadius: 999,
-                paddingHorizontal: 12, minHeight: 38,
+                paddingHorizontal: 12, minHeight: 44,
                 justifyContent: 'center' }}>
               <Text style={{ color: PILL_TEXT, fontSize: 12.5,
                 fontWeight: '800' }}>Change</Text>
@@ -392,7 +394,8 @@ export function ExploreOverlay({ page, surahN, juz, playing, paused,
                       backgroundColor: selected ? '#FBF3DC' : 'transparent' }}>
                     <Text style={{ fontSize: 18, fontWeight: '800',
                       color: selected ? BROWN : '#9A8655' }}>{t.glyph}</Text>
-                    <Text numberOfLines={1} style={{ fontSize: 10.5,
+                    <Text numberOfLines={1} adjustsFontSizeToFit
+                      minimumFontScale={0.8} style={{ fontSize: 10.5,
                       fontWeight: selected ? '800' : '600',
                       color: selected ? BROWN : '#9A8655' }}>{t.name}</Text>
                   </TouchableOpacity>
@@ -527,8 +530,8 @@ export function IndexPanel({ currentPage, currentSurah, onClose,
   const savedRow = (key: string, title: string, detail: string,
     page: number, onRemove: () => void) => (
     <View key={key} style={{ flexDirection: 'row', alignItems: 'center',
-      backgroundColor: CARD, borderRadius: 16, paddingHorizontal: 14,
-      paddingVertical: 11, marginVertical: 3.5 }}>
+      gap: 8, backgroundColor: CARD, borderRadius: 16,
+      paddingHorizontal: 14, paddingVertical: 11, marginVertical: 4 }}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open ${title}`}
         onPress={() => onOpenPage(page)} style={{ flex: 1 }}>
         <Text style={{ fontWeight: '800', fontSize: 15, color: INK }}>
@@ -538,7 +541,7 @@ export function IndexPanel({ currentPage, currentSurah, onClose,
       </TouchableOpacity>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${title}`}
         onPress={onRemove}
-        style={{ width: 40, height: 44, alignItems: 'center',
+        style={{ width: 44, height: 44, alignItems: 'center',
           justifyContent: 'center' }}>
         <Text style={{ color: '#B9B9BE', fontSize: 18,
           fontWeight: '800' }}>×</Text>
@@ -560,7 +563,7 @@ export function IndexPanel({ currentPage, currentSurah, onClose,
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change Quran copy"
             onPress={onChangeCopy} activeOpacity={0.85}
             style={{ backgroundColor: PILL_BG, borderRadius: 999,
-              paddingHorizontal: 16, minHeight: 42,
+              paddingHorizontal: 16, minHeight: 44,
               justifyContent: 'center' }}>
             <Text style={{ color: PILL_TEXT, fontSize: 13.5,
               fontWeight: '800' }}>Change</Text>
@@ -573,7 +576,7 @@ export function IndexPanel({ currentPage, currentSurah, onClose,
             <TouchableOpacity accessibilityRole="button" key={t.id} accessibilityLabel={`${t.label} tab`}
               accessibilityState={{ selected: tab === t.id }}
               onPress={() => setTab(t.id)}
-              style={{ flex: 1, borderRadius: 999, minHeight: 40,
+              style={{ flex: 1, borderRadius: 999, minHeight: 44,
                 alignItems: 'center', justifyContent: 'center',
                 paddingHorizontal: 2,
                 backgroundColor: tab === t.id ? CARD : 'transparent' }}>
@@ -612,7 +615,7 @@ export function IndexPanel({ currentPage, currentSurah, onClose,
                     style={{ flexDirection: 'row', alignItems: 'center',
                       backgroundColor: CARD, borderRadius: 16,
                       paddingHorizontal: 14, paddingVertical: 11,
-                      marginVertical: 3.5,
+                      marginVertical: 4,
                       borderWidth: current ? 1.6 : 0,
                       borderColor: GOLD }}>
                     <View style={{ width: 40, height: 40, borderRadius: 20,
@@ -662,7 +665,7 @@ export function IndexPanel({ currentPage, currentSurah, onClose,
                     style={{ flexDirection: 'row', alignItems: 'center',
                       backgroundColor: CARD, borderRadius: 16,
                       paddingHorizontal: 14, paddingVertical: 10,
-                      marginVertical: 3.5,
+                      marginVertical: 4,
                       borderWidth: current ? 1.6 : 0, borderColor: GOLD }}>
                     <View style={{ width: 40, height: 40, borderRadius: 20,
                       borderWidth: 1.4, borderColor: GOLD,
@@ -892,14 +895,15 @@ export function AddCopySheet({ onClose, onAdded }: {
         <View style={{ alignSelf: 'center', width: 44, height: 5,
           borderRadius: 3, backgroundColor: '#E3D5AE', marginBottom: 12 }} />
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text style={{ flex: 1, fontSize: 19, fontWeight: '800',
-            color: INK }}>
+          <Text style={{ flex: 1, minWidth: 0, fontSize: 19,
+            fontWeight: '800', color: INK }}>
             {stage === 'list' ? 'Add a Quran Copy'
               : stage === 'done' ? 'Copy added'
               : entry?.title ?? 'Add a Quran Copy'}</Text>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel"
             onPress={stage === 'downloading' ? cancelDownload : onClose}
-            style={{ paddingHorizontal: 8, paddingVertical: 8 }}>
+            style={{ paddingHorizontal: 12, minHeight: 44, marginLeft: 8,
+              justifyContent: 'center' }}>
             <Text style={{ color: BROWN, fontSize: 15,
               fontWeight: '800' }}>Cancel</Text>
           </TouchableOpacity>
@@ -914,11 +918,12 @@ export function AddCopySheet({ onClose, onAdded }: {
                 <TouchableOpacity accessibilityRole="button" key={id} accessibilityLabel={label}
                   accessibilityState={{ selected: segment === id }}
                   onPress={() => setSegment(id)}
-                  style={{ flex: 1, borderRadius: 999, minHeight: 42,
+                  style={{ flex: 1, borderRadius: 999, minHeight: 44,
                     alignItems: 'center', justifyContent: 'center',
-                    paddingHorizontal: 6,
+                    paddingHorizontal: 4,
                     backgroundColor: segment === id ? CARD : 'transparent' }}>
-                  <Text numberOfLines={1} style={{ color: PILL_TEXT,
+                  <Text numberOfLines={1} adjustsFontSizeToFit
+                    minimumFontScale={0.85} style={{ color: PILL_TEXT,
                     fontWeight: '800', fontSize: 13 }}>{label}</Text>
                 </TouchableOpacity>
               ))}
@@ -1220,11 +1225,11 @@ export function CopiesCarousel({ onOpenCopy }: {
 
       {/* Top chrome: back to tabs · language pill */}
       <View style={{ position: 'absolute', top: 10, left: 14, right: 14,
-        flexDirection: 'row', alignItems: 'center',
+        flexDirection: 'row', alignItems: 'center', gap: 12,
         justifyContent: 'space-between' }} pointerEvents="box-none">
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close copies — back to tabs"
           onPress={() => go('Tools')} activeOpacity={0.85}
-          style={[{ height: 42, borderRadius: 21, flexDirection: 'row',
+          style={[{ height: 44, borderRadius: 22, flexDirection: 'row',
             alignItems: 'center', paddingHorizontal: 14,
             backgroundColor: 'rgba(255,249,234,0.92)', borderWidth: 1,
             borderColor: GOLD }, shadow]}>
@@ -1235,8 +1240,8 @@ export function CopiesCarousel({ onOpenCopy }: {
       </View>
 
       {/* Carousel dots (vertical, matching the vertical stack) */}
-      <View style={{ position: 'absolute', right: 10, top: '38%',
-        alignItems: 'center', gap: 8 }}>
+      <View style={{ position: 'absolute', right: 2, top: '38%',
+        alignItems: 'center' }}>
         {dotsLabel ? (
           <Text style={{ color: PILL_TEXT, fontSize: 12,
             fontWeight: '800' }}>{dotsLabel}</Text>
@@ -1245,7 +1250,7 @@ export function CopiesCarousel({ onOpenCopy }: {
             accessibilityLabel={`Copy ${i + 1} of ${list.length}: ${resolveCopyName(s.prefs, m.id, m.name)}`}
             accessibilityState={{ selected: i === index }}
             onPress={() => goTo(i)}
-            style={{ width: 26, height: 26, alignItems: 'center',
+            style={{ width: 44, height: 44, alignItems: 'center',
               justifyContent: 'center' }}>
             <View style={{ width: i === index ? 10 : 7,
               height: i === index ? 10 : 7, borderRadius: 5,

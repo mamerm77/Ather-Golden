@@ -27,6 +27,18 @@ public enum GoldenSpec {
     public static let coverNavy = "#14264C"
     public static let coverNavyDeep = "#0D1A38"
     public static let tabBarClearance: CGFloat = 104
+    /// Header/toolbar chrome tokens (Mohammed, 2026-12-16:
+    /// header buttons too near / not organised). Every
+    /// non-reader header button is a >=44pt target; distinct
+    /// buttons sit 8pt apart inside a grouped pill and 10pt
+    /// apart between groups. The Mushaf reader pills are the
+    /// one exception: their height is capped by the reserved
+    /// 44/56 bands (never overlap the ink), so there the
+    /// 8pt gap and full-row-height / widened targets apply
+    /// instead of the 44pt height.
+    public static let headerTarget: CGFloat = 44
+    public static let headerInnerGap: CGFloat = 8
+    public static let headerGroupGap: CGFloat = 10
     /// Beige ground of the reader's top/bottom pills (page-8
     /// reference: warm beige pills, not white, over the cream page).
     public static let pillBeige = "#F0E1C0"
@@ -107,30 +119,39 @@ public struct GScreen<Content: View>: View {
     /// share shares the app name, swap jumps to the Quran copy picker
     /// (Books) — the recording's copy-switch behaviour.
     private var topChrome: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: GoldenSpec.headerGroupGap) {
             if showBack {
                 Button { dismiss() } label: {
-                    Image(systemName: "chevron.left")
+                    // .backward mirrors itself in RTL.
+                    Image(systemName: "chevron.backward")
                         .font(.system(size: 16, weight: .semibold))
-                        .frame(width: 40, height: 40)
+                        .frame(width: GoldenSpec.headerTarget,
+                               height: GoldenSpec.headerTarget)
                         .background(t.cardColor).clipShape(Circle())
                         .shadow(color: .black.opacity(0.07), radius: 8, y: 2)
                 }
                 .foregroundColor(t.primaryColor)
                 .accessibilityLabel("Back")
             }
-            HStack(spacing: 2) {
+            // Grouped pill, but gear and search are distinct
+            // buttons: 44pt targets, 8pt clear either side of
+            // the divider (was 40pt targets 2pt apart).
+            HStack(spacing: GoldenSpec.headerInnerGap) {
                 NavigationLink { GoldenSettingsView() } label: {
                     Image(systemName: "gearshape")
                         .font(.system(size: 17, weight: .medium))
-                        .frame(width: 40, height: 40)
+                        .frame(width: GoldenSpec.headerTarget,
+                               height: GoldenSpec.headerTarget)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Settings")
                 Rectangle().fill(t.borderColor).frame(width: 1, height: 20)
                 NavigationLink { GoldenSearchView() } label: {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 17, weight: .medium))
-                        .frame(width: 40, height: 40)
+                        .frame(width: GoldenSpec.headerTarget,
+                               height: GoldenSpec.headerTarget)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Search")
             }
@@ -144,7 +165,8 @@ public struct GScreen<Content: View>: View {
             ShareLink(item: "Quran Tayiba — Quran, athkar, prayer and books in one calm place.") {
                 Image(systemName: "square.and.arrow.up")
                     .font(.system(size: 16, weight: .medium))
-                    .frame(width: 40, height: 40)
+                    .frame(width: GoldenSpec.headerTarget,
+                           height: GoldenSpec.headerTarget)
                     .background(t.cardColor).clipShape(Circle())
                     .shadow(color: .black.opacity(0.07), radius: 8, y: 2)
             }
@@ -154,7 +176,8 @@ public struct GScreen<Content: View>: View {
             Button { store.selectedTab = GoldenTab.books.rawValue } label: {
                 Image(systemName: "arrow.left.arrow.right")
                     .font(.system(size: 15, weight: .semibold))
-                    .frame(width: 40, height: 40)
+                    .frame(width: GoldenSpec.headerTarget,
+                           height: GoldenSpec.headerTarget)
                     .background(t.cardColor).clipShape(Circle())
                     .shadow(color: .black.opacity(0.07), radius: 8, y: 2)
             }
@@ -239,12 +262,13 @@ public struct GRow: View {
                 Text(value).font(.subheadline).foregroundColor(t.mutedColor)
             }
             if chevron {
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.forward")
                     .font(.footnote.weight(.semibold)).foregroundColor(t.mutedColor.opacity(0.7))
             }
         }
         .contentShape(Rectangle())
-        .padding(.vertical, 4)
+        // 38pt icon + 2x6 padding = 50pt row target (>=44).
+        .padding(.vertical, 6)
     }
 }
 
@@ -263,6 +287,9 @@ public struct GChip: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundColor(selected ? t.onPrimaryColor : t.textColor)
                 .padding(.horizontal, 16).padding(.vertical, 9)
+                .frame(minWidth: GoldenSpec.headerTarget,
+                       minHeight: GoldenSpec.headerTarget)
+                .contentShape(Capsule())
                 .background(selected ? t.primaryColor : t.cardColor)
                 .overlay(Capsule().stroke(selected ? t.primaryColor : t.borderColor, lineWidth: 1))
                 .clipShape(Capsule())

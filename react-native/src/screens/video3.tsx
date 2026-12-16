@@ -73,16 +73,16 @@ function Stepper({ label, value, onChange, min = 0, max = 99999 }: any) {
   const btn = (t: string, d: number) => (
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${label} ${d > 0 ? 'increase' : 'decrease'}`}
       onPress={() => onChange(Math.min(max, Math.max(min, value + d)))}
-      style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#F2F2F4',
+      style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#F2F2F4',
         alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ fontSize: 20, fontWeight: '800', color: BROWN }}>{t}</Text>
     </TouchableOpacity>
   );
   return (
     <Row style={{ flexWrap: 'nowrap', marginVertical: 5 }}>
-      <Text style={{ flex: 1, fontSize: 15.5, fontWeight: '600', color: '#111' }}>{label}</Text>
+      <Text style={{ flex: 1, minWidth: 0, fontSize: 15.5, fontWeight: '600', color: '#111' }}>{label}</Text>
       {btn('−', -1)}
-      <Text style={{ minWidth: 52, textAlign: 'center', fontSize: 17,
+      <Text style={{ minWidth: 44, textAlign: 'center', fontSize: 17,
         fontWeight: '800', color: '#111' }}>{value}</Text>
       {btn('+', 1)}
     </Row>
@@ -254,11 +254,14 @@ export function MisbahaV3({ initialDhikr }: { initialDhikr?: string }) {
       </Card>
 
       <Row style={{ flexWrap: 'nowrap' }}>
-        <Btn ghost label="↺ Reset session" style={{ flex: 1 }}
+        <Btn ghost label="↺ Reset session"
+          style={{ flex: 1, paddingHorizontal: 8, marginHorizontal: 0 }}
           onPress={() => { endSession(); setSession(0); }} />
-        <Btn ghost label="♛ Trophy" style={{ flex: 1 }}
+        <Btn ghost label="♛ Trophy"
+          style={{ flex: 1, paddingHorizontal: 8, marginHorizontal: 0 }}
           onPress={() => setView('competition')} />
-        <Btn ghost label="⚙ Settings" style={{ flex: 1 }}
+        <Btn ghost label="⚙ Settings"
+          style={{ flex: 1, paddingHorizontal: 8, marginHorizontal: 0 }}
           onPress={() => setView('settings')} />
       </Row>
       <SectionTitle>Your remembrance</SectionTitle>
@@ -308,7 +311,8 @@ function DhikrList({ back, all, current, pick, targets, setTargets, custom, setC
               </Text>
               <Muted>{d.meaning} · target {d.target} · {d.src}</Muted>
             </TouchableOpacity>
-            <Btn ghost label="Target" onPress={() => {
+            <Btn ghost label="Target" style={{ paddingHorizontal: 12,
+              marginHorizontal: 0 }} onPress={() => {
               setEditing(d); setEditTarget(String(d.target)); }} />
           </Row>
         </Card>
@@ -360,8 +364,8 @@ function CustomTasbehas({ back, custom, setCustom, pick }: any) {
           Allah you are reflecting on this week.</P></Card>)}
       {custom.map((c: CustomTasbeha) => (
         <Card key={c.id}>
-          <Row style={{ flexWrap: 'nowrap' }}>
-            <View style={{ flex: 1 }}>
+          <Row>
+            <View style={{ flex: 1, minWidth: 120 }}>
               <Text style={{ fontWeight: '800', fontSize: 16, color: '#111' }}>{c.name}</Text>
               <Muted>Target {c.target}</Muted>
             </View>
@@ -618,7 +622,7 @@ export function ProgressBadges({ back }: { back?: () => void }) {
       </Row>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
         {shown.map((b) => (
-          <View key={b.id} style={[{ width: '31.5%', margin: '0.8%', borderRadius: 16,
+          <View key={b.id} style={[{ width: '30%', margin: '1.5%', borderRadius: 16,
             padding: 12, alignItems: 'center', minHeight: 118,
             backgroundColor: b.earned ? '#FBF3DC' : '#FFF',
             borderWidth: 1, borderColor: b.earned ? '#C29A3B' : '#E6E6EA',
@@ -872,12 +876,16 @@ export function CalendarV3() {
       context="Umm al-Qura — moon-sighting may shift a day locally">
       <Card>
         <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
-          <Btn ghost label="‹ Prev" onPress={() => setAnchor(shiftMonth(days, -1))} />
+          <Btn ghost label="‹ Prev" style={{ paddingHorizontal: 12,
+            marginHorizontal: 0 }}
+            onPress={() => setAnchor(shiftMonth(days, -1))} />
           <Text style={{ fontSize: 17, fontWeight: '800', color: '#111', flex: 1,
             textAlign: 'center' }}>
             {HIJRI_MONTHS[head.month - 1]} {head.year} AH
           </Text>
-          <Btn ghost label="Next ›" onPress={() => setAnchor(shiftMonth(days, 1))} />
+          <Btn ghost label="Next ›" style={{ paddingHorizontal: 12,
+            marginHorizontal: 0 }}
+            onPress={() => setAnchor(shiftMonth(days, 1))} />
         </Row>
         <Muted style={{ textAlign: 'center' }}>
           Today: {todayH.day} {HIJRI_MONTHS[todayH.month - 1]} {todayH.year} AH
@@ -976,7 +984,7 @@ export function NamesV3() {
           <TouchableOpacity accessibilityRole="button" key={n.n} accessibilityLabel={`${n.tr}, ${n.en}`}
             accessibilityState={{ selected: open === n.n }}
             onPress={() => setOpen(open === n.n ? null : n.n)}
-            style={[{ width: '31.5%', margin: '0.8%', borderRadius: 16, padding: 12,
+            style={[{ width: '30%', margin: '1.5%', borderRadius: 16, padding: 12,
               alignItems: 'center', minHeight: 118, backgroundColor: '#FFF',
               borderWidth: open === n.n ? 2 : 1,
               borderColor: open === n.n ? BROWN : '#E6E6EA' }, shadow]}>

@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,6 +59,23 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
+ * Header/toolbar chrome tokens (Mohammed, 2026-12-16: header
+ * buttons too near / not organised), mirroring iOS
+ * GoldenSpec.header*. Every non-reader header button is a
+ * >=44dp target; distinct buttons sit 8dp apart inside a
+ * grouped pill and 10dp apart between groups. The Mushaf
+ * reader pills are the one exception: their height is capped
+ * by the reserved 44/56 bands (never overlap the ink), so
+ * there the 8dp gap and full-row-height / widened targets
+ * apply instead of the 44dp height.
+ */
+object GoldenChrome {
+    const val target = 44
+    const val innerGap = 8
+    const val groupGap = 10
+}
+
+/**
  * Golden-flow building blocks (screen recording): white rounded cards
  * on #F2F2F4, black bold titles, bronze-brown pills, gold/brown icon
  * discs. All artwork is original vector geometry drawn in code — no
@@ -77,7 +96,13 @@ fun GoldenSection(text: String, action: String = "", onAction: () -> Unit = {}) 
         Text(text, color = t.text, fontSize = 20.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f))
         if (action.isNotBlank()) Text(action, color = t.primary, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.clickable(role = Role.Button) { onAction() }.padding(6.dp))
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .sizeIn(minWidth = GoldenChrome.target.dp,
+                        minHeight = GoldenChrome.target.dp)
+                .clip(RoundedCornerShape(50))
+                .clickable(role = Role.Button) { onAction() }
+                .padding(horizontal = 12.dp, vertical = 10.dp))
     }
 }
 
@@ -156,7 +181,9 @@ fun OutlinePill(
 ) {
     val t = LocalTokens.current
     Box(
-        modifier.clip(RoundedCornerShape(50))
+        modifier.heightIn(min = GoldenChrome.target.dp)
+            .widthIn(min = GoldenChrome.target.dp)
+            .clip(RoundedCornerShape(50))
             .background(if (selected) t.primary else t.card)
             .border(1.dp, if (selected) t.primary else t.border, RoundedCornerShape(50))
             .clickable(role = Role.Button) { onClick() }
@@ -173,7 +200,8 @@ fun OutlinePill(
 fun ChipRow(labels: List<String>, selected: String, onSelect: (String) -> Unit) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement =
+            Arrangement.spacedBy(GoldenChrome.innerGap.dp)
     ) { labels.forEach { OutlinePill(it, it == selected) { onSelect(it) } } }
 }
 
@@ -182,11 +210,14 @@ fun ChipRow(labels: List<String>, selected: String, onSelect: (String) -> Unit) 
 fun ChromePill(label: String, description: String = label, onClick: () -> Unit) {
     val t = LocalTokens.current
     Box(
-        Modifier.shadow(3.dp, RoundedCornerShape(50)).clip(RoundedCornerShape(50))
+        Modifier.heightIn(min = GoldenChrome.target.dp)
+            .widthIn(min = GoldenChrome.target.dp)
+            .shadow(3.dp, RoundedCornerShape(50)).clip(RoundedCornerShape(50))
             .background(t.card).border(1.dp, t.border, RoundedCornerShape(50))
             .clickable(role = Role.Button) { onClick() }
             .semantics { contentDescription = description }
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
     ) { Text(label, color = t.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
 }
 

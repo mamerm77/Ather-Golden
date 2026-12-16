@@ -58,7 +58,7 @@ export function ZoomSlider({ zoom, onZoom }: {
   const stepBtn = (glyph: string, label: string, delta: number) => (
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={label}
       onPress={() => onZoom(clampZoom(zoom + delta))}
-      style={{ width: 38, height: 38, borderRadius: 19,
+      style={{ width: 44, height: 44, borderRadius: 22,
         backgroundColor: PILL_BG, alignItems: 'center',
         justifyContent: 'center' }}>
       <Text style={{ color: PILL_TEXT, fontSize: 16,
@@ -80,7 +80,7 @@ export function ZoomSlider({ zoom, onZoom }: {
         onLayout={(e) => { trackW.current = e.nativeEvent.layout.width; }}
         onTouchStart={(e) => setFromX(e.nativeEvent.locationX)}
         onTouchMove={(e) => setFromX(e.nativeEvent.locationX)}
-        style={{ flex: 1, height: 38, justifyContent: 'center' }}>
+        style={{ flex: 1, height: 44, justifyContent: 'center' }}>
         <View pointerEvents="none" style={{ height: 6, borderRadius: 3,
           backgroundColor: '#EAD9AC' }}>
           <View style={{ width: `${frac * 100}%`, height: 6,
@@ -94,7 +94,8 @@ export function ZoomSlider({ zoom, onZoom }: {
       {stepBtn('+', 'Zoom in', 5)}
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Reset zoom to 100 percent"
         onPress={() => onZoom(100)}
-        style={{ minWidth: 58, alignItems: 'center' }}>
+        style={{ minWidth: 58, minHeight: 44, alignItems: 'center',
+          justifyContent: 'center' }}>
         <Text style={{ color: BROWN, fontSize: 15,
           fontWeight: '800' }}>{clampZoom(zoom)}%</Text>
         <Text style={{ color: '#9A8655', fontSize: 10,
@@ -199,13 +200,17 @@ export function ExploreViewPanel({ mode, page, zoom, onZoom, onOpenPage }: {
     return (
       <View style={{ flex: 1, marginTop: 12 }}>
         {header}
-        <View style={{ flexDirection: 'row', alignItems: 'center',
-          paddingHorizontal: 14, marginTop: 10, gap: 10 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap',
+          alignItems: 'center', paddingHorizontal: 14, marginTop: 10,
+          gap: 8 }}>
+          <Text style={{ flexBasis: '100%', textAlign: 'center',
+            fontWeight: '800', color: INK }}>
+            Page {transPage} · Juz’ {juzForPage(transPage)}</Text>
           <Btn ghost label="‹ Prev page" disabled={transPage <= 1}
+            style={{ flex: 1, marginHorizontal: 0, paddingHorizontal: 8 }}
             onPress={() => setTransPage((p) => Math.max(1, p - 1))} />
-          <Text style={{ flex: 1, textAlign: 'center', fontWeight: '800',
-            color: INK }}>Page {transPage} · Juz’ {juzForPage(transPage)}</Text>
           <Btn ghost label="Next page ›" disabled={transPage >= 604}
+            style={{ flex: 1, marginHorizontal: 0, paddingHorizontal: 8 }}
             onPress={() => setTransPage((p) => Math.min(604, p + 1))} />
         </View>
         <ScrollView contentContainerStyle={{ padding: 14, gap: 10,
@@ -557,13 +562,14 @@ export function PlayerScreen({ params }: any) {
   };
   const stepper = (label: string, value: number,
     set: (n: number) => void, max: number) => (
-    <View style={{ flex: 1, alignItems: 'center' }}>
+    <View style={{ flex: 1, minWidth: 140, alignItems: 'center' }}>
       <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#9A8655' }}>
         {label}</Text>
-      <Row style={{ marginTop: 4 }}>
+      <Row style={{ marginTop: 4, flexWrap: 'nowrap',
+        justifyContent: 'center' }}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Decrease ${label}`}
           onPress={() => set(Math.max(1, value - 1))}
-          style={{ width: 36, height: 38, borderRadius: 19,
+          style={{ width: 44, height: 44, borderRadius: 22,
             backgroundColor: PILL_BG, alignItems: 'center',
             justifyContent: 'center' }}>
           <Text style={{ color: PILL_TEXT, fontWeight: '800' }}>−</Text>
@@ -572,7 +578,7 @@ export function PlayerScreen({ params }: any) {
           fontWeight: '800', color: INK }}>{value}</Text>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Increase ${label}`}
           onPress={() => set(Math.min(max, value + 1))}
-          style={{ width: 36, height: 38, borderRadius: 19,
+          style={{ width: 44, height: 44, borderRadius: 22,
             backgroundColor: PILL_BG, alignItems: 'center',
             justifyContent: 'center' }}>
           <Text style={{ color: PILL_TEXT, fontWeight: '800' }}>+</Text>
@@ -709,7 +715,7 @@ export function PlayerScreen({ params }: any) {
         </Row>
         {!!msg && <Muted style={{ textAlign: 'center', marginTop: 8 }}>
           {msg}</Muted>}
-        <View style={{ flexDirection: 'row', marginTop: 10 }}>
+        <View style={{ flexDirection: 'row', marginTop: 10, gap: 8 }}>
           {controlBtn('↺', 'Replay verse',
             () => void playAyah(surahN, ayah, repeatCount))}
           {controlBtn('◎', follow ? 'Follow on' : 'Follow', () => {
@@ -1018,13 +1024,14 @@ export function GenerationsScreen() {
   };
   const stepper = (label: string, value: number,
     set: (n: number) => void, max: number) => (
-    <View style={{ flex: 1, alignItems: 'center' }}>
+    <View style={{ flex: 1, minWidth: 140, alignItems: 'center' }}>
       <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#9A8655' }}>
         {label}</Text>
-      <Row style={{ marginTop: 4 }}>
+      <Row style={{ marginTop: 4, flexWrap: 'nowrap',
+        justifyContent: 'center' }}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Decrease ${label}`}
           onPress={() => set(Math.max(1, value - 1))}
-          style={{ width: 36, height: 38, borderRadius: 19,
+          style={{ width: 44, height: 44, borderRadius: 22,
             backgroundColor: PILL_BG, alignItems: 'center',
             justifyContent: 'center' }}>
           <Text style={{ color: PILL_TEXT, fontWeight: '800' }}>−</Text>
@@ -1033,7 +1040,7 @@ export function GenerationsScreen() {
           fontWeight: '800', color: INK }}>{value}</Text>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Increase ${label}`}
           onPress={() => set(Math.min(max, value + 1))}
-          style={{ width: 36, height: 38, borderRadius: 19,
+          style={{ width: 44, height: 44, borderRadius: 22,
             backgroundColor: PILL_BG, alignItems: 'center',
             justifyContent: 'center' }}>
           <Text style={{ color: PILL_TEXT, fontWeight: '800' }}>+</Text>
