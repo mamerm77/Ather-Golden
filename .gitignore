@@ -1,0 +1,57 @@
+# ── Flutter / Dart ────────────────────────────────────────────────
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+*.iml
+.idea/
+.metadata
+pubspec.lock
+
+# ── Node / React Native ───────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-error.log*
+.expo/
+dist/
+coverage/
+*.tsbuildinfo
+
+# ── Python ────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ── Native builds ─────────────────────────────────────────────────
+native/android/.gradle/
+native/android/build/
+native/android/app/build/
+native/android/local.properties
+native/android/.idea/
+native/ios/build/
+native/ios/DerivedData/
+native/ios/Pods/
+native/ios/*.xcworkspace/xcuserdata/
+native/ios/*.xcodeproj/xcuserdata/
+windows/build/
+
+# ── OS / editor ───────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+*.log
+
+# ── Firebase / secrets ────────────────────────────────────────────
+google-services.json
+GoogleService-Info.plist
+firebase-admin-sdk.json
+*.jks
+*.keystore
+key.properties
+
+# ── Preview scratch ───────────────────────────────────────────────
+server.log

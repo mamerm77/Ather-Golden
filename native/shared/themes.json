@@ -1,155 +1,649 @@
-[
-  {
-    "name": "Golden (main)",
-    "default": true,
-    "modes": [
-      "light",
-      "dark"
-    ],
-    "note": "Full hex tokens in ios Core/Theme"
-  },
-  {
-    "name": "Emerald Majeed",
-    "default": false,
-    "modes": [
-      "light",
-      "dark"
-    ],
-    "note": "Full hex tokens in ios Core/Theme"
-  },
-  {
-    "name": "ATHAR Emerald",
-    "default": false,
-    "modes": [
-      "light",
-      "dark"
-    ],
-    "note": "Full hex tokens in ios Core/Theme"
-  },
-  {
-    "name": "Athkar Blue",
-    "default": false,
-    "modes": [
-      "light",
-      "dark"
-    ],
-    "note": "Full hex tokens in ios Core/Theme"
-  },
-  {
-    "name": "Deen Black",
-    "default": false,
-    "modes": [
-      "light",
-      "dark"
-    ],
-    "note": "Full hex tokens in ios Core/Theme"
-  },
-  {
-    "name": "NihAyet Night",
-    "default": false,
-    "modes": [
-      "light",
-      "dark"
-    ],
-    "note": "Full hex tokens in ios Core/Theme"
-  },
-  {
-    "name": "Huzur Calm",
-    "default": false,
-    "modes": [
-      "light",
-      "dark"
-    ],
-    "note": "Full hex tokens in ios Core/Theme"
-  },
-  {
-    "name": "Tarteel Flow",
-    "default": false,
-    "modes": [
-      "light",
-      "dark"
-    ],
-    "note": "Full hex tokens in ios Core/Theme"
-  },
-  {
-    "name": "Khatmah Noir",
-    "default": false,
-    "modes": [
-      "light",
-      "dark"
-    ],
-    "note": "Full hex tokens in ios Core/Theme"
-  },
-  {
-    "name": "iMuslim Teal",
-    "default": false,
-    "modes": [
-      "light",
-      "dark"
-    ],
-    "note": "Full hex tokens in ios Core/Theme"
-  },
-  {
-    "name": "AyahDeck Medallion",
-    "default": false,
-    "modes": [
-      "light",
-      "dark"
-    ],
-    "note": "Full hex tokens in ios Core/Theme"
-  },
-  {
-    "name": "Ihsan Navy",
-    "default": false,
-    "modes": [
-      "light",
-      "dark"
-    ],
-    "note": "Full hex tokens in ios Core/Theme"
-  },
-  {
-    "name": "Islambook Colour",
-    "default": false,
-    "modes": [
-      "light",
-      "dark"
-    ],
-    "note": "Full hex tokens in ios Core/Theme"
-  },
-  {
-    "name": "Muslim Green",
-    "default": false,
-    "modes": [
-      "light",
-      "dark"
-    ],
-    "note": "Full hex tokens in ios Core/Theme"
-  },
-  {
-    "name": "Dua Gold",
-    "default": false,
-    "modes": [
-      "light",
-      "dark"
-    ],
-    "note": "Full hex tokens in ios Core/Theme"
-  },
-  {
-    "name": "Muna Green",
-    "default": false,
-    "modes": [
-      "light",
-      "dark"
-    ],
-    "note": "Full hex tokens in ios Core/Theme"
-  },
-  {
-    "name": "Night/Tahajjud",
-    "default": false,
-    "modes": [
-      "light",
-      "dark"
-    ],
-    "note": "Full hex tokens in ios Core/Theme"
-  }
-]
+{
+  "version": "2.0.0",
+  "generated": "2026-12-17",
+  "source": "design/tokens/themes.json",
+  "note": "Canonical theme registry for the native targets. Full colour/glass tokens and layout DNA live in design/tokens/themes.json plus its generated artefacts (css/, dist/). This file is the compact index the Appearance pickers read.",
+  "default": "oasis",
+  "primary": [
+    "oasis",
+    "fiveskies",
+    "golden",
+    "tayiba",
+    "night"
+  ],
+  "groups": [
+    "Reference",
+    "Heritage",
+    "Modern",
+    "Glass",
+    "Concept",
+    "Seasonal"
+  ],
+  "count": 26,
+  "themes": [
+    {
+      "id": "fiveskies",
+      "name": "Five Skies",
+      "nameAr": "السماء الخمس",
+      "tag": "Five Skies · night-sky companion",
+      "group": "Reference",
+      "dark": true,
+      "glass": false,
+      "pattern": "star8",
+      "nav": "dock",
+      "home": "sky",
+      "card": "solid",
+      "radius": 22,
+      "quran": "verse",
+      "pageAuto": "night",
+      "preview": {
+        "bg": "#1A2150",
+        "card": "#2A3370",
+        "ink": "#F5F3EE",
+        "accent": "#EFC873",
+        "cta": "#EFC873"
+      },
+      "tokens": "design/tokens/themes.json#/themes/fiveskies"
+    },
+    {
+      "id": "golden",
+      "name": "Golden Mushaf",
+      "nameAr": "المصحف الذهبي",
+      "tag": "Golden Mushaf · classic gold reader",
+      "group": "Reference",
+      "dark": false,
+      "glass": false,
+      "pattern": "star8",
+      "nav": "drawer",
+      "home": "hero",
+      "card": "solid",
+      "radius": 14,
+      "quran": "verse",
+      "pageAuto": "cream",
+      "preview": {
+        "bg": "#F7F1E4",
+        "card": "#FFFCF5",
+        "ink": "#241C0F",
+        "accent": "#A8772A",
+        "cta": "#A8772A"
+      },
+      "tokens": "design/tokens/themes.json#/themes/golden"
+    },
+    {
+      "id": "oasis",
+      "name": "Athar Oasis",
+      "nameAr": "أثر",
+      "tag": "Athar · sand, mosque green, deep brown",
+      "group": "Reference",
+      "dark": false,
+      "glass": false,
+      "pattern": "hex",
+      "nav": "pill",
+      "home": "hero",
+      "card": "solid",
+      "radius": 22,
+      "quran": "verse",
+      "pageAuto": "cream",
+      "preview": {
+        "bg": "#F2E9D2",
+        "card": "#FBF6E8",
+        "ink": "#1F2A1E",
+        "accent": "#1E8B53",
+        "cta": "#3A2806"
+      },
+      "tokens": "design/tokens/themes.json#/themes/oasis"
+    },
+    {
+      "id": "tayiba",
+      "name": "Tayiba Refined",
+      "nameAr": "طيبة",
+      "tag": "Quran Tayiba · calm white, bronze",
+      "group": "Reference",
+      "dark": false,
+      "glass": false,
+      "pattern": "star8",
+      "nav": "tab",
+      "home": "bento",
+      "card": "solid",
+      "radius": 26,
+      "quran": "verse",
+      "pageAuto": "cream",
+      "preview": {
+        "bg": "#F3F2EE",
+        "card": "#FFFFFF",
+        "ink": "#141311",
+        "accent": "#8B5A14",
+        "cta": "#8B5A14"
+      },
+      "tokens": "design/tokens/themes.json#/themes/tayiba"
+    },
+    {
+      "id": "night",
+      "name": "Night Sky",
+      "nameAr": "ليل السماء",
+      "tag": "Celestial navy + gold skyline",
+      "group": "Heritage",
+      "dark": true,
+      "glass": false,
+      "pattern": "star8",
+      "nav": "dock",
+      "home": "hero",
+      "card": "solid",
+      "radius": 20,
+      "quran": "verse",
+      "pageAuto": "night",
+      "preview": {
+        "bg": "#0A1122",
+        "card": "#18223E",
+        "ink": "#F3EFE6",
+        "accent": "#E2B24A",
+        "cta": "#E2B24A"
+      },
+      "tokens": "design/tokens/themes.json#/themes/night"
+    },
+    {
+      "id": "illuminated",
+      "name": "Illuminated",
+      "nameAr": "المزهرة",
+      "tag": "Illuminated folio · manuscript",
+      "group": "Heritage",
+      "dark": true,
+      "glass": false,
+      "pattern": "arabesque",
+      "nav": "pill",
+      "home": "hero",
+      "card": "solid",
+      "radius": 16,
+      "quran": "verse",
+      "pageAuto": "night",
+      "preview": {
+        "bg": "#0E1A3A",
+        "card": "#172A58",
+        "ink": "#F4EAD2",
+        "accent": "#D9B25F",
+        "cta": "#D9B25F"
+      },
+      "tokens": "design/tokens/themes.json#/themes/illuminated"
+    },
+    {
+      "id": "mushaf",
+      "name": "Mushaf Classic",
+      "nameAr": "المصحف الكلاسيكي",
+      "tag": "Ottoman · Ornate",
+      "group": "Heritage",
+      "dark": false,
+      "glass": false,
+      "pattern": "ornament",
+      "nav": "tab",
+      "home": "list",
+      "card": "ornate",
+      "radius": 4,
+      "quran": "page",
+      "pageAuto": "cream",
+      "preview": {
+        "bg": "#F3EAD7",
+        "card": "#FBF5E8",
+        "ink": "#3A2614",
+        "accent": "#8C2F1C",
+        "cta": "#8C2F1C"
+      },
+      "tokens": "design/tokens/themes.json#/themes/mushaf"
+    },
+    {
+      "id": "emerald",
+      "name": "Emerald Royale",
+      "nameAr": "الزمرد الملكي",
+      "tag": "Luxury · Gold",
+      "group": "Heritage",
+      "dark": true,
+      "glass": false,
+      "pattern": "star8",
+      "nav": "dock",
+      "home": "hero",
+      "card": "outline",
+      "radius": 22,
+      "quran": "verse",
+      "pageAuto": "night",
+      "preview": {
+        "bg": "#0B2A22",
+        "card": "#103629",
+        "ink": "#F2E9D0",
+        "accent": "#D4AF5F",
+        "cta": "#D4AF5F"
+      },
+      "tokens": "design/tokens/themes.json#/themes/emerald"
+    },
+    {
+      "id": "emeraldglass",
+      "name": "Emerald Glass",
+      "nameAr": "Emerald Glass",
+      "tag": "Heritage",
+      "group": "Heritage",
+      "dark": true,
+      "glass": true,
+      "pattern": "zellige",
+      "nav": "dock",
+      "home": "hero",
+      "card": "glass",
+      "radius": 22,
+      "quran": "verse",
+      "pageAuto": "night",
+      "preview": {
+        "bg": "#06221D",
+        "card": "#0E3A31",
+        "ink": "#F3EEDD",
+        "accent": "#E6C36A",
+        "cta": "#F5DD92"
+      },
+      "tokens": "design/tokens/themes.json#/themes/emeraldglass"
+    },
+    {
+      "id": "mihrab",
+      "name": "Mihrab",
+      "nameAr": "المحراب",
+      "tag": "Lapis · Arches",
+      "group": "Heritage",
+      "dark": true,
+      "glass": false,
+      "pattern": "star8",
+      "nav": "dock",
+      "home": "dial",
+      "card": "solid",
+      "radius": 16,
+      "quran": "page",
+      "pageAuto": "night",
+      "preview": {
+        "bg": "#0F2347",
+        "card": "#16305D",
+        "ink": "#F4EBD6",
+        "accent": "#E0B653",
+        "cta": "#E0B653"
+      },
+      "tokens": "design/tokens/themes.json#/themes/mihrab"
+    },
+    {
+      "id": "andalus",
+      "name": "Andalus",
+      "nameAr": "الأندلس",
+      "tag": "Zellige · Moroccan",
+      "group": "Heritage",
+      "dark": false,
+      "glass": false,
+      "pattern": "zellige",
+      "nav": "top",
+      "home": "grid",
+      "card": "solid",
+      "radius": 0,
+      "quran": "verse",
+      "pageAuto": "cream",
+      "preview": {
+        "bg": "#F4ECE1",
+        "card": "#FFFDF8",
+        "ink": "#2B1E17",
+        "accent": "#B5532E",
+        "cta": "#0F6B57"
+      },
+      "tokens": "design/tokens/themes.json#/themes/andalus"
+    },
+    {
+      "id": "qalam",
+      "name": "Qalam & Ink",
+      "nameAr": "القلم والحبر",
+      "tag": "Calligraphic · Paper",
+      "group": "Heritage",
+      "dark": false,
+      "glass": false,
+      "pattern": "paper",
+      "nav": "tab",
+      "home": "stories",
+      "card": "flat",
+      "radius": 6,
+      "quran": "page",
+      "pageAuto": "cream",
+      "preview": {
+        "bg": "#F5F0E6",
+        "card": "#FBF8F1",
+        "ink": "#1E1B16",
+        "accent": "#1E1B16",
+        "cta": "#1E1B16"
+      },
+      "tokens": "design/tokens/themes.json#/themes/qalam"
+    },
+    {
+      "id": "minimal",
+      "name": "Noor Minimal",
+      "nameAr": "نور البسيط",
+      "tag": "Clean · Airy",
+      "group": "Modern",
+      "dark": false,
+      "glass": false,
+      "pattern": "none",
+      "nav": "tab",
+      "home": "hero",
+      "card": "flat",
+      "radius": 18,
+      "quran": "verse",
+      "pageAuto": "cream",
+      "preview": {
+        "bg": "#F6F5F1",
+        "card": "#FFFFFF",
+        "ink": "#16171A",
+        "accent": "#0F7A5C",
+        "cta": "#0F7A5C"
+      },
+      "tokens": "design/tokens/themes.json#/themes/minimal"
+    },
+    {
+      "id": "desert",
+      "name": "Desert Dune",
+      "nameAr": "كثبان الصحراء",
+      "tag": "Warm · Soft",
+      "group": "Modern",
+      "dark": false,
+      "glass": false,
+      "pattern": "dunes",
+      "nav": "tab",
+      "home": "bento",
+      "card": "shadow",
+      "radius": 28,
+      "quran": "verse",
+      "pageAuto": "cream",
+      "preview": {
+        "bg": "#EFE6DA",
+        "card": "#F8F2EA",
+        "ink": "#3B2F26",
+        "accent": "#C2763E",
+        "cta": "#C2763E"
+      },
+      "tokens": "design/tokens/themes.json#/themes/desert"
+    },
+    {
+      "id": "midnight",
+      "name": "Midnight Qiyam",
+      "nameAr": "قيام الليل",
+      "tag": "Night · Calm",
+      "group": "Modern",
+      "dark": true,
+      "glass": true,
+      "pattern": "stars",
+      "nav": "dock",
+      "home": "timeline",
+      "card": "glass",
+      "radius": 24,
+      "quran": "verse",
+      "pageAuto": "night",
+      "preview": {
+        "bg": "#0A0E1F",
+        "card": "#131A33",
+        "ink": "#E8ECFA",
+        "accent": "#9DB4FF",
+        "cta": "#9DB4FF"
+      },
+      "tokens": "design/tokens/themes.json#/themes/midnight"
+    },
+    {
+      "id": "clay",
+      "name": "Soft Clay",
+      "nameAr": "الطين الناعم",
+      "tag": "Tactile · Neumorphic",
+      "group": "Modern",
+      "dark": false,
+      "glass": false,
+      "pattern": "none",
+      "nav": "pill",
+      "home": "widgets",
+      "card": "clay",
+      "radius": 28,
+      "quran": "verse",
+      "pageAuto": "cream",
+      "preview": {
+        "bg": "#E7E3DE",
+        "card": "#E7E3DE",
+        "ink": "#3A3631",
+        "accent": "#5B8A72",
+        "cta": "#5B8A72"
+      },
+      "tokens": "design/tokens/themes.json#/themes/clay"
+    },
+    {
+      "id": "aurora",
+      "name": "Glass Aurora",
+      "nameAr": "الشفق الزجاجي",
+      "tag": "Futuristic · Glass",
+      "group": "Glass",
+      "dark": true,
+      "glass": true,
+      "pattern": "aurora",
+      "nav": "dock",
+      "home": "sky",
+      "card": "glass",
+      "radius": 26,
+      "quran": "verse",
+      "pageAuto": "night",
+      "preview": {
+        "bg": "#0E0B1A",
+        "card": "#182A55",
+        "ink": "#FFFFFF",
+        "accent": "#7CF0D0",
+        "cta": "#8DF2DA"
+      },
+      "tokens": "design/tokens/themes.json#/themes/aurora"
+    },
+    {
+      "id": "rosedusk",
+      "name": "Rose Dusk Glass",
+      "nameAr": "Rose Dusk Glass",
+      "tag": "Glass",
+      "group": "Glass",
+      "dark": false,
+      "glass": true,
+      "pattern": "arabesque",
+      "nav": "dock",
+      "home": "hero",
+      "card": "glass",
+      "radius": 24,
+      "quran": "verse",
+      "pageAuto": "cream",
+      "preview": {
+        "bg": "#F6E9EE",
+        "card": "#FFF7FA",
+        "ink": "#2B1A2A",
+        "accent": "#B24D7E",
+        "cta": "#D0627F"
+      },
+      "tokens": "design/tokens/themes.json#/themes/rosedusk"
+    },
+    {
+      "id": "sapphire",
+      "name": "Sapphire Glass",
+      "nameAr": "Sapphire Glass",
+      "tag": "Glass",
+      "group": "Glass",
+      "dark": false,
+      "glass": true,
+      "pattern": "hex",
+      "nav": "dock",
+      "home": "hero",
+      "card": "glass",
+      "radius": 24,
+      "quran": "verse",
+      "pageAuto": "cream",
+      "preview": {
+        "bg": "#E8F0FB",
+        "card": "#F6FAFF",
+        "ink": "#0F1B33",
+        "accent": "#2A5BD7",
+        "cta": "#3A7BF2"
+      },
+      "tokens": "design/tokens/themes.json#/themes/sapphire"
+    },
+    {
+      "id": "fajr",
+      "name": "Fajr Glow",
+      "nameAr": "Fajr Glow",
+      "tag": "Glass",
+      "group": "Glass",
+      "dark": false,
+      "glass": true,
+      "pattern": "star8",
+      "nav": "dock",
+      "home": "hero",
+      "card": "glass",
+      "radius": 24,
+      "quran": "verse",
+      "pageAuto": "cream",
+      "preview": {
+        "bg": "#FDF1E4",
+        "card": "#FFF9F2",
+        "ink": "#2A1A10",
+        "accent": "#C2611F",
+        "cta": "#F2A34E"
+      },
+      "tokens": "design/tokens/themes.json#/themes/fajr"
+    },
+    {
+      "id": "sky",
+      "name": "Living Sky",
+      "nameAr": "السماء الحية",
+      "tag": "Adaptive · Follows the sun",
+      "group": "Concept",
+      "dark": true,
+      "glass": true,
+      "pattern": "sky",
+      "nav": "pill",
+      "home": "sky",
+      "card": "glass",
+      "radius": 26,
+      "quran": "verse",
+      "pageAuto": "night",
+      "preview": {
+        "bg": "#10213F",
+        "card": "#FFFFFF",
+        "ink": "#FFFFFF",
+        "accent": "#FFD27A",
+        "cta": "#FFD27A"
+      },
+      "tokens": "design/tokens/themes.json#/themes/sky"
+    },
+    {
+      "id": "folio",
+      "name": "Folio Editorial",
+      "nameAr": "فوليو",
+      "tag": "Magazine · Swiss grid",
+      "group": "Concept",
+      "dark": false,
+      "glass": false,
+      "pattern": "none",
+      "nav": "top",
+      "home": "editorial",
+      "card": "rule",
+      "radius": 0,
+      "quran": "page",
+      "pageAuto": "cream",
+      "preview": {
+        "bg": "#F2F0EB",
+        "card": "#F2F0EB",
+        "ink": "#111111",
+        "accent": "#E2462B",
+        "cta": "#E2462B"
+      },
+      "tokens": "design/tokens/themes.json#/themes/folio"
+    },
+    {
+      "id": "kufic",
+      "name": "Square Kufic",
+      "nameAr": "الكوفي المربع",
+      "tag": "Brutalist · Geometric",
+      "group": "Concept",
+      "dark": false,
+      "glass": false,
+      "pattern": "kufic",
+      "nav": "tab",
+      "home": "widgets",
+      "card": "block",
+      "radius": 0,
+      "quran": "verse",
+      "pageAuto": "cream",
+      "preview": {
+        "bg": "#FFFFFF",
+        "card": "#FFFFFF",
+        "ink": "#000000",
+        "accent": "#D7261E",
+        "cta": "#D7261E"
+      },
+      "tokens": "design/tokens/themes.json#/themes/kufic"
+    },
+    {
+      "id": "bloom",
+      "name": "Little Bloom",
+      "nameAr": "براعم",
+      "tag": "Kids · Playful",
+      "group": "Concept",
+      "dark": false,
+      "glass": false,
+      "pattern": "dots",
+      "nav": "fab",
+      "home": "grid",
+      "card": "chunky",
+      "radius": 30,
+      "quran": "verse",
+      "pageAuto": "cream",
+      "preview": {
+        "bg": "#FFF6EC",
+        "card": "#FFFFFF",
+        "ink": "#2D2350",
+        "accent": "#FF7A59",
+        "cta": "#FF7A59"
+      },
+      "tokens": "design/tokens/themes.json#/themes/bloom"
+    },
+    {
+      "id": "contrast",
+      "name": "High Contrast",
+      "nameAr": "تباين عالٍ",
+      "tag": "Accessible · Bold",
+      "group": "Concept",
+      "dark": true,
+      "glass": false,
+      "pattern": "none",
+      "nav": "tab",
+      "home": "list",
+      "card": "outline",
+      "radius": 10,
+      "quran": "verse",
+      "pageAuto": "night",
+      "preview": {
+        "bg": "#000000",
+        "card": "#0D0D0D",
+        "ink": "#FFFFFF",
+        "accent": "#FFE14D",
+        "cta": "#FFE14D"
+      },
+      "tokens": "design/tokens/themes.json#/themes/contrast"
+    },
+    {
+      "id": "ramadan",
+      "name": "Ramadan Nights",
+      "nameAr": "ليالي رمضان",
+      "tag": "Seasonal · Lanterns",
+      "group": "Seasonal",
+      "dark": true,
+      "glass": false,
+      "pattern": "stars",
+      "nav": "fab",
+      "home": "stories",
+      "card": "shadow",
+      "radius": 22,
+      "quran": "verse",
+      "pageAuto": "night",
+      "preview": {
+        "bg": "#1A0F2E",
+        "card": "#26173F",
+        "ink": "#FCEFD6",
+        "accent": "#FFB547",
+        "cta": "#FFB547"
+      },
+      "tokens": "design/tokens/themes.json#/themes/ramadan"
+    }
+  ]
+}

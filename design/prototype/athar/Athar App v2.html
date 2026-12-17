@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Athar أثر — Islamic & Quran App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Amiri+Quran&family=DM+Sans:opsz,wght@9..40,300..700&family=Manrope:wght@300..800&family=Newsreader:opsz,wght@6..72,300..600&family=Sora:wght@300..700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: 'Manrope', sans-serif; overflow: hidden; }
+  #root { height: 100%; }
+  button { font-family: inherit; }
+  .press { transition: transform .12s ease, opacity .12s; }
+  .press:active { transform: scale(.97); }
+  .twinkle { animation: tw 3.4s ease-in-out infinite; }
+  @keyframes tw { 0%,100% { opacity: .25 } 50% { opacity: .95 } }
+  .shimmer { animation: tw 2.4s ease-in-out infinite; }
+  .ringpulse { animation: rp .6s ease-out forwards; }
+  @keyframes rp { from { transform: scale(1); opacity: .7 } to { transform: scale(1.16); opacity: 0 } }
+  .countpop { animation: cp .18s ease-out; }
+  @keyframes cp { from { transform: scale(1.08) } to { transform: none } }
+  .sheetin { animation: si .28s cubic-bezier(.2,.8,.2,1); }
+  @keyframes si { from { transform: translateY(30px); opacity: 0 } to { transform: none; opacity: 1 } }
+  .audiobar { animation: ab 3.2s linear forwards; }
+  @keyframes ab { from { width: 0 } to { width: 100% } }
+  .turnL { animation: tl .22s ease-in forwards; } .turnR { animation: tr .22s ease-in forwards; }
+  @keyframes tl { to { transform: translateX(40%); opacity: 0 } }
+  @keyframes tr { to { transform: translateX(-40%); opacity: 0 } }
+  .screen-in { animation: sc .3s ease-out; }
+  @keyframes sc { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+  .spin { animation: spin 12s linear infinite; } @keyframes spin { to { transform: rotate(360deg) } }
+  .eq { animation: eq .9s ease-in-out infinite alternate; transform-origin: bottom; } @keyframes eq { from { transform: scaleY(.4) } to { transform: scaleY(1.15) } }
+  .orb { position: absolute; width: 260px; height: 260px; border-radius: 50%; filter: blur(70px); opacity: .35; }
+  .o1 { left: -80px; top: 80px; animation: d1 18s ease-in-out infinite alternate; }
+  .o2 { right: -90px; top: 360px; animation: d2 22s ease-in-out infinite alternate; }
+  .o3 { left: 40px; bottom: -80px; animation: d1 26s ease-in-out infinite alternate-reverse; }
+  @keyframes d1 { to { transform: translate(90px, 120px) scale(1.2) } }
+  @keyframes d2 { to { transform: translate(-110px, -90px) scale(.9) } }
+  .noscroll::-webkit-scrollbar, .mushaf-scroll::-webkit-scrollbar { display: none; }
+  .noscroll, .mushaf-scroll { scrollbar-width: none; }
+  input::placeholder { color: inherit; opacity: .6; }
+  .rail button { font-family: 'Manrope', sans-serif; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script>window.ThemeCtx = React.createContext(null);</script>
+<script type="text/babel" src="tweaks_panel.jsx"></script>
+<script type="text/babel" src="app/data.jsx"></script>
+<script type="text/babel" src="app/data2.jsx"></script>
+<script type="text/babel" src="app/ui.jsx"></script>
+<script type="text/babel" src="app/hero.jsx"></script>
+<script type="text/babel" src="app/screens-home.jsx"></script>
+<script type="text/babel" src="app/reader.jsx"></script>
+<script type="text/babel" src="app/screens-tools.jsx"></script>
+<script type="text/babel" src="app/library.jsx"></script>
+<script type="text/babel" src="app/features.jsx"></script>
+
+<script type="text/babel">
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "theme": "aurora",
+  "homeLayout": "hero",
+  "nav": "floating",
+  "tabSet": "athar",
+  "heroArt": "palace",
+  "skyMode": "theme",
+  "readMode": "printed",
+  "edition": "qaloon",
+  "frame": "ornate",
+  "pageColor": "auto"
+}/*EDITMODE-END*/;
+
+const FULL = ['reader', 'printed', 'tasbih', 'qibla'];
+const SCREEN_GROUPS = [
+  ['Core', [['home', 'Today'], ['quran', 'Quran index'], ['printed', 'Printed Mushaf'], ['reader', 'Text Mushaf + Tafsir'], ['library', 'Library']]],
+  ['Worship', [['athar', 'Athar · Istighfar'], ['prayers', 'Prayer tracker'], ['adhkar', 'Adhkar'], ['tasbih', 'Tasbih'], ['qibla', 'Qibla']]],
+  ['More', [['audio', 'Audio & reciters'], ['alerts', 'Reminders'], ['calendar', 'Calendar · Ramadan'], ['charity', 'Zakat & Charity'], ['community', 'Community'], ['mosques', 'Mosques & art'], ['share', 'Share studio'], ['tools', 'Tools hub'], ['more', 'Menu / Settings']]],
+];
+
+function useStored(key, init) {
+  const [v, setV] = React.useState(() => { try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : init; } catch { return init; } });
+  React.useEffect(() => { localStorage.setItem(key, JSON.stringify(v)); }, [v]);
+  return [v, setV];
+}
+
+function Phone({ children, dark }) {
+  const [hhmm, setH] = React.useState('');
+  React.useEffect(() => { const f = () => { const d = new Date(Date.now() + 4 * 3600e3); setH(d.getUTCHours() + ':' + String(d.getUTCMinutes()).padStart(2, '0')); }; f(); const id = setInterval(f, 20000); return () => clearInterval(id); }, []);
+  const c = dark ? '#fff' : '#111';
+  return (
+    <div style={{ width: 390, height: 844, borderRadius: 56, position: 'relative', background: '#111', boxShadow: '0 0 0 11px #1a1a1a, 0 0 0 12px #3a3a3a, 0 40px 80px -30px rgba(0,0,0,.6)' }}>
+      <div style={{ position: 'absolute', inset: 0, borderRadius: 56, overflow: 'hidden' }}>
+        {children}
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 50, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 34px 0 40px', zIndex: 50, pointerEvents: 'none', color: c, font: "600 16px -apple-system, 'SF Pro Text', sans-serif" }}>
+          <span>{hhmm}</span>
+          <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <svg width="18" height="11" viewBox="0 0 18 11" fill={c}><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="6" rx="1"/><rect x="10" y="2.5" width="3" height="8.5" rx="1"/><rect x="15" y="0" width="3" height="11" rx="1"/></svg>
+            <span style={{ width: 25, height: 12, borderRadius: 4, border: `1.2px solid ${c}`, opacity: .9, padding: 1.5, display: 'flex' }}><span style={{ width: '78%', background: c, borderRadius: 2 }} /></span>
+          </span>
+        </div>
+        <div style={{ position: 'absolute', top: 11, left: '50%', marginLeft: -62, width: 124, height: 36, borderRadius: 20, background: '#000', zIndex: 51 }} />
+        <div style={{ position: 'absolute', bottom: 8, left: '50%', marginLeft: -68, width: 136, height: 5, borderRadius: 9, background: c, opacity: .55, zIndex: 51, pointerEvents: 'none' }} />
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [tw, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const base = THEMES[tw.theme] || THEMES.aurora;
+  const theme = { ...base, art: tw.heroArt, skyMode: tw.skyMode };
+  const [route, setRoute] = useStored('athar.route', { s: 'home', p: {} });
+  const [last, setLast] = useStored('athar.last', { page: 293 });
+  const [count, setCount] = useStored('athar.count', 12840);
+  const [today, setToday] = useStored('athar.today', 96);
+  const [bookmarks, setBookmarks] = useStored('athar.bm', ['18:1:293']);
+  const pageColor = tw.pageColor === 'auto' ? base.pageAuto : tw.pageColor;
+  const go = (s, p = {}) => {
+    if (s === 'reader' && tw.readMode === 'printed' && !p.text && !p.forceText) {
+      const pg = p.page || last.page;
+      if (EDITIONS[tw.edition].pages.includes(pg) || tw.edition === 'madani') { setRoute({ s: 'printed', p: { page: EDITIONS.madani.pages.includes(pg) ? pg : 1 } }); return; }
+    }
+    setRoute({ s, p });
+  };
+  const goText = (s, p) => setRoute({ s, p: { ...p, text: true } });
+  const toggleBookmark = (k) => setBookmarks(bookmarks.includes(k) ? bookmarks.filter((b) => b !== k) : [...bookmarks, k]);
+  const s = route.s;
+  const tabs = TAB_SETS[tw.tabSet].tabs;
+  const tabIds = tabs.map((x) => x[0]);
+  const tab = tabIds.includes(s) ? s : (['reader', 'printed'].includes(s) && tabIds.includes('quran')) ? 'quran' : 'home';
+  const applyPreset = (k) => setTweak(Object.fromEntries(Object.entries(PRESETS[k]).filter(([kk]) => kk !== 'label')));
+
+  const [vp, setVp] = React.useState({ w: window.innerWidth, h: window.innerHeight });
+  React.useEffect(() => { const f = () => setVp({ w: window.innerWidth, h: window.innerHeight }); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
+  const scale = Math.min(1, (vp.h - 40) / 870, (vp.w - 40) / 420);
+  const wide = vp.w > 1120;
+
+  let body;
+  if (s === 'printed') body = <PrintedReader key={tw.edition + (route.p.page || 1)} go={(x, p) => x === 'reader' ? goText('reader', p) : go(x, p)} startPage={route.p.page || 1} edition={tw.edition}
+    pageColor={pageColor} setPageColor={(v) => setTweak('pageColor', v)} frameStyle={tw.frame} setLast={setLast} />;
+  else if (s === 'reader') body = <MushafReader key={route.p.page || last.page} go={go} startPage={route.p.page || last.page} pageColor={pageColor}
+    setPageColor={(v) => setTweak('pageColor', v)} bookmarks={bookmarks} toggleBookmark={toggleBookmark} setLast={setLast} nav={tw.nav} frameStyle={tw.frame} />;
+  else if (s === 'tasbih') body = <TasbihScreen go={go} />;
+  else if (s === 'qibla') body = <QiblaScreen go={go} />;
+  else {
+    const home = tw.homeLayout === 'skies' ? <HomeSkies go={go} last={last} count={count} /> : tw.homeLayout === 'hero' ? <HomeHero go={go} last={last} count={count} /> : <HomeDashboard go={go} last={last} count={count} />;
+    const inner = {
+      home,
+      quran: <QuranIndex go={go} last={last} bookmarks={bookmarks} />,
+      athar: <AtharScreen go={go} count={count} setCount={setCount} today={today} setToday={setToday} />,
+      adhkar: <AdhkarScreen go={go} />,
+      library: <LibraryScreen go={go} edition={tw.edition} setEdition={(v) => setTweak('edition', v)} />,
+      prayers: <PrayersScreen go={go} />,
+      community: <CommunityScreen go={go} />,
+      charity: <CharityScreen go={go} />,
+      mosques: <GalleryScreen go={go} art={tw.heroArt} setArt={(v) => setTweak('heroArt', v)} />,
+      audio: <AudioScreen go={go} />,
+      alerts: <RemindersScreen go={go} />,
+      calendar: <CalendarScreen go={go} />,
+      share: <ShareStudio go={go} count={count} />,
+      tools: <ToolsScreen go={go} />,
+      more: <MoreScreen go={go} themeId={tw.theme} setTheme={(v) => setTweak('theme', v)} pageColor={pageColor} setPageColor={(v) => setTweak('pageColor', v)} nav={tw.nav} />,
+    }[s] || home;
+    body = (
+      <>
+        <GlassBackdrop />
+        <div className="noscroll" key={s} style={{ position: 'absolute', inset: 0, overflowY: 'auto', paddingBottom: tw.nav === 'drawer' ? 40 : 112 }}>
+          <div className="screen-in">{inner}</div>
+        </div>
+      </>
+    );
+  }
+  const statusDark = s === 'printed' || s === 'reader' ? (pageColor === 'night' || pageColor === 'dusk') : (s === 'home' || s === 'tasbih' || s === 'qibla') ? (theme.dark || (ARTS[tw.heroArt] || {}).src || tw.skyMode === 'prayer') : theme.dark;
+  const railInk = base.dark ? '#DCD6C8' : '#3A3226';
+  const stageBg = base.mesh ? base.mesh : base.dark ? '#141A28' : '#E9E4DA';
+
+  return (
+    <ThemeCtx.Provider value={theme}>
+      <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 48, background: stageBg, transition: 'background .5s' }}>
+        {wide && (
+          <div className="rail noscroll" style={{ width: 270, maxHeight: '94vh', overflowY: 'auto', color: railInk }}>
+            <div style={{ font: "700 34px 'Amiri', serif", color: base.dark ? '#F3E3B5' : base.title, lineHeight: 1 }}>أثر <span style={{ font: "600 13px 'Manrope'", letterSpacing: '.2em', opacity: .7 }}>ATHAR</span></div>
+            <div style={{ font: "600 11px 'Manrope'", letterSpacing: '.14em', textTransform: 'uppercase', opacity: .6, margin: '20px 0 8px' }}>One-tap presets</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {Object.entries(PRESETS).map(([k, p]) => (
+                <button key={k} onClick={() => applyPreset(k)} style={{ padding: '7px 11px', borderRadius: 999, border: `1px solid ${base.dark ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.12)'}`, background: base.dark ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.6)', backdropFilter: 'blur(10px)', color: 'inherit', font: "600 12px 'Manrope'", cursor: 'pointer' }}>{p.label}</button>
+              ))}
+            </div>
+            <div style={{ font: "600 11px 'Manrope'", letterSpacing: '.14em', textTransform: 'uppercase', opacity: .6, margin: '20px 0 8px' }}>Themes · {Object.keys(THEMES).length}</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7 }}>
+              {Object.values(THEMES).map((th) => (
+                <button key={th.id} onClick={() => setTweak('theme', th.id)} style={{ textAlign: 'left', padding: 7, borderRadius: 14, cursor: 'pointer', font: "600 11.5px 'Manrope'", color: 'inherit',
+                  border: `1.5px solid ${tw.theme === th.id ? base.accent : 'transparent'}`, background: base.dark ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.55)', backdropFilter: 'blur(10px)' }}>
+                  <span style={{ display: 'block', height: 34, borderRadius: 9, marginBottom: 5, background: th.mesh || `linear-gradient(135deg, ${th.sky1}, ${th.sky2} 60%, ${th.accent})`, position: 'relative', overflow: 'hidden' }}>
+                    {th.glass && <span style={{ position: 'absolute', left: 6, right: 14, bottom: 5, height: 12, borderRadius: 5, background: th.dark ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.6)', border: '1px solid rgba(255,255,255,.4)' }} />}
+                    <span style={{ position: 'absolute', right: 5, top: 5, width: 10, height: 10, borderRadius: 9, background: th.accent }} />
+                  </span>
+                  {th.name}
+                </button>
+              ))}
+            </div>
+            <div style={{ font: "400 12.5px/1.5 'Manrope'", opacity: .75, marginTop: 12 }}>{base.note}</div>
+          </div>
+        )}
+        <div style={{ width: 390 * scale, height: 844 * scale, flex: 'none' }}>
+          <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left' }}>
+            <Phone dark={statusDark}>
+              <div style={{ position: 'absolute', inset: 0, background: theme.bg, fontFamily: theme.body }} data-screen-label={s}>
+                {body}
+                {!FULL.includes(s) && <TabBar2 variant={tw.nav} tabs={tabs} tab={tab} go={go} />}
+                {tw.nav === 'drawer' && !FULL.includes(s) && s !== 'more' && (
+                  <div style={{ position: 'absolute', right: 16, bottom: 30, zIndex: 20, display: 'flex', gap: 8 }}>
+                    <button onClick={() => go('more')} style={{ width: 48, height: 48, borderRadius: 99, border: `1px solid ${theme.line}`, background: theme.tabBg, backdropFilter: 'blur(18px)', color: theme.ink, display: 'grid', placeItems: 'center', cursor: 'pointer' }}><Icon name="menu" size={20} /></button>
+                    <button onClick={() => go('reader')} style={{ height: 48, padding: '0 18px', borderRadius: 999, border: 0, cursor: 'pointer', background: theme.cta, color: theme.ctaInk, font: `700 14px ${theme.body}`, display: 'flex', gap: 8, alignItems: 'center', boxShadow: '0 12px 24px -10px rgba(0,0,0,.4)' }}><Icon name="book" size={18} />Mushaf</button>
+                  </div>
+                )}
+              </div>
+            </Phone>
+          </div>
+        </div>
+        {wide && (
+          <div className="rail noscroll" style={{ width: 210, maxHeight: '94vh', overflowY: 'auto' }}>
+            {SCREEN_GROUPS.map(([g, items]) => (
+              <div key={g} style={{ marginBottom: 12 }}>
+                <div style={{ font: "600 11px 'Manrope'", letterSpacing: '.14em', textTransform: 'uppercase', opacity: .6, color: railInk, margin: '0 0 4px 10px' }}>{g}</div>
+                {items.map(([id, l]) => (
+                  <button key={id} onClick={() => id === 'reader' ? goText('reader', {}) : go(id)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '7px 10px', borderRadius: 10, border: 0, cursor: 'pointer', font: "600 13px 'Manrope'",
+                    background: s === id ? (base.dark ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.7)') : 'transparent', color: s === id ? base.accent : railInk, backdropFilter: s === id ? 'blur(10px)' : 'none' }}>{l}</button>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <TweaksPanel>
+        <TweakSection label="Preset">
+          <TweakSelect label="Reproduce app" value="" onChange={(v) => v && applyPreset(v)} options={[{ value: '', label: 'Choose…' }, ...Object.entries(PRESETS).map(([k, p]) => ({ value: k, label: p.label }))]} />
+        </TweakSection>
+        <TweakSection label="Style">
+          <TweakSelect label="Theme" value={tw.theme} onChange={(v) => setTweak('theme', v)} options={Object.values(THEMES).map((t) => ({ value: t.id, label: (t.glass ? '✦ ' : '') + t.name }))} />
+          <TweakSelect label="Hero artwork" value={tw.heroArt} onChange={(v) => setTweak('heroArt', v)} options={Object.entries(ARTS).map(([k, a]) => ({ value: k, label: a.name }))} />
+          <TweakRadio label="Sky colour" value={tw.skyMode} onChange={(v) => setTweak('skyMode', v)} options={[{ value: 'theme', label: 'Theme' }, { value: 'prayer', label: 'By prayer time' }]} />
+        </TweakSection>
+        <TweakSection label="Layout">
+          <TweakRadio label="Home" value={tw.homeLayout} onChange={(v) => setTweak('homeLayout', v)} options={[{ value: 'skies', label: 'Five Skies' }, { value: 'hero', label: 'Hero' }, { value: 'dashboard', label: 'Dashboard' }]} />
+          <TweakSelect label="Navigation" value={tw.nav} onChange={(v) => setTweak('nav', v)} options={[{ value: 'skies', label: 'Glass dock (Five Skies)' }, { value: 'floating', label: 'Floating pill' }, { value: 'classic', label: 'Classic tab bar' }, { value: 'drawer', label: 'Mushaf-first (Golden Quran)' }]} />
+          <TweakRadio label="Tabs" value={tw.tabSet} onChange={(v) => setTweak('tabSet', v)} options={Object.entries(TAB_SETS).map(([k, x]) => ({ value: k, label: x.name }))} />
+        </TweakSection>
+        <TweakSection label="Quran">
+          <TweakRadio label="Read as" value={tw.readMode} onChange={(v) => setTweak('readMode', v)} options={[{ value: 'printed', label: 'Printed pages' }, { value: 'text', label: 'Text + tafsir' }]} />
+          <TweakSelect label="Printed edition" value={tw.edition} onChange={(v) => setTweak('edition', v)} options={Object.entries(EDITIONS).filter(([, e]) => e.ok).map(([k, e]) => ({ value: k, label: e.name }))} />
+          <TweakRadio label="Frame" value={tw.frame} onChange={(v) => setTweak('frame', v)} options={[{ value: 'ornate', label: 'Ornate' }, { value: 'classic', label: 'Classic' }, { value: 'minimal', label: 'Minimal' }]} />
+          <TweakSelect label="Page colour" value={tw.pageColor} onChange={(v) => setTweak('pageColor', v)} options={[{ value: 'auto', label: 'Match theme' }, ...Object.entries(PAGE_COLORS).map(([k, c]) => ({ value: k, label: c.name }))]} />
+        </TweakSection>
+      </TweaksPanel>
+    </ThemeCtx.Provider>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

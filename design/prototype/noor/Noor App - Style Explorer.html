@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Noor — Islamic & Quran App Style Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Amiri+Quran&family=DM+Sans:opsz,wght@9..40,300..700&family=Manrope:wght@300..800&family=Newsreader:opsz,wght@6..72,400..600&family=Sora:wght@300..700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { background: #E9E4DA; font-family: 'Manrope', sans-serif; overflow: hidden; }
+  #root { height: 100%; }
+  button { font-family: inherit; }
+  .press { transition: transform .12s ease, opacity .12s; }
+  .press:active { transform: scale(.97); }
+  .twinkle { animation: tw 3.4s ease-in-out infinite; }
+  @keyframes tw { 0%,100% { opacity: .25 } 50% { opacity: .95 } }
+  .ringpulse { animation: rp .6s ease-out forwards; }
+  @keyframes rp { from { transform: scale(1); opacity: .7 } to { transform: scale(1.16); opacity: 0 } }
+  .countpop { animation: cp .18s ease-out; }
+  @keyframes cp { from { transform: scale(1.08) } to { transform: none } }
+  .sheetin { animation: si .28s cubic-bezier(.2,.8,.2,1); }
+  @keyframes si { from { transform: translateY(30px); opacity: 0 } to { transform: none; opacity: 1 } }
+  .audiobar { animation: ab 3.2s linear forwards; }
+  @keyframes ab { from { width: 0 } to { width: 100% } }
+  .turnL { animation: tl .22s ease-in forwards; } .turnR { animation: tr .22s ease-in forwards; }
+  @keyframes tl { to { transform: translateX(40%); opacity: 0 } }
+  @keyframes tr { to { transform: translateX(-40%); opacity: 0 } }
+  .screen-in { animation: sc .28s ease-out; }
+  @keyframes sc { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+  .noscroll::-webkit-scrollbar, .mushaf-scroll::-webkit-scrollbar { display: none; }
+  .noscroll, .mushaf-scroll { scrollbar-width: none; }
+  input::placeholder { color: inherit; opacity: .7; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script>window.ThemeCtx = React.createContext(null);</script>
+<script type="text/babel" src="tweaks_panel.jsx"></script>
+<script type="text/babel" src="app/data.jsx"></script>
+<script type="text/babel" src="app/ui.jsx"></script>
+<script type="text/babel" src="app/screens-home.jsx"></script>
+<script type="text/babel" src="app/reader.jsx"></script>
+<script type="text/babel" src="app/screens-tools.jsx"></script>
+
+<script type="text/babel">
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "theme": "oasis",
+  "homeLayout": "hero",
+  "nav": "floating",
+  "frame": "minimal",
+  "pageColor": "mint"
+}/*EDITMODE-END*/;
+
+const BODY_FONT = { night: "'Manrope', sans-serif", golden: "'Manrope', sans-serif", oasis: "'DM Sans', sans-serif", tayiba: "'DM Sans', sans-serif" };
+const FULL = ['reader', 'tasbih', 'qibla'];
+const SCREENS = [
+  ['home', 'Today'], ['quran', 'Quran index'], ['reader', 'Golden Mushaf'], ['athar', 'Athar · Istighfar'],
+  ['adhkar', 'Adhkar'], ['tasbih', 'Tasbih'], ['qibla', 'Qibla'], ['more', 'Menu / Settings'],
+];
+const STYLE_NOTES = {
+  night: ['Reference: night-sky companion app', 'Deep navy canvas, gold CTAs, serif titles, illustrated mosque skyline with glowing windows and twinkling stars.'],
+  golden: ['Reference: Golden Quran (المصحف الذهبي)', 'Cream paper, ochre gold, Amiri display. Mushaf-first: in Drawer nav the app opens straight onto the page.'],
+  oasis: ['Your app: Athar — optimised', 'Keeps sand + mosque green + deep-brown CTA; adds hierarchy, a real tap ring and milestone rail instead of the 3D intro.'],
+  tayiba: ['Your app: Quran Tayiba — optimised', 'Keeps the calm white + bronze. Fixes: 6 tabs → 5, truncated labels, dense greeting, status-banner noise.'],
+};
+
+function useStored(key, init) {
+  const [v, setV] = React.useState(() => { try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : init; } catch { return init; } });
+  React.useEffect(() => { localStorage.setItem(key, JSON.stringify(v)); }, [v]);
+  return [v, setV];
+}
+
+function Phone({ children, dark }) {
+  const [hhmm, setH] = React.useState('');
+  React.useEffect(() => { const f = () => { const d = new Date(Date.now() + 4 * 3600e3); setH(d.getUTCHours() + ':' + String(d.getUTCMinutes()).padStart(2, '0')); }; f(); const id = setInterval(f, 20000); return () => clearInterval(id); }, []);
+  const c = dark ? '#fff' : '#111';
+  return (
+    <div style={{ width: 390, height: 844, borderRadius: 56, padding: 0, position: 'relative', background: '#111', boxShadow: '0 0 0 11px #1a1a1a, 0 0 0 12px #3a3a3a, 0 40px 80px -30px rgba(40,30,10,.5)' }}>
+      <div style={{ position: 'absolute', inset: 0, borderRadius: 56, overflow: 'hidden' }}>
+        {children}
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 50, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 34px 0 40px', zIndex: 50, pointerEvents: 'none', color: c, font: "600 16px -apple-system, 'SF Pro Text', sans-serif" }}>
+          <span>{hhmm}</span>
+          <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <svg width="18" height="11" viewBox="0 0 18 11" fill={c}><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="6" rx="1"/><rect x="10" y="2.5" width="3" height="8.5" rx="1"/><rect x="15" y="0" width="3" height="11" rx="1"/></svg>
+            <span style={{ width: 25, height: 12, borderRadius: 4, border: `1.2px solid ${c}`, opacity: .9, padding: 1.5, display: 'flex' }}><span style={{ width: '78%', background: c, borderRadius: 2 }} /></span>
+          </span>
+        </div>
+        <div style={{ position: 'absolute', top: 11, left: '50%', marginLeft: -62, width: 124, height: 36, borderRadius: 20, background: '#000', zIndex: 51 }} />
+        <div style={{ position: 'absolute', bottom: 8, left: '50%', marginLeft: -68, width: 136, height: 5, borderRadius: 9, background: c, opacity: .55, zIndex: 51, pointerEvents: 'none' }} />
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [tw, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const base = THEMES[tw.theme] || THEMES.night;
+  const theme = { ...base, body: BODY_FONT[base.id] };
+  const [route, setRoute] = useStored('noor.route', { s: 'home', p: {} });
+  const [last, setLast] = useStored('noor.last', { page: 293 });
+  const [count, setCount] = useStored('noor.count', 12840);
+  const [today, setToday] = useStored('noor.today', 96);
+  const [bookmarks, setBookmarks] = useStored('noor.bm', ['18:1:293']);
+  const pageColor = tw.pageColor === 'auto' ? base.pageAuto : tw.pageColor;
+  const go = (s, p = {}) => setRoute({ s, p });
+  const toggleBookmark = (k) => setBookmarks(bookmarks.includes(k) ? bookmarks.filter((b) => b !== k) : [...bookmarks, k]);
+  const s = route.s;
+  const tab = TABS.find((x) => x.id === s) ? s : s === 'reader' ? 'quran' : s === 'tasbih' ? 'adhkar' : 'home';
+
+  // scale phone to fit viewport
+  const [scale, setScale] = React.useState(1);
+  React.useEffect(() => { const f = () => setScale(Math.min(1, (window.innerHeight - 40) / 870, (window.innerWidth - 40) / 420)); f(); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
+  const wide = window.innerWidth > 1080;
+
+  let body;
+  if (s === 'reader') body = <MushafReader key={route.p.page || last.page} go={go} startPage={route.p.page || last.page} pageColor={pageColor}
+    setPageColor={(v) => setTweak('pageColor', v)} bookmarks={bookmarks} toggleBookmark={toggleBookmark} setLast={setLast} nav={tw.nav} frameStyle={tw.frame} />;
+  else if (s === 'tasbih') body = <TasbihScreen go={go} />;
+  else if (s === 'qibla') body = <QiblaScreen go={go} />;
+  else {
+    const inner = {
+      home: tw.homeLayout === 'hero' ? <HomeHero go={go} last={last} count={count} /> : <HomeDashboard go={go} last={last} count={count} />,
+      quran: <QuranIndex go={go} last={last} bookmarks={bookmarks} />,
+      athar: <AtharScreen go={go} count={count} setCount={setCount} today={today} setToday={setToday} />,
+      adhkar: <AdhkarScreen go={go} />,
+      more: <MoreScreen go={go} themeId={tw.theme} setTheme={(v) => setTweak('theme', v)} pageColor={pageColor} setPageColor={(v) => setTweak('pageColor', v)} nav={tw.nav} />,
+    }[s];
+    body = (
+      <div className="noscroll" key={s} style={{ position: 'absolute', inset: 0, overflowY: 'auto', background: `linear-gradient(180deg, ${theme.bgTop}, ${theme.bg} 320px)`,
+        paddingBottom: tw.nav === 'drawer' ? 40 : 110 }}>
+        <div className="screen-in">{inner}</div>
+      </div>
+    );
+  }
+  const statusDark = s === 'reader' ? (pageColor === 'night' || pageColor === 'dusk') : theme.dark;
+  const note = STYLE_NOTES[base.id];
+
+  return (
+    <ThemeCtx.Provider value={theme}>
+      <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 56, background: base.dark ? '#141A28' : '#E9E4DA', transition: 'background .4s' }}>
+        {wide && (
+          <div style={{ width: 250, color: base.dark ? '#D9D3C4' : '#3A3226' }}>
+            <div style={{ font: "600 11px 'Manrope'", letterSpacing: '.14em', textTransform: 'uppercase', opacity: .6 }}>Style</div>
+            <div style={{ font: `${base.displayWeight} 30px/1.1 ${base.display}`, margin: '6px 0 8px', color: base.dark ? '#F3EFE6' : base.title }}>{base.name}</div>
+            <div style={{ font: "600 13px 'Manrope'", color: base.accent }}>{note[0]}</div>
+            <div style={{ font: "400 14px/1.55 'Manrope'", opacity: .75, marginTop: 8, textWrap: 'pretty' }}>{note[1]}</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 22 }}>
+              {Object.values(THEMES).map((th) => (
+                <button key={th.id} onClick={() => setTweak('theme', th.id)} style={{ textAlign: 'left', padding: 10, borderRadius: 12, cursor: 'pointer', font: "600 12px 'Manrope'",
+                  border: `1.5px solid ${tw.theme === th.id ? base.accent : 'transparent'}`, background: base.dark ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.6)', color: 'inherit' }}>
+                  <span style={{ display: 'flex', gap: 4, marginBottom: 6 }}>{[th.bg, th.accent, th.ink].map((c) => <i key={c} style={{ width: 14, height: 14, borderRadius: 99, background: c, border: '1px solid rgba(0,0,0,.12)' }} />)}</span>
+                  {th.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div style={{ width: 390 * scale, height: 844 * scale }}>
+          <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left' }}>
+            <Phone dark={statusDark}>
+              <div style={{ position: 'absolute', inset: 0, background: theme.bg, fontFamily: theme.body }} data-screen-label={s}>
+                {body}
+                {!FULL.includes(s) && <TabBar style={tw.nav} tab={tab} go={go} />}
+                {tw.nav === 'drawer' && !['reader', 'more'].includes(s) && (
+                  <button onClick={() => go('reader')} style={{ position: 'absolute', right: 16, bottom: 30, zIndex: 20, height: 48, padding: '0 18px', borderRadius: 999, border: 0, cursor: 'pointer',
+                    background: theme.cta, color: theme.ctaInk, font: `700 14px ${theme.body}`, display: 'flex', gap: 8, alignItems: 'center', boxShadow: '0 12px 24px -10px rgba(0,0,0,.4)' }}>
+                    <Icon name="book" size={18} />Mushaf
+                  </button>
+                )}
+              </div>
+            </Phone>
+          </div>
+        </div>
+        {wide && (
+          <div style={{ width: 200, display: 'grid', gap: 4 }}>
+            <div style={{ font: "600 11px 'Manrope'", letterSpacing: '.14em', textTransform: 'uppercase', opacity: .6, color: base.dark ? '#D9D3C4' : '#3A3226', marginBottom: 6 }}>Screens</div>
+            {SCREENS.map(([id, l], i) => (
+              <button key={id} onClick={() => go(id)} style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 10, border: 0, cursor: 'pointer', font: "600 13.5px 'Manrope'",
+                background: s === id ? (base.dark ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.75)') : 'transparent', color: s === id ? base.accent : (base.dark ? '#D9D3C4' : '#3A3226') }}>
+                <span style={{ opacity: .45, marginRight: 10, fontVariantNumeric: 'tabular-nums' }}>{String(i + 1).padStart(2, '0')}</span>{l}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <TweaksPanel>
+        <TweakSection label="Style">
+          <TweakSelect label="Theme" value={tw.theme} onChange={(v) => setTweak('theme', v)}
+            options={Object.values(THEMES).map((t) => ({ value: t.id, label: t.name }))} />
+        </TweakSection>
+        <TweakSection label="Layout">
+          <TweakRadio label="Home" value={tw.homeLayout} onChange={(v) => setTweak('homeLayout', v)} options={[{ value: 'hero', label: 'Sky hero' }, { value: 'dashboard', label: 'Dashboard' }]} />
+          <TweakRadio label="Navigation" value={tw.nav} onChange={(v) => { setTweak('nav', v); if (v === 'drawer') go('reader'); }} options={[{ value: 'floating', label: 'Pill' }, { value: 'classic', label: 'Tab bar' }, { value: 'drawer', label: 'Mushaf' }]} />
+        </TweakSection>
+        <TweakSection label="Mushaf">
+          <TweakRadio label="Frame" value={tw.frame} onChange={(v) => setTweak('frame', v)} options={[{ value: 'ornate', label: 'Ornate' }, { value: 'classic', label: 'Classic' }, { value: 'minimal', label: 'Minimal' }]} />
+          <TweakSelect label="Page colour" value={tw.pageColor} onChange={(v) => setTweak('pageColor', v)}
+            options={[{ value: 'auto', label: 'Match theme' }, ...Object.entries(PAGE_COLORS).map(([k, c]) => ({ value: k, label: c.name }))]} />
+        </TweakSection>
+      </TweaksPanel>
+    </ThemeCtx.Provider>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

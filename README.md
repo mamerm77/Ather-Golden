@@ -5,7 +5,50 @@ Quran Tayiba (formerly ATHAR Golden): 100% ATHAR prototype + all good features f
 - **native/ios** — Swift/SwiftUI (the product)
 - **native/android** — Kotlin/Jetpack Compose (the product)
 - **react-native** — labelled web preview only, mirrored for Vercel testing; not the product
+- **design** — unified Noor × Athar style system: design tokens, prototypes, artwork, screenshots (see [design/README.md](design/README.md))
 - **docs** — consolidated document set + approved redesign blueprint
+
+## Repository layout
+
+```
+design/                     ← single source of truth for the visual language
+├── tokens/                 ← themes.json + generator → CSS / TS / Dart / Swift
+├── prototype/noor/         ← Noor v2 style explorer (16 styles × 10 home layouts × 5 nav)
+├── prototype/athar/        ← Athar v2 handoff prototype (12 themes, printed + text Mushaf)
+├── assets/                 ← shared artwork + Madinah Mushaf page scans
+├── screenshots/            ← captured reference frames
+└── HANDOFF-ATHAR.md        ← original screen-by-screen handoff brief
+
+native/                     ← the product
+├── ios/                    ← SwiftUI
+├── android/                ← Kotlin / Jetpack Compose
+└── shared/                 ← themes.json registry, feature registry, API contracts
+
+docs/                       ← blueprint, specs, tickets, licensing register
+react-native/               ← web preview only (Vercel testing)
+windows/                    ← desktop shell
+scripts/                    ← CI asset materialisation
+```
+
+## Design system (Noor × Athar, 2026-12-17)
+
+The uploaded design bundle has been reorganised into `design/` and unified with the existing theme
+registry. Two overlapping design systems became one token set of **26 themes**.
+
+- **Single source of truth:** `design/tokens/themes.json` — 26 themes × 33 colour channels, font
+  recipe, layout DNA, backdrop, glass spec, Mushaf page default.
+- **Generated for every platform:** `python3 design/tokens/build.py` emits CSS custom properties,
+  TypeScript, Dart/Flutter, SwiftUI and a minified JSON payload. Never hand-edit the outputs.
+- **Layout DNA, not just palettes:** each theme declares its navigation pattern (`tab` / `dock` /
+  `pill` / `drawer` / `top` / `fab`), home layout (10 variants), card treatment, radius, density and
+  Quran view — so switching a theme changes structure, not only colour.
+- **Launch-primary themes:** `oasis` (default), `fiveskies`, `golden`, `tayiba`, `night`.
+- **Verified:** `themes.json` passes its JSON Schema, `themes.ts` compiles under `tsc --strict`,
+  `themes.dart` passes `dart analyze`. `Themes.swift` is structurally validated only — this build
+  image has no Swift toolchain, so it must be build-verified on macOS.
+
+Details, token reference and contribution rules: **[design/README.md](design/README.md)** and
+**[design/tokens/README.md](design/tokens/README.md)**.
 
 ## Redesign (blueprint implementation)
 - Exactly 5 tabs: Home / Quran / Dhikr / Prayer / Me. Design packs in Me > Look & Feel (5 launch packs primary, Golden main). Feature Index is internal QA/search only, not a tab.

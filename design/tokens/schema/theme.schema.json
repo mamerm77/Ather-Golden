@@ -1,0 +1,668 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mamerm77/Ather-Golden/design/tokens/schema/theme.schema.json",
+  "title": "Noor \u00b7 Athar Unified Design Tokens",
+  "description": "Canonical theme token payload consumed by the iOS, Android, web and Flutter surfaces. Generated artefacts under tokens/dist are derived from themes.json and must never be hand-edited.",
+  "type": "object",
+  "required": [
+    "meta",
+    "themes",
+    "pageColors",
+    "prayerSky",
+    "presets",
+    "tabSets",
+    "globalTokens"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "meta": {
+      "type": "object",
+      "required": [
+        "name",
+        "version",
+        "themeCount",
+        "defaultTheme",
+        "primaryThemes"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "generated": {
+          "type": "string"
+        },
+        "themeCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "defaultTheme": {
+          "type": "string"
+        },
+        "primaryThemes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "themes": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/theme"
+      }
+    },
+    "pageColors": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "name",
+          "bg",
+          "ink",
+          "frame"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "bg": {
+            "$ref": "#/$defs/color"
+          },
+          "ink": {
+            "$ref": "#/$defs/color"
+          },
+          "frame": {
+            "$ref": "#/$defs/color"
+          }
+        }
+      }
+    },
+    "prayerSky": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "sky1",
+          "sky2",
+          "dark"
+        ],
+        "properties": {
+          "sky1": {
+            "$ref": "#/$defs/color"
+          },
+          "sky2": {
+            "$ref": "#/$defs/color"
+          },
+          "dark": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "presets": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/preset"
+      }
+    },
+    "tabSets": {
+      "type": "object"
+    },
+    "arts": {
+      "type": "object"
+    },
+    "patterns": {
+      "type": "object"
+    },
+    "editions": {
+      "type": "object"
+    },
+    "globalTokens": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "color": {
+      "type": "string",
+      "description": "A #rgb / #rrggbb / rgba() token, or a CSS gradient for cta tokens.",
+      "minLength": 4
+    },
+    "theme": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "nameAr",
+        "tag",
+        "group",
+        "dark",
+        "glass",
+        "pattern",
+        "colors",
+        "fonts",
+        "dna",
+        "pageAuto",
+        "backdrop",
+        "preset"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "nameAr": {
+          "type": "string"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "group": {
+          "enum": [
+            "Reference",
+            "Heritage",
+            "Modern",
+            "Glass",
+            "Concept",
+            "Seasonal"
+          ]
+        },
+        "dark": {
+          "type": "boolean"
+        },
+        "glass": {
+          "type": "boolean"
+        },
+        "living": {
+          "type": "boolean"
+        },
+        "stars": {
+          "type": "boolean"
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "colors": {
+          "$ref": "#/$defs/colors"
+        },
+        "fonts": {
+          "$ref": "#/$defs/fonts"
+        },
+        "dna": {
+          "$ref": "#/$defs/dna"
+        },
+        "pageAuto": {
+          "enum": [
+            "cream",
+            "white",
+            "sepia",
+            "mint",
+            "dusk",
+            "night"
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "backdrop": {
+          "$ref": "#/$defs/backdrop"
+        },
+        "glassSpec": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/glassSpec"
+            }
+          ]
+        },
+        "preset": {
+          "$ref": "#/$defs/preset"
+        }
+      }
+    },
+    "colors": {
+      "type": "object",
+      "required": [
+        "bg",
+        "bgTop",
+        "surface",
+        "surface2",
+        "card",
+        "cardSolid",
+        "line",
+        "ink",
+        "ink2",
+        "accent",
+        "accentInk",
+        "accent2",
+        "soft",
+        "cta",
+        "ctaInk",
+        "cta2",
+        "cta2Ink",
+        "hero",
+        "heroInk",
+        "title",
+        "sky1",
+        "sky2",
+        "silhouette",
+        "glow",
+        "page",
+        "pageInk",
+        "pageFrame",
+        "quranInk",
+        "tabBg",
+        "accentSolid",
+        "ctaSolid",
+        "bgSolid",
+        "cardSolidOpaque"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "bg": {
+          "$ref": "#/$defs/color"
+        },
+        "bgTop": {
+          "$ref": "#/$defs/color"
+        },
+        "surface": {
+          "$ref": "#/$defs/color"
+        },
+        "surface2": {
+          "$ref": "#/$defs/color"
+        },
+        "card": {
+          "$ref": "#/$defs/color"
+        },
+        "cardSolid": {
+          "$ref": "#/$defs/color"
+        },
+        "line": {
+          "$ref": "#/$defs/color"
+        },
+        "ink": {
+          "$ref": "#/$defs/color"
+        },
+        "ink2": {
+          "$ref": "#/$defs/color"
+        },
+        "accent": {
+          "$ref": "#/$defs/color"
+        },
+        "accentInk": {
+          "$ref": "#/$defs/color"
+        },
+        "accent2": {
+          "$ref": "#/$defs/color"
+        },
+        "soft": {
+          "$ref": "#/$defs/color"
+        },
+        "cta": {
+          "$ref": "#/$defs/color",
+          "description": "May be a CSS gradient for glass themes."
+        },
+        "ctaInk": {
+          "$ref": "#/$defs/color"
+        },
+        "cta2": {
+          "$ref": "#/$defs/color"
+        },
+        "cta2Ink": {
+          "$ref": "#/$defs/color"
+        },
+        "hero": {
+          "$ref": "#/$defs/color"
+        },
+        "heroInk": {
+          "$ref": "#/$defs/color"
+        },
+        "title": {
+          "$ref": "#/$defs/color"
+        },
+        "sky1": {
+          "$ref": "#/$defs/color"
+        },
+        "sky2": {
+          "$ref": "#/$defs/color"
+        },
+        "silhouette": {
+          "$ref": "#/$defs/color"
+        },
+        "glow": {
+          "$ref": "#/$defs/color"
+        },
+        "page": {
+          "$ref": "#/$defs/color"
+        },
+        "pageInk": {
+          "$ref": "#/$defs/color"
+        },
+        "pageFrame": {
+          "$ref": "#/$defs/color"
+        },
+        "quranInk": {
+          "$ref": "#/$defs/color"
+        },
+        "tabBg": {
+          "$ref": "#/$defs/color"
+        },
+        "accentSolid": {
+          "$ref": "#/$defs/color",
+          "description": "Derived opaque anchor for platforms that cannot consume gradients."
+        },
+        "ctaSolid": {
+          "$ref": "#/$defs/color",
+          "description": "Derived opaque anchor for platforms that cannot consume gradients."
+        },
+        "bgSolid": {
+          "$ref": "#/$defs/color",
+          "description": "Derived opaque anchor for platforms that cannot consume gradients."
+        },
+        "cardSolidOpaque": {
+          "$ref": "#/$defs/color",
+          "description": "Derived opaque anchor for platforms that cannot consume gradients."
+        }
+      }
+    },
+    "fonts": {
+      "type": "object",
+      "required": [
+        "ui",
+        "display",
+        "displayWeight",
+        "displayTrack",
+        "ar",
+        "arUi"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ui": {
+          "type": "string"
+        },
+        "display": {
+          "type": "string"
+        },
+        "displayWeight": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 900,
+          "multipleOf": 100
+        },
+        "displayTrack": {
+          "type": "string"
+        },
+        "ar": {
+          "type": "string"
+        },
+        "arUi": {
+          "type": "string"
+        }
+      }
+    },
+    "dna": {
+      "type": "object",
+      "description": "Layout DNA \u2014 drives structure (navigation, home layout, card style), not just colour.",
+      "required": [
+        "nav",
+        "home",
+        "card",
+        "header",
+        "pattern",
+        "radius",
+        "density",
+        "quran",
+        "icon"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "nav": {
+          "description": "tab = edge-to-edge bar \u00b7 dock = floating glass dock \u00b7 pill = grows active tab \u00b7 drawer = menu + mushaf CTA \u00b7 top = top rail \u00b7 fab = floating action",
+          "enum": [
+            "tab",
+            "dock",
+            "pill",
+            "drawer",
+            "top",
+            "fab"
+          ]
+        },
+        "home": {
+          "enum": [
+            "hero",
+            "sky",
+            "list",
+            "grid",
+            "bento",
+            "timeline",
+            "widgets",
+            "dial",
+            "stories",
+            "editorial"
+          ]
+        },
+        "card": {
+          "enum": [
+            "flat",
+            "solid",
+            "outline",
+            "glass",
+            "ornate",
+            "shadow",
+            "chunky",
+            "clay",
+            "rule",
+            "block"
+          ]
+        },
+        "header": {
+          "enum": [
+            "large",
+            "center",
+            "mast"
+          ]
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "radius": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 40
+        },
+        "density": {
+          "type": "number",
+          "minimum": 0.8,
+          "maximum": 1.4
+        },
+        "quran": {
+          "enum": [
+            "verse",
+            "page"
+          ]
+        },
+        "icon": {
+          "type": "number",
+          "minimum": 1.0,
+          "maximum": 3.0
+        },
+        "upper": {
+          "type": "boolean"
+        },
+        "arch": {
+          "type": "boolean"
+        },
+        "playful": {
+          "type": "boolean"
+        },
+        "ramadan": {
+          "type": "boolean"
+        }
+      }
+    },
+    "backdrop": {
+      "type": "object",
+      "required": [
+        "kind",
+        "orbs",
+        "pattern",
+        "patternOpacity"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "mesh",
+            "linear"
+          ]
+        },
+        "mesh": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "from": {
+          "$ref": "#/$defs/color"
+        },
+        "to": {
+          "$ref": "#/$defs/color"
+        },
+        "stopsAt": {
+          "type": "integer"
+        },
+        "orbs": {
+          "type": "boolean"
+        },
+        "pattern": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "patternOpacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "glassSpec": {
+      "type": "object",
+      "required": [
+        "cardFill",
+        "blur",
+        "saturate",
+        "borderWidth",
+        "borderColor",
+        "innerHighlight",
+        "shadow",
+        "navBlur",
+        "navFill"
+      ],
+      "properties": {
+        "tint": {
+          "type": "string"
+        },
+        "cardFill": {
+          "$ref": "#/$defs/color"
+        },
+        "blur": {
+          "type": "number"
+        },
+        "saturate": {
+          "type": "number"
+        },
+        "borderWidth": {
+          "type": "number"
+        },
+        "borderColor": {
+          "$ref": "#/$defs/color"
+        },
+        "innerHighlight": {
+          "$ref": "#/$defs/color"
+        },
+        "shadow": {
+          "$ref": "#/$defs/color"
+        },
+        "shadowSpec": {
+          "type": "string"
+        },
+        "navBlur": {
+          "type": "number"
+        },
+        "navSaturate": {
+          "type": "number"
+        },
+        "navFill": {
+          "$ref": "#/$defs/color"
+        }
+      }
+    },
+    "preset": {
+      "type": "object",
+      "required": [
+        "label",
+        "tabSet",
+        "heroArt",
+        "readMode",
+        "frame",
+        "pageColor"
+      ],
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "tabSet": {
+          "enum": [
+            "athar",
+            "skies",
+            "tayiba"
+          ]
+        },
+        "heroArt": {
+          "type": "string"
+        },
+        "readMode": {
+          "enum": [
+            "printed",
+            "text"
+          ]
+        },
+        "frame": {
+          "enum": [
+            "ornate",
+            "classic",
+            "minimal"
+          ]
+        },
+        "pageColor": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
